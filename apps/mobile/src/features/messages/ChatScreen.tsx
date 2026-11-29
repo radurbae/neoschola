@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import type { Message, MessageThread } from "@neoschola/shared";
+import { Role, type Message, type MessageThread } from "@neoschola/shared";
 import {
   Screen,
   Input,
@@ -19,6 +19,7 @@ import {
   Alert,
   StateView,
   SpringPressable,
+  FadeSlideView,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
@@ -33,6 +34,18 @@ import {
   touchTarget,
 } from "../../theme/tokens";
 
+const GUARDIAN_QUICK_REPLIES = [
+  "Baik Bu/Pak, terima kasih",
+  "Bisa jadwalkan konsultasi?",
+  "Sudah kami sampaikan ke anak",
+];
+
+const STAFF_QUICK_REPLIES = [
+  "Terima kasih atas informasinya",
+  "Baik, akan segera kami pantau",
+  "Mari kita jadwalkan pertemuan",
+];
+
 export function ChatScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -43,6 +56,9 @@ export function ChatScreen() {
 
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
+  const isReadOnlyAdmin = user?.role === Role.ADMIN;
+  const isStaff = user?.role === Role.TEACHER || user?.role === Role.ADMIN;
+  const quickReplies = isStaff ? STAFF_QUICK_REPLIES : GUARDIAN_QUICK_REPLIES;
 
   const [thread, setThread] = useState<MessageThread | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -52,6 +68,10 @@ export function ChatScreen() {
   // Input kirim pesan
   const [inputContent, setInputContent] = useState<string>("");
   const [sending, setSending] = useState<boolean>(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [serviceHours, setServiceHours] = useState<string>(
+    "Jam Layanan: Senin - Jumat, 07:00 - 15:00 WIB"
+  );
 
   const scrollViewRef = useRef<ScrollView>(null);
 
@@ -66,8 +86,13 @@ export function ChatScreen() {
       if (res.thread) {
         setThread(res.thread);
       }
-      // Tandai percakapan telah dibaca
-      api.markThreadRead(id).catch(() => {});
+      if (res.service_hours) {
+        setServiceHours(res.service_hours.replace(/[\u2013\u2014]/g, " - "));
+      }
+      // Tandai percakapan telah dibaca (hanya jika peserta, bukan admin read-only)
+      if (user && !isReadOnlyAdmin) {
+        api.markThreadRead(id).catch(() => {});
+      }
     } catch (err: any) {
       setErrorMessage(
         err?.message || "Gagal memuat pesan. Periksa koneksi internet Anda."
@@ -75,7 +100,7 @@ export function ChatScreen() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, user, isReadOnlyAdmin]);
 
   useEffect(() => {
     loadThreadAndMessages();
@@ -91,18 +116,21 @@ export function ChatScreen() {
   }, [messages.length]);
 
   const handleSendMessage = async () => {
-    if (!id || !inputContent.trim() || sending) return;
+    if (isReadOnlyAdmin || !id || !inputContent.trim() || sending) return;
 
     const contentToSend = inputContent.trim();
     setInputContent("");
+    setSendError(null);
     setSending(true);
 
     try {
       const res = await api.sendThreadMessage(id, { content: contentToSend });
       setMessages((prev) => [...prev, res.message]);
-    } catch {
-      // Kembalikan teks jika gagal kirim
+    } catch (err: any) {
       setInputContent(contentToSend);
+      setSendError(
+        err?.message || "Gagal mengirim pesan. Periksa koneksi lalu coba kembali."
+      );
     } finally {
       setSending(false);
     }
@@ -110,11 +138,17 @@ export function ChatScreen() {
 
   const formatMessageTime = (isoString: string) => {
     if (!isoString) return "";
-    const date = new Date(isoString);
+    const normalized =
+      /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(isoString.trim())
+        ? `${isoString.trim().replace(" ", "T")}Z`
+        : isoString;
+    const date = new Date(normalized);
     if (isNaN(date.getTime())) return "";
     return date.toLocaleTimeString("id-ID", {
       hour: "2-digit",
       minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
     });
   };
 
@@ -128,7 +162,13 @@ export function ChatScreen() {
       >
         <SpringPressable
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace(isStaff ? "/(staff)/pesan" : "/(tabs)/pesan");
+            }
+          }}
           accessibilityRole="button"
           accessibilityLabel="Kembali ke daftar pesan"
         >
@@ -147,12 +187,31 @@ export function ChatScreen() {
           </Text>
           <Text style={styles.headerSubtitle} numberOfLines={1}>
             {thread
-              ? `${thread.teacher_name || "Wali Kelas"} - Siswa: ${
-                  thread.student_name || "Siswa"
-                }`
+              ? isReadOnlyAdmin
+                ? `${thread.guardian_name || "Wali Murid"} & ${thread.teacher_name || "Guru"} - Siswa: ${thread.student_name || "Siswa"}`
+                : `${thread.teacher_name || "Wali Kelas"} - Siswa: ${
+                    thread.student_name || "Siswa"
+                  }`
               : "Memuat informasi..."}
           </Text>
         </View>
+      </View>
+
+      <View
+        style={[
+          styles.serviceHoursStrip,
+          { paddingHorizontal: responsiveHorizontalPadding },
+        ]}
+      >
+        <Ionicons
+          name="time-outline"
+          size={14}
+          color={shadcn.mutedForeground}
+          style={styles.serviceHoursIcon}
+        />
+        <Text style={styles.serviceHoursText} numberOfLines={1}>
+          {serviceHours}
+        </Text>
       </View>
 
       <KeyboardAvoidingView
@@ -191,13 +250,27 @@ export function ChatScreen() {
             {thread && (
               <Alert
                 variant="default"
-                title="Percakapan Resmi Sekolah"
-                description={`Percakapan langsung terpantau dengan ${
-                  thread.teacher_name || "Wali Kelas"
-                } terkait siswa asuh ${thread.student_name || "Siswa"}.`}
+                title={
+                  isReadOnlyAdmin
+                    ? "Mode Pantau Admin TU (Hanya Baca)"
+                    : "Percakapan Resmi Sekolah"
+                }
+                description={
+                  isReadOnlyAdmin
+                    ? `Percakapan antara ${
+                        thread.guardian_name || "Wali Murid"
+                      } dan ${
+                        thread.teacher_name || "Guru"
+                      } terkait siswa ${
+                        thread.student_name || "Siswa"
+                      }. Admin TU hanya dapat membaca tanpa ikut membalas.`
+                    : `Percakapan langsung terpantau dengan ${
+                        thread.teacher_name || "Wali Kelas"
+                      } terkait siswa asuh ${thread.student_name || "Siswa"}.`
+                }
                 icon={
                   <Ionicons
-                    name="shield-checkmark-outline"
+                    name={isReadOnlyAdmin ? "eye-outline" : "shield-checkmark-outline"}
                     size={20}
                     color={shadcn.foreground}
                   />
@@ -209,15 +282,18 @@ export function ChatScreen() {
             {messages.length === 0 ? (
               <View style={styles.emptyMessagesBox}>
                 <Text style={styles.emptyMessagesText}>
-                  Belum ada pesan dalam percakapan ini. Kirim pesan pertama Anda di bawah.
+                  {isReadOnlyAdmin
+                    ? "Belum ada pesan dalam percakapan ini."
+                    : "Belum ada pesan dalam percakapan ini. Kirim pesan pertama Anda di bawah."}
                 </Text>
               </View>
             ) : (
               messages.map((msg) => {
                 const isMyMessage = msg.sender_id === user?.id;
                 return (
-                  <View
+                  <FadeSlideView
                     key={msg.id}
+                    offsetY={6}
                     style={[
                       styles.bubbleRow,
                       isMyMessage ? styles.bubbleRowMy : styles.bubbleRowPartner,
@@ -270,50 +346,125 @@ export function ChatScreen() {
                         )}
                       </View>
                     </View>
-                  </View>
+                  </FadeSlideView>
                 );
               })
             )}
           </ScrollView>
         )}
 
-        {/* Composer Bawah Rounded Pill Rapi dengan Input + Tombol Kirim >= 44pt */}
-        <View
-          style={[
-            styles.composerBar,
-            {
-              paddingHorizontal: responsiveHorizontalPadding,
-              paddingVertical: 14,
-            },
-          ]}
-        >
-          <View style={styles.composerInputCol}>
-            <Input
-              placeholder="Ketik pesan untuk guru..."
-              value={inputContent}
-              onChangeText={setInputContent}
-              containerStyle={styles.inputContainer}
-              inputStyle={styles.inputField}
-              accessibilityLabel="Tulis pesan untuk guru"
-            />
-          </View>
-          <Button
-            variant="default"
-            size="icon"
-            loading={sending}
-            disabled={!inputContent.trim() || sending}
-            onPress={handleSendMessage}
-            leftIcon={
+        {/* Quick Reply Chips + Composer Bawah Rounded Pill atau Read-only Admin Bar */}
+        {isReadOnlyAdmin ? (
+          <View style={styles.readOnlyAdminSection}>
+            <View
+              style={[
+                styles.readOnlyAdminBar,
+                { paddingHorizontal: responsiveHorizontalPadding },
+              ]}
+            >
               <Ionicons
-                name="send"
+                name="eye-outline"
                 size={18}
-                color={shadcn.primaryForeground}
+                color={shadcn.mutedForeground}
+                style={styles.readOnlyAdminIcon}
               />
-            }
-            accessibilityLabel="Kirim pesan sekarang"
-            style={styles.sendButton}
-          />
-        </View>
+              <Text style={styles.readOnlyAdminText}>
+                Mode hanya baca · Admin TU tidak dapat membalas percakapan wali dan guru.
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.composerSection}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.quickReplyStrip}
+              contentContainerStyle={[
+                styles.quickReplyContent,
+                { paddingHorizontal: responsiveHorizontalPadding },
+              ]}
+              keyboardShouldPersistTaps="handled"
+            >
+              {quickReplies.map((replyText) => (
+                <SpringPressable
+                  key={replyText}
+                  onPress={() => setInputContent(replyText)}
+                  hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
+                  style={styles.quickReplyChip}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Gunakan balasan cepat: ${replyText}`}
+                >
+                  <Text style={styles.quickReplyChipText}>{replyText}</Text>
+                </SpringPressable>
+              ))}
+            </ScrollView>
+
+            {Boolean(sendError) && (
+              <View
+                accessibilityLiveRegion="polite"
+                style={[
+                  styles.sendErrorWrap,
+                  { paddingHorizontal: responsiveHorizontalPadding },
+                ]}
+              >
+                <Alert
+                  variant="destructive"
+                  title="Gagal Mengirim Pesan"
+                  description={sendError!}
+                  style={styles.sendErrorAlert}
+                />
+              </View>
+            )}
+
+            <View
+              style={[
+                styles.composerBar,
+                {
+                  paddingHorizontal: responsiveHorizontalPadding,
+                },
+              ]}
+            >
+              <View style={styles.composerInputCol}>
+                <Input
+                  placeholder={
+                    isStaff
+                      ? "Ketik balasan untuk wali murid..."
+                      : "Ketik pesan untuk guru..."
+                  }
+                  value={inputContent}
+                  onChangeText={(text) => {
+                    setInputContent(text);
+                    if (sendError) setSendError(null);
+                  }}
+                  containerStyle={styles.inputContainer}
+                  wrapperStyle={styles.inputWrapperPill}
+                  inputStyle={styles.inputField}
+                  accessibilityLabel={
+                    isStaff
+                      ? "Tulis balasan untuk wali murid"
+                      : "Tulis pesan untuk guru"
+                  }
+                />
+              </View>
+              <Button
+                variant="default"
+                size="icon"
+                loading={sending}
+                disabled={!inputContent.trim() || sending}
+                onPress={handleSendMessage}
+                leftIcon={
+                  <Ionicons
+                    name="send"
+                    size={18}
+                    color={shadcn.primaryForeground}
+                  />
+                }
+                accessibilityLabel="Kirim pesan sekarang"
+                style={styles.sendButton}
+              />
+            </View>
+          </View>
+        )}
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -330,14 +481,33 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: shadcn.border,
   },
+  serviceHoursStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: spacing.xs,
+    backgroundColor: shadcn.muted,
+    borderBottomWidth: 1,
+    borderBottomColor: shadcn.border,
+  },
+  serviceHoursIcon: {
+    marginRight: spacing.xs,
+  },
+  serviceHoursText: {
+    flex: 1,
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    color: shadcn.mutedForeground,
+  },
   backButton: {
     width: touchTarget.minWidth,
     height: touchTarget.minHeight,
     minWidth: touchTarget.minWidth,
     minHeight: touchTarget.minHeight,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
+    marginRight: spacing.sm,
   },
   headerAvatar: {
     marginRight: spacing.sm,
@@ -447,15 +617,50 @@ const styles = StyleSheet.create({
     marginLeft: 2,
   },
 
-  // Composer Bawah Rounded Pill Rapi
+  // Quick Reply Chips + Composer Bawah Rounded Pill Rapi
+  composerSection: {
+    backgroundColor: shadcn.background,
+    borderTopWidth: 1,
+    borderTopColor: shadcn.border,
+  },
+  quickReplyStrip: {
+    flexGrow: 0,
+  },
+  quickReplyContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  quickReplyChip: {
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  sendErrorWrap: {
+    paddingTop: spacing.xs,
+  },
+  sendErrorAlert: {
+    marginBottom: 0,
+  },
+  quickReplyChipText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    color: shadcn.foreground,
+  },
   composerBar: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingTop: 8,
+    paddingBottom: 14,
     backgroundColor: shadcn.background,
-    borderTopWidth: 1,
-    borderTopColor: shadcn.border,
     gap: spacing.sm,
   },
   composerInputCol: {
@@ -464,10 +669,13 @@ const styles = StyleSheet.create({
   inputContainer: {
     marginBottom: 0,
   },
+  inputWrapperPill: {
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.lg,
+  },
   inputField: {
     minHeight: touchTarget.minHeight,
     paddingVertical: 8,
-    borderRadius: radius.full,
   },
   sendButton: {
     width: touchTarget.minWidth,
@@ -475,5 +683,26 @@ const styles = StyleSheet.create({
     minWidth: touchTarget.minWidth,
     minHeight: touchTarget.minHeight,
     borderRadius: radius.full,
+  },
+  readOnlyAdminSection: {
+    backgroundColor: shadcn.background,
+    borderTopWidth: 1,
+    borderTopColor: shadcn.border,
+  },
+  readOnlyAdminBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: spacing.md,
+    gap: spacing.sm,
+  },
+  readOnlyAdminIcon: {
+    marginRight: 2,
+  },
+  readOnlyAdminText: {
+    flex: 1,
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.medium,
+    color: shadcn.mutedForeground,
+    lineHeight: typography.lineHeight.sm,
   },
 });

@@ -7,13 +7,18 @@ import {
   ScrollView,
   useWindowDimensions,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import {
   formatTanggalId,
   DayOfWeek,
+  AssessmentType,
+  ASSESSMENT_TYPE_LABELS,
+  buildSubjectReportSummary,
   type Schedule,
   type Assignment,
   type GradeNote,
+  type StudentDashboardResponse,
 } from "@neoschola/shared";
 import {
   Screen,
@@ -22,10 +27,16 @@ import {
   DarkIconRow,
   Tabs,
   Chip,
+  Badge,
   Separator,
   ChildSwitcher,
   StateView,
+  SpringPressable,
+  FadeSlideView,
+  StaggerItem,
 } from "../../components/ui";
+import { ReportCardPreviewSheet } from "../../components/ReportCardPreviewSheet";
+import type { ReportCardPdfData } from "../../lib/reportCardPdf";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
 import {
@@ -40,6 +51,7 @@ import {
 } from "../../theme/tokens";
 
 type AcademicTab = "JADWAL" | "TUGAS" | "NILAI";
+type GradeViewFilter = "REKAP" | "UH" | "UTS" | "UAS";
 
 export default function AcademicScreen() {
   const router = useRouter();
@@ -47,18 +59,29 @@ export default function AcademicScreen() {
   const isTablet = width >= breakpoints.tablet;
 
   const {
-    user,
     students,
     activeStudent,
     activeStudentId,
     setActiveStudentId,
-    unreadNotificationCount,
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<AcademicTab>("JADWAL");
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+
+  useEffect(() => {
+    if (tabParam === "JADWAL" || tabParam === "TUGAS" || tabParam === "NILAI") {
+      setActiveTab(tabParam);
+      router.setParams({ tab: undefined });
+    }
+  }, [tabParam, router]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [grades, setGrades] = useState<GradeNote[]>([]);
+  const [attendanceSummary, setAttendanceSummary] = useState<
+    StudentDashboardResponse["attendance_summary"] | null
+  >(null);
+  const [gradeFilter, setGradeFilter] = useState<GradeViewFilter>("REKAP");
+  const [reportSheetOpen, setReportSheetOpen] = useState<boolean>(false);
 
   const todayDayIndex = new Date().getDay();
   const defaultDay: DayOfWeek =
@@ -93,7 +116,7 @@ export default function AcademicScreen() {
       setErrorMessage(null);
 
       try {
-        const [schedRes, assignRes, gradeRes] = await Promise.all([
+        const [schedRes, assignRes, gradeRes, dashRes] = await Promise.all([
           api.getSchedule({
             student_id: activeStudent.id,
             class_id: activeStudent.class_id,
@@ -105,11 +128,13 @@ export default function AcademicScreen() {
           api.getGrades({
             student_id: activeStudent.id,
           }),
+          api.getStudentDashboard(activeStudent.id).catch(() => null),
         ]);
 
         setSchedules(schedRes.schedules || []);
         setAssignments(assignRes.assignments || []);
         setGrades(gradeRes.grades || []);
+        setAttendanceSummary(dashRes?.attendance_summary ?? null);
       } catch (err: any) {
         setErrorMessage(
           err?.message ||
@@ -172,11 +197,6 @@ export default function AcademicScreen() {
             noHorizontalPadding
             title="Akademik"
             subtitle={activeStudent ? activeStudent.full_name : undefined}
-            profileName={user?.name || "Wali Murid"}
-            unreadCount={unreadNotificationCount}
-            onPressAnnouncements={() => router.push("/pengumuman")}
-            onPressNotifications={() => router.push("/notifications")}
-            onPressProfile={() => router.push("/(tabs)/profil")}
           />
 
           {students.length > 0 && (
@@ -211,55 +231,20 @@ export default function AcademicScreen() {
           />
         ) : (
           <>
-            <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionHeading}>Ringkasan Akademik</Text>
-            </View>
-
-            {isTablet ? (
-              <View style={styles.statCardsRowTablet}>
-                <PastelStatCard
-                  tone="iceBlue"
-                  value={`${schedules.length} Mapel`}
-                  label="Jadwal Belajar"
-                  trendText={selectedDay}
-                  icon="time-outline"
-                  style={styles.statCardItemTablet}
-                />
-                <PastelStatCard
-                  tone="lavender"
-                  value={`${assignments.length} Tugas`}
-                  label="Tugas Aktif"
-                  trendText="PR dan Tugas"
-                  icon="document-text-outline"
-                  style={styles.statCardItemTablet}
-                />
-                <PastelStatCard
-                  tone="mint"
-                  value={`${grades.length} Rilis`}
-                  label="Catatan Nilai"
-                  trendText="Evaluasi"
-                  icon="ribbon-outline"
-                  style={styles.statCardItemTablet}
-                />
+            <StaggerItem index={0} style={styles.tabContentContainer}>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionHeading}>Ringkasan Akademik</Text>
               </View>
-            ) : (
-              <View style={styles.statCardsMobileSection}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  snapToInterval={188}
-                  decelerationRate="fast"
-                  snapToAlignment="start"
-                  style={styles.statCardsMobileStrip}
-                  contentContainerStyle={styles.statCardsScrollMobile}
-                >
+
+              {isTablet ? (
+                <View style={styles.statCardsRowTablet}>
                   <PastelStatCard
                     tone="iceBlue"
                     value={`${schedules.length} Mapel`}
                     label="Jadwal Belajar"
                     trendText={selectedDay}
                     icon="time-outline"
-                    style={styles.statCardItemMobile}
+                    style={styles.statCardItemTablet}
                   />
                   <PastelStatCard
                     tone="lavender"
@@ -267,165 +252,640 @@ export default function AcademicScreen() {
                     label="Tugas Aktif"
                     trendText="PR dan Tugas"
                     icon="document-text-outline"
-                    style={styles.statCardItemMobile}
+                    style={styles.statCardItemTablet}
                   />
                   <PastelStatCard
                     tone="mint"
-                    value={`${grades.length} Rilis`}
-                    label="Catatan Nilai"
-                    trendText="Evaluasi"
+                    value={`${grades.length} Ujian`}
+                    label="Nilai Ujian"
+                    trendText="UH · UTS · UAS"
                     icon="ribbon-outline"
-                    style={styles.statCardItemMobile}
+                    style={styles.statCardItemTablet}
                   />
-                </ScrollView>
-              </View>
-            )}
-
-            {/* Segmented Tab Navigation dengan Komponen Tabs shadcn/ui */}
-            <View style={styles.tabBarWrapper}>
-              <Tabs
-                value={activeTab}
-                onValueChange={(val) => setActiveTab(val as AcademicTab)}
-                items={[
-                  { value: "JADWAL", label: "Jadwal" },
-                  {
-                    value: "TUGAS",
-                    label: "Tugas dan PR",
-                    count: assignments.length > 0 ? assignments.length : undefined,
-                  },
-                  { value: "NILAI", label: "Nilai" },
-                ]}
-              />
-            </View>
-
-            {/* TAB 1: JADWAL PELAJARAN */}
-            {activeTab === "JADWAL" && (
-              <View style={styles.tabContentContainer}>
-                {/* Day filter selector menggunakan Chip horizontal */}
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.daySelectorScroll}
-                  contentContainerStyle={styles.daySelectorRow}
-                >
-                  {days.map((day) => (
-                    <Chip
-                      key={day}
-                      label={day}
-                      selected={selectedDay === day}
-                      onPress={() => setSelectedDay(day)}
-                      accessibilityLabel={`Pilih jadwal hari ${day}`}
+                </View>
+              ) : (
+                <View style={styles.statCardsMobileSection}>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    snapToInterval={188}
+                    decelerationRate="fast"
+                    snapToAlignment="start"
+                    style={styles.statCardsMobileStrip}
+                    contentContainerStyle={styles.statCardsScrollMobile}
+                  >
+                    <PastelStatCard
+                      tone="iceBlue"
+                      value={`${schedules.length} Mapel`}
+                      label="Jadwal Belajar"
+                      trendText={selectedDay}
+                      icon="time-outline"
+                      style={styles.statCardItemMobile}
                     />
-                  ))}
-                </ScrollView>
-
-                <View style={styles.listCard}>
-                  {filteredSchedules.length === 0 ? (
-                    <View style={styles.emptyInlineRow}>
-                      <Text style={styles.emptyInlineText}>
-                        Tidak ada jadwal kegiatan belajar mengajar tercatat di hari{" "}
-                        {selectedDay}.
-                      </Text>
-                    </View>
-                  ) : (
-                    filteredSchedules.map((schedule, idx) => (
-                      <React.Fragment key={schedule.id}>
-                        {idx > 0 && <Separator />}
-                        <DarkIconRow
-                          icon="book-outline"
-                          title={schedule.subject}
-                          subtitle={`Guru: ${schedule.teacher_name} • Ruang: ${schedule.room}`}
-                          rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
-                          rightSecondary="WIB"
-                          accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
-                        />
-                      </React.Fragment>
-                    ))
-                  )}
+                    <PastelStatCard
+                      tone="lavender"
+                      value={`${assignments.length} Tugas`}
+                      label="Tugas Aktif"
+                      trendText="PR dan Tugas"
+                      icon="document-text-outline"
+                      style={styles.statCardItemMobile}
+                    />
+                    <PastelStatCard
+                      tone="mint"
+                      value={`${grades.length} Ujian`}
+                      label="Nilai Ujian"
+                      trendText="UH · UTS · UAS"
+                      icon="ribbon-outline"
+                      style={styles.statCardItemMobile}
+                    />
+                  </ScrollView>
                 </View>
-              </View>
-            )}
+              )}
+            </StaggerItem>
 
-            {/* TAB 2: TUGAS & PR */}
-            {activeTab === "TUGAS" && (
-              <View style={styles.tabContentContainer}>
-                <View style={styles.listCard}>
-                  {assignments.length === 0 ? (
-                    <View style={styles.emptyInlineRow}>
-                      <Text style={styles.emptyInlineText}>
-                        Saat ini belum ada tugas atau pekerjaan rumah baru untuk
-                        kelas anak Anda.
-                      </Text>
-                    </View>
-                  ) : (
-                    assignments.map((assignment, idx) => (
-                      <React.Fragment key={assignment.id}>
-                        {idx > 0 && <Separator />}
-                        <DarkIconRow
-                          icon="document-text-outline"
-                          title={assignment.title}
-                          subtitle={`${assignment.subject} • Oleh: ${
-                            assignment.assigned_by_name || assignment.assigned_by
-                          }${
-                            assignment.description
-                              ? ` • ${assignment.description}`
-                              : ""
-                          }`}
-                          rightPrimary={formatTanggalId(assignment.due_date, {
-                            shortMonth: true,
-                          })}
-                          rightSecondary="Tenggat"
-                          rightSecondaryTone="warning"
-                          accessibilityLabel={`Tugas: ${assignment.title}, tenggat ${formatTanggalId(
-                            assignment.due_date,
-                            { shortMonth: true }
-                          )}`}
+            <StaggerItem index={1} style={styles.tabContentContainer}>
+              {/* Segmented Tab Navigation dengan Komponen Tabs sliding thumb */}
+              <View style={styles.tabBarWrapper}>
+                <Tabs
+                  value={activeTab}
+                  onValueChange={(val) => setActiveTab(val as AcademicTab)}
+                  items={[
+                    { value: "JADWAL", label: "Jadwal" },
+                    {
+                      value: "TUGAS",
+                      label: "Tugas dan PR",
+                      count: assignments.length > 0 ? assignments.length : undefined,
+                    },
+                    { value: "NILAI", label: "Nilai" },
+                  ]}
+                />
+              </View>
+
+              <FadeSlideView transitionKey={activeTab} offsetY={8} style={styles.tabContentContainer}>
+                {/* TAB 1: JADWAL PELAJARAN */}
+                {activeTab === "JADWAL" && (
+                  <View style={styles.tabContentContainer}>
+                    {/* Day filter selector menggunakan Chip horizontal */}
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      style={styles.daySelectorScroll}
+                      contentContainerStyle={styles.daySelectorRow}
+                    >
+                      {days.map((day) => (
+                        <Chip
+                          key={day}
+                          label={day}
+                          selected={selectedDay === day}
+                          onPress={() => setSelectedDay(day)}
+                          accessibilityLabel={`Pilih jadwal hari ${day}`}
                         />
-                      </React.Fragment>
-                    ))
-                  )}
-                </View>
-              </View>
-            )}
+                      ))}
+                    </ScrollView>
 
-            {/* TAB 3: NILAI & CATATAN */}
-            {activeTab === "NILAI" && (
-              <View style={styles.tabContentContainer}>
-                <View style={styles.listCard}>
-                  {grades.length === 0 ? (
-                    <View style={styles.emptyInlineRow}>
-                      <Text style={styles.emptyInlineText}>
-                        Catatan capaian nilai dan perkembangan dari guru mata
-                        pelajaran belum dirilis.
-                      </Text>
+                    <FadeSlideView transitionKey={selectedDay} offsetY={6} style={styles.listCard}>
+                      {filteredSchedules.length === 0 ? (
+                        <View style={styles.emptyInlineRow}>
+                          <Text style={styles.emptyInlineText}>
+                            Tidak ada jadwal kegiatan belajar mengajar tercatat di hari{" "}
+                            {selectedDay}.
+                          </Text>
+                        </View>
+                      ) : (
+                        filteredSchedules.map((schedule, idx) => (
+                          <React.Fragment key={schedule.id}>
+                            {idx > 0 && <Separator />}
+                            <DarkIconRow
+                              icon="book-outline"
+                              title={schedule.subject}
+                              subtitle={`Guru: ${schedule.teacher_name} • Ruang: ${schedule.room}`}
+                              rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
+                              rightSecondary="WIB"
+                              accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                            />
+                          </React.Fragment>
+                        ))
+                      )}
+                    </FadeSlideView>
+                  </View>
+                )}
+
+                {/* TAB 2: TUGAS & PR */}
+                {activeTab === "TUGAS" && (
+                  <View style={styles.tabContentContainer}>
+                    <View style={styles.listCard}>
+                      {assignments.length === 0 ? (
+                        <View style={styles.emptyInlineRow}>
+                          <Text style={styles.emptyInlineText}>
+                            Saat ini belum ada tugas atau pekerjaan rumah baru untuk
+                            kelas anak Anda.
+                          </Text>
+                        </View>
+                      ) : (
+                        assignments.map((assignment, idx) => (
+                          <React.Fragment key={assignment.id}>
+                            {idx > 0 && <Separator />}
+                            <DarkIconRow
+                              icon="document-text-outline"
+                              title={assignment.title}
+                              subtitle={`${assignment.subject} • Oleh: ${
+                                assignment.assigned_by_name || assignment.assigned_by
+                              }${
+                                assignment.description
+                                  ? ` • ${assignment.description}`
+                                  : ""
+                              }`}
+                              rightPrimary={formatTanggalId(assignment.due_date, {
+                                shortMonth: true,
+                              })}
+                              rightSecondary="Tenggat"
+                              rightSecondaryTone="warning"
+                              accessibilityLabel={`Tugas: ${assignment.title}, tenggat ${formatTanggalId(
+                                assignment.due_date,
+                                { shortMonth: true }
+                              )}`}
+                            />
+                          </React.Fragment>
+                        ))
+                      )}
                     </View>
-                  ) : (
-                    grades.map((grade, idx) => (
-                      <React.Fragment key={grade.id}>
-                        {idx > 0 && <Separator />}
-                        <DarkIconRow
-                          icon="ribbon-outline"
-                          title={grade.subject}
-                          subtitle={`Sem ${grade.semester} (${
-                            grade.academic_year
-                          }) • ${grade.teacher_name || "Guru Pengampu"}${
-                            grade.notes ? ` • ${grade.notes}` : ""
-                          }`}
-                          rightPrimary={`${grade.score} / 100`}
-                          rightSecondary={
-                            grade.score >= 80 ? "Sangat Baik" : "Cukup"
+                  </View>
+                )}
+
+                {/* TAB 3: NILAI UJIAN (UH, UTS, UAS) & RAPOR DIGITAL */}
+                {activeTab === "NILAI" && (
+                  <View style={styles.tabContentContainer}>
+                    {grades.length === 0 ? (
+                      <View style={styles.listCard}>
+                        <View style={styles.emptyInlineRow}>
+                          <Text style={styles.emptyInlineText}>
+                            Nilai ujian (UH, UTS, UAS) dari guru mata pelajaran
+                            belum dirilis.
+                          </Text>
+                        </View>
+                      </View>
+                    ) : (
+                      (() => {
+                        const reportRows = buildSubjectReportSummary(grades);
+                        const overallAvgRaw =
+                          reportRows.length > 0
+                            ? reportRows.reduce((s, r) => s + r.finalScore, 0) /
+                              reportRows.length
+                            : 0;
+                        const overallAvg = Math.round(overallAvgRaw * 10) / 10;
+                        const avgDisplay = Number.isInteger(overallAvg)
+                          ? String(overallAvg)
+                          : overallAvg.toFixed(1);
+                        const latestMeta = grades[0];
+
+                        const uhCount = grades.filter(
+                          (g) => (g.assessment_type || "UH") === "UH"
+                        ).length;
+                        const utsCount = grades.filter(
+                          (g) => g.assessment_type === "UTS"
+                        ).length;
+                        const uasCount = grades.filter(
+                          (g) => g.assessment_type === "UAS"
+                        ).length;
+
+                        const filteredExamGrades =
+                          gradeFilter === "REKAP"
+                            ? grades
+                            : grades.filter(
+                                (g) =>
+                                  (g.assessment_type || "UH") === gradeFilter
+                              );
+
+                        const sortedReport = [...reportRows].sort(
+                          (a, b) => a.finalScore - b.finalScore
+                        );
+                        const hasLowScore = sortedReport[0]?.finalScore < 80;
+                        const spotlightRow = hasLowScore
+                          ? sortedReport[0]
+                          : sortedReport.find((r) => Boolean(r.latestNotes)) ||
+                            sortedReport[0];
+
+                        const reportPdfData: ReportCardPdfData = {
+                          studentName: activeStudent.full_name,
+                          nis: activeStudent.nis,
+                          className: activeStudent.class_name || "Kelas",
+                          homeroomTeacher:
+                            activeStudent.homeroom_teacher_name ||
+                            latestMeta.teacher_name,
+                          semester: latestMeta.semester,
+                          academicYear: latestMeta.academic_year,
+                          rows: reportRows,
+                          overallAverage: Math.round(overallAvg),
+                          attendanceSummary: attendanceSummary || undefined,
+                        };
+
+                        const getProgressColor = (score: number) => {
+                          if (score >= 85) return bento.mintText;
+                          if (score >= 75) return bento.iceBlueActive;
+                          return bento.butterText;
+                        };
+
+                        const getScoreBadge = (score: number) => {
+                          if (score >= 90) {
+                            return {
+                              label: "A · Sangat Baik",
+                              bg: bento.mint,
+                              text: bento.mintText,
+                            };
                           }
-                          rightSecondaryTone={
-                            grade.score >= 80 ? "success" : "info"
+                          if (score >= 80) {
+                            return {
+                              label: "B · Baik",
+                              bg: bento.iceBlue,
+                              text: bento.iceBlueText,
+                            };
                           }
-                          accessibilityLabel={`Nilai ${grade.subject}: ${grade.score} dari 100`}
-                        />
-                      </React.Fragment>
-                    ))
-                  )}
-                </View>
-              </View>
-            )}
+                          if (score >= 70) {
+                            return {
+                              label: "C · Cukup",
+                              bg: bento.butter,
+                              text: bento.butterText,
+                            };
+                          }
+                          return {
+                            label: "D · Bimbingan",
+                            bg: shadcn.status.danger.bg,
+                            text: shadcn.status.danger.text,
+                          };
+                        };
+
+                        const fmtOpt = (val: number | null) =>
+                          val === null
+                            ? "-"
+                            : Number.isInteger(val)
+                            ? String(val)
+                            : val.toFixed(1);
+
+                        return (
+                          <View style={styles.gradesStack}>
+                            {/* Hero Nilai Ujian + Tombol Rapor PDF */}
+                            <View style={styles.gradeHeroCard}>
+                              <View style={styles.gradeHeroTopRow}>
+                                <View style={styles.gradeHeroTextCol}>
+                                  <Text style={styles.gradeHeroEyebrow}>
+                                    Rata-rata Nilai Ujian
+                                  </Text>
+                                  <View style={styles.gradeHeroScoreRow}>
+                                    <Text style={styles.gradeHeroScore}>
+                                      {avgDisplay}
+                                    </Text>
+                                    <Text style={styles.gradeHeroScale}>
+                                      / 100
+                                    </Text>
+                                  </View>
+                                </View>
+                                <SpringPressable
+                                  onPress={() => setReportSheetOpen(true)}
+                                  style={styles.reportPdfButton}
+                                  accessibilityRole="button"
+                                  accessibilityLabel="Buka pratinjau dan unduh Rapor PDF"
+                                >
+                                  <Ionicons
+                                    name="document-text-outline"
+                                    size={16}
+                                    color={bento.obsidianForeground}
+                                  />
+                                  <Text style={styles.reportPdfButtonText}>
+                                    Rapor PDF
+                                  </Text>
+                                </SpringPressable>
+                              </View>
+                              <Text style={styles.gradeHeroMeta}>
+                                Semester {latestMeta.semester} ·{" "}
+                                {latestMeta.academic_year} · {reportRows.length}{" "}
+                                Mapel · Bobot 40% UH · 30% UTS · 30% UAS
+                              </Text>
+                            </View>
+
+                            {/* Filter Jenis Ujian: Rekap | UH | UTS | UAS */}
+                            <ScrollView
+                              horizontal
+                              showsHorizontalScrollIndicator={false}
+                              style={styles.daySelectorScroll}
+                              contentContainerStyle={styles.daySelectorRow}
+                            >
+                              <Chip
+                                label="Rekap Rapor"
+                                count={reportRows.length}
+                                selected={gradeFilter === "REKAP"}
+                                onPress={() => setGradeFilter("REKAP")}
+                                accessibilityLabel="Rekap nilai per mata pelajaran"
+                              />
+                              <Chip
+                                label="Ujian Harian (UH)"
+                                count={uhCount}
+                                selected={gradeFilter === "UH"}
+                                onPress={() => setGradeFilter("UH")}
+                                accessibilityLabel={`Nilai Ujian Harian, ${uhCount} nilai`}
+                              />
+                              <Chip
+                                label="UTS"
+                                count={utsCount}
+                                selected={gradeFilter === "UTS"}
+                                onPress={() => setGradeFilter("UTS")}
+                                accessibilityLabel={`Nilai UTS, ${utsCount} nilai`}
+                              />
+                              <Chip
+                                label="UAS"
+                                count={uasCount}
+                                selected={gradeFilter === "UAS"}
+                                onPress={() => setGradeFilter("UAS")}
+                                accessibilityLabel={`Nilai UAS, ${uasCount} nilai`}
+                              />
+                            </ScrollView>
+
+                            {/* Kartu Perlu Perhatian / Catatan Guru */}
+                            {gradeFilter === "REKAP" && spotlightRow && (
+                              <View
+                                style={[
+                                  styles.gradeSpotlightCard,
+                                  hasLowScore
+                                    ? styles.gradeSpotlightWarning
+                                    : styles.gradeSpotlightNeutral,
+                                ]}
+                              >
+                                <View style={styles.gradeSpotlightHeader}>
+                                  <View
+                                    style={[
+                                      styles.gradeSpotlightPill,
+                                      {
+                                        backgroundColor: hasLowScore
+                                          ? bento.butter
+                                          : bento.mint,
+                                      },
+                                    ]}
+                                  >
+                                    <Ionicons
+                                      name={
+                                        hasLowScore
+                                          ? "alert-circle-outline"
+                                          : "chatbox-ellipses-outline"
+                                      }
+                                      size={14}
+                                      color={
+                                        hasLowScore
+                                          ? bento.butterText
+                                          : bento.mintText
+                                      }
+                                    />
+                                    <Text
+                                      style={[
+                                        styles.gradeSpotlightPillText,
+                                        {
+                                          color: hasLowScore
+                                            ? bento.butterText
+                                            : bento.mintText,
+                                        },
+                                      ]}
+                                    >
+                                      {hasLowScore
+                                        ? "Perlu Perhatian"
+                                        : "Catatan Guru"}
+                                    </Text>
+                                  </View>
+                                  <Text style={styles.gradeSpotlightScore}>
+                                    {spotlightRow.finalScore} / 100
+                                  </Text>
+                                </View>
+
+                                <Text style={styles.gradeSpotlightSubject}>
+                                  {spotlightRow.subject}
+                                </Text>
+                                <Text style={styles.gradeSpotlightTeacher}>
+                                  {spotlightRow.teacherName || "Guru Pengampu"}{" "}
+                                  · Sem {spotlightRow.semester} (
+                                  {spotlightRow.academicYear})
+                                </Text>
+                                <Text style={styles.gradeSpotlightNote}>
+                                  {spotlightRow.latestNotes ||
+                                    "Belum ada catatan tertulis dari guru pengampu."}
+                                </Text>
+                              </View>
+                            )}
+
+                            {/* Daftar Rekap per Mapel atau Rincian per Jenis Ujian */}
+                            <View style={styles.gradeSectionHeaderRow}>
+                              <Text style={styles.sectionHeading}>
+                                {gradeFilter === "REKAP"
+                                  ? "Rekap Ujian per Mata Pelajaran"
+                                  : `Daftar Nilai ${ASSESSMENT_TYPE_LABELS[gradeFilter]}`}
+                              </Text>
+                            </View>
+
+                            <View style={styles.listCard}>
+                              {gradeFilter === "REKAP" ? (
+                                reportRows.map((row, idx) => {
+                                  const badge = getScoreBadge(row.finalScore);
+                                  const barColor = getProgressColor(
+                                    row.finalScore
+                                  );
+                                  const clampedWidth = `${Math.max(
+                                    0,
+                                    Math.min(100, row.finalScore)
+                                  )}%` as `${number}%`;
+
+                                  return (
+                                    <React.Fragment key={row.subject}>
+                                      {idx > 0 && <Separator />}
+                                      <View style={styles.gradeItemRow}>
+                                        <View style={styles.gradeItemTop}>
+                                          <View style={styles.gradeItemTitleCol}>
+                                            <Text style={styles.gradeItemSubject}>
+                                              {row.subject}
+                                            </Text>
+                                            <Text style={styles.gradeItemMeta}>
+                                              Sem {row.semester} (
+                                              {row.academicYear}) ·{" "}
+                                              {row.teacherName ||
+                                                "Guru Pengampu"}
+                                            </Text>
+                                          </View>
+                                          <View style={styles.gradeItemRightCol}>
+                                            <Text style={styles.gradeItemScore}>
+                                              {row.finalScore}
+                                            </Text>
+                                            <View
+                                              style={[
+                                                styles.gradeItemStatusPill,
+                                                { backgroundColor: badge.bg },
+                                              ]}
+                                            >
+                                              <Text
+                                                style={[
+                                                  styles.gradeItemStatusText,
+                                                  { color: badge.text },
+                                                ]}
+                                              >
+                                                {badge.label}
+                                              </Text>
+                                            </View>
+                                          </View>
+                                        </View>
+
+                                        {/* Breakdown UH / UTS / UAS */}
+                                        <View style={styles.examBreakdownRow}>
+                                          <View style={styles.examChipCell}>
+                                            <Text style={styles.examChipLabel}>
+                                              UH{row.uhScores.length > 1 ? ` (${row.uhScores.length}x)` : ""}
+                                            </Text>
+                                            <Text style={styles.examChipVal}>
+                                              {fmtOpt(row.uhAvg)}
+                                            </Text>
+                                          </View>
+                                          <View style={styles.examChipCell}>
+                                            <Text style={styles.examChipLabel}>
+                                              UTS
+                                            </Text>
+                                            <Text style={styles.examChipVal}>
+                                              {fmtOpt(row.utsScore)}
+                                            </Text>
+                                          </View>
+                                          <View style={styles.examChipCell}>
+                                            <Text style={styles.examChipLabel}>
+                                              UAS
+                                            </Text>
+                                            <Text style={styles.examChipVal}>
+                                              {fmtOpt(row.uasScore)}
+                                            </Text>
+                                          </View>
+                                        </View>
+
+                                        <View style={styles.gradeProgressTrack}>
+                                          <View
+                                            style={[
+                                              styles.gradeProgressFill,
+                                              {
+                                                width: clampedWidth,
+                                                backgroundColor: barColor,
+                                              },
+                                            ]}
+                                          />
+                                        </View>
+
+                                        {Boolean(row.latestNotes) && (
+                                          <Text style={styles.gradeItemNote}>
+                                            {row.latestNotes}
+                                          </Text>
+                                        )}
+                                      </View>
+                                    </React.Fragment>
+                                  );
+                                })
+                              ) : filteredExamGrades.length === 0 ? (
+                                <View style={styles.emptyInlineRow}>
+                                  <Text style={styles.emptyInlineText}>
+                                    Belum ada nilai{" "}
+                                    {ASSESSMENT_TYPE_LABELS[gradeFilter]} yang
+                                    dirilis untuk anak ini.
+                                  </Text>
+                                </View>
+                              ) : (
+                                filteredExamGrades.map((grade, idx) => {
+                                  const badge = getScoreBadge(grade.score);
+                                  const barColor = getProgressColor(grade.score);
+                                  const clampedWidth = `${Math.max(
+                                    0,
+                                    Math.min(100, grade.score)
+                                  )}%` as `${number}%`;
+                                  const examTag =
+                                    grade.assessment_type || AssessmentType.UH;
+
+                                  return (
+                                    <React.Fragment key={grade.id}>
+                                      {idx > 0 && <Separator />}
+                                      <View style={styles.gradeItemRow}>
+                                        <View style={styles.gradeItemTop}>
+                                          <View style={styles.gradeItemTitleCol}>
+                                            <View style={styles.examTitleBadgeRow}>
+                                              <Badge
+                                                label={examTag}
+                                                variant={
+                                                  examTag === "UAS"
+                                                    ? "default"
+                                                    : examTag === "UTS"
+                                                    ? "warning"
+                                                    : "info"
+                                                }
+                                              />
+                                              <Text
+                                                style={styles.gradeItemSubject}
+                                                numberOfLines={1}
+                                              >
+                                                {grade.subject}
+                                              </Text>
+                                            </View>
+                                            <Text style={styles.gradeItemMeta}>
+                                              {grade.assessment_title
+                                                ? `${grade.assessment_title} · `
+                                                : ""}
+                                              {grade.teacher_name ||
+                                                "Guru Pengampu"}
+                                            </Text>
+                                          </View>
+                                          <View style={styles.gradeItemRightCol}>
+                                            <Text style={styles.gradeItemScore}>
+                                              {grade.score}
+                                            </Text>
+                                            <View
+                                              style={[
+                                                styles.gradeItemStatusPill,
+                                                { backgroundColor: badge.bg },
+                                              ]}
+                                            >
+                                              <Text
+                                                style={[
+                                                  styles.gradeItemStatusText,
+                                                  { color: badge.text },
+                                                ]}
+                                              >
+                                                {badge.label}
+                                              </Text>
+                                            </View>
+                                          </View>
+                                        </View>
+
+                                        <View style={styles.gradeProgressTrack}>
+                                          <View
+                                            style={[
+                                              styles.gradeProgressFill,
+                                              {
+                                                width: clampedWidth,
+                                                backgroundColor: barColor,
+                                              },
+                                            ]}
+                                          />
+                                        </View>
+
+                                        {Boolean(grade.notes?.trim()) && (
+                                          <Text style={styles.gradeItemNote}>
+                                            {grade.notes}
+                                          </Text>
+                                        )}
+                                      </View>
+                                    </React.Fragment>
+                                  );
+                                })
+                              )}
+                            </View>
+
+                            <ReportCardPreviewSheet
+                              visible={reportSheetOpen}
+                              onClose={() => setReportSheetOpen(false)}
+                              data={reportPdfData}
+                            />
+                          </View>
+                        );
+                      })()
+                    )}
+                  </View>
+                )}
+              </FadeSlideView>
+            </StaggerItem>
           </>
         )}
       </ScrollView>
@@ -464,7 +924,8 @@ const styles = StyleSheet.create({
   },
   statCardItemTablet: {
     flex: 1,
-    height: 168,
+    minWidth: 0,
+    minHeight: 164,
     alignSelf: "stretch",
   },
   statCardsMobileSection: {
@@ -522,5 +983,231 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
     textAlign: "center",
+  },
+  gradesStack: {
+    gap: spacing.md,
+  },
+  gradeHeroCard: {
+    backgroundColor: bento.iceBlue,
+    borderRadius: radius.xxl,
+    padding: layout.heroPadding,
+    gap: spacing.sm,
+  },
+  gradeHeroTopRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  gradeHeroTextCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  gradeHeroEyebrow: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: bento.iceBlueText,
+  },
+  gradeHeroScoreRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+    marginTop: 4,
+  },
+  gradeHeroScore: {
+    fontSize: 36,
+    lineHeight: 42,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.tight,
+  },
+  gradeHeroScale: {
+    fontSize: typography.size.base,
+    fontFamily: typography.family.medium,
+    fontVariant: ["tabular-nums"],
+    color: bento.pastelMutedText,
+  },
+  gradeHeroIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.lg,
+    backgroundColor: bento.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reportPdfButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
+  },
+  reportPdfButtonText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+  },
+  examBreakdownRow: {
+    flexDirection: "row",
+    gap: spacing.xs,
+  },
+  examChipCell: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: bento.pillSurface,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  examChipLabel: {
+    fontSize: 11,
+    fontFamily: typography.family.medium,
+    color: bento.pastelMutedText,
+  },
+  examChipVal: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  examTitleBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  gradeHeroMeta: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    color: bento.pastelMutedText,
+  },
+  gradeSpotlightCard: {
+    borderRadius: radius.xxl,
+    padding: layout.cardPadding,
+    borderWidth: 1,
+    gap: spacing.xs,
+  },
+  gradeSpotlightWarning: {
+    backgroundColor: bento.surface,
+    borderColor: shadcn.status.warning.border,
+  },
+  gradeSpotlightNeutral: {
+    backgroundColor: bento.surface,
+    borderColor: shadcn.border,
+  },
+  gradeSpotlightHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    marginBottom: 2,
+  },
+  gradeSpotlightPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  gradeSpotlightPillText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+  },
+  gradeSpotlightScore: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  gradeSpotlightSubject: {
+    fontSize: typography.size.base,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+  },
+  gradeSpotlightTeacher: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+  },
+  gradeSpotlightNote: {
+    fontSize: typography.size.sm,
+    lineHeight: typography.lineHeight.sm,
+    fontFamily: typography.family.regular,
+    color: shadcn.foreground,
+    marginTop: 4,
+  },
+  gradeSectionHeaderRow: {
+    marginTop: spacing.xs,
+  },
+  gradeItemRow: {
+    paddingVertical: spacing.md,
+    gap: spacing.sm,
+  },
+  gradeItemTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  gradeItemTitleCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  gradeItemSubject: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
+  gradeItemMeta: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+  },
+  gradeItemRightCol: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    flexShrink: 0,
+  },
+  gradeItemScore: {
+    fontSize: typography.size.base,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  gradeItemStatusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+  },
+  gradeItemStatusText: {
+    fontSize: 11,
+    fontFamily: typography.family.semibold,
+  },
+  gradeProgressTrack: {
+    height: 8,
+    width: "100%",
+    borderRadius: radius.full,
+    backgroundColor: shadcn.secondary,
+    overflow: "hidden",
+  },
+  gradeProgressFill: {
+    height: "100%",
+    borderRadius: radius.full,
+  },
+  gradeItemNote: {
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
   },
 });

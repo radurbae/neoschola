@@ -1,5 +1,9 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Animated,
+  Platform,
+  Pressable,
+  ScrollView,
   View,
   Text,
   StyleSheet,
@@ -24,7 +28,12 @@ import {
   typography,
 } from "../../theme/tokens";
 import { Avatar } from "./shadcn";
-import { FadeSlideView, SpringPressable } from "./motion";
+import {
+  FadeSlideView,
+  MOTION,
+  SpringPressable,
+  useReducedMotion,
+} from "./motion";
 
 export interface ShellNavItem {
   key: string;
@@ -33,11 +42,31 @@ export interface ShellNavItem {
   icon: keyof typeof Ionicons.glyphMap;
   activeIcon: keyof typeof Ionicons.glyphMap;
   href: string;
+  badgeCount?: number;
+}
+
+/**
+ * Helper heading semantik cross-platform (RN Web render <h1-h6> + ARIA, Native header).
+ */
+export const headingAria = (level: 1 | 2 | 3 | 4 | 5 | 6 = 1) =>
+  Platform.OS === "web"
+    ? ({ role: "heading", "aria-level": level } as any)
+    : ({ accessibilityRole: "header" as const });
+
+export interface ShellFloatingAction {
+  icon: keyof typeof Ionicons.glyphMap;
+  activeIcon?: keyof typeof Ionicons.glyphMap;
+  isActive?: boolean;
+  badgeCount?: number;
+  accessibilityLabel: string;
+  onPress: () => void;
 }
 
 export interface ResponsiveShellProps {
   navItems: ShellNavItem[];
   activeKey: string;
+  hideNav?: boolean;
+  floatingAction?: ShellFloatingAction;
   onSelect: (href: string) => void;
   onLogout?: () => void;
   children: React.ReactNode;
@@ -46,6 +75,8 @@ export interface ResponsiveShellProps {
 export function ResponsiveShell({
   navItems,
   activeKey,
+  hideNav,
+  floatingAction,
   onSelect,
   onLogout,
   children,
@@ -53,30 +84,441 @@ export function ResponsiveShell({
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isTablet = width >= breakpoints.tablet;
+  const reducedMotion = useReducedMotion();
+
+  const [railExpanded, setRailExpanded] = useState(false);
+  const railWidthAnim = useRef(new Animated.Value(72)).current;
+
+  const [railItemLayouts, setRailItemLayouts] = useState<
+    Record<string, { y: number; height: number }>
+  >({});
+  const railPillY = useRef(new Animated.Value(0)).current;
+  const railPillInitialized = useRef(false);
+
+  const [dockItemLayouts, setDockItemLayouts] = useState<
+    Record<string, { x: number; width: number }>
+  >({});
+  const dockPillX = useRef(new Animated.Value(0)).current;
+  const dockPillW = useRef(new Animated.Value(44)).current;
+  const dockPillInitialized = useRef(false);
+
+  useEffect(() => {
+    const targetWidth = railExpanded ? 208 : 72;
+    if (reducedMotion) {
+      railWidthAnim.setValue(targetWidth);
+      return;
+    }
+    Animated.timing(railWidthAnim, {
+      toValue: targetWidth,
+      duration: MOTION.duration.normal,
+      easing: MOTION.easeSmooth,
+      useNativeDriver: false,
+    }).start();
+  }, [railExpanded, railWidthAnim, reducedMotion]);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || !isTablet) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      e.preventDefault();
+      setRailExpanded((prev) => !prev);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isTablet]);
+
+  const activeRailIndex = navItems.findIndex((item) => item.key === activeKey);
+  const measuredRailActive = activeRailIndex >= 0 ? railItemLayouts[activeKey] : undefined;
+
+  useEffect(() => {
+    if (!isTablet || activeRailIndex < 0) return;
+    const targetY = measuredRailActive
+      ? measuredRailActive.y
+      : activeRailIndex * (44 + spacing.sm);
+    if (!railPillInitialized.current || reducedMotion) {
+      railPillY.setValue(targetY);
+      railPillInitialized.current = true;
+      return;
+    }
+    Animated.timing(railPillY, {
+      toValue: targetY,
+      duration: MOTION.duration.normal,
+      easing: MOTION.easeSmooth,
+      useNativeDriver: Platform.OS !== "web",
+    }).start();
+  }, [
+    activeRailIndex,
+    isTablet,
+    measuredRailActive,
+    railPillY,
+    reducedMotion,
+  ]);
+
+  const mobileNavItems = navItems.slice(0, 5);
+  const activeDockIndex = mobileNavItems.findIndex((item) => item.key === activeKey);
+  const measuredDockActive = activeDockIndex >= 0 ? dockItemLayouts[activeKey] : undefined;
+
+  useEffect(() => {
+    if (isTablet || !measuredDockActive) return;
+    if (!dockPillInitialized.current || reducedMotion) {
+      dockPillX.setValue(measuredDockActive.x);
+      dockPillW.setValue(measuredDockActive.width);
+      dockPillInitialized.current = true;
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(dockPillX, {
+        toValue: measuredDockActive.x,
+        duration: MOTION.duration.normal,
+        easing: MOTION.easeSmooth,
+        useNativeDriver: false,
+      }),
+      Animated.timing(dockPillW, {
+        toValue: measuredDockActive.width,
+        duration: MOTION.duration.normal,
+        easing: MOTION.easeSmooth,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  }, [
+    dockPillW,
+    dockPillX,
+    isTablet,
+    measuredDockActive,
+    reducedMotion,
+  ]);
 
   if (isTablet) {
     return (
       <View style={styles.tabletOuterFrame}>
-        <View style={styles.tabletRail}>
-          <View style={styles.tabletBadgeContainer}>
-            <Text style={styles.tabletBadgeText}>NS</Text>
-          </View>
+        {!hideNav && (
+          <Animated.View
+            role="navigation"
+            aria-label="Navigasi utama"
+            style={[
+              styles.tabletRail,
+              { width: railWidthAnim },
+              railExpanded && styles.tabletRailExpanded,
+            ]}
+          >
+            <View
+              style={[
+                styles.tabletBrandRow,
+                railExpanded && styles.tabletBrandRowExpanded,
+              ]}
+            >
+              <View style={styles.tabletBadgeContainer}>
+                <Text style={styles.tabletBadgeText}>NS</Text>
+              </View>
+              {railExpanded && (
+                <Text style={styles.tabletBrandTitle} numberOfLines={1}>
+                  NeoSchola
+                </Text>
+              )}
+            </View>
 
-          <View style={styles.tabletNavList}>
-            {navItems.map((item) => {
-              const isActive = item.key === activeKey;
-              return (
-                <SpringPressable
-                  key={item.key}
-                  onPress={() => onSelect(item.href)}
+            <View
+              style={[
+                styles.tabletNavList,
+                railExpanded && styles.tabletNavListExpanded,
+              ]}
+            >
+              {activeRailIndex >= 0 && (
+                <Animated.View
+                  pointerEvents="none"
                   style={[
-                    styles.tabletNavButton,
-                    isActive && styles.tabletNavButtonActive,
+                    styles.tabletRailPill,
+                    {
+                      height: measuredRailActive?.height ?? 44,
+                      transform: [{ translateY: railPillY }],
+                    },
                   ]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isActive }}
-                  accessibilityLabel={item.accessibilityLabel || item.label}
                 >
+                  <View style={styles.tabletRailActiveAccent} />
+                </Animated.View>
+              )}
+
+              {navItems.map((item) => {
+                const isActive = item.key === activeKey;
+                const hasBadge =
+                  typeof item.badgeCount === "number" && item.badgeCount > 0;
+                return (
+                  <SpringPressable
+                    key={item.key}
+                    onPress={() => onSelect(item.href)}
+                    onLayout={(e) => {
+                      const { y, height } = e.nativeEvent.layout;
+                      setRailItemLayouts((prev) =>
+                        prev[item.key]?.y === y &&
+                        prev[item.key]?.height === height
+                          ? prev
+                          : { ...prev, [item.key]: { y, height } }
+                      );
+                    }}
+                    style={[
+                      styles.tabletNavButton,
+                      railExpanded && styles.tabletNavButtonExpanded,
+                      isActive &&
+                        !measuredRailActive &&
+                        activeRailIndex < 0 &&
+                        styles.tabletNavButtonActive,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    accessibilityLabel={item.accessibilityLabel || item.label}
+                  >
+                    <View style={styles.tabletNavIconWrap}>
+                      <Ionicons
+                        name={isActive ? item.activeIcon : item.icon}
+                        size={22}
+                        color={
+                          isActive
+                            ? bento.obsidianForeground
+                            : bento.obsidianMuted
+                        }
+                      />
+                      {!railExpanded && hasBadge && (
+                        <View style={styles.tabletNavBadgeCollapsed}>
+                          <Text style={styles.tabletNavBadgeText}>
+                            {item.badgeCount! > 99 ? "99+" : item.badgeCount}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    {railExpanded && (
+                      <Text
+                        style={[
+                          styles.tabletNavLabel,
+                          isActive && styles.tabletNavLabelActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {item.label}
+                      </Text>
+                    )}
+                    {railExpanded && hasBadge && (
+                      <View style={styles.tabletNavBadgeExpanded}>
+                        <Text style={styles.tabletNavBadgeText}>
+                          {item.badgeCount! > 99 ? "99+" : item.badgeCount}
+                        </Text>
+                      </View>
+                    )}
+                  </SpringPressable>
+                );
+              })}
+            </View>
+
+            <View
+              style={[
+                styles.tabletRailFooter,
+                railExpanded && styles.tabletRailFooterExpanded,
+              ]}
+            >
+              <SpringPressable
+                onPress={() => setRailExpanded((prev) => !prev)}
+                style={[
+                  styles.tabletNavButton,
+                  railExpanded && styles.tabletNavButtonExpanded,
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: railExpanded }}
+                accessibilityLabel={
+                  railExpanded ? "Ringkas navigasi" : "Perluas navigasi"
+                }
+              >
+                <Ionicons
+                  name={railExpanded ? "chevron-back" : "chevron-forward"}
+                  size={20}
+                  color={bento.obsidianMuted}
+                />
+                {railExpanded && (
+                  <>
+                    <Text style={styles.tabletNavLabel} numberOfLines={1}>
+                      Ringkas
+                    </Text>
+                    {Platform.OS === "web" && (
+                      <View style={styles.tabletKbdBadge}>
+                        <Text style={styles.tabletKbdText}>[</Text>
+                      </View>
+                    )}
+                  </>
+                )}
+              </SpringPressable>
+
+              <SpringPressable
+                onPress={onLogout}
+                style={[
+                  styles.tabletLogoutButton,
+                  railExpanded && styles.tabletNavButtonExpanded,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Keluar akun"
+              >
+                <Ionicons
+                  name="log-out-outline"
+                  size={22}
+                  color={bento.obsidianMuted}
+                />
+                {railExpanded && (
+                  <Text style={styles.tabletNavLabel} numberOfLines={1}>
+                    Keluar
+                  </Text>
+                )}
+              </SpringPressable>
+            </View>
+          </Animated.View>
+        )}
+
+        <View role="main" style={styles.tabletContentArea}>
+          <FadeSlideView transitionKey={activeKey} style={styles.fillArea}>
+            {children}
+          </FadeSlideView>
+          {Boolean(floatingAction) && (
+            <SpringPressable
+              onPress={floatingAction!.onPress}
+              style={[
+                styles.floatingActionButton,
+                styles.floatingActionTablet,
+                floatingAction!.isActive && styles.floatingActionButtonActive,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={floatingAction!.accessibilityLabel}
+              accessibilityState={{ selected: floatingAction!.isActive }}
+            >
+              <Ionicons
+                name={
+                  floatingAction!.isActive && floatingAction!.activeIcon
+                    ? floatingAction!.activeIcon
+                    : floatingAction!.icon
+                }
+                size={24}
+                color={
+                  floatingAction!.isActive
+                    ? bento.creamBadge
+                    : bento.obsidianForeground
+                }
+              />
+              {!floatingAction!.isActive &&
+                typeof floatingAction!.badgeCount === "number" &&
+                floatingAction!.badgeCount > 0 && (
+                  <View style={styles.floatingActionBadge}>
+                    <Text style={styles.floatingActionBadgeText}>
+                      {floatingAction!.badgeCount > 99
+                        ? "99+"
+                        : floatingAction!.badgeCount}
+                    </Text>
+                  </View>
+                )}
+            </SpringPressable>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  const dockBottom = Math.max(insets.bottom, 14);
+  const contentInsets = { ...insets, top: 0 };
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.mobileContainer}>
+      <SafeAreaInsetsContext.Provider value={contentInsets}>
+        <View role="main" style={styles.mobileContentArea}>
+          <FadeSlideView transitionKey={activeKey} style={styles.fillArea}>
+            {children}
+          </FadeSlideView>
+        </View>
+      </SafeAreaInsetsContext.Provider>
+
+      {Boolean(floatingAction) && (
+        <SpringPressable
+          onPress={floatingAction!.onPress}
+          style={[
+            styles.floatingActionButton,
+            styles.floatingActionMobile,
+            { bottom: hideNav ? dockBottom : dockBottom + 76 },
+            floatingAction!.isActive && styles.floatingActionButtonActive,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={floatingAction!.accessibilityLabel}
+          accessibilityState={{ selected: floatingAction!.isActive }}
+        >
+          <Ionicons
+            name={
+              floatingAction!.isActive && floatingAction!.activeIcon
+                ? floatingAction!.activeIcon
+                : floatingAction!.icon
+            }
+            size={24}
+            color={
+              floatingAction!.isActive
+                ? bento.creamBadge
+                : bento.obsidianForeground
+            }
+          />
+          {!floatingAction!.isActive &&
+            typeof floatingAction!.badgeCount === "number" &&
+            floatingAction!.badgeCount > 0 && (
+              <View style={styles.floatingActionBadge}>
+                <Text style={styles.floatingActionBadgeText}>
+                  {floatingAction!.badgeCount > 99
+                    ? "99+"
+                    : floatingAction!.badgeCount}
+                </Text>
+              </View>
+            )}
+        </SpringPressable>
+      )}
+
+      {!hideNav && (
+        <View
+          role="navigation"
+          aria-label="Navigasi utama"
+          style={[styles.mobileDock, { bottom: dockBottom }]}
+        >
+          {Boolean(measuredDockActive) && (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.mobileDockPill,
+                {
+                  width: dockPillW,
+                  transform: [{ translateX: dockPillX }],
+                },
+              ]}
+            />
+          )}
+          {mobileNavItems.map((item) => {
+            const isActive = item.key === activeKey;
+            const hasBadge =
+              typeof item.badgeCount === "number" && item.badgeCount > 0;
+            return (
+              <SpringPressable
+                key={item.key}
+                onPress={() => onSelect(item.href)}
+                onLayout={(e) => {
+                  const { x, width: btnWidth } = e.nativeEvent.layout;
+                  setDockItemLayouts((prev) =>
+                    prev[item.key]?.x === x && prev[item.key]?.width === btnWidth
+                      ? prev
+                      : { ...prev, [item.key]: { x, width: btnWidth } }
+                  );
+                }}
+                style={styles.mobileDockButton}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={item.accessibilityLabel || item.label}
+              >
+                <View style={styles.tabletNavIconWrap}>
                   <Ionicons
                     name={isActive ? item.activeIcon : item.icon}
                     size={22}
@@ -86,79 +528,25 @@ export function ResponsiveShell({
                         : bento.obsidianMuted
                     }
                   />
-                </SpringPressable>
-              );
-            })}
-          </View>
-
-          <SpringPressable
-            onPress={onLogout}
-            style={styles.tabletLogoutButton}
-            accessibilityRole="button"
-            accessibilityLabel="Keluar akun"
-          >
-            <Ionicons
-              name="log-out-outline"
-              size={22}
-              color={bento.obsidianMuted}
-            />
-          </SpringPressable>
+                  {hasBadge && (
+                    <View style={styles.mobileDockBadge}>
+                      <Text style={styles.tabletNavBadgeText}>
+                        {item.badgeCount! > 99 ? "99+" : item.badgeCount}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                <View
+                  style={[
+                    styles.mobileActiveDot,
+                    isActive && styles.mobileActiveDotVisible,
+                  ]}
+                />
+              </SpringPressable>
+            );
+          })}
         </View>
-
-        <View style={styles.tabletContentArea}>
-          <FadeSlideView transitionKey={activeKey} style={styles.fillArea}>
-            {children}
-          </FadeSlideView>
-        </View>
-      </View>
-    );
-  }
-
-  const mobileNavItems = navItems.slice(0, 5);
-  const dockBottom = Math.max(insets.bottom, 14);
-  const contentInsets = { ...insets, top: 0 };
-
-  return (
-    <SafeAreaView edges={["top"]} style={styles.mobileContainer}>
-      <SafeAreaInsetsContext.Provider value={contentInsets}>
-        <View style={styles.mobileContentArea}>
-          <FadeSlideView transitionKey={activeKey} style={styles.fillArea}>
-            {children}
-          </FadeSlideView>
-        </View>
-      </SafeAreaInsetsContext.Provider>
-
-      <View style={[styles.mobileDock, { bottom: dockBottom }]}>
-        {mobileNavItems.map((item) => {
-          const isActive = item.key === activeKey;
-          return (
-            <SpringPressable
-              key={item.key}
-              onPress={() => onSelect(item.href)}
-              style={styles.mobileDockButton}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isActive }}
-              accessibilityLabel={item.accessibilityLabel || item.label}
-            >
-              <Ionicons
-                name={isActive ? item.activeIcon : item.icon}
-                size={22}
-                color={
-                  isActive
-                    ? bento.obsidianForeground
-                    : bento.obsidianMuted
-                }
-              />
-              <View
-                style={[
-                  styles.mobileActiveDot,
-                  isActive && styles.mobileActiveDotVisible,
-                ]}
-              />
-            </SpringPressable>
-          );
-        })}
-      </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -201,14 +589,30 @@ export function TopUtilityBar({
     gap: 12,
   };
 
+  const hasRightActions = Boolean(
+    onPressAnnouncements ||
+      onPressNotifications ||
+      profileName ||
+      onPressProfile
+  );
+
   return (
-    <View style={[styles.topUtilityBar, dynamicBarPadding]}>
-      <View style={styles.topUtilityLeft}>
+    <View role="banner" style={[styles.topUtilityBar, dynamicBarPadding]}>
+      <View
+        style={[
+          styles.topUtilityLeft,
+          !hasRightActions && styles.topUtilityLeftFull,
+        ]}
+      >
         {Boolean(leftAction) && (
           <View style={styles.topUtilityLeftAction}>{leftAction}</View>
         )}
         <View style={styles.topUtilityTextGroup}>
-          <Text style={styles.topUtilityTitle} numberOfLines={1}>
+          <Text
+            {...headingAria(1)}
+            style={styles.topUtilityTitle}
+            numberOfLines={1}
+          >
             {title}
           </Text>
           {Boolean(subtitle) && (
@@ -219,58 +623,71 @@ export function TopUtilityBar({
         </View>
       </View>
 
-      <View style={styles.topUtilityRight}>
-        {Boolean(onPressAnnouncements) && (
-          <SpringPressable
-            onPress={onPressAnnouncements}
-            style={styles.utilityIconButton}
-            accessibilityRole="button"
-            accessibilityLabel="Pengumuman sekolah"
-          >
-            <Ionicons
-              name="megaphone-outline"
-              size={20}
-              color={shadcn.foreground}
-            />
-          </SpringPressable>
-        )}
+      {hasRightActions && (
+        <View style={styles.topUtilityRight}>
+          {Boolean(onPressAnnouncements) && (
+            <SpringPressable
+              onPress={onPressAnnouncements}
+              style={styles.utilityIconButton}
+              accessibilityRole="button"
+              accessibilityLabel="Pengumuman sekolah"
+            >
+              <Ionicons
+                name="megaphone-outline"
+                size={20}
+                color={shadcn.foreground}
+              />
+            </SpringPressable>
+          )}
 
-        {Boolean(onPressNotifications) && (
-          <SpringPressable
-            onPress={onPressNotifications}
-            style={styles.utilityIconButton}
-            accessibilityRole="button"
-            accessibilityLabel="Notifikasi"
-          >
-            <Ionicons
-              name="notifications-outline"
-              size={20}
-              color={shadcn.foreground}
-            />
-            {unreadCount > 0 && <View style={styles.notificationDot} />}
-          </SpringPressable>
-        )}
+          {Boolean(onPressNotifications) && (
+            <SpringPressable
+              onPress={onPressNotifications}
+              style={styles.utilityIconButton}
+              accessibilityRole="button"
+              accessibilityLabel="Notifikasi"
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={20}
+                color={shadcn.foreground}
+              />
+              {unreadCount > 0 && <View style={styles.notificationDot} />}
+            </SpringPressable>
+          )}
 
-        {(Boolean(profileName) || Boolean(onPressProfile)) && (
-          <SpringPressable
-            onPress={onPressProfile}
-            style={styles.profilePill}
-            accessibilityRole="button"
-            accessibilityLabel="Profil pengguna"
-            disabled={!onPressProfile}
-          >
-            <Avatar name={profileName || "User"} size="sm" />
-            <Text style={styles.profilePillName} numberOfLines={1}>
-              {firstName}
-            </Text>
-            <Ionicons
-              name="chevron-down"
-              size={16}
-              color={bento.pastelMutedText}
-            />
-          </SpringPressable>
-        )}
-      </View>
+          {(Boolean(profileName) || Boolean(onPressProfile)) &&
+            (isTablet ? (
+              <SpringPressable
+                onPress={onPressProfile}
+                style={styles.profilePill}
+                accessibilityRole="button"
+                accessibilityLabel="Profil pengguna"
+                disabled={!onPressProfile}
+              >
+                <Avatar name={profileName || "User"} size="sm" />
+                <Text style={styles.profilePillName} numberOfLines={1}>
+                  {firstName}
+                </Text>
+                <Ionicons
+                  name="chevron-down"
+                  size={16}
+                  color={bento.pastelMutedText}
+                />
+              </SpringPressable>
+            ) : (
+              <SpringPressable
+                onPress={onPressProfile}
+                style={styles.utilityIconButton}
+                accessibilityRole="button"
+                accessibilityLabel="Profil pengguna"
+                disabled={!onPressProfile}
+              >
+                <Avatar name={profileName || "User"} size="sm" />
+              </SpringPressable>
+            ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -281,6 +698,7 @@ export interface PastelStatCardProps {
   label: string;
   trendText?: string;
   icon: keyof typeof Ionicons.glyphMap;
+  compact?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -292,6 +710,7 @@ export function PastelStatCard({
   label,
   trendText,
   icon,
+  compact = false,
   onPress,
   accessibilityLabel,
   style,
@@ -333,6 +752,7 @@ export function PastelStatCard({
         <View
           style={[
             styles.statCardContainer,
+            compact && styles.statCardContainerCompact,
             styles.statCardFillInner,
             { backgroundColor: getToneBackground() },
           ]}
@@ -346,15 +766,30 @@ export function PastelStatCard({
             </Text>
           </View>
 
-          <View style={styles.statCardBottomRow}>
-            <View style={styles.statCardIconBox}>
-              <Ionicons name={icon} size={18} color={shadcn.foreground} />
+          <View
+            style={[
+              styles.statCardBottomRow,
+              compact && styles.statCardBottomRowCompact,
+            ]}
+          >
+            <View
+              style={[
+                styles.statCardIconBox,
+                compact && styles.statCardIconBoxCompact,
+              ]}
+            >
+              <Ionicons
+                name={icon}
+                size={compact ? 15 : 18}
+                color={shadcn.foreground}
+              />
             </View>
             {Boolean(trendText) && (
               <Text
-                numberOfLines={1}
+                numberOfLines={compact ? 2 : 1}
                 style={[
                   styles.statCardTrendText,
+                  compact && styles.statCardTrendTextCompact,
                   { color: getTrendTextColor() },
                 ]}
               >
@@ -371,6 +806,7 @@ export function PastelStatCard({
     <View
       style={[
         styles.statCardContainer,
+        compact && styles.statCardContainerCompact,
         { backgroundColor: getToneBackground() },
         style,
       ]}
@@ -384,15 +820,30 @@ export function PastelStatCard({
         </Text>
       </View>
 
-      <View style={styles.statCardBottomRow}>
-        <View style={styles.statCardIconBox}>
-          <Ionicons name={icon} size={18} color={shadcn.foreground} />
+      <View
+        style={[
+          styles.statCardBottomRow,
+          compact && styles.statCardBottomRowCompact,
+        ]}
+      >
+        <View
+          style={[
+            styles.statCardIconBox,
+            compact && styles.statCardIconBoxCompact,
+          ]}
+        >
+          <Ionicons
+            name={icon}
+            size={compact ? 15 : 18}
+            color={shadcn.foreground}
+          />
         </View>
         {Boolean(trendText) && (
           <Text
-            numberOfLines={1}
+            numberOfLines={compact ? 2 : 1}
             style={[
               styles.statCardTrendText,
+              compact && styles.statCardTrendTextCompact,
               { color: getTrendTextColor() },
             ]}
           >
@@ -435,7 +886,97 @@ export function MiniTrendChart({
   onPeriodChange,
   style,
 }: MiniTrendChartProps) {
-  const maxValue = points.length > 0 ? Math.max(...points.map((p) => p.value), 1) : 1;
+  const reducedMotion = useReducedMotion();
+  const [selectedBarIndex, setSelectedBarIndex] = useState<number | null>(null);
+  const [periodLayouts, setPeriodLayouts] = useState<
+    Record<string, { x: number; width: number }>
+  >({});
+
+  const thumbX = useRef(new Animated.Value(0)).current;
+  const thumbW = useRef(new Animated.Value(0)).current;
+  const thumbInitialized = useRef(false);
+
+  const barAnimsRef = useRef<Animated.Value[]>([]);
+  if (barAnimsRef.current.length !== points.length) {
+    barAnimsRef.current = points.map(
+      (_, i) => barAnimsRef.current[i] ?? new Animated.Value(4)
+    );
+  }
+
+  const maxValue =
+    points.length > 0 ? Math.max(...points.map((p) => p.value), 1) : 1;
+
+  useEffect(() => {
+    setSelectedBarIndex(null);
+  }, [activePeriod]);
+
+  useEffect(() => {
+    if (points.length === 0) return;
+    const animations = points.map((point, index) => {
+      const isZero = point.value === 0;
+      const targetHeight = isZero
+        ? 4
+        : Math.max((point.value / maxValue) * 52, 6);
+      const anim = barAnimsRef.current[index];
+      if (reducedMotion) {
+        anim.setValue(targetHeight);
+        return null;
+      }
+      anim.setValue(4);
+      return Animated.timing(anim, {
+        toValue: targetHeight,
+        duration: MOTION.duration.chart,
+        easing: MOTION.easeOutExpo,
+        useNativeDriver: false,
+      });
+    });
+
+    if (reducedMotion) return;
+    const validAnims = animations.filter(
+      (a): a is Animated.CompositeAnimation => a !== null
+    );
+    const composite = Animated.stagger(28, validAnims);
+    composite.start();
+    return () => composite.stop();
+  }, [points, activePeriod, maxValue, reducedMotion]);
+
+  const activePeriodLayout = activePeriod
+    ? periodLayouts[activePeriod]
+    : undefined;
+
+  useEffect(() => {
+    if (!activePeriodLayout) return;
+    if (!thumbInitialized.current || reducedMotion) {
+      thumbX.setValue(activePeriodLayout.x);
+      thumbW.setValue(activePeriodLayout.width);
+      thumbInitialized.current = true;
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(thumbX, {
+        toValue: activePeriodLayout.x,
+        duration: MOTION.duration.normal,
+        easing: MOTION.easeSmooth,
+        useNativeDriver: false,
+      }),
+      Animated.timing(thumbW, {
+        toValue: activePeriodLayout.width,
+        duration: MOTION.duration.normal,
+        easing: MOTION.easeSmooth,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  }, [activePeriodLayout, reducedMotion, thumbW, thumbX]);
+
+  const selectedPoint =
+    selectedBarIndex !== null && points[selectedBarIndex]
+      ? points[selectedBarIndex]
+      : null;
+  const displayedCallout = selectedPoint
+    ? `${selectedPoint.label}: ${selectedPoint.value}${
+        heroValue.includes("%") ? "%" : ""
+      }`
+    : calloutText;
 
   return (
     <View style={[styles.trendCard, style]}>
@@ -445,9 +986,9 @@ export function MiniTrendChart({
           <Text style={styles.trendHeroLabel}>{heroLabel}</Text>
         </View>
 
-        {Boolean(calloutText) && (
+        {Boolean(displayedCallout) && (
           <View style={styles.trendCalloutPill}>
-            <Text style={styles.trendCalloutText}>{calloutText}</Text>
+            <Text style={styles.trendCalloutText}>{displayedCallout}</Text>
           </View>
         )}
       </View>
@@ -460,48 +1001,86 @@ export function MiniTrendChart({
             </Text>
           </View>
         ) : (
-          points.map((point, index) => {
-            const isLast = index === points.length - 1;
-            const isZero = point.value === 0;
-            const barHeight = isZero
-              ? 4
-              : Math.max((point.value / maxValue) * 52, 6);
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.sparklineScroll}
+            contentContainerStyle={styles.sparklineScrollContent}
+          >
+            {points.map((point, index) => {
+              const isLast = index === points.length - 1;
+              const isZero = point.value === 0;
+              const isSelected = selectedBarIndex === index;
+              const barAnim = barAnimsRef.current[index];
 
-            return (
-              <View key={point.label + index} style={styles.sparklineBarColumn}>
-                <View
-                  style={[
-                    styles.sparklineBar,
-                    {
-                      height: barHeight,
-                      backgroundColor: isZero
-                        ? shadcn.border
-                        : isLast
-                        ? bento.iceBlueActive
-                        : bento.iceBlueBar,
-                    },
-                  ]}
-                />
-                <Text style={styles.sparklineBarLabel}>{point.label}</Text>
-              </View>
-            );
-          })
+              return (
+                <Pressable
+                  key={point.label + index}
+                  onPress={() =>
+                    setSelectedBarIndex((prev) => (prev === index ? null : index))
+                  }
+                  style={styles.sparklineBarColumn}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${point.label}: ${point.value}`}
+                >
+                  <Animated.View
+                    style={[
+                      styles.sparklineBar,
+                      {
+                        height: barAnim,
+                        backgroundColor: isZero
+                          ? "#64748B"
+                          : isSelected || (selectedBarIndex === null && isLast)
+                          ? bento.iceBlueActive
+                          : bento.iceBlueBar,
+                      },
+                    ]}
+                  />
+                  <Text style={styles.sparklineBarLabel}>{point.label}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         )}
       </View>
 
       {Boolean(periods && periods.length > 0) && (
         <View style={styles.periodSwitcherRow}>
+          {Boolean(activePeriodLayout) && (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.periodSlidingThumb,
+                {
+                  width: thumbW,
+                  transform: [{ translateX: thumbX }],
+                },
+              ]}
+            />
+          )}
           {periods?.map((period) => {
             const isActive = period.key === activePeriod;
             return (
               <SpringPressable
                 key={period.key}
                 onPress={() => onPeriodChange?.(period.key)}
+                onLayout={(e) => {
+                  const { x, width: btnWidth } = e.nativeEvent.layout;
+                  setPeriodLayouts((prev) =>
+                    prev[period.key]?.x === x &&
+                    prev[period.key]?.width === btnWidth
+                      ? prev
+                      : { ...prev, [period.key]: { x, width: btnWidth } }
+                  );
+                }}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 style={[
                   styles.periodButton,
                   isActive
-                    ? styles.periodButtonActive
+                    ? activePeriodLayout
+                      ? styles.periodButtonActiveTransparent
+                      : styles.periodButtonActive
                     : styles.periodButtonInactive,
                 ]}
                 accessibilityRole="button"
@@ -637,15 +1216,85 @@ export function UrgentAnnouncementBanner({
   onDismiss,
   style,
 }: UrgentAnnouncementBannerProps) {
+  const reducedMotion = useReducedMotion();
+  const entranceOpacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+  const entranceY = useRef(new Animated.Value(reducedMotion ? 0 : -6)).current;
+  const entranceScale = useRef(new Animated.Value(1)).current;
+  const isClosingRef = useRef(false);
+
+  useEffect(() => {
+    isClosingRef.current = false;
+    entranceScale.setValue(1);
+    if (reducedMotion) {
+      entranceOpacity.setValue(1);
+      entranceY.setValue(0);
+      return;
+    }
+    entranceOpacity.setValue(0);
+    entranceY.setValue(-6);
+    Animated.parallel([
+      Animated.timing(entranceOpacity, {
+        toValue: 1,
+        duration: 240,
+        easing: MOTION.easeOutExpo,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+      Animated.timing(entranceY, {
+        toValue: 0,
+        duration: 240,
+        easing: MOTION.easeOutExpo,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+    ]).start();
+  }, [title, content, entranceOpacity, entranceY, entranceScale, reducedMotion]);
+
+  const handleDismiss = () => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
+    if (reducedMotion) {
+      onDismiss();
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(entranceOpacity, {
+        toValue: 0,
+        duration: MOTION.duration.exit,
+        easing: MOTION.easeInQuick,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+      Animated.timing(entranceY, {
+        toValue: -8,
+        duration: MOTION.duration.exit,
+        easing: MOTION.easeInQuick,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+      Animated.timing(entranceScale, {
+        toValue: 0.97,
+        duration: MOTION.duration.exit,
+        easing: MOTION.easeInQuick,
+        useNativeDriver: Platform.OS !== "web",
+      }),
+    ]).start(() => {
+      onDismiss();
+    });
+  };
+
   const pillLabel = isUrgent ? "DARURAT" : category || "Terbaru";
 
   return (
-    <View
+    <Animated.View
       style={[
         styles.urgentBannerContainer,
         isUrgent
           ? styles.urgentBannerDark
           : styles.urgentBannerButter,
+        {
+          opacity: entranceOpacity,
+          transform: [
+            { translateY: entranceY },
+            { scale: entranceScale },
+          ],
+        },
         style,
       ]}
     >
@@ -744,7 +1393,7 @@ export function UrgentAnnouncementBanner({
       </SpringPressable>
 
       <SpringPressable
-        onPress={onDismiss}
+        onPress={handleDismiss}
         style={styles.urgentBannerCloseBtn}
         accessibilityRole="button"
         accessibilityLabel="Tutup pengumuman"
@@ -755,7 +1404,7 @@ export function UrgentAnnouncementBanner({
           color={isUrgent ? bento.obsidianForeground : shadcn.foreground}
         />
       </SpringPressable>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -861,10 +1510,23 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   tabletRail: {
-    width: 72,
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 20,
+    overflow: "hidden",
+  },
+  tabletRailExpanded: {
+    alignItems: "flex-start",
+    paddingHorizontal: 12,
+  },
+  tabletBrandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  tabletBrandRowExpanded: {
+    width: "100%",
+    paddingHorizontal: 2,
   },
   tabletBadgeContainer: {
     width: 44,
@@ -873,6 +1535,7 @@ const styles = StyleSheet.create({
     backgroundColor: bento.creamBadge,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   tabletBadgeText: {
     fontSize: typography.size.base,
@@ -880,9 +1543,40 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.bold,
     color: bento.obsidian,
   },
+  tabletBrandTitle: {
+    fontSize: typography.size.base,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+    flexShrink: 1,
+  },
   tabletNavList: {
+    position: "relative",
     alignItems: "center",
     gap: spacing.sm,
+  },
+  tabletNavListExpanded: {
+    width: "100%",
+    alignItems: "stretch",
+  },
+  tabletRailPill: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    borderRadius: radius.md,
+    backgroundColor: bento.obsidianHover,
+    borderWidth: 1,
+    borderColor: bento.obsidianActiveBorder,
+    justifyContent: "center",
+  },
+  tabletRailActiveAccent: {
+    position: "absolute",
+    left: 0,
+    width: 3,
+    height: 20,
+    borderRadius: 9999,
+    backgroundColor: bento.iceBlueCta,
   },
   tabletNavButton: {
     width: 44,
@@ -894,8 +1588,101 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "transparent",
   },
+  tabletNavButtonExpanded: {
+    width: "100%",
+    flexDirection: "row",
+    justifyContent: "flex-start",
+    paddingHorizontal: 12,
+    gap: 10,
+  },
   tabletNavButtonActive: {
     backgroundColor: bento.obsidianHover,
+    borderWidth: 1,
+    borderColor: bento.obsidianActiveBorder,
+  },
+  tabletNavIconWrap: {
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabletNavLabel: {
+    flex: 1,
+    fontSize: typography.size.sm,
+    fontWeight: typography.weight.medium,
+    fontFamily: typography.family.medium,
+    color: bento.obsidianMuted,
+  },
+  tabletNavLabelActive: {
+    color: bento.obsidianForeground,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
+  },
+  tabletNavBadgeCollapsed: {
+    position: "absolute",
+    top: -6,
+    right: -8,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: radius.full,
+    backgroundColor: bento.iceBlueCta,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabletNavBadgeExpanded: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: radius.full,
+    backgroundColor: bento.iceBlueCta,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabletNavBadgeText: {
+    fontSize: typography.size.xs,
+    lineHeight: 16,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: bento.obsidian,
+  },
+  tabletKbdBadge: {
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 5,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: bento.obsidianBorder,
+    backgroundColor: bento.obsidianHover,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabletKbdText: {
+    fontSize: typography.size.xs,
+    lineHeight: 16,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianMuted,
+  },
+  mobileDockBadge: {
+    position: "absolute",
+    top: -6,
+    right: -10,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: radius.full,
+    backgroundColor: bento.iceBlueCta,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabletRailFooter: {
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  tabletRailFooterExpanded: {
+    width: "100%",
+    alignItems: "stretch",
   },
   tabletLogoutButton: {
     width: 44,
@@ -909,9 +1696,66 @@ const styles = StyleSheet.create({
   },
   tabletContentArea: {
     flex: 1,
+    position: "relative",
     backgroundColor: bento.surface,
     borderRadius: radius.xxl,
     overflow: "hidden",
+  },
+
+  floatingActionButton: {
+    width: 54,
+    height: 54,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: bento.obsidian,
+    borderWidth: 1,
+    borderColor: bento.obsidianBorder,
+    shadowColor: bento.obsidian,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 14,
+    elevation: 8,
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow: "0 8px 24px rgba(20, 20, 22, 0.28)",
+        } as any)
+      : {}),
+  },
+  floatingActionButtonActive: {
+    borderWidth: 2,
+    borderColor: bento.creamBadge,
+  },
+  floatingActionTablet: {
+    position: "absolute",
+    right: 24,
+    bottom: 24,
+    zIndex: 35,
+  },
+  floatingActionMobile: {
+    position: "absolute",
+    right: 16,
+    zIndex: 35,
+  },
+  floatingActionBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 4,
+    borderRadius: radius.full,
+    backgroundColor: shadcn.destructive,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  floatingActionBadgeText: {
+    fontSize: typography.size.xs,
+    lineHeight: 16,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: "#FFFFFF",
   },
 
   mobileContainer: {
@@ -941,6 +1785,13 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 20,
     elevation: 12,
+  },
+  mobileDockPill: {
+    position: "absolute",
+    left: 0,
+    height: 44,
+    borderRadius: radius.lg,
+    backgroundColor: bento.obsidianHover,
   },
   mobileDockButton: {
     width: 44,
@@ -974,6 +1825,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flex: 1,
     marginRight: spacing.md,
+  },
+  topUtilityLeftFull: {
+    marginRight: 0,
   },
   topUtilityLeftAction: {
     marginRight: spacing.sm,
@@ -1098,10 +1952,32 @@ const styles = StyleSheet.create({
     marginLeft: spacing.sm,
     textAlign: "right",
   },
+  statCardContainerCompact: {
+    minHeight: 120,
+    padding: 12,
+  },
+  statCardBottomRowCompact: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    justifyContent: "flex-start",
+    gap: 6,
+    marginTop: 10,
+  },
+  statCardIconBoxCompact: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+  },
+  statCardTrendTextCompact: {
+    marginLeft: 0,
+    textAlign: "left",
+    lineHeight: 16,
+  },
 
   // MiniTrendChart
   trendCard: {
     flex: 1,
+    minWidth: 0,
     minHeight: 232,
     padding: 24,
     justifyContent: "space-between",
@@ -1145,10 +2021,21 @@ const styles = StyleSheet.create({
   },
   sparklineContainer: {
     height: 76,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
     marginVertical: spacing.lg,
+  },
+  sparklineScroll: {
+    flex: 1,
+    height: "100%",
+  },
+  sparklineScrollContent: {
+    flexGrow: 1,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
   },
   sparklineEmptyContainer: {
     flex: 1,
@@ -1165,6 +2052,9 @@ const styles = StyleSheet.create({
   sparklineBarColumn: {
     alignItems: "center",
     flex: 1,
+    minWidth: touchTarget.minWidth,
+    minHeight: touchTarget.minHeight,
+    height: "100%",
     justifyContent: "flex-end",
   },
   sparklineBar: {
@@ -1172,16 +2062,30 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   sparklineBarLabel: {
-    fontSize: 10,
+    fontSize: typography.size.xs,
+    lineHeight: 16,
     fontFamily: typography.family.medium,
     color: bento.pastelMutedText,
     marginTop: 4,
     textAlign: "center",
   },
   periodSwitcherRow: {
+    position: "relative",
     flexDirection: "row",
-    gap: 6,
+    alignSelf: "flex-start",
+    backgroundColor: bento.pillSurface,
+    borderRadius: radius.full,
+    padding: 3,
+    gap: 2,
     marginTop: 4,
+  },
+  periodSlidingThumb: {
+    position: "absolute",
+    top: 3,
+    bottom: 3,
+    left: 0,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
   },
   periodButton: {
     minHeight: touchTarget.minHeight,
@@ -1190,12 +2094,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     justifyContent: "center",
     alignItems: "center",
+    zIndex: 1,
   },
   periodButtonActive: {
     backgroundColor: bento.obsidian,
   },
+  periodButtonActiveTransparent: {
+    backgroundColor: "transparent",
+  },
   periodButtonInactive: {
-    backgroundColor: bento.pillSurface,
+    backgroundColor: "transparent",
   },
   periodButtonText: {
     fontSize: typography.size.xs,
@@ -1274,12 +2182,11 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   darkActionEyebrowText: {
-    fontSize: 11,
+    fontSize: typography.size.xs,
+    lineHeight: 16,
     fontWeight: typography.weight.semibold,
     fontFamily: typography.family.semibold,
     color: bento.obsidianForeground,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   darkActionTitle: {
     fontSize: typography.size.xl,
@@ -1385,11 +2292,10 @@ const styles = StyleSheet.create({
     backgroundColor: bento.surface,
   },
   urgentBannerPillText: {
-    fontSize: 10,
+    fontSize: typography.size.xs,
+    lineHeight: 16,
     fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
   },
   urgentBannerPillTextUrgent: {
     color: shadcn.destructiveForeground,
@@ -1398,7 +2304,8 @@ const styles = StyleSheet.create({
     color: bento.butterText,
   },
   urgentBannerDate: {
-    fontSize: 11,
+    fontSize: typography.size.xs,
+    lineHeight: 16,
     fontFamily: typography.family.regular,
     fontVariant: ["tabular-nums"],
     flexShrink: 1,

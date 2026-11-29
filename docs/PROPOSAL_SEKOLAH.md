@@ -72,11 +72,12 @@ Sebagai bentuk komitmen kemitraan, kami menawarkan skema pengenalan transparan:
 | :--- | :--- | :--- |
 | **Uji Coba Penuh (Pilot 1 Bulan)** | Akses seluruh fitur (Presensi, Izin, Keuangan TU, Pengumuman, Pesan, Akun Wali & Guru) khusus 1-3 sekolah perintis (Founding School), dengan evaluasi mingguan 15 menit serta opsi izin studi kasus bila sekolah puas | **Gratis (Rp 0)** |
 | **Migrasi Data Awal & Pelatihan** | Bantuan input master data 1-2 kelas percontohan dan sesi panduan daring untuk Guru dan TU | Termasuk dalam paket |
-| **Skema Berlangganan Pasca-Pilot** | Tarif khusus sekolah perintis, dikunci 1 tahun dari tarif normal Rp 6.000/siswa/bulan; minimum Rp 400.000/bulan untuk <= 100 siswa; diskon 10% untuk pembayaran per semester (6 bulan) | **Rp 4.000 / siswa / bulan** |
+| **Langganan siswa setelah pilot** | Tarif siswa tetap selama satu tahun untuk sekolah perintis. | **Rp5.000 per siswa per bulan** |
+| **Layanan sekolah dan pemeliharaan** | Satu biaya untuk akun pengelola sekolah, guru, dan staf TU. Meliputi server dan basis data khusus sekolah, pencadangan harian, pembaruan fitur inti, dan dukungan WhatsApp. | **Gratis selama pilot. Usulan setelah pilot: Rp150.000 per sekolah per bulan**, disepakati sebelum berlangganan. |
 
-Cakupan layanan:
-- Termasuk dalam paket: server dan basis data terisolasi khusus sekolah, backup harian, pembaruan fitur inti, dan dukungan melalui WhatsApp.
-- Opsional di luar paket dasar: kuota pengiriman notifikasi WhatsApp otomatis (sesuai tarif penyedia layanan WA) dan custom domain sekolah.
+Simulasi menggunakan biaya sekolah usulan Rp150.000. Tagihan bulanan adalah jumlah biaya siswa dan layanan sekolah, dengan minimum total Rp400.000 per sekolah. Untuk 40 siswa, tagihannya Rp400.000 setelah minimum diterapkan. Untuk 80 siswa, tagihannya Rp550.000. Untuk 150 siswa, tagihannya Rp900.000.
+
+Pembayaran enam bulan sekaligus mendapat diskon 10% atas total tagihan. Domain khusus sekolah dan kuota notifikasi WhatsApp otomatis bersifat opsional dan dikenakan biaya terpisah.
 
 *Catatan: Tidak ada kewajiban kontrak jangka panjang untuk melanjutkan layanan setelah masa pilot 1 bulan berakhir.*
 

@@ -7,8 +7,12 @@ import type {
   StudentDashboardResponse,
   Attendance,
   AttendanceStatus,
+  SessionAttendanceRecord,
+  SessionAttendanceWindow,
   BulkAttendanceRequest,
+  BulkAttendanceResponse,
   LeaveRequest,
+  LeaveType,
   CreateLeaveRequest,
   ReviewLeaveRequest,
   Schedule,
@@ -159,10 +163,14 @@ export interface ClassAttendanceItem {
   nis: string;
   student_name: string;
   attendance_id: string | null;
+  schedule_id?: string | null;
   status: AttendanceStatus | null;
   check_in_time: string | null;
   check_out_time: string | null;
   notes: string | null;
+  approved_leave_id?: string | null;
+  approved_leave_type?: LeaveType | null;
+  approved_leave_reason?: string | null;
 }
 
 export interface ExtendedMeResponse extends MeResponse {
@@ -191,24 +199,37 @@ export async function getAttendance(params?: {
   month?: string;
   from?: string;
   to?: string;
-}): Promise<{ items: Attendance[] }> {
-  return request<{ items: Attendance[] }>("/api/attendance", { params });
+}): Promise<{ items: Attendance[]; session_items?: SessionAttendanceRecord[] }> {
+  return request<{ items: Attendance[]; session_items?: SessionAttendanceRecord[] }>(
+    "/api/attendance",
+    { params }
+  );
 }
 
 export async function getClassAttendance(params: {
   class_id: string;
   date?: string;
-}): Promise<{ class_id: string; date: string; items: ClassAttendanceItem[] }> {
-  return request<{ class_id: string; date: string; items: ClassAttendanceItem[] }>(
-    "/api/attendance/class",
-    { params }
-  );
+  schedule_id?: string;
+}): Promise<{
+  class_id: string;
+  date: string;
+  schedule?: Schedule | null;
+  session_window?: SessionAttendanceWindow;
+  items: ClassAttendanceItem[];
+}> {
+  return request<{
+    class_id: string;
+    date: string;
+    schedule?: Schedule | null;
+    session_window?: SessionAttendanceWindow;
+    items: ClassAttendanceItem[];
+  }>("/api/attendance/class", { params });
 }
 
 export async function bulkAttendance(
   payload: BulkAttendanceRequest
-): Promise<{ success: boolean; recorded_count: number }> {
-  return request<{ success: boolean; recorded_count: number }>(
+): Promise<BulkAttendanceResponse> {
+  return request<BulkAttendanceResponse>(
     "/api/attendance/bulk",
     {
       method: "POST",
@@ -250,8 +271,18 @@ export async function reviewLeaveRequest(
 export async function getSchedule(params?: {
   class_id?: string;
   student_id?: string;
+  mine?: boolean;
 }): Promise<{ schedules: Schedule[] }> {
-  return request<{ schedules: Schedule[] }>("/api/academic/schedule", { params });
+  const queryParams = params
+    ? {
+        class_id: params.class_id,
+        student_id: params.student_id,
+        mine: params.mine ? "1" : undefined,
+      }
+    : undefined;
+  return request<{ schedules: Schedule[] }>("/api/academic/schedule", {
+    params: queryParams,
+  });
 }
 
 export async function getAssignments(params?: {
@@ -272,8 +303,20 @@ export async function createAssignment(
   });
 }
 
+export async function deleteAssignment(
+  id: string
+): Promise<{ deleted: boolean; id: string }> {
+  return request<{ deleted: boolean; id: string }>(
+    `/api/academic/assignments/${id}`,
+    {
+      method: "DELETE",
+    }
+  );
+}
+
 export async function getGrades(params: {
   student_id: string;
+  assessment_type?: "UH" | "UTS" | "UAS";
 }): Promise<{ grades: GradeNote[] }> {
   return request<{ grades: GradeNote[] }>("/api/academic/grades", { params });
 }

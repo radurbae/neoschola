@@ -167,10 +167,12 @@ export type LeaveRequest = z.infer<typeof LeaveRequestSchema>;
 export const ScheduleSchema = z.object({
   id: z.string(),
   class_id: z.string(),
+  class_name: z.string().optional(),
   day_of_week: DayOfWeekSchema,
   start_time: z.string(),
   end_time: z.string(),
   subject: z.string(),
+  teacher_id: z.string().nullable().optional(),
   teacher_name: z.string(),
   room: z.string(),
   created_at: z.string().optional(),
@@ -190,10 +192,26 @@ export const AssignmentSchema = z.object({
 });
 export type Assignment = z.infer<typeof AssignmentSchema>;
 
+export const AssessmentType = {
+  UH: "UH",
+  UTS: "UTS",
+  UAS: "UAS",
+} as const;
+export type AssessmentType = (typeof AssessmentType)[keyof typeof AssessmentType];
+export const AssessmentTypeSchema = z.enum(["UH", "UTS", "UAS"]);
+
+export const ASSESSMENT_TYPE_LABELS: Record<AssessmentType, string> = {
+  UH: "Ujian Harian",
+  UTS: "UTS",
+  UAS: "UAS",
+};
+
 export const GradeNoteSchema = z.object({
   id: z.string(),
   student_id: z.string(),
   subject: z.string(),
+  assessment_type: AssessmentTypeSchema.default("UH"),
+  assessment_title: z.string().nullable().optional(),
   semester: z.number().int(),
   academic_year: z.string(),
   score: z.number(),
@@ -395,9 +413,65 @@ export const BulkAttendanceItemSchema = z.object({
 export const BulkAttendanceRequestSchema = z.object({
   class_id: z.string(),
   date: z.string(),
+  schedule_id: z.string().optional(),
   attendances: z.array(BulkAttendanceItemSchema),
+  notify_guardians: z.boolean().default(true),
 });
-export type BulkAttendanceRequest = z.infer<typeof BulkAttendanceRequestSchema>;
+export type BulkAttendanceRequest = z.input<typeof BulkAttendanceRequestSchema>;
+
+export type SessionAttendanceWindowStatus =
+  | "OPEN"
+  | "NOT_STARTED"
+  | "CLOSED"
+  | "WRONG_DAY";
+
+export interface SessionAttendanceWindow {
+  status: SessionAttendanceWindowStatus;
+  can_submit: boolean;
+  day_of_week: string;
+  current_day_of_week: string;
+  start_time: string;
+  end_time: string;
+  current_time_wib: string;
+  current_date_wib: string;
+  reason: string;
+}
+
+export interface SessionAttendanceRecord {
+  id: string;
+  schedule_id: string;
+  student_id: string;
+  class_id: string;
+  date: string;
+  status: AttendanceStatus;
+  notes: string | null;
+  recorded_by: string | null;
+  subject: string;
+  start_time: string;
+  end_time: string;
+  teacher_name: string;
+}
+
+export interface AbsentStudentGuardian {
+  id: string;
+  name: string;
+  phone: string | null;
+}
+
+export interface AbsentStudentContact {
+  student_id: string;
+  student_name: string;
+  status: AttendanceStatus;
+  notes: string | null;
+  guardians: AbsentStudentGuardian[];
+}
+
+export interface BulkAttendanceResponse {
+  success: boolean;
+  recorded_count: number;
+  notified_count: number;
+  absent_contacts: AbsentStudentContact[];
+}
 
 // Leave Requests
 export const CreateLeaveRequestSchema = z.object({
@@ -429,6 +503,8 @@ export type CreateAssignmentRequest = z.infer<typeof CreateAssignmentRequestSche
 export const CreateGradeNoteRequestSchema = z.object({
   student_id: z.string(),
   subject: z.string(),
+  assessment_type: AssessmentTypeSchema.default("UH"),
+  assessment_title: z.string().optional(),
   semester: z.number().int(),
   academic_year: z.string(),
   score: z.number().min(0).max(100),
@@ -559,4 +635,104 @@ export function formatTanggalId(
     return `${hari}, ${d} ${m} ${y}`;
   }
   return `${d} ${m} ${y}`;
+}
+
+export interface SubjectReportRow {
+  subject: string;
+  uhScores: number[];
+  uhAvg: number | null;
+  utsScore: number | null;
+  uasScore: number | null;
+  finalScore: number;
+  predicate: "A" | "B" | "C" | "D";
+  predicateLabel: string;
+  latestNotes: string | null;
+  teacherName: string | null;
+  semester: number;
+  academicYear: string;
+}
+
+export function getGradePredicate(score: number): {
+  predicate: "A" | "B" | "C" | "D";
+  label: string;
+} {
+  if (score >= 90) return { predicate: "A", label: "Sangat Baik" };
+  if (score >= 80) return { predicate: "B", label: "Baik" };
+  if (score >= 70) return { predicate: "C", label: "Cukup" };
+  return { predicate: "D", label: "Perlu Bimbingan" };
+}
+
+/**
+ * Mengelompokkan nilai ujian per mata pelajaran dan menghitung Nilai Akhir
+ * dengan bobot standar 40% Ujian Harian (UH) + 30% UTS + 30% UAS,
+ * dinormalisasi terhadap komponen ujian yang sudah tersedia.
+ */
+export function buildSubjectReportSummary(grades: GradeNote[]): SubjectReportRow[] {
+  const bySubject = new Map<string, GradeNote[]>();
+  for (const g of grades) {
+    const key = g.subject.trim();
+    const list = bySubject.get(key) || [];
+    list.push(g);
+    bySubject.set(key, list);
+  }
+
+  const rows: SubjectReportRow[] = [];
+  for (const [subject, items] of bySubject.entries()) {
+    const uhItems = items.filter((i) => (i.assessment_type || "UH") === "UH");
+    const utsItem = items.find((i) => i.assessment_type === "UTS") || null;
+    const uasItem = items.find((i) => i.assessment_type === "UAS") || null;
+
+    const uhScores = uhItems.map((i) => i.score);
+    const uhAvg =
+      uhScores.length > 0
+        ? Math.round(
+            (uhScores.reduce((acc, s) => acc + s, 0) / uhScores.length) * 10
+          ) / 10
+        : null;
+    const utsScore = utsItem ? utsItem.score : null;
+    const uasScore = uasItem ? uasItem.score : null;
+
+    let weightedSum = 0;
+    let totalWeight = 0;
+    if (uhAvg !== null) {
+      weightedSum += uhAvg * 0.4;
+      totalWeight += 0.4;
+    }
+    if (utsScore !== null) {
+      weightedSum += utsScore * 0.3;
+      totalWeight += 0.3;
+    }
+    if (uasScore !== null) {
+      weightedSum += uasScore * 0.3;
+      totalWeight += 0.3;
+    }
+
+    const finalScore =
+      totalWeight > 0 ? Math.round(weightedSum / totalWeight) : Math.round(items[0].score);
+    const { predicate, label } = getGradePredicate(finalScore);
+
+    const latestNoteItem =
+      uasItem?.notes?.trim()
+        ? uasItem
+        : utsItem?.notes?.trim()
+        ? utsItem
+        : items.find((i) => Boolean(i.notes?.trim())) || items[0];
+
+    rows.push({
+      subject,
+      uhScores,
+      uhAvg,
+      utsScore,
+      uasScore,
+      finalScore,
+      predicate,
+      predicateLabel: label,
+      latestNotes: latestNoteItem?.notes?.trim() || null,
+      teacherName: items[0]?.teacher_name || null,
+      semester: items[0]?.semester || 1,
+      academicYear: items[0]?.academic_year || "2026/2027",
+    });
+  }
+
+  return rows.sort((a, b) => a.subject.localeCompare(b.subject, "id"));
 }

@@ -2,6 +2,18 @@
 
 Panduan desain visual, interaksi, dan sistem token untuk aplikasi mobile dan web NeoSchola berbasis **NeoSchola Pastel Bento + Obsidian Frame** dengan mempertahankan disiplin komponen **ui.shadcn.com (Zinc Base / New York Style)**.
 
+## Deklarasi antislop 4.0.0
+
+```yaml
+antislop: 4.0.0
+dials:
+  ENERGY: calm
+  RHYTHM: breathing
+  MOTION: restrained
+```
+
+> **Keputusan Desain**: Breakpoint multi-state `768px` & `1040px`, tanpa wheel hijacking di landing, animasi masuk opacity + translateY <= 8px tanpa zoom scale serentak, border kontrol interaktif `#8A8A93` terpisah dari hairline `#E4E4E7`, focus ring `#3B82F6` lintas permukaan terang & Obsidian.
+
 ## 1. Prinsip Desain
 
 1. **NeoSchola Pastel Bento + Obsidian Frame**
@@ -31,6 +43,7 @@ Panduan desain visual, interaksi, dan sistem token untuk aplikasi mobile dan web
 | `obsidian` | `#141416` | Bingkai rail navigasi samping dan floating bottom dock | Dasar Gelap |
 | `obsidianHover` | `#27272A` | Highlight status aktif atau ditekan pada bilah navigasi gelap | Nyaman |
 | `obsidianBorder` | `#2E2E32` | Garis aksen geometris pada kartu aksi gelap | Aksen Halus |
+| `obsidianActiveBorder` | `#63636B` | Garis aksen status terpilih/aktif pada kontur permukaan gelap | 3.1:1 terhadap `#141416` |
 | `obsidianMuted` | `#A1A1AA` | Ikon tidak aktif dan teks keterangan di atas bingkai obsidian | 7.2:1 terhadap `#141416` |
 | `obsidianForeground` | `#FAFAFA` | Teks utama, judul, dan ikon aktif di atas bingkai obsidian | 17.6:1 terhadap `#141416` |
 | `creamBadge` | `#FAF3DF` | Latar badge logo inisial sekolah pada rail samping | Kontras Tinggi |
@@ -44,8 +57,8 @@ Panduan desain visual, interaksi, dan sistem token untuk aplikasi mobile dan web
 | `iceBlue` | `#EAF3FE` | Latar kartu ringkasan kehadiran dan kartu grafik tren | Pastel Sejuk |
 | `iceBlueText` | `#1D4ED8` | Teks aksen dan persentase tren pada kartu Ice Blue | 6.3:1 terhadap `#EAF3FE` |
 | `iceBlueCta` | `#D6E8FF` | Latar tombol aksi pill pada kartu obsidian | 15.8:1 dengan teks `#09090B` |
-| `iceBlueBar` | `#BFDBFE` | Batang grafik data pada sparkline MiniTrendChart | Terlihat Jernih |
-| `iceBlueActive` | `#2563EB` | Batang data aktif dan titik fokus tren terakhir | Kontras Tegas |
+| `iceBlueBar` | `#3B82F6` | Batang grafik data pada sparkline MiniTrendChart (lulus kontras grafik >= 3:1) | 3.28:1 terhadap `#EAF3FE` |
+| `iceBlueActive` | `#1D4ED8` | Batang data aktif dan titik fokus tren terakhir | 5.98:1 terhadap `#EAF3FE` |
 | `lavender` | `#EDE7FA` | Latar kartu modul akademik, tugas, dan nilai | Pastel Lembut |
 | `lavenderText` | `#5B21B6` | Teks keterangan dan sorotan tren pada kartu Lavender | 8.5:1 terhadap `#EDE7FA` |
 | `mint` | `#E2F5E9` | Latar kartu status kehadiran prima dan pembayaran lunas | Pastel Segar |
@@ -74,8 +87,8 @@ Panduan desain visual, interaksi, dan sistem token untuk aplikasi mobile dan web
 | `destructive` | `#DC2626` | Tombol hapus dan penanda bahaya fatal (Red-600) | 4.6:1 terhadap `#FFFFFF` |
 | `destructiveForeground` | `#FAFAFA` | Teks di atas tombol bahaya | 4.5:1 terhadap `#DC2626` |
 | `border` | `#E4E4E7` | Garis batas komponen hairline dan pemisah | Presisi 1px |
-| `input` | `#E4E4E7` | Garis batas input formulir | Presisi 1px |
-| `ring` | `#18181B` | Indikator fokus interaksi formulir | Jelas |
+| `input` | `#8A8A93` | Garis batas kontrol interaktif dan input formulir | 3.42:1 terhadap `#FFFFFF`, 3.11:1 terhadap `#F4F4F5` |
+| `ring` | `#3B82F6` | Indikator fokus interaksi formulir & keyboard lintas latar | 3.68:1 (`#FFFFFF`), 5.00:1 (`#141416`) |
 
 ---
 

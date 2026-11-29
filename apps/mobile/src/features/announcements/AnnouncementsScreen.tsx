@@ -9,14 +9,9 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { formatTanggalId } from "@neoschola/shared";
 import type { Announcement, AnnouncementCategory } from "@neoschola/shared";
 import {
   Screen,
-  TopUtilityBar,
-  DarkActionCard,
-  DarkIconRow,
-  Card,
   Badge,
   Chip,
   Button,
@@ -25,13 +20,12 @@ import {
   Separator,
   StateView,
   SpringPressable,
+  FadeSlideView,
+  StaggerItem,
 } from "../../components/ui";
 import type { BadgeVariant } from "../../components/ui";
 import { useAuth } from "../../store/auth";
-import {
-  getHomeRouteForRole,
-  getProfileRouteForRole,
-} from "../../config/appVariant";
+import { getHomeRouteForRole } from "../../config/appVariant";
 import * as api from "../../lib/api";
 import {
   bento,
@@ -54,10 +48,82 @@ const CATEGORIES: { key: CategoryFilter; label: string }[] = [
   { key: "KEGIATAN", label: "Kegiatan" },
 ];
 
+const HARI_ID = [
+  "Minggu",
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
+  "Sabtu",
+];
+const BULAN_PENDEK_ID = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+const BULAN_LENGKAP_ID = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+function normalizeTimestamp(raw: string): string {
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(trimmed)) {
+    return `${trimmed.replace(" ", "T")}Z`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed}T00:00:00+07:00`;
+  }
+  return trimmed;
+}
+
+function formatWibDateTime(
+  dateStr: string,
+  opts?: { includeDay?: boolean; shortMonth?: boolean; includeTime?: boolean }
+): string {
+  if (!dateStr) return "-";
+  const parsed = new Date(normalizeTimestamp(dateStr));
+  if (isNaN(parsed.getTime())) return dateStr;
+
+  const wib = new Date(parsed.getTime() + 7 * 3600000);
+  const d = wib.getUTCDate();
+  const m = opts?.shortMonth
+    ? BULAN_PENDEK_ID[wib.getUTCMonth()]
+    : BULAN_LENGKAP_ID[wib.getUTCMonth()];
+  const y = wib.getUTCFullYear();
+  const hh = String(wib.getUTCHours()).padStart(2, "0");
+  const mm = String(wib.getUTCMinutes()).padStart(2, "0");
+
+  const datePart = opts?.includeDay
+    ? `${HARI_ID[wib.getUTCDay()]}, ${d} ${m} ${y}`
+    : `${d} ${m} ${y}`;
+  return opts?.includeTime ? `${datePart}, ${hh}:${mm} WIB` : datePart;
+}
+
 export function AnnouncementsScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { user, unreadNotificationCount } = useAuth();
+  const { user } = useAuth();
   const isTablet = width >= breakpoints.tablet;
   const responsiveHorizontalPadding = isTablet
     ? layout.tabletPaddingX
@@ -72,14 +138,18 @@ export function AnnouncementsScreen() {
   };
 
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<CategoryFilter>("SEMUA");
+  const [selectedCategory, setSelectedCategory] =
+    useState<CategoryFilter>("SEMUA");
+  const [unreadOnly, setUnreadOnly] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Detail Sheet state
-  const [activeAnnouncement, setActiveAnnouncement] = useState<Announcement | null>(null);
+  const [activeAnnouncement, setActiveAnnouncement] =
+    useState<Announcement | null>(null);
   const [acknowledging, setAcknowledging] = useState<boolean>(false);
+  const [ackError, setAckError] = useState<boolean>(false);
 
   const fetchAnnouncements = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -106,12 +176,10 @@ export function AnnouncementsScreen() {
     fetchAnnouncements();
   }, [fetchAnnouncements]);
 
-  const filteredAnnouncements = useMemo(() => {
-    if (selectedCategory === "SEMUA") {
-      return announcements;
-    }
-    return announcements.filter((item) => item.category === selectedCategory);
-  }, [announcements, selectedCategory]);
+  const unreadCount = useMemo(
+    () => announcements.filter((item) => !item.is_read).length,
+    [announcements]
+  );
 
   const categoryCounts = useMemo(() => {
     const counts: Record<CategoryFilter, number> = {
@@ -129,24 +197,84 @@ export function AnnouncementsScreen() {
     return counts;
   }, [announcements]);
 
-  // Pisahkan pengumuman DARURAT yang disematkan untuk disorot dengan DarkActionCard
-  const emergencyPinnedAnnouncements = useMemo(() => {
-    return filteredAnnouncements.filter(
-      (item) => item.category === "DARURAT" && item.is_pinned
-    );
-  }, [filteredAnnouncements]);
+  const filteredAnnouncements = useMemo(() => {
+    return announcements
+      .filter((item) => {
+        if (unreadOnly && item.is_read) return false;
+        if (selectedCategory !== "SEMUA" && item.category !== selectedCategory) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        // Prioritas baca: Darurat/Pinned belum dibaca di atas
+        const rank = (ann: Announcement) => {
+          if (ann.category === "DARURAT" && ann.is_pinned) return 0;
+          if (!ann.is_read && ann.is_pinned) return 1;
+          if (!ann.is_read) return 2;
+          if (ann.is_pinned) return 3;
+          return 4;
+        };
+        const rDiff = rank(a) - rank(b);
+        if (rDiff !== 0) return rDiff;
+        return b.created_at.localeCompare(a.created_at);
+      });
+  }, [announcements, selectedCategory, unreadOnly]);
 
-  // Daftar pengumuman reguler
-  const regularAnnouncements = useMemo(() => {
-    return filteredAnnouncements.filter(
-      (item) => !(item.category === "DARURAT" && item.is_pinned)
-    );
-  }, [filteredAnnouncements]);
+  const emergencyPinnedAnnouncements = useMemo(
+    () =>
+      filteredAnnouncements.filter(
+        (item) => item.category === "DARURAT" && item.is_pinned
+      ),
+    [filteredAnnouncements]
+  );
 
-  const handleAcknowledge = async (item: Announcement) => {
-    if (item.is_read || acknowledging) return;
+  const regularAnnouncements = useMemo(
+    () =>
+      filteredAnnouncements.filter(
+        (item) => !(item.category === "DARURAT" && item.is_pinned)
+      ),
+    [filteredAnnouncements]
+  );
+
+  // Auto-mark-read konsisten dengan notifications.tsx saat membuka Sheet
+  const handleOpenAnnouncement = async (item: Announcement) => {
+    const alreadyRead = Boolean(item.is_read);
+    const openedItem: Announcement = alreadyRead
+      ? item
+      : { ...item, is_read: true };
+
+    setAckError(false);
+    setActiveAnnouncement(openedItem);
+
+    if (alreadyRead) return;
+
+    setAnnouncements((prev) =>
+      prev.map((ann) => (ann.id === item.id ? { ...ann, is_read: true } : ann))
+    );
+
     setAcknowledging(true);
+    try {
+      await api.ackAnnouncement(item.id);
+    } catch {
+      setAckError(true);
+      setAnnouncements((prev) =>
+        prev.map((ann) =>
+          ann.id === item.id ? { ...ann, is_read: false } : ann
+        )
+      );
+      setActiveAnnouncement((prev) =>
+        prev && prev.id === item.id ? { ...prev, is_read: false } : prev
+      );
+    } finally {
+      setAcknowledging(false);
+    }
+  };
 
+  const handleRetryAcknowledge = async (item: Announcement) => {
+    if (acknowledging) return;
+    setAckError(false);
+    setAcknowledging(true);
     try {
       await api.ackAnnouncement(item.id);
       setAnnouncements((prev) =>
@@ -156,7 +284,7 @@ export function AnnouncementsScreen() {
         prev && prev.id === item.id ? { ...prev, is_read: true } : prev
       );
     } catch {
-      // Pertahankan state jika gagal
+      setAckError(true);
     } finally {
       setAcknowledging(false);
     }
@@ -179,7 +307,9 @@ export function AnnouncementsScreen() {
     }
   };
 
-  const getCategoryIcon = (category: AnnouncementCategory): keyof typeof Ionicons.glyphMap => {
+  const getCategoryIcon = (
+    category: AnnouncementCategory
+  ): keyof typeof Ionicons.glyphMap => {
     switch (category) {
       case "DARURAT":
         return "warning-outline";
@@ -194,17 +324,112 @@ export function AnnouncementsScreen() {
     }
   };
 
+  const renderAnnouncementCard = (item: Announcement) => {
+    const catBadge = getCategoryBadge(item.category);
+    const icon = getCategoryIcon(item.category);
+    const isUnread = !item.is_read;
+    const dateLabel = formatWibDateTime(item.created_at, {
+      shortMonth: true,
+      includeTime: true,
+    });
+
+    return (
+      <SpringPressable
+        key={item.id}
+        onPress={() => handleOpenAnnouncement(item)}
+        style={[
+          styles.announcementCard,
+          isUnread && styles.announcementCardUnread,
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={`Pengumuman ${item.title}. Kategori ${catBadge.label}. ${
+          isUnread ? "Belum dibaca" : "Sudah dibaca"
+        }`}
+      >
+        <View style={styles.cardTopRow}>
+          <View style={styles.cardLeftBadges}>
+            <View
+              style={[
+                styles.cardIconBox,
+                item.category === "DARURAT" && styles.cardIconBoxDanger,
+              ]}
+            >
+              <Ionicons
+                name={icon}
+                size={16}
+                color={
+                  item.category === "DARURAT"
+                    ? shadcn.status.danger.text
+                    : bento.obsidian
+                }
+              />
+            </View>
+            <Badge label={catBadge.label} variant={catBadge.variant} />
+            {item.is_pinned && <Badge label="Disematkan" variant="outline" />}
+          </View>
+
+          <View
+            style={[
+              styles.readStatusPill,
+              isUnread ? styles.readStatusPillNew : styles.readStatusPillDone,
+            ]}
+          >
+            <Text
+              style={[
+                styles.readStatusText,
+                isUnread
+                  ? styles.readStatusTextNew
+                  : styles.readStatusTextDone,
+              ]}
+            >
+              {isUnread ? "Baru" : "Dibaca"}
+            </Text>
+          </View>
+        </View>
+
+        <Text style={styles.cardTitle} numberOfLines={2}>
+          {item.title}
+        </Text>
+
+        <Text style={styles.cardExcerpt} numberOfLines={2}>
+          {item.content}
+        </Text>
+
+        <View style={styles.cardFooterRow}>
+          <Text style={styles.cardMetaText} numberOfLines={1}>
+            {dateLabel}
+            {item.created_by_name ? ` · ${item.created_by_name}` : ""}
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={16}
+            color={shadcn.mutedForeground}
+          />
+        </View>
+      </SpringPressable>
+    );
+  };
+
+  // Pasangkan kartu reguler per 2 kolom pada tablet agar seimbang
+  const pairedRegularRows = useMemo(() => {
+    const rows: Announcement[][] = [];
+    for (let i = 0; i < regularAnnouncements.length; i += isTablet ? 2 : 1) {
+      rows.push(regularAnnouncements.slice(i, i + (isTablet ? 2 : 1)));
+    }
+    return rows;
+  }, [regularAnnouncements, isTablet]);
+
   return (
-    <Screen scroll={false} headerShown={false}>
+    <Screen scroll={false} headerShown={false} style={styles.screen}>
       <ScrollView
         style={styles.listScrollView}
         contentContainerStyle={[
           styles.listScrollContent,
           {
             paddingHorizontal: responsiveHorizontalPadding,
-            paddingTop: isTablet ? 8 : 4,
+            paddingTop: isTablet ? 16 : 8,
             paddingBottom: layout.scrollBottomPad,
-            gap: layout.sectionGap,
+            gap: layout.bentoGap,
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -220,31 +445,44 @@ export function AnnouncementsScreen() {
           />
         }
       >
+        {/* Header Tenang + Jumlah Belum Dibaca */}
         <View style={styles.headerBlock}>
-          {/* TopUtilityBar dengan tombol kembali 44x44pt via leftAction */}
-          <TopUtilityBar
-            noHorizontalPadding
-            title="Pengumuman"
-            subtitle="Agenda dan informasi resmi sekolah"
-            profileName={user?.name || "Akun"}
-            unreadCount={unreadNotificationCount}
-            onPressNotifications={() => router.push("/notifications")}
-            onPressProfile={() =>
-              router.push(getProfileRouteForRole(user?.role) as any)
-            }
-            leftAction={
+          <View style={styles.headerTopRow}>
+            <View style={styles.headerLeftGroup}>
               <SpringPressable
                 style={styles.backButton}
                 onPress={handleBack}
                 accessibilityRole="button"
                 accessibilityLabel="Kembali ke layar sebelumnya"
               >
-                <Ionicons name="arrow-back" size={20} color={shadcn.foreground} />
+                <Ionicons
+                  name="arrow-back"
+                  size={20}
+                  color={shadcn.foreground}
+                />
               </SpringPressable>
-            }
-          />
+              <View style={styles.headerTitleCol}>
+                <Text style={styles.headerTitle} numberOfLines={1}>
+                  Pengumuman
+                </Text>
+                <Text style={styles.headerSubtitle} numberOfLines={1}>
+                  {unreadCount > 0
+                    ? `${unreadCount} pengumuman belum dibaca`
+                    : "Semua pengumuman sudah dibaca"}
+                </Text>
+              </View>
+            </View>
 
-          {/* Filter Kategori Chips Horizontal (Aman di 360px) */}
+            {unreadCount > 0 && (
+              <View style={styles.unreadHeaderPill}>
+                <Text style={styles.unreadHeaderPillText}>
+                  {unreadCount} Baru
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Filter Status & Kategori Chips (Tap Target >= 44pt) */}
           <View
             style={[
               styles.filterSection,
@@ -263,16 +501,31 @@ export function AnnouncementsScreen() {
                 { paddingHorizontal: responsiveHorizontalPadding },
               ]}
             >
+              <Chip
+                label="Belum Dibaca"
+                selected={unreadOnly}
+                count={unreadCount}
+                onPress={() => {
+                  setUnreadOnly((prev) => {
+                    const next = !prev;
+                    if (next) setSelectedCategory("SEMUA");
+                    return next;
+                  });
+                }}
+                accessibilityLabel={`Filter belum dibaca, ${unreadCount} pengumuman`}
+              />
               {CATEGORIES.map((cat) => {
                 const count = categoryCounts[cat.key];
                 return (
                   <Chip
                     key={cat.key}
                     label={cat.label}
-                    selected={selectedCategory === cat.key}
+                    selected={!unreadOnly && selectedCategory === cat.key}
                     count={count}
-                    onPress={() => setSelectedCategory(cat.key)}
-                    style={styles.filterChip}
+                    onPress={() => {
+                      setUnreadOnly(false);
+                      setSelectedCategory(cat.key);
+                    }}
                     accessibilityLabel={`Kategori ${cat.label}, ${count} pengumuman`}
                   />
                 );
@@ -283,7 +536,10 @@ export function AnnouncementsScreen() {
 
         {/* Konten Utama */}
         {loading ? (
-          <StateView type="loading" message="Memuat daftar pengumuman sekolah..." />
+          <StateView
+            type="loading"
+            message="Memuat daftar pengumuman sekolah..."
+          />
         ) : errorMessage ? (
           <StateView
             type="error"
@@ -295,64 +551,118 @@ export function AnnouncementsScreen() {
         ) : filteredAnnouncements.length === 0 ? (
           <StateView
             type="empty"
-            title="Belum Ada Pengumuman"
+            title="Tidak Ada Pengumuman"
             message={
-              selectedCategory === "SEMUA"
+              unreadOnly
+                ? "Semua pengumuman sudah Anda baca."
+                : selectedCategory === "SEMUA"
                 ? "Belum ada pengumuman yang diterbitkan oleh pihak sekolah."
                 : `Belum ada pengumuman untuk kategori ${selectedCategory.toLowerCase()}.`
             }
-            actionLabel="Segarkan Data"
-            onAction={() => fetchAnnouncements(false)}
+            actionLabel={unreadOnly ? "Lihat Semua" : "Segarkan Data"}
+            onAction={() => {
+              if (unreadOnly) {
+                setUnreadOnly(false);
+              } else {
+                fetchAnnouncements(false);
+              }
+            }}
           />
         ) : (
-          <>
-            {/* Pengumuman DARURAT yang disematkan disorot dengan DarkActionCard */}
-            {emergencyPinnedAnnouncements.map((item) => (
-              <DarkActionCard
-                key={item.id}
-                eyebrow="Darurat"
-                title={item.title}
-                description={item.content}
-                ctaLabel="Baca Detail"
-                compact
-                onPress={() => setActiveAnnouncement(item)}
-                style={styles.emergencyCard}
-              />
+          <FadeSlideView
+            transitionKey={`${selectedCategory}-${unreadOnly ? "u" : "a"}`}
+            offsetY={8}
+            style={styles.contentStack}
+          >
+            {/* Pengumuman DARURAT yang disematkan disorot dengan Obsidian #141416 */}
+            {emergencyPinnedAnnouncements.map((item, idx) => (
+              <StaggerItem key={item.id} index={idx}>
+                <SpringPressable
+                  onPress={() => handleOpenAnnouncement(item)}
+                  style={styles.emergencyObsidianCard}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Pengumuman darurat ${item.title}. ${
+                    !item.is_read ? "Belum dibaca" : "Sudah dibaca"
+                  }`}
+                >
+                  <View style={styles.emergencyTopRow}>
+                    <View style={styles.emergencyCreamBadge}>
+                      <Ionicons
+                        name="alert-circle"
+                        size={14}
+                        color={bento.obsidian}
+                      />
+                      <Text style={styles.emergencyCreamBadgeText}>
+                        Darurat · Disematkan
+                      </Text>
+                    </View>
+                    <View
+                      style={[
+                        styles.readStatusPill,
+                        !item.is_read
+                          ? styles.emergencyNewPill
+                          : styles.emergencyDonePill,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.readStatusText,
+                          !item.is_read
+                            ? { color: bento.obsidian }
+                            : { color: bento.obsidianMuted },
+                        ]}
+                      >
+                        {!item.is_read ? "Baru" : "Dibaca"}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.emergencyTitle}>{item.title}</Text>
+                  <Text style={styles.emergencyBody} numberOfLines={3}>
+                    {item.content}
+                  </Text>
+
+                  <View style={styles.emergencyFooterRow}>
+                    <Text style={styles.emergencyDateText}>
+                      {formatWibDateTime(item.created_at, {
+                        shortMonth: true,
+                        includeTime: true,
+                      })}
+                    </Text>
+                    <View style={styles.emergencyCtaPill}>
+                      <Text style={styles.emergencyCtaText}>Baca Detail</Text>
+                    </View>
+                  </View>
+                </SpringPressable>
+              </StaggerItem>
             ))}
 
-            {/* Daftar pengumuman lain memakai DarkIconRow dipisah Separator di dalam Card rounded 20pt */}
-            {regularAnnouncements.length > 0 && (
-              <Card style={styles.announcementsCard}>
-                {regularAnnouncements.map((item, index) => {
-                  const catBadge = getCategoryBadge(item.category);
-                  const icon = getCategoryIcon(item.category);
-                  const dateStr = formatTanggalId(item.created_at, { includeDay: true });
-                  const authorStr = item.created_by_name ? ` • ${item.created_by_name}` : "";
-
-                  return (
-                    <React.Fragment key={item.id}>
-                      {index > 0 && <Separator />}
-                      <DarkIconRow
-                        icon={icon}
-                        title={item.title}
-                        subtitle={`${dateStr}${authorStr}`}
-                        rightPrimary={catBadge.label}
-                        rightSecondary={item.is_read ? "Sudah Dibaca" : "Belum Dibaca"}
-                        rightSecondaryTone={item.is_read ? "neutral" : "warning"}
-                        onPress={() => setActiveAnnouncement(item)}
-                        accessibilityLabel={`Pengumuman: ${item.title}. Kategori ${catBadge.label}. Status: ${
-                          item.is_read ? "Sudah Dibaca" : "Belum Dibaca"
-                        }`}
-                      />
-                    </React.Fragment>
-                  );
-                })}
-              </Card>
-            )}
-          </>
+            {/* Daftar Pengumuman Reguler (Tablet 2 Kolom Seimbang, Mobile 1 Kolom) */}
+            {pairedRegularRows.map((row, rowIdx) => (
+              <StaggerItem
+                key={row.map((r) => r.id).join("-")}
+                index={rowIdx + (emergencyPinnedAnnouncements.length > 0 ? 1 : 0)}
+              >
+                <View style={isTablet ? styles.gridRowTablet : styles.gridRowMobile}>
+                  {row.map((item) => (
+                    <View
+                      key={item.id}
+                      style={isTablet ? styles.gridColTablet : styles.gridColMobile}
+                    >
+                      {renderAnnouncementCard(item)}
+                    </View>
+                  ))}
+                  {isTablet && row.length === 1 && (
+                    <View style={styles.gridColTablet} />
+                  )}
+                </View>
+              </StaggerItem>
+            ))}
+          </FadeSlideView>
         )}
       </ScrollView>
 
+      {/* Sheet Rincian Pengumuman */}
       <Sheet
         visible={Boolean(activeAnnouncement)}
         onClose={() => setActiveAnnouncement(null)}
@@ -360,7 +670,6 @@ export function AnnouncementsScreen() {
       >
         {activeAnnouncement && (
           <View style={styles.sheetBody}>
-            {/* Tag Kategori & Pin */}
             <View style={styles.sheetMetaBar}>
               <View style={styles.badgeGroup}>
                 <Badge
@@ -373,17 +682,15 @@ export function AnnouncementsScreen() {
               </View>
 
               <Badge
-                label={activeAnnouncement.is_read ? "Sudah Dibaca" : "Belum Dibaca"}
-                variant={activeAnnouncement.is_read ? "secondary" : "outline"}
+                label={activeAnnouncement.is_read ? "Dibaca" : "Baru"}
+                variant={activeAnnouncement.is_read ? "success" : "outline"}
               />
             </View>
 
-            {/* Judul Lengkap */}
             <Text style={styles.sheetTitle}>{activeAnnouncement.title}</Text>
 
             <Separator style={styles.sheetSeparator} />
 
-            {/* Info Tanggal & Pengirim */}
             <View style={styles.sheetInfoBox}>
               <View style={styles.sheetInfoRow}>
                 <Ionicons
@@ -392,8 +699,9 @@ export function AnnouncementsScreen() {
                   color={shadcn.mutedForeground}
                 />
                 <Text style={styles.sheetInfoText}>
-                  {formatTanggalId(activeAnnouncement.created_at, {
+                  {formatWibDateTime(activeAnnouncement.created_at, {
                     includeDay: true,
+                    includeTime: true,
                   })}
                 </Text>
               </View>
@@ -425,7 +733,6 @@ export function AnnouncementsScreen() {
 
             <Separator style={styles.sheetSeparator} />
 
-            {/* Isi Lengkap Pengumuman */}
             <View style={styles.sheetContentBox}>
               <Text style={styles.sheetContentText}>
                 {activeAnnouncement.content}
@@ -434,14 +741,13 @@ export function AnnouncementsScreen() {
 
             <Separator style={styles.sheetSeparator} />
 
-            {/* Aksi Konfirmasi Baca */}
             <View style={styles.sheetActionContainer}>
-              {!activeAnnouncement.is_read ? (
+              {ackError && !activeAnnouncement.is_read && (
                 <Button
-                  title="Konfirmasi Sudah Dibaca"
+                  title="Tandai Sudah Dibaca"
                   variant="default"
                   loading={acknowledging}
-                  onPress={() => handleAcknowledge(activeAnnouncement)}
+                  onPress={() => handleRetryAcknowledge(activeAnnouncement)}
                   leftIcon={
                     <Ionicons
                       name="checkmark-circle-outline"
@@ -449,13 +755,7 @@ export function AnnouncementsScreen() {
                       color={shadcn.primaryForeground}
                     />
                   }
-                  accessibilityLabel="Konfirmasi sudah membaca pengumuman"
-                />
-              ) : (
-                <Alert
-                  variant="default"
-                  title="Terkonfirmasi"
-                  description="Pengumuman ini telah Anda konfirmasi sudah dibaca."
+                  accessibilityLabel="Tandai pengumuman sudah dibaca"
                 />
               )}
 
@@ -475,17 +775,70 @@ export function AnnouncementsScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: bento.surface,
+  },
+  listScrollView: {
+    flex: 1,
+    backgroundColor: bento.surface,
+  },
+  listScrollContent: {
+    flexGrow: 1,
+  },
+  headerBlock: {
+    gap: 10,
+    paddingVertical: 4,
+  },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  headerLeftGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.sm,
+  },
   backButton: {
     width: touchTarget.minWidth,
     height: touchTarget.minHeight,
     minWidth: touchTarget.minWidth,
     minHeight: touchTarget.minHeight,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.md,
   },
-  headerBlock: {
-    gap: 12,
+  headerTitleCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  headerTitle: {
+    fontSize: typography.size.xxl,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.tight,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    marginTop: 2,
+  },
+  unreadHeaderPill: {
+    backgroundColor: bento.obsidian,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.full,
+  },
+  unreadHeaderPillText: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+    fontVariant: ["tabular-nums"],
   },
   filterSection: {
     width: "100%",
@@ -499,33 +852,191 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
   },
-  filterChip: {
-    minWidth: 108,
+  contentStack: {
+    gap: layout.bentoGap,
   },
-  listScrollView: {
-    flex: 1,
-    backgroundColor: bento.surface,
-  },
-  listScrollContent: {
-    flexGrow: 1,
-  },
-  emergencyCard: {},
-  announcementsCard: {
-    borderRadius: radius.xl,
-    paddingHorizontal: layout.cardPadding,
-    paddingVertical: spacing.xs,
+  emergencyObsidianCard: {
+    backgroundColor: bento.obsidian,
+    borderRadius: radius.xxl,
+    padding: layout.cardPadding,
+    gap: spacing.sm,
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: shadcn.border,
-    backgroundColor: shadcn.card,
   },
-  badgeGroup: {
+  emergencyTopRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
+    justifyContent: "space-between",
+    gap: spacing.sm,
   },
-
-  // Sheet Styles
+  emergencyCreamBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: bento.creamBadge,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  emergencyCreamBadgeText: {
+    fontSize: 11,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidian,
+  },
+  emergencyNewPill: {
+    backgroundColor: bento.iceBlueCta,
+  },
+  emergencyDonePill: {
+    backgroundColor: bento.obsidianHover,
+    borderWidth: 1,
+    borderColor: bento.obsidianBorder,
+  },
+  emergencyTitle: {
+    fontSize: typography.size.lg,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+    letterSpacing: typography.tracking.snug,
+  },
+  emergencyBody: {
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.regular,
+    color: bento.obsidianMuted,
+  },
+  emergencyFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    marginTop: 4,
+  },
+  emergencyDateText: {
+    fontSize: 11,
+    fontFamily: typography.family.regular,
+    color: bento.obsidianMuted,
+    fontVariant: ["tabular-nums"],
+  },
+  emergencyCtaPill: {
+    minHeight: touchTarget.minHeight - 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: bento.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emergencyCtaText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.bold,
+    color: bento.obsidian,
+  },
+  gridRowTablet: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 16,
+  },
+  gridRowMobile: {
+    flexDirection: "column",
+    gap: spacing.md,
+  },
+  gridColTablet: {
+    flex: 1,
+    minWidth: 0,
+    overflow: "hidden",
+  },
+  gridColMobile: {
+    width: "100%",
+    minWidth: 0,
+    overflow: "hidden",
+  },
+  announcementCard: {
+    backgroundColor: bento.surface,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    padding: layout.cardPadding,
+    gap: spacing.sm,
+    minHeight: touchTarget.minHeight,
+    minWidth: 0,
+    overflow: "hidden",
+    flex: 1,
+    justifyContent: "space-between",
+  },
+  announcementCardUnread: {
+    borderColor: bento.obsidian,
+  },
+  cardTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  cardLeftBadges: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
+    flex: 1,
+    minWidth: 0,
+  },
+  cardIconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.md,
+    backgroundColor: bento.pillSurface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardIconBoxDanger: {
+    backgroundColor: shadcn.status.danger.bg,
+  },
+  readStatusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  readStatusPillNew: {
+    backgroundColor: bento.obsidian,
+  },
+  readStatusPillDone: {
+    backgroundColor: bento.pillSurface,
+  },
+  readStatusText: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+  },
+  readStatusTextNew: {
+    color: bento.obsidianForeground,
+  },
+  readStatusTextDone: {
+    color: bento.pastelMutedText,
+  },
+  cardTitle: {
+    fontSize: typography.size.base,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+    lineHeight: typography.lineHeight.base,
+  },
+  cardExcerpt: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: shadcn.mutedForeground,
+    lineHeight: typography.lineHeight.xs,
+  },
+  cardFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    marginTop: 2,
+  },
+  cardMetaText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 11,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    fontVariant: ["tabular-nums"],
+  },
   sheetBody: {
     paddingBottom: spacing.xxl,
   },
@@ -535,9 +1046,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: spacing.sm,
   },
+  badgeGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
   sheetTitle: {
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.semibold,
     fontFamily: typography.family.semibold,
     color: shadcn.foreground,
     lineHeight: typography.lineHeight.xl,
@@ -578,3 +1093,5 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight,
   },
 });
+
+export default AnnouncementsScreen;

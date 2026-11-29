@@ -128,9 +128,10 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
           `SELECT id, name, grade_level, academic_year, homeroom_teacher_id, created_at
            FROM classes
            WHERE homeroom_teacher_id = ?
+              OR id IN (SELECT DISTINCT class_id FROM schedules WHERE teacher_id = ?)
            ORDER BY grade_level ASC, name ASC`
         )
-        .all(user.id);
+        .all(user.id, user.id);
 
       return c.json({
         user,

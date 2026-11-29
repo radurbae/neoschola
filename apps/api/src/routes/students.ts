@@ -5,8 +5,12 @@ import type { AppEnv } from "../app";
 import { requireAuth, assertStudentAccess } from "../middleware/auth";
 import { buildStudentAttendanceTrends } from "../lib/attendanceTrend";
 
-export function createStudentRoutes(db: Database): Hono<AppEnv> {
+export function createStudentRoutes(
+  db: Database,
+  options: { now?: () => Date } = {}
+): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
+  const getNow = options.now ?? (() => new Date());
 
   const getStudentsHandler = async (c: any) => {
     const user = c.get("user");
@@ -109,7 +113,8 @@ export function createStudentRoutes(db: Database): Hono<AppEnv> {
     };
 
     // Hari ini (WIB / YYYY-MM-DD)
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+    const now = getNow();
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);
 
     // 1. Attendance Today
     const attToday = db
@@ -179,7 +184,7 @@ export function createStudentRoutes(db: Database): Hono<AppEnv> {
       6: "SABTU",
       0: "SENIN", // Default Senin jika Minggu agar demo tetap informatif
     };
-    const dayIndex = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" })).getDay();
+    const dayIndex = new Date(now.getTime() + 7 * 3600_000).getUTCDay();
     const dayName = dayOfWeekMap[dayIndex] || "SENIN";
 
     const schedules_today = db

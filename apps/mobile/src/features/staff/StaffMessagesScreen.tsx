@@ -1,22 +1,30 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   View,
+  Text,
   StyleSheet,
   ScrollView,
   RefreshControl,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { MessageThread, formatTanggalId } from "@neoschola/shared";
+import { MessageThread, Role, Student } from "@neoschola/shared";
 import {
-  TopUtilityBar,
   Card,
+  Chip,
+  Badge,
+  Button,
+  Input,
+  Label,
+  Sheet,
   StateView,
-  Alert,
   Separator,
-  DarkIconRow,
+  Avatar,
   SpringPressable,
+  StaggerItem,
+  FadeSlideView,
 } from "../../components/ui";
 import * as api from "../../lib/api";
 import { useAuth } from "../../store/auth";
@@ -31,18 +39,85 @@ import {
   typography,
 } from "../../theme/tokens";
 
+type MessageFilter = "ALL" | "UNREAD";
+
+function parseWibTimestamp(raw?: string | null): Date | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(trimmed)
+    ? `${trimmed.replace(" ", "T")}Z`
+    : trimmed;
+  const d = new Date(normalized);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function getWibDayKey(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function formatWibThreadTime(raw?: string | null): string {
+  const date = parseWibTimestamp(raw);
+  if (!date) return "";
+  const now = new Date();
+  const todayKey = getWibDayKey(now);
+  const yesterdayKey = getWibDayKey(new Date(now.getTime() - 86400000));
+  const msgKey = getWibDayKey(date);
+
+  if (msgKey === todayKey) {
+    const timeStr = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(date);
+    return `${timeStr} WIB`;
+  }
+  if (msgKey === yesterdayKey) {
+    return "Kemarin";
+  }
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+  }).format(date);
+}
+
 export function StaffMessagesScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
-  const { user, unreadNotificationCount } = useAuth();
+  const responsiveHorizontalPadding = isTablet
+    ? layout.tabletPaddingX
+    : layout.mobilePaddingX;
+
+  const { user } = useAuth();
+  const isAdmin = user?.role === Role.ADMIN;
+
   const [threads, setThreads] = useState<MessageThread[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
   const [serviceHours, setServiceHours] = useState<string>(
     "Jam Layanan: Senin - Jumat, 07:00 - 15:00 WIB"
   );
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [filter, setFilter] = useState<MessageFilter>("ALL");
+
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Sheet Mulai Chat Baru
+  const [composeVisible, setComposeVisible] = useState<boolean>(false);
+  const [selectedStudentId, setSelectedStudentId] = useState<string>("");
+  const [subject, setSubject] = useState<string>("");
+  const [initialMessage, setInitialMessage] = useState<string>("");
+  const [composeError, setComposeError] = useState<string | null>(null);
+  const [sendingThread, setSendingThread] = useState<boolean>(false);
 
   const fetchThreads = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -53,11 +128,21 @@ export function StaffMessagesScreen() {
     setErrorMessage(null);
 
     try {
-      const res = await api.getThreads();
-      setThreads(res.threads || []);
-      if (res.service_hours) {
-        // Normalisasi tanda hubung: 0 em-dash / en-dash
-        setServiceHours(res.service_hours.replace(/[\u2013\u2014]/g, "-"));
+      const [threadsRes, studentsRes] = await Promise.all([
+        api.getThreads(),
+        api.getStudents().catch(() => ({ students: [] })),
+      ]);
+      setThreads(threadsRes.threads || []);
+      const stList = studentsRes.students || [];
+      setStudents(stList);
+      const firstEligible = stList.find((s) =>
+        user?.role === Role.TEACHER ? true : Boolean(s.homeroom_teacher_id)
+      );
+      if (firstEligible) {
+        setSelectedStudentId((prev) => prev || firstEligible.id);
+      }
+      if (threadsRes.service_hours) {
+        setServiceHours(threadsRes.service_hours.replace(/[\u2013\u2014]/g, "-"));
       }
     } catch (err: any) {
       setErrorMessage(
@@ -67,25 +152,118 @@ export function StaffMessagesScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [user?.role]);
 
   useEffect(() => {
     fetchThreads();
   }, [fetchThreads]);
 
-  const handleOpenThread = (thread: MessageThread) => {
-    router.push(`/chat/${thread.id}` as any);
+  const studentClassMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const st of students) {
+      if (st.class_name) {
+        map[st.id] = st.class_name;
+      }
+    }
+    return map;
+  }, [students]);
+
+  const totalUnread = useMemo(
+    () => threads.reduce((acc, t) => acc + (t.unread_count || 0), 0),
+    [threads]
+  );
+
+  const unreadThreadCount = useMemo(
+    () => threads.filter((t) => (t.unread_count || 0) > 0).length,
+    [threads]
+  );
+
+  const filteredThreads = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return threads.filter((t) => {
+      if (filter === "UNREAD" && (t.unread_count || 0) <= 0) return false;
+      if (!q) return true;
+      const hay = [
+        t.guardian_name,
+        t.teacher_name,
+        t.student_name,
+        studentClassMap[t.student_id],
+        t.subject,
+        t.last_message,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [threads, filter, searchQuery, studentClassMap]);
+
+  const chatCapableStudents = useMemo(() => {
+    return students.filter((s) =>
+      user?.role === Role.TEACHER ? true : Boolean(s.homeroom_teacher_id)
+    );
+  }, [students, user?.role]);
+
+  const handleOpenCompose = () => {
+    setComposeError(null);
+    setSubject("");
+    setInitialMessage("");
+    if (!selectedStudentId && chatCapableStudents[0]) {
+      setSelectedStudentId(chatCapableStudents[0].id);
+    }
+    setComposeVisible(true);
   };
 
-  const handleBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace("/(staff)");
+  const handleCreateThread = async () => {
+    const student = students.find((s) => s.id === selectedStudentId);
+    const teacherId =
+      user?.role === Role.TEACHER
+        ? user.id
+        : student?.homeroom_teacher_id || "";
+
+    if (!student) {
+      setComposeError("Pilih siswa terkait terlebih dahulu.");
+      return;
+    }
+    if (!teacherId) {
+      setComposeError("Wali kelas untuk siswa ini belum ditetapkan.");
+      return;
+    }
+    if (subject.trim().length < 3) {
+      setComposeError("Subjek pesan minimal 3 karakter.");
+      return;
+    }
+    if (!initialMessage.trim()) {
+      setComposeError("Pesan awal tidak boleh kosong.");
+      return;
+    }
+
+    setSendingThread(true);
+    setComposeError(null);
+    try {
+      const res = await api.createThread({
+        student_id: student.id,
+        teacher_id: teacherId,
+        subject: subject.trim(),
+        initial_message: initialMessage.trim(),
+      });
+      setComposeVisible(false);
+      router.push(`/chat/${res.thread.id}` as any);
+      fetchThreads(true);
+    } catch (err: any) {
+      setComposeError(
+        err?.message || "Gagal memulai percakapan dengan wali murid."
+      );
+    } finally {
+      setSendingThread(false);
     }
   };
 
   const cleanServiceHours = serviceHours.replace(/[\u2013\u2014]/g, "-");
+  const webNoOutline = Platform.select({
+    web: { outlineStyle: "none" } as any,
+    default: undefined,
+  });
 
   return (
     <View style={styles.container}>
@@ -93,11 +271,9 @@ export function StaffMessagesScreen() {
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingHorizontal: isTablet
-              ? layout.tabletPaddingX
-              : layout.mobilePaddingX,
-            paddingTop: isTablet ? 8 : 4,
-            gap: layout.sectionGap,
+            paddingHorizontal: responsiveHorizontalPadding,
+            paddingTop: isTablet ? 16 : 8,
+            gap: layout.bentoGap,
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
@@ -107,6 +283,7 @@ export function StaffMessagesScreen() {
         scrollEventThrottle={16}
         decelerationRate="normal"
         bounces={true}
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -116,32 +293,135 @@ export function StaffMessagesScreen() {
           />
         }
       >
-        <TopUtilityBar
-          noHorizontalPadding
-          title="Pesan Wali"
-          subtitle="Komunikasi dan konsultasi dengan wali siswa"
-          profileName={user?.name || "Staf"}
-          unreadCount={unreadNotificationCount}
-          onPressNotifications={() => router.push("/notifications")}
-          onPressProfile={() => router.push("/(staff)/profil" as any)}
-          leftAction={
-            <SpringPressable
-              style={styles.backButton}
-              onPress={handleBack}
-              accessibilityRole="button"
-              accessibilityLabel="Kembali ke Dasbor Staf"
-            >
-              <Ionicons name="arrow-back" size={20} color={shadcn.foreground} />
-            </SpringPressable>
-          }
-        />
-        <Alert
-          variant="default"
-          title="Jam Layanan Komunikasi"
-          description={cleanServiceHours}
-          icon={<Ionicons name="time-outline" size={20} color={shadcn.foreground} />}
-          style={styles.serviceAlert}
-        />
+        {/* Header Responsif */}
+        {isTablet ? (
+          <View style={styles.headerTopRow}>
+            <View style={styles.headerTitleCol}>
+              <Text style={styles.headerTitle} numberOfLines={1}>
+                Pesan Wali
+              </Text>
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                {isAdmin
+                  ? "Pantau percakapan wali murid dan guru (hanya baca)"
+                  : totalUnread > 0
+                  ? `${totalUnread} pesan belum dibaca`
+                  : "Komunikasi dan konsultasi dengan wali siswa"}
+              </Text>
+            </View>
+
+            <View style={styles.headerUtilityGroup}>
+              {!isAdmin && chatCapableStudents.length > 0 && (
+                <SpringPressable
+                  onPress={handleOpenCompose}
+                  style={styles.quickCreatePill}
+                  accessibilityRole="button"
+                  accessibilityLabel="Mulai percakapan baru dengan wali"
+                >
+                  <Ionicons name="add" size={16} color={bento.obsidianForeground} />
+                  <Text style={styles.quickCreateText}>Pesan Baru</Text>
+                </SpringPressable>
+              )}
+            </View>
+          </View>
+        ) : (
+          <View style={styles.headerMobileStack}>
+            <View style={styles.headerMobileUtilityBar}>
+              {!isAdmin && chatCapableStudents.length > 0 ? (
+                <SpringPressable
+                  onPress={handleOpenCompose}
+                  style={styles.quickCreatePill}
+                  accessibilityRole="button"
+                  accessibilityLabel="Mulai percakapan baru dengan wali"
+                >
+                  <Ionicons name="add" size={16} color={bento.obsidianForeground} />
+                  <Text style={styles.quickCreateText}>Pesan Baru</Text>
+                </SpringPressable>
+              ) : (
+                <View />
+              )}
+            </View>
+
+            <View style={styles.headerMobileTitleBlock}>
+              <Text style={styles.headerTitle} numberOfLines={1}>
+                Pesan Wali
+              </Text>
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                {isAdmin
+                  ? "Pantau percakapan wali murid dan guru (hanya baca)"
+                  : totalUnread > 0
+                  ? `${totalUnread} pesan belum dibaca`
+                  : "Komunikasi dan konsultasi dengan wali siswa"}
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {/* Search + Filter Cepat */}
+        <StaggerItem index={0} style={styles.controlsBlock}>
+          <Input
+            label="Cari pesan wali"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Cari nama wali, siswa, kelas, atau subjek..."
+            containerStyle={styles.searchContainer}
+            wrapperStyle={styles.searchWrapper}
+            inputStyle={webNoOutline}
+            leftAddon={
+              <Ionicons
+                name="search-outline"
+                size={18}
+                color={shadcn.mutedForeground}
+              />
+            }
+            rightAddon={
+              searchQuery ? (
+                <SpringPressable
+                  onPress={() => setSearchQuery("")}
+                  style={styles.clearSearchBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Hapus pencarian"
+                >
+                  <Ionicons
+                    name="close-circle"
+                    size={18}
+                    color={shadcn.mutedForeground}
+                  />
+                </SpringPressable>
+              ) : undefined
+            }
+            accessibilityLabel="Cari pesan wali"
+          />
+
+          <View style={styles.filterRow}>
+            <Chip
+              label="Semua"
+              selected={filter === "ALL"}
+              onPress={() => setFilter("ALL")}
+              count={threads.length}
+              accessibilityLabel={`Semua percakapan, ${threads.length}`}
+            />
+            {!isAdmin && (
+              <Chip
+                label="Belum Dibaca"
+                selected={filter === "UNREAD"}
+                onPress={() => setFilter("UNREAD")}
+                count={unreadThreadCount}
+                accessibilityLabel={`Percakapan belum dibaca, ${unreadThreadCount}`}
+              />
+            )}
+          </View>
+
+          <View style={styles.serviceHoursStrip}>
+            <Ionicons
+              name="time-outline"
+              size={15}
+              color={shadcn.mutedForeground}
+            />
+            <Text style={styles.serviceHoursText} numberOfLines={2}>
+              {cleanServiceHours}
+            </Text>
+          </View>
+        </StaggerItem>
 
         {loading && !refreshing ? (
           <StateView type="loading" message="Memuat percakapan wali murid..." />
@@ -153,41 +433,205 @@ export function StaffMessagesScreen() {
             actionLabel="Coba Lagi"
             onAction={() => fetchThreads()}
           />
-        ) : threads.length === 0 ? (
+        ) : filteredThreads.length === 0 ? (
           <StateView
             type="empty"
-            title="Belum Ada Pesan"
-            message="Saat ini belum ada percakapan aktif dari wali murid binaan."
+            title={
+              filter === "UNREAD"
+                ? "Semua Pesan Sudah Dibaca"
+                : searchQuery.trim()
+                ? "Percakapan Tidak Ditemukan"
+                : "Belum Ada Pesan"
+            }
+            message={
+              filter === "UNREAD"
+                ? "Tidak ada pesan yang belum dibaca saat ini."
+                : searchQuery.trim()
+                ? "Coba ubah kata kunci pencarian Anda."
+                : "Saat ini belum ada percakapan aktif dari wali murid binaan."
+            }
           />
         ) : (
-          <Card style={styles.threadsCard}>
-            {threads.map((thread, index) => {
-              const unread = (thread.unread_count || 0) > 0;
-              const formattedTime = formatTanggalId(thread.last_message_at, {
-                shortMonth: true,
-              });
-              const contactName = thread.guardian_name || thread.student_name || "Wali";
-              const subtext = `Wali dari ${thread.student_name || "Siswa"} • ${
-                thread.last_message || "Riwayat percakapan"
-              }`;
+          <StaggerItem index={1}>
+            <FadeSlideView transitionKey={`${filter}-${searchQuery.length > 0}`} offsetY={6}>
+              <Card style={styles.threadsCard}>
+                {filteredThreads.map((thread, index) => {
+                  const unreadCount = thread.unread_count || 0;
+                  const unread = unreadCount > 0;
+                  const guardianName =
+                    thread.guardian_name || "Wali Murid";
+                  const studentName = thread.student_name || "Siswa";
+                  const className = studentClassMap[thread.student_id];
+                  const studentContextBase = className
+                    ? `${studentName} · Kelas ${className}`
+                    : studentName;
+                  const studentContext =
+                    isAdmin && thread.teacher_name
+                      ? `${studentContextBase} · ${thread.teacher_name}`
+                      : studentContextBase;
+                  const formattedTime = formatWibThreadTime(
+                    thread.last_message_at || thread.created_at
+                  );
 
-              return (
-                <View key={thread.id}>
-                  {index > 0 && <Separator />}
-                  <DarkIconRow
-                    icon="chatbubble-ellipses-outline"
-                    title={thread.subject}
-                    subtitle={subtext}
-                    rightPrimary={unread ? `${thread.unread_count} baru` : undefined}
-                    rightSecondary={formattedTime}
-                    rightSecondaryTone={unread ? "info" : "neutral"}
-                    onPress={() => handleOpenThread(thread)}
-                    accessibilityLabel={`Buka percakapan ${thread.subject} dengan ${contactName}`}
+                  return (
+                    <React.Fragment key={thread.id}>
+                      {index > 0 && <Separator />}
+                      <SpringPressable
+                        onPress={() => router.push(`/chat/${thread.id}` as any)}
+                        style={[
+                          styles.threadRow,
+                          unread && styles.threadRowUnread,
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Buka percakapan dengan ${guardianName}, wali dari ${studentContext}, ${
+                          unread ? `${unreadCount} pesan baru` : "sudah dibaca"
+                        }`}
+                      >
+                        <Avatar name={guardianName} size="md" />
+
+                        <View style={styles.threadBodyCol}>
+                          <View style={styles.threadTopLine}>
+                            <Text
+                              style={[
+                                styles.threadGuardianName,
+                                unread && styles.threadGuardianNameUnread,
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {guardianName}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.threadTimeText,
+                                unread && styles.threadTimeUnread,
+                              ]}
+                            >
+                              {formattedTime}
+                            </Text>
+                          </View>
+
+                          <View style={styles.threadContextRow}>
+                            <Badge
+                              label={studentContext}
+                              variant="outline"
+                              style={styles.contextBadge}
+                            />
+                            <Text style={styles.threadSubjectText} numberOfLines={1}>
+                              {thread.subject}
+                            </Text>
+                          </View>
+
+                          <View style={styles.threadBottomLine}>
+                            <Text
+                              style={[
+                                styles.threadPreviewText,
+                                unread && styles.threadPreviewUnread,
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {thread.last_message || "Belum ada pesan."}
+                            </Text>
+
+                            {unread && (
+                              <View style={styles.unreadObsidianPill}>
+                                <Text style={styles.unreadObsidianText}>
+                                  {unreadCount > 99 ? "99+" : unreadCount}
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+                        </View>
+                      </SpringPressable>
+                    </React.Fragment>
+                  );
+                })}
+              </Card>
+            </FadeSlideView>
+          </StaggerItem>
+        )}
+
+        {/* Sheet Mulai Percakapan Baru */}
+        {!isAdmin && (
+          <Sheet
+            visible={composeVisible}
+            onClose={() => setComposeVisible(false)}
+            title="Mulai Pesan ke Wali"
+            variant="floating"
+          >
+            <View style={styles.sheetBody}>
+              {Boolean(composeError) && (
+                <View style={styles.formErrorBox}>
+                  <Ionicons
+                    name="alert-circle"
+                    size={18}
+                    color={shadcn.status.danger.text}
                   />
+                  <Text style={styles.formErrorText}>{composeError}</Text>
                 </View>
-              );
-            })}
-          </Card>
+              )}
+
+              <Label required>Pilih Siswa / Wali Murid</Label>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.studentChipsScroll}
+              >
+                {chatCapableStudents.map((st) => {
+                  const isSelected = selectedStudentId === st.id;
+                  return (
+                    <SpringPressable
+                      key={st.id}
+                      style={[
+                        styles.choiceChip,
+                        isSelected ? styles.choiceChipSelected : styles.choiceChipUnselected,
+                      ]}
+                      onPress={() => setSelectedStudentId(st.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Pilih siswa ${st.full_name}`}
+                    >
+                      <Text
+                        style={[
+                          styles.choiceChipText,
+                          isSelected
+                            ? styles.choiceChipTextSelected
+                            : styles.choiceChipTextUnselected,
+                        ]}
+                      >
+                        {st.full_name} ({st.class_name || "Siswa"})
+                      </Text>
+                    </SpringPressable>
+                  );
+                })}
+              </ScrollView>
+
+              <Label required>Subjek Percakapan</Label>
+              <Input
+                value={subject}
+                onChangeText={setSubject}
+                placeholder="Contoh: Perkembangan belajar minggu ini"
+                inputStyle={webNoOutline}
+                accessibilityLabel="Subjek percakapan"
+              />
+
+              <Label required>Pesan Awal</Label>
+              <Input
+                value={initialMessage}
+                onChangeText={setInitialMessage}
+                placeholder="Tuliskan pesan singkat untuk wali murid..."
+                multiline
+                numberOfLines={3}
+                inputStyle={webNoOutline}
+                accessibilityLabel="Pesan awal untuk wali"
+              />
+
+              <Button
+                title={sendingThread ? "Mengirim..." : "Kirim Pesan"}
+                onPress={handleCreateThread}
+                loading={sendingThread}
+                style={styles.sheetSubmitBtn}
+              />
+            </View>
+          </Sheet>
         )}
       </ScrollView>
     </View>
@@ -199,26 +643,263 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: shadcn.background,
   },
-  backButton: {
-    width: touchTarget.minWidth,
-    height: touchTarget.minHeight,
-    borderRadius: radius.full,
-    backgroundColor: bento.pillSurface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   scrollContent: {
     flexGrow: 1,
   },
-  serviceAlert: {
-    marginBottom: spacing.md,
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    paddingVertical: 4,
+  },
+  headerTitleCol: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  headerTitle: {
+    fontSize: typography.size.xl,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.tight,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    marginTop: 2,
+  },
+  headerUtilityGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  headerMobileStack: {
+    gap: 10,
+    paddingVertical: 4,
+  },
+  headerMobileUtilityBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  headerMobileTitleBlock: {
+    gap: 2,
+  },
+  quickCreatePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
+  },
+  quickCreateText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianForeground,
+  },
+  controlsBlock: {
+    gap: spacing.sm,
+  },
+  searchContainer: {
+    marginBottom: 0,
+  },
+  searchWrapper: {
+    borderColor: shadcn.input,
+  },
+  clearSearchBtn: {
+    width: touchTarget.minWidth,
+    height: touchTarget.minHeight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  serviceHoursStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    backgroundColor: bento.pillSurface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  serviceHoursText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    color: bento.pastelMutedText,
   },
   threadsCard: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     backgroundColor: shadcn.card,
     borderRadius: radius.xxl,
     borderWidth: 1,
     borderColor: shadcn.border,
+    minWidth: 0,
+    overflow: "hidden",
+  },
+  threadRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    minHeight: 72,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.md,
+    borderRadius: radius.xl,
+  },
+  threadRowUnread: {
+    backgroundColor: bento.iceBlue,
+  },
+  threadBodyCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  threadTopLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  threadGuardianName: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.base,
+    color: shadcn.foreground,
+  },
+  threadGuardianNameUnread: {
+    fontFamily: typography.family.bold,
+  },
+  threadTimeText: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.mutedForeground,
+  },
+  threadTimeUnread: {
+    fontFamily: typography.family.semibold,
+    color: bento.iceBlueText,
+  },
+  threadContextRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    minWidth: 0,
+  },
+  contextBadge: {
+    backgroundColor: shadcn.background,
+  },
+  threadSubjectText: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: bento.pastelMutedText,
+  },
+  threadBottomLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  threadPreviewText: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  threadPreviewUnread: {
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
+  unreadObsidianPill: {
+    minWidth: 24,
+    height: 24,
+    paddingHorizontal: 7,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  unreadObsidianText: {
+    fontFamily: typography.family.bold,
+    fontSize: 11,
+    fontVariant: ["tabular-nums"],
+    color: bento.obsidianForeground,
+  },
+  sheetBody: {
+    paddingTop: spacing.xs,
+    gap: spacing.sm,
+  },
+  formErrorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    backgroundColor: shadcn.status.danger.bg,
+    padding: spacing.sm,
+    borderRadius: radius.md,
+  },
+  formErrorText: {
+    fontFamily: typography.family.regular,
+    color: shadcn.status.danger.text,
+    fontSize: typography.size.xs,
+    flex: 1,
+  },
+  studentChipsScroll: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  choiceChip: {
+    height: touchTarget.minHeight,
+    minHeight: touchTarget.minHeight,
+    minWidth: 92,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  choiceChipSelected: {
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
+  },
+  choiceChipUnselected: {
+    backgroundColor: shadcn.background,
+    borderColor: shadcn.border,
+  },
+  choiceChipText: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+  },
+  choiceChipTextSelected: {
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianForeground,
+  },
+  choiceChipTextUnselected: {
+    fontFamily: typography.family.medium,
+    color: shadcn.foreground,
+  },
+  sheetSubmitBtn: {
+    marginTop: spacing.sm,
+    minHeight: touchTarget.minHeight,
   },
 });

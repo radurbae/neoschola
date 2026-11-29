@@ -27,6 +27,7 @@ export async function seedDatabase(
       DELETE FROM announcements;
       DELETE FROM grade_notes;
       DELETE FROM assignments;
+      DELETE FROM session_attendances;
       DELETE FROM schedules;
       DELETE FROM leave_requests;
       DELETE FROM attendances;
@@ -76,6 +77,17 @@ export async function seedDatabase(
     "TEACHER",
     "082155667788",
     "https://api.dicebear.com/7.x/avataaars/png?seed=Ani"
+  );
+
+  insertUser.run(
+    "usr_bambang",
+    "guru.bambang@neoschola.demo",
+    defaultAuth.hash,
+    defaultAuth.salt,
+    "Bambang Sudarsono, S.Pd.",
+    "TEACHER",
+    "082199887766",
+    "https://api.dicebear.com/7.x/avataaars/png?seed=Bambang"
   );
 
   insertUser.run(
@@ -276,9 +288,15 @@ export async function seedDatabase(
 
   // 7. Schedules
   const insertSchedule = db.prepare(`
-    INSERT INTO schedules (id, class_id, day_of_week, start_time, end_time, subject, teacher_name, room, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    INSERT INTO schedules (id, class_id, day_of_week, start_time, end_time, subject, teacher_id, teacher_name, room, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
   `);
+
+  const resolveScheduleTeacherId = (teacherName: string): string | null => {
+    if (teacherName === "Ani Wijayanti, S.Pd.") return "usr_ani";
+    if (teacherName === "Bambang Sudarsono, S.Pd.") return "usr_bambang";
+    return null;
+  };
 
   const schedules4A = [
     { day: "SENIN", start: "07:00", end: "07:45", subject: "Upacara Bendera", teacher: "Guru Piket", room: "Lapangan" },
@@ -296,7 +314,17 @@ export async function seedDatabase(
 
   for (let i = 0; i < schedules4A.length; i++) {
     const s = schedules4A[i];
-    insertSchedule.run(`sch_4a_${i + 1}`, "cls_4a", s.day, s.start, s.end, s.subject, s.teacher, s.room);
+    insertSchedule.run(
+      `sch_4a_${i + 1}`,
+      "cls_4a",
+      s.day,
+      s.start,
+      s.end,
+      s.subject,
+      resolveScheduleTeacherId(s.teacher),
+      s.teacher,
+      s.room
+    );
   }
 
   const schedules2B = [
@@ -305,12 +333,23 @@ export async function seedDatabase(
     { day: "SELASA", start: "07:15", end: "08:45", subject: "Matematika Dasar", teacher: "Kartini, S.Pd.", room: "Ruang 2B" },
     { day: "RABU", start: "07:15", end: "08:45", subject: "Seni Rupa & Prakarya", teacher: "Kartini, S.Pd.", room: "Ruang 2B" },
     { day: "KAMIS", start: "07:15", end: "08:45", subject: "Pendidikan Pancasila", teacher: "Kartini, S.Pd.", room: "Ruang 2B" },
+    { day: "KAMIS", start: "09:15", end: "10:45", subject: "PJOK (Olahraga)", teacher: "Bambang Sudarsono, S.Pd.", room: "Lapangan" },
     { day: "JUMAT", start: "07:00", end: "08:30", subject: "Senam Sehat & Karakter", teacher: "Kartini, S.Pd.", room: "Lapangan" },
   ];
 
   for (let i = 0; i < schedules2B.length; i++) {
     const s = schedules2B[i];
-    insertSchedule.run(`sch_2b_${i + 1}`, "cls_2b", s.day, s.start, s.end, s.subject, s.teacher, s.room);
+    insertSchedule.run(
+      `sch_2b_${i + 1}`,
+      "cls_2b",
+      s.day,
+      s.start,
+      s.end,
+      s.subject,
+      resolveScheduleTeacherId(s.teacher),
+      s.teacher,
+      s.room
+    );
   }
 
   // 8. Assignments
@@ -349,21 +388,38 @@ export async function seedDatabase(
     "usr_admin"
   );
 
-  // 9. Grade Notes
+  // 9. Grade Notes (Nilai Ujian: UH, UTS, UAS)
   const insertGrade = db.prepare(`
-    INSERT INTO grade_notes (id, student_id, subject, semester, academic_year, score, notes, teacher_id, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    INSERT INTO grade_notes (id, student_id, subject, assessment_type, assessment_title, semester, academic_year, score, notes, teacher_id, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', ?))
   `);
 
-  insertGrade.run("grd_1", "std_raka", "Matematika", 1, "2026/2027", 88, "Pemahaman konsep pecahan dan perkalian sangat matang.", "usr_ani");
-  insertGrade.run("grd_2", "std_raka", "Bahasa Indonesia", 1, "2026/2027", 92, "Kosa kata kaya dan tata bahasa rapi saat presentasi.", "usr_ani");
-  insertGrade.run("grd_3", "std_raka", "IPAS", 1, "2026/2027", 85, "Eksperimen sains siklus air dilakukan dengan teliti.", "usr_ani");
+  // Raka (Kelas 4A) - lengkap UH, UTS, UAS untuk pratinjau Rapor Digital
+  insertGrade.run("grd_1", "std_raka", "Matematika", "UH", "UH Bab 1: Bilangan Cacah", 1, "2026/2027", 86, "Langkah pengerjaan soal cerita sudah runtut.", "usr_ani", "-25 days");
+  insertGrade.run("grd_2", "std_raka", "Matematika", "UH", "UH Bab 2: Pecahan & Perkalian", 1, "2026/2027", 90, "Pemahaman konsep pecahan dan perkalian sangat matang.", "usr_ani", "-14 days");
+  insertGrade.run("grd_3", "std_raka", "Matematika", "UTS", "UTS Semester 1", 1, "2026/2027", 88, "Konsisten teliti pada soal hitung campuran.", "usr_ani", "-8 days");
+  insertGrade.run("grd_4", "std_raka", "Matematika", "UAS", "UAS Semester 1", 1, "2026/2027", 91, "Capaian sangat baik di seluruh kompetensi dasar.", "usr_ani", "-2 days");
 
-  insertGrade.run("grd_4", "std_dimas", "Matematika", 1, "2026/2027", 78, "Sudah bagus, tingkatkan ketelitian dalam operasi pembagian.", "usr_ani");
-  insertGrade.run("grd_5", "std_dimas", "Bahasa Indonesia", 1, "2026/2027", 84, "Gemar membaca dan aktif bertanya di kelas.", "usr_ani");
+  insertGrade.run("grd_5", "std_raka", "Bahasa Indonesia", "UH", "UH Bab 1: Ide Pokok Paragraf", 1, "2026/2027", 90, "Mampu menemukan gagasan utama dengan tepat.", "usr_ani", "-20 days");
+  insertGrade.run("grd_6", "std_raka", "Bahasa Indonesia", "UTS", "UTS Semester 1", 1, "2026/2027", 92, "Kosa kata kaya dan tata bahasa rapi saat menulis.", "usr_ani", "-7 days");
+  insertGrade.run("grd_7", "std_raka", "Bahasa Indonesia", "UAS", "UAS Semester 1", 1, "2026/2027", 94, "Sangat unggul dalam pemahaman bacaan dan ringkasan.", "usr_ani", "-1 days");
 
-  insertGrade.run("grd_6", "std_nadia", "Bahasa Indonesia", 1, "2026/2027", 90, "Membaca nyaring sangat lancar dan artikulasi jelas.", "usr_ani");
-  insertGrade.run("grd_7", "std_nadia", "Seni Rupa", 1, "2026/2027", 95, "Sangat kreatif dalam eksplorasi warna pastel.", "usr_ani");
+  insertGrade.run("grd_8", "std_raka", "IPAS", "UH", "UH Bab 2: Siklus Air", 1, "2026/2027", 84, "Laporan pengamatan siklus air disusun dengan teliti.", "usr_ani", "-16 days");
+  insertGrade.run("grd_9", "std_raka", "IPAS", "UTS", "UTS Semester 1", 1, "2026/2027", 85, "Memahami konsep energi dan perubahan wujud benda.", "usr_ani", "-6 days");
+  insertGrade.run("grd_10", "std_raka", "IPAS", "UAS", "UAS Semester 1", 1, "2026/2027", 87, "Peningkatan baik pada analisis sebab-akibat.", "usr_ani", "-1 days");
+
+  // Dimas (Kelas 4A)
+  insertGrade.run("grd_11", "std_dimas", "Matematika", "UH", "UH Bab 2: Pembagian", 1, "2026/2027", 76, "Tingkatkan ketelitian dalam operasi pembagian bersusun.", "usr_ani", "-14 days");
+  insertGrade.run("grd_12", "std_dimas", "Matematika", "UTS", "UTS Semester 1", 1, "2026/2027", 78, "Sudah membaik, perbanyak latihan soal cerita.", "usr_ani", "-7 days");
+  insertGrade.run("grd_13", "std_dimas", "Bahasa Indonesia", "UH", "UH Bab 1: Membaca Pemahaman", 1, "2026/2027", 84, "Gemar membaca dan aktif bertanya di kelas.", "usr_ani", "-12 days");
+  insertGrade.run("grd_14", "std_dimas", "Bahasa Indonesia", "UTS", "UTS Semester 1", 1, "2026/2027", 86, "Struktur kalimat semakin rapi.", "usr_ani", "-6 days");
+
+  // Nadia (Kelas 2B)
+  insertGrade.run("grd_15", "std_nadia", "Bahasa Indonesia", "UH", "UH Bab 1: Membaca Nyaring", 1, "2026/2027", 90, "Membaca nyaring sangat lancar dan artikulasi jelas.", "usr_ani", "-15 days");
+  insertGrade.run("grd_16", "std_nadia", "Bahasa Indonesia", "UTS", "UTS Semester 1", 1, "2026/2027", 91, "Sangat percaya diri memahami isi cerita pendek.", "usr_ani", "-6 days");
+  insertGrade.run("grd_17", "std_nadia", "Bahasa Indonesia", "UAS", "UAS Semester 1", 1, "2026/2027", 93, "Capaian literasi sangat memuaskan.", "usr_ani", "-1 days");
+  insertGrade.run("grd_18", "std_nadia", "Seni Rupa", "UH", "UH Praktik Warna Pastel", 1, "2026/2027", 94, "Sangat kreatif dalam eksplorasi warna pastel.", "usr_ani", "-10 days");
+  insertGrade.run("grd_19", "std_nadia", "Seni Rupa", "UAS", "UAS Praktik Karya Bangun Datar", 1, "2026/2027", 96, "Komposisi dan kerapian karya sangat menonjol.", "usr_ani", "-1 days");
 
   // 10. Announcements
   const insertAnnouncement = db.prepare(`

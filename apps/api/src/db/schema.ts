@@ -90,9 +90,24 @@ CREATE TABLE IF NOT EXISTS schedules (
   start_time TEXT NOT NULL,
   end_time TEXT NOT NULL,
   subject TEXT NOT NULL,
+  teacher_id TEXT REFERENCES users(id) ON DELETE SET NULL,
   teacher_name TEXT NOT NULL,
   room TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 7b. Session Attendances (Presensi per Jam Pelajaran)
+CREATE TABLE IF NOT EXISTS session_attendances (
+  id TEXT PRIMARY KEY,
+  schedule_id TEXT NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  class_id TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  status TEXT NOT NULL CHECK(status IN ('HADIR', 'SAKIT', 'IZIN', 'ALPA')),
+  notes TEXT,
+  recorded_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(schedule_id, student_id, date)
 );
 
 -- 8. Assignments
@@ -107,11 +122,13 @@ CREATE TABLE IF NOT EXISTS assignments (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- 9. Grade Notes
+-- 9. Grade Notes (Nilai Ujian: UH, UTS, UAS)
 CREATE TABLE IF NOT EXISTS grade_notes (
   id TEXT PRIMARY KEY,
   student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
   subject TEXT NOT NULL,
+  assessment_type TEXT NOT NULL DEFAULT 'UH' CHECK(assessment_type IN ('UH', 'UTS', 'UAS')),
+  assessment_title TEXT,
   semester INTEGER NOT NULL,
   academic_year TEXT NOT NULL,
   score REAL NOT NULL,
@@ -203,6 +220,8 @@ CREATE INDEX IF NOT EXISTS idx_attendances_student_date ON attendances(student_i
 CREATE INDEX IF NOT EXISTS idx_attendances_class_date ON attendances(class_id, date);
 CREATE INDEX IF NOT EXISTS idx_leave_requests_student ON leave_requests(student_id);
 CREATE INDEX IF NOT EXISTS idx_schedules_class_day ON schedules(class_id, day_of_week);
+CREATE INDEX IF NOT EXISTS idx_session_att_sched_date ON session_attendances(schedule_id, date);
+CREATE INDEX IF NOT EXISTS idx_session_att_student_date ON session_attendances(student_id, date);
 CREATE INDEX IF NOT EXISTS idx_assignments_class ON assignments(class_id);
 CREATE INDEX IF NOT EXISTS idx_grade_notes_student ON grade_notes(student_id);
 CREATE INDEX IF NOT EXISTS idx_announcements_cat_class ON announcements(category, class_id);
@@ -213,4 +232,26 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_r
 
 export function ensureSchema(db: Database): void {
   db.exec(DDL_SCHEMA);
+
+  // Migrasi aman untuk database eksisting agar kolom jenis ujian tersedia
+  const gradeColumns = db
+    .query("PRAGMA table_info(grade_notes)")
+    .all() as { name: string }[];
+  const colNames = new Set(gradeColumns.map((col) => col.name));
+  if (!colNames.has("assessment_type")) {
+    db.exec(
+      "ALTER TABLE grade_notes ADD COLUMN assessment_type TEXT NOT NULL DEFAULT 'UH'"
+    );
+  }
+  if (!colNames.has("assessment_title")) {
+    db.exec("ALTER TABLE grade_notes ADD COLUMN assessment_title TEXT");
+  }
+
+  const scheduleColumns = db
+    .query("PRAGMA table_info(schedules)")
+    .all() as { name: string }[];
+  const scheduleColNames = new Set(scheduleColumns.map((col) => col.name));
+  if (!scheduleColNames.has("teacher_id")) {
+    db.exec("ALTER TABLE schedules ADD COLUMN teacher_id TEXT");
+  }
 }

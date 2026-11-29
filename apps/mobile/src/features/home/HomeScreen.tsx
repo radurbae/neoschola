@@ -8,25 +8,31 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import {
   formatTanggalId,
+  formatRupiah,
   AttendanceStatus,
+  InvoiceStatus,
+  buildSubjectReportSummary,
   type StudentDashboardResponse,
   type Announcement,
+  type Invoice,
+  type GradeNote,
 } from "@neoschola/shared";
 import {
   Screen,
-  TopUtilityBar,
-  ChildSwitcher,
-  PastelStatCard,
   MiniTrendChart,
-  DarkActionCard,
   UrgentAnnouncementBanner,
   DarkIconRow,
   Separator,
-  Chip,
+  Sheet,
   StateView,
-  type TrendPoint,
+  Avatar,
+  SpringPressable,
+  FadeSlideView,
+  StaggerItem,
+  headingAria,
   type PeriodOption,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
@@ -54,6 +60,26 @@ const PERIODS: PeriodOption[] = [
   { key: "Sem", label: "Sem" },
 ];
 
+function getWibGreeting(): string {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const wibHour = new Date(utcMs + 7 * 3600000).getHours();
+  if (wibHour >= 4 && wibHour < 11) return "Selamat pagi";
+  if (wibHour >= 11 && wibHour < 15) return "Selamat siang";
+  if (wibHour >= 15 && wibHour < 18) return "Selamat sore";
+  return "Selamat malam";
+}
+
+interface ActionTodoItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  tone: "danger" | "warning" | "info" | "lavender";
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -71,19 +97,19 @@ export default function HomeScreen() {
   const [dashboardData, setDashboardData] =
     useState<StudentDashboardResponse | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [grades, setGrades] = useState<GradeNote[]>([]);
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [childSheetOpen, setChildSheetOpen] = useState<boolean>(false);
 
   useEffect(() => {
     setDismissedIds(getDismissedAnnouncementIds(user?.id));
   }, [user?.id]);
 
   const [activePeriod, setActivePeriod] = useState<string>("30H");
-  const [activityFilter, setActivityFilter] = useState<"Jadwal" | "Tugas" | "Info">(
-    "Jadwal"
-  );
 
   const fetchDashboard = useCallback(
     async (isRefresh = false) => {
@@ -101,13 +127,21 @@ export default function HomeScreen() {
       setErrorMessage(null);
 
       try {
-        const [dashRes, annRes] = await Promise.all([
+        const [dashRes, annRes, invRes, gradeRes] = await Promise.all([
           api.getStudentDashboard(activeStudent.id),
           api.getAnnouncements({ class_id: activeStudent.class_id }),
+          api
+            .getInvoices({ student_id: activeStudent.id })
+            .catch(() => ({ invoices: [] })),
+          api
+            .getGrades({ student_id: activeStudent.id })
+            .catch(() => ({ grades: [] })),
         ]);
 
         setDashboardData(dashRes);
         setAnnouncements(annRes.announcements || []);
+        setInvoices(invRes.invoices || []);
+        setGrades(gradeRes.grades || []);
       } catch (err: any) {
         setErrorMessage(
           err?.message ||
@@ -128,6 +162,9 @@ export default function HomeScreen() {
   const hariIni = formatTanggalId(new Date().toISOString(), {
     includeDay: true,
   });
+
+  const firstName = (user?.name || "Wali Murid").trim().split(/\s+/)[0];
+  const greetingTitle = `${getWibGreeting()}, ${firstName}`;
 
   const getAttendanceCallout = () => {
     if (!dashboardData?.attendance_today) {
@@ -181,6 +218,150 @@ export default function HomeScreen() {
     dismissedIds
   );
 
+  // Unified Actionable Todo: tagihan belum lunas + pengumuman belum dibaca + tugas aktif
+  const unpaidInvoices = invoices.filter(
+    (inv) =>
+      inv.status === InvoiceStatus.UNPAID ||
+      inv.status === InvoiceStatus.OVERDUE ||
+      inv.status === InvoiceStatus.REJECTED
+  );
+
+  const unreadAnnouncements = [...announcements]
+    .filter((ann) => !ann.is_read)
+    .sort((a, b) => {
+      const rank = (ann: Announcement) =>
+        ann.category === "DARURAT" ? 0 : ann.is_pinned ? 1 : 2;
+      return rank(a) - rank(b);
+    })
+    .slice(0, 2);
+
+  const activeAssignments = dashboardData?.assignments_active || [];
+
+  const todoItems: ActionTodoItem[] = [
+    ...unpaidInvoices.map((inv) => ({
+      id: `inv-${inv.id}`,
+      title: inv.title,
+      subtitle: `${formatRupiah(inv.amount)} · Jatuh tempo ${formatTanggalId(
+        inv.due_date,
+        { shortMonth: true }
+      )}`,
+      badge:
+        inv.status === InvoiceStatus.OVERDUE
+          ? "Terlambat"
+          : inv.status === InvoiceStatus.REJECTED
+          ? "Ditolak"
+          : "Tagihan",
+      tone: (inv.status === InvoiceStatus.OVERDUE ||
+      inv.status === InvoiceStatus.REJECTED
+        ? "danger"
+        : "warning") as ActionTodoItem["tone"],
+      icon: "wallet-outline" as const,
+      onPress: () => router.push("/(tabs)/keuangan"),
+    })),
+    ...unreadAnnouncements.map((ann) => ({
+      id: `ann-${ann.id}`,
+      title: ann.title,
+      subtitle: formatTanggalId(ann.created_at, { shortMonth: true }),
+      badge: ann.category,
+      tone: (ann.category === "DARURAT"
+        ? "danger"
+        : "info") as ActionTodoItem["tone"],
+      icon: (ann.category === "DARURAT"
+        ? "alert-circle-outline"
+        : "megaphone-outline") as keyof typeof Ionicons.glyphMap,
+      onPress: () => router.push("/pengumuman"),
+    })),
+    ...activeAssignments.slice(0, 2).map((assign) => ({
+      id: `assign-${assign.id}`,
+      title: assign.title,
+      subtitle: `${assign.subject} · Tenggat ${formatTanggalId(
+        assign.due_date,
+        { shortMonth: true }
+      )}`,
+      badge: "Tugas",
+      tone: "lavender" as const,
+      icon: "document-text-outline" as const,
+      onPress: () =>
+        router.push({
+          pathname: "/(tabs)/akademik",
+          params: { tab: "TUGAS" },
+        } as any),
+    })),
+  ];
+
+  const getTodoColors = (tone: ActionTodoItem["tone"]) => {
+    switch (tone) {
+      case "danger":
+        return {
+          bg: shadcn.status.danger.bg,
+          text: shadcn.status.danger.text,
+        };
+      case "warning":
+        return {
+          bg: bento.butter,
+          text: bento.butterText,
+        };
+      case "info":
+        return {
+          bg: bento.iceBlue,
+          text: bento.iceBlueText,
+        };
+      case "lavender":
+      default:
+        return {
+          bg: bento.lavender,
+          text: bento.lavenderText,
+        };
+    }
+  };
+
+  // Kabar Anak metrics
+  const childNickname =
+    activeStudent?.nickname ||
+    activeStudent?.full_name.trim().split(/\s+/)[0] ||
+    "Anak";
+  const hadirDays = dashboardData?.attendance_summary?.hadir ?? 0;
+  const sakitIzinDays =
+    (dashboardData?.attendance_summary?.sakit ?? 0) +
+    (dashboardData?.attendance_summary?.izin ?? 0);
+  const attendancePctDisplay =
+    totalSummary > 0
+      ? `${dashboardData?.attendance_summary?.percentage ?? 0}%`
+      : heroValue;
+
+  const subjectReportRows = buildSubjectReportSummary(grades);
+  const avgGradeRaw =
+    subjectReportRows.length > 0
+      ? subjectReportRows.reduce((sum, r) => sum + r.finalScore, 0) /
+        subjectReportRows.length
+      : null;
+  const avgGradeDisplay =
+    avgGradeRaw === null
+      ? "-"
+      : Number.isInteger(avgGradeRaw)
+      ? String(avgGradeRaw)
+      : avgGradeRaw.toFixed(1);
+  const lowestGrade =
+    grades.length > 0
+      ? [...grades].sort((a, b) => a.score - b.score)[0]
+      : null;
+  const gradeNoteSummary =
+    grades.length === 0
+      ? "Belum ada nilai dirilis"
+      : lowestGrade && lowestGrade.score < 80
+      ? `Perlu perhatian: ${lowestGrade.subject} (${lowestGrade.score})`
+      : `Stabil di ${grades.length} mapel`;
+
+  const childDisplayLabel = activeStudent
+    ? activeStudent.nickname || activeStudent.full_name
+    : "";
+
+  const handlePressChildPill = () => {
+    if (students.length > 1) {
+      setChildSheetOpen(true);
+    }
+  };
+
   return (
     <Screen scroll={false} headerShown={false} style={styles.screen}>
       <ScrollView
@@ -191,7 +372,7 @@ export default function HomeScreen() {
             paddingHorizontal: isTablet
               ? layout.tabletPaddingX
               : layout.mobilePaddingX,
-            paddingTop: isTablet ? 8 : 4,
+            paddingTop: isTablet ? 16 : 8,
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
@@ -209,26 +390,206 @@ export default function HomeScreen() {
           />
         }
       >
-        <View style={styles.headerBlock}>
-          <TopUtilityBar
-            noHorizontalPadding
-            title="Beranda"
-            subtitle={hariIni}
-            onPressAnnouncements={() => router.push("/pengumuman")}
-            onPressNotifications={() => router.push("/notifications")}
-            unreadCount={unreadNotificationCount}
-            profileName={user?.name || "Wali Murid"}
-            onPressProfile={() =>
-              router.push(getProfileRouteForRole(user?.role) as any)
-            }
-          />
+        {/* Top Bar Hemat Ruang: Sapaan Personal + Pill Pemilih Anak */}
+        <View style={styles.headerContainer}>
+          {isTablet ? (
+            <View style={styles.headerTopRow}>
+              <View style={styles.headerTitleCol}>
+                <Text
+                  {...headingAria(1)}
+                  style={styles.headerGreeting}
+                  numberOfLines={1}
+                >
+                  {greetingTitle}
+                </Text>
+                <Text style={styles.headerSubtitle} numberOfLines={1}>
+                  {hariIni}
+                </Text>
+              </View>
 
-          {students.length > 0 && (
-            <ChildSwitcher
-              students={students}
-              activeStudentId={activeStudentId}
-              onSelectStudent={(id) => setActiveStudentId(id)}
-            />
+              <View style={styles.headerUtilityGroup}>
+                {Boolean(activeStudent) && (
+                  <SpringPressable
+                    onPress={handlePressChildPill}
+                    disabled={students.length <= 1}
+                    style={[
+                      styles.childHeaderPill,
+                      students.length > 1 && styles.childHeaderPillInteractive,
+                    ]}
+                    accessibilityRole={students.length > 1 ? "button" : "text"}
+                    accessibilityLabel={
+                      students.length > 1
+                        ? `Anak aktif ${childDisplayLabel}. Ketuk untuk mengganti anak.`
+                        : `Anak aktif ${childDisplayLabel}`
+                    }
+                  >
+                    <View style={styles.childHeaderDot}>
+                      <Text style={styles.childHeaderDotText}>
+                        {childDisplayLabel.slice(0, 1).toUpperCase() || "A"}
+                      </Text>
+                    </View>
+                    <Text style={styles.childHeaderText} numberOfLines={1}>
+                      {childDisplayLabel}
+                      {activeStudent?.class_name
+                        ? ` · ${activeStudent.class_name}`
+                        : ""}
+                    </Text>
+                    {students.length > 1 && (
+                      <Ionicons
+                        name="chevron-down"
+                        size={14}
+                        color={bento.pastelMutedText}
+                      />
+                    )}
+                  </SpringPressable>
+                )}
+
+                <SpringPressable
+                  onPress={() => router.push("/pengumuman")}
+                  style={styles.utilityIconButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Pengumuman sekolah"
+                >
+                  <Ionicons
+                    name="megaphone-outline"
+                    size={20}
+                    color={shadcn.foreground}
+                  />
+                </SpringPressable>
+
+                <SpringPressable
+                  onPress={() => router.push("/notifications")}
+                  style={styles.utilityIconButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Notifikasi"
+                >
+                  <Ionicons
+                    name="notifications-outline"
+                    size={20}
+                    color={shadcn.foreground}
+                  />
+                  {unreadNotificationCount > 0 && (
+                    <View style={styles.notificationDot} />
+                  )}
+                </SpringPressable>
+
+                <SpringPressable
+                  onPress={() =>
+                    router.push(getProfileRouteForRole(user?.role) as any)
+                  }
+                  style={styles.profilePill}
+                  accessibilityRole="button"
+                  accessibilityLabel="Profil pengguna"
+                >
+                  <Avatar name={user?.name || "Wali Murid"} size="sm" />
+                  <Text style={styles.profilePillName} numberOfLines={1}>
+                    {firstName}
+                  </Text>
+                  <Ionicons
+                    name="chevron-down"
+                    size={15}
+                    color={bento.pastelMutedText}
+                  />
+                </SpringPressable>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.headerMobileStack}>
+              <View style={styles.headerMobileUtilityBar}>
+                {Boolean(activeStudent) ? (
+                  <SpringPressable
+                    onPress={handlePressChildPill}
+                    disabled={students.length <= 1}
+                    style={[
+                      styles.childHeaderPill,
+                      students.length > 1 && styles.childHeaderPillInteractive,
+                    ]}
+                    accessibilityRole={students.length > 1 ? "button" : "text"}
+                    accessibilityLabel={
+                      students.length > 1
+                        ? `Anak aktif ${childDisplayLabel}. Ketuk untuk mengganti anak.`
+                        : `Anak aktif ${childDisplayLabel}`
+                    }
+                  >
+                    <View style={styles.childHeaderDot}>
+                      <Text style={styles.childHeaderDotText}>
+                        {childDisplayLabel.slice(0, 1).toUpperCase() || "A"}
+                      </Text>
+                    </View>
+                    <Text style={styles.childHeaderText} numberOfLines={1}>
+                      {childDisplayLabel}
+                      {activeStudent?.class_name
+                        ? ` · ${activeStudent.class_name}`
+                        : ""}
+                    </Text>
+                    {students.length > 1 && (
+                      <Ionicons
+                        name="chevron-down"
+                        size={14}
+                        color={bento.pastelMutedText}
+                      />
+                    )}
+                  </SpringPressable>
+                ) : (
+                  <View />
+                )}
+
+                <View style={styles.headerMobileRightIcons}>
+                  <SpringPressable
+                    onPress={() => router.push("/pengumuman")}
+                    style={styles.utilityIconButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Pengumuman sekolah"
+                  >
+                    <Ionicons
+                      name="megaphone-outline"
+                      size={20}
+                      color={shadcn.foreground}
+                    />
+                  </SpringPressable>
+
+                  <SpringPressable
+                    onPress={() => router.push("/notifications")}
+                    style={styles.utilityIconButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Notifikasi"
+                  >
+                    <Ionicons
+                      name="notifications-outline"
+                      size={20}
+                      color={shadcn.foreground}
+                    />
+                    {unreadNotificationCount > 0 && (
+                      <View style={styles.notificationDot} />
+                    )}
+                  </SpringPressable>
+
+                  <SpringPressable
+                    onPress={() =>
+                      router.push(getProfileRouteForRole(user?.role) as any)
+                    }
+                    style={styles.utilityIconButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Buka profil"
+                  >
+                    <Avatar name={user?.name || "Wali Murid"} size="sm" />
+                  </SpringPressable>
+                </View>
+              </View>
+
+              <View style={styles.headerMobileGreetingBlock}>
+                <Text
+                  {...headingAria(1)}
+                  style={styles.headerGreeting}
+                  numberOfLines={1}
+                >
+                  {greetingTitle}
+                </Text>
+                <Text style={styles.headerSubtitle} numberOfLines={1}>
+                  {hariIni}
+                </Text>
+              </View>
+            </View>
           )}
         </View>
 
@@ -273,170 +634,341 @@ export default function HomeScreen() {
               />
             )}
 
-            <View
-              style={[
-                styles.bentoRow,
-                isTablet ? styles.bentoRowHorizontal : styles.bentoRowVertical,
-              ]}
-            >
-              <View
-                style={
-                  isTablet ? styles.bentoRow1LeftColumn : styles.bentoFullColumn
-                }
-              >
-                <MiniTrendChart
-                  heroValue={heroValue}
-                  heroLabel={heroLabel}
-                  calloutText={getAttendanceCallout()}
-                  points={points}
-                  periods={PERIODS}
-                  activePeriod={activePeriod}
-                  onPeriodChange={(key) => setActivePeriod(key)}
-                  style={isTablet ? styles.trendChartFill : undefined}
-                />
-              </View>
-
-              <View
-                style={
-                  isTablet ? styles.bentoRow1RightColumn : styles.bentoFullColumn
-                }
-              >
-                <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionHeading}>Ringkasan Anak</Text>
-                </View>
-
-                {isTablet ? (
-                  <View style={styles.statCardsGridTablet}>
-                    <PastelStatCard
-                      tone="lavender"
-                      value={`${dashboardData?.assignments_active?.length ?? 0} Tugas`}
-                      label="Tugas Aktif"
-                      trendText="Akademik"
-                      icon="book-outline"
-                      onPress={() => router.push("/(tabs)/akademik")}
-                      accessibilityLabel="Buka modul akademik dan tugas"
-                      style={styles.statCardItemTablet}
+            {/* Banner Prioritas ALPA dengan 2 tombol aksi 1-tap sejajar */}
+            {dashboardData?.attendance_today?.status ===
+              AttendanceStatus.ALPA && (
+              <FadeSlideView offsetY={8}>
+                <View style={styles.alpaBannerCard}>
+                  <View style={styles.alpaBadge}>
+                    <Ionicons
+                      name="alert-circle"
+                      size={14}
+                      color={bento.obsidian}
                     />
-                    <PastelStatCard
-                      tone="mint"
-                      value={`${dashboardData?.attendance_summary?.hadir ?? 0} Hari`}
-                      label="Kehadiran Hadir"
-                      trendText="Tepat Waktu"
-                      icon="checkmark-circle-outline"
-                      onPress={() => router.push("/(tabs)/presensi")}
-                      accessibilityLabel="Buka catatan presensi dan riwayat"
-                      style={styles.statCardItemTablet}
-                    />
-                    <PastelStatCard
-                      tone="butter"
-                      value={`${dashboardData?.unpaid_invoices_count ?? 0} Tagihan`}
-                      label="Tagihan SPP"
-                      trendText={
-                        dashboardData?.unpaid_invoices_count
-                          ? "Perlu Pelunasan"
-                          : "Lunas Semua"
-                      }
-                      icon="wallet-outline"
-                      onPress={() => router.push("/(tabs)/keuangan")}
-                      accessibilityLabel="Buka menu keuangan dan pembayaran SPP"
-                      style={styles.statCardItemTablet}
-                    />
+                    <Text style={styles.alpaBadgeText}>Perlu Tindakan</Text>
                   </View>
-                ) : (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    snapToInterval={188}
-                    decelerationRate="fast"
-                    snapToAlignment="start"
-                    style={styles.statCardsMobileStrip}
-                    contentContainerStyle={styles.statCardsScrollMobile}
-                  >
-                    <PastelStatCard
-                      tone="lavender"
-                      value={`${dashboardData?.assignments_active?.length ?? 0} Tugas`}
-                      label="Tugas Aktif"
-                      trendText="Akademik"
-                      icon="book-outline"
-                      onPress={() => router.push("/(tabs)/akademik")}
-                      accessibilityLabel="Buka modul akademik dan tugas"
-                      style={styles.statCardItemMobile}
-                    />
-                    <PastelStatCard
-                      tone="mint"
-                      value={`${dashboardData?.attendance_summary?.hadir ?? 0} Hari`}
-                      label="Kehadiran Hadir"
-                      trendText="Tepat Waktu"
-                      icon="checkmark-circle-outline"
-                      onPress={() => router.push("/(tabs)/presensi")}
-                      accessibilityLabel="Buka catatan presensi dan riwayat"
-                      style={styles.statCardItemMobile}
-                    />
-                    <PastelStatCard
-                      tone="butter"
-                      value={`${dashboardData?.unpaid_invoices_count ?? 0} Tagihan`}
-                      label="Tagihan SPP"
-                      trendText={
-                        dashboardData?.unpaid_invoices_count
-                          ? "Perlu Pelunasan"
-                          : "Lunas Semua"
+                  <Text style={styles.alpaTitle}>
+                    Ananda Tercatat Alpa Hari Ini
+                  </Text>
+                  <Text style={styles.alpaDescription}>
+                    Kirim keterangan izin/sakit atau hubungi wali kelas sekarang
+                    agar catatan presensi segera diperbarui.
+                  </Text>
+                  <View style={styles.alpaActionRow}>
+                    <SpringPressable
+                      onPress={() =>
+                        router.push({
+                          pathname: "/(tabs)/presensi",
+                          params: { openLeave: "1" },
+                        } as any)
                       }
-                      icon="wallet-outline"
-                      onPress={() => router.push("/(tabs)/keuangan")}
-                      accessibilityLabel="Buka menu keuangan dan pembayaran SPP"
-                      style={styles.statCardItemMobile}
-                    />
-                  </ScrollView>
-                )}
-              </View>
-            </View>
+                      style={styles.alpaPrimaryButton}
+                      accessibilityRole="button"
+                      accessibilityLabel="Kirim alasan ketidakhadiran"
+                    >
+                      <Ionicons
+                        name="document-text-outline"
+                        size={16}
+                        color={bento.obsidian}
+                      />
+                      <Text style={styles.alpaPrimaryButtonText}>
+                        Kirim Alasan
+                      </Text>
+                    </SpringPressable>
 
-            {/* BENTO ROW 2: Aktivitas Hari Ini (Kiri) & DarkActionCard (Kanan) */}
+                    <SpringPressable
+                      onPress={() => router.push("/(tabs)/pesan")}
+                      style={styles.alpaSecondaryButton}
+                      accessibilityRole="button"
+                      accessibilityLabel="Hubungi guru wali kelas"
+                    >
+                      <Ionicons
+                        name="chatbubble-ellipses-outline"
+                        size={16}
+                        color={bento.obsidianForeground}
+                      />
+                      <Text style={styles.alpaSecondaryButtonText}>
+                        Hubungi Guru
+                      </Text>
+                    </SpringPressable>
+                  </View>
+                </View>
+              </FadeSlideView>
+            )}
+
+            {/* Layout Utama: Tablet 2 Kolom Seimbang, Mobile Vertikal */}
             <View
               style={[
-                styles.bentoRow,
-                isTablet ? styles.bentoRowHorizontal : styles.bentoRowVertical,
+                styles.mainGrid,
+                isTablet ? styles.mainGridTablet : styles.mainGridMobile,
               ]}
             >
-              {/* Kiri: Aktivitas Hari Ini dengan Filter Chip */}
+              {/* Kolom Kiri: Perlu Dilakukan + Kabar Anak */}
               <View
                 style={
-                  isTablet ? styles.bentoRow2LeftColumn : styles.bentoFullColumn
+                  isTablet ? styles.tabletColumn : styles.mobileFullColumn
                 }
               >
-                <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionHeading}>Aktivitas Hari Ini</Text>
-                </View>
+                <StaggerItem index={0} style={styles.sectionBlock}>
+                  <View style={styles.sectionHeaderRow}>
+                    <Text {...headingAria(2)} style={styles.sectionHeading}>
+                      Perlu Dilakukan
+                    </Text>
+                    {todoItems.length > 0 && (
+                      <View style={styles.countBadge}>
+                        <Text style={styles.countBadgeText}>
+                          {todoItems.length}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
 
-                {/* Filter Chips */}
-                <View style={styles.filterChipRow}>
-                  <Chip
-                    label="Jadwal"
-                    selected={activityFilter === "Jadwal"}
-                    count={dashboardData?.schedules_today?.length}
-                    onPress={() => setActivityFilter("Jadwal")}
-                    accessibilityLabel="Tampilkan jadwal hari ini"
-                  />
-                  <Chip
-                    label="Tugas"
-                    selected={activityFilter === "Tugas"}
-                    count={dashboardData?.assignments_active?.length}
-                    onPress={() => setActivityFilter("Tugas")}
-                    accessibilityLabel="Tampilkan tugas aktif"
-                  />
-                  <Chip
-                    label="Info"
-                    selected={activityFilter === "Info"}
-                    count={announcements.length}
-                    onPress={() => setActivityFilter("Info")}
-                    accessibilityLabel="Tampilkan pengumuman sekolah"
-                  />
-                </View>
+                  <View style={styles.surfaceCard}>
+                    {todoItems.length === 0 ? (
+                      <View style={styles.calmDoneRow}>
+                        <View style={styles.calmDoneIcon}>
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={20}
+                            color={bento.mintText}
+                          />
+                        </View>
+                        <Text style={styles.calmDoneText}>
+                          Semua agenda dan tagihan hari ini sudah beres.
+                        </Text>
+                      </View>
+                    ) : (
+                      todoItems.map((item, idx) => {
+                        const toneColor = getTodoColors(item.tone);
+                        return (
+                          <React.Fragment key={item.id}>
+                            {idx > 0 && <Separator />}
+                            <SpringPressable
+                              onPress={item.onPress}
+                              style={styles.todoRow}
+                              accessibilityRole="button"
+                              accessibilityLabel={item.title}
+                            >
+                              <View
+                                style={[
+                                  styles.todoIconBox,
+                                  { backgroundColor: toneColor.bg },
+                                ]}
+                              >
+                                <Ionicons
+                                  name={item.icon}
+                                  size={18}
+                                  color={toneColor.text}
+                                />
+                              </View>
+                              <View style={styles.todoTextCol}>
+                                <Text
+                                  style={styles.todoTitle}
+                                  numberOfLines={1}
+                                >
+                                  {item.title}
+                                </Text>
+                                <Text
+                                  style={styles.todoSubtitle}
+                                  numberOfLines={1}
+                                >
+                                  {item.subtitle}
+                                </Text>
+                              </View>
+                              <View
+                                style={[
+                                  styles.todoTagPill,
+                                  { backgroundColor: toneColor.bg },
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.todoTagText,
+                                    { color: toneColor.text },
+                                  ]}
+                                >
+                                  {item.badge}
+                                </Text>
+                              </View>
+                              <Ionicons
+                                name="chevron-forward"
+                                size={16}
+                                color={shadcn.mutedForeground}
+                              />
+                            </SpringPressable>
+                          </React.Fragment>
+                        );
+                      })
+                    )}
+                  </View>
+                </StaggerItem>
 
-                {/* Daftar Konten DarkIconRow dipisah Separator */}
-                <View style={styles.activityListCard}>
-                  {activityFilter === "Jadwal" && (
-                    <>
+                <StaggerItem index={1} style={styles.sectionBlock}>
+                  <View style={styles.sectionHeaderRow}>
+                    <Text {...headingAria(2)} style={styles.sectionHeading}>
+                      Kabar {childNickname}
+                    </Text>
+                  </View>
+
+                  <View style={styles.surfaceCard}>
+                    {/* Baris 1: Kehadiran */}
+                    <SpringPressable
+                      onPress={() => router.push("/(tabs)/presensi")}
+                      style={styles.kabarRow}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Kehadiran ${childNickname}: ${attendancePctDisplay}`}
+                    >
+                      <View
+                        style={[
+                          styles.kabarIconBox,
+                          { backgroundColor: bento.mint },
+                        ]}
+                      >
+                        <Ionicons
+                          name="checkmark-circle-outline"
+                          size={19}
+                          color={bento.mintText}
+                        />
+                      </View>
+                      <View style={styles.kabarTextCol}>
+                        <Text style={styles.kabarLabel}>Kehadiran</Text>
+                        <Text style={styles.kabarDetail} numberOfLines={1}>
+                          Hadir {hadirDays} hari · {sakitIzinDays} sakit/izin
+                        </Text>
+                      </View>
+                      <Text style={styles.kabarValue}>
+                        {attendancePctDisplay}
+                      </Text>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={shadcn.mutedForeground}
+                      />
+                    </SpringPressable>
+
+                    <Separator />
+
+                    {/* Baris 2: Nilai */}
+                    <SpringPressable
+                      onPress={() =>
+                        router.push({
+                          pathname: "/(tabs)/akademik",
+                          params: { tab: "NILAI" },
+                        } as any)
+                      }
+                      style={styles.kabarRow}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Nilai rata-rata ${childNickname}: ${avgGradeDisplay}`}
+                    >
+                      <View
+                        style={[
+                          styles.kabarIconBox,
+                          { backgroundColor: bento.iceBlue },
+                        ]}
+                      >
+                        <Ionicons
+                          name="ribbon-outline"
+                          size={19}
+                          color={bento.iceBlueText}
+                        />
+                      </View>
+                      <View style={styles.kabarTextCol}>
+                        <Text style={styles.kabarLabel}>Nilai</Text>
+                        <Text style={styles.kabarDetail} numberOfLines={1}>
+                          {gradeNoteSummary}
+                        </Text>
+                      </View>
+                      <Text style={styles.kabarValue}>{avgGradeDisplay}</Text>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={shadcn.mutedForeground}
+                      />
+                    </SpringPressable>
+
+                    <Separator />
+
+                    {/* Baris 3: Tugas & PR */}
+                    <SpringPressable
+                      onPress={() =>
+                        router.push({
+                          pathname: "/(tabs)/akademik",
+                          params: { tab: "TUGAS" },
+                        } as any)
+                      }
+                      style={styles.kabarRow}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Tugas dan PR ${childNickname}: ${activeAssignments.length} aktif`}
+                    >
+                      <View
+                        style={[
+                          styles.kabarIconBox,
+                          { backgroundColor: bento.lavender },
+                        ]}
+                      >
+                        <Ionicons
+                          name="document-text-outline"
+                          size={19}
+                          color={bento.lavenderText}
+                        />
+                      </View>
+                      <View style={styles.kabarTextCol}>
+                        <Text style={styles.kabarLabel}>Tugas & PR</Text>
+                        <Text style={styles.kabarDetail} numberOfLines={1}>
+                          {activeAssignments[0]?.title ||
+                            "Tidak ada tugas aktif"}
+                        </Text>
+                      </View>
+                      <Text style={styles.kabarValue}>
+                        {activeAssignments.length > 0
+                          ? `${activeAssignments.length} aktif`
+                          : "Beres"}
+                      </Text>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={shadcn.mutedForeground}
+                      />
+                    </SpringPressable>
+                  </View>
+                </StaggerItem>
+              </View>
+
+              {/* Kolom Kanan: MiniTrendChart + Jadwal Hari Ini */}
+              <View
+                style={
+                  isTablet ? styles.tabletColumn : styles.mobileFullColumn
+                }
+              >
+                <StaggerItem index={2} style={styles.sectionBlock}>
+                  <MiniTrendChart
+                    heroValue={heroValue}
+                    heroLabel={heroLabel}
+                    calloutText={getAttendanceCallout()}
+                    points={points}
+                    periods={PERIODS}
+                    activePeriod={activePeriod}
+                    onPeriodChange={(key) => setActivePeriod(key)}
+                  />
+                </StaggerItem>
+
+                <StaggerItem index={3} style={styles.sectionBlock}>
+                  <View style={styles.sectionHeaderRow}>
+                    <Text {...headingAria(2)} style={styles.sectionHeading}>
+                      Jadwal Hari Ini
+                    </Text>
+                    <SpringPressable
+                      onPress={() => router.push("/(tabs)/akademik")}
+                      style={styles.sectionLinkButton}
+                      accessibilityRole="button"
+                      accessibilityLabel="Lihat semua jadwal pelajaran"
+                    >
+                      <Text style={styles.sectionLinkText}>Semua</Text>
+                    </SpringPressable>
+                  </View>
+
+                  <View style={styles.activityListCard}>
+                    <FadeSlideView transitionKey={activeStudent.id} offsetY={6}>
                       {!dashboardData?.schedules_today ||
                       dashboardData.schedules_today.length === 0 ? (
                         <View style={styles.emptyInlineRow}>
@@ -451,7 +983,7 @@ export default function HomeScreen() {
                             <DarkIconRow
                               icon="time-outline"
                               title={schedule.subject}
-                              subtitle={`${schedule.teacher_name} • Ruang ${schedule.room}`}
+                              subtitle={`${schedule.teacher_name} · Ruang ${schedule.room}`}
                               rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
                               rightSecondary="WIB"
                               onPress={() => router.push("/(tabs)/akademik")}
@@ -460,108 +992,58 @@ export default function HomeScreen() {
                           </React.Fragment>
                         ))
                       )}
-                    </>
-                  )}
-
-                  {activityFilter === "Tugas" && (
-                    <>
-                      {!dashboardData?.assignments_active ||
-                      dashboardData.assignments_active.length === 0 ? (
-                        <View style={styles.emptyInlineRow}>
-                          <Text style={styles.emptyInlineText}>
-                            Belum ada tugas atau pekerjaan rumah baru yang perlu
-                            dikumpulkan.
-                          </Text>
-                        </View>
-                      ) : (
-                        dashboardData.assignments_active.map(
-                          (assignment, idx) => (
-                            <React.Fragment key={assignment.id}>
-                              {idx > 0 && <Separator />}
-                              <DarkIconRow
-                                icon="document-text-outline"
-                                title={assignment.title}
-                                subtitle={`${assignment.subject} • ${
-                                  assignment.description || "Tugas Belajar"
-                                }`}
-                                rightPrimary={formatTanggalId(
-                                  assignment.due_date,
-                                  { shortMonth: true }
-                                )}
-                                rightSecondary="Tenggat"
-                                rightSecondaryTone="warning"
-                                onPress={() => router.push("/(tabs)/akademik")}
-                                accessibilityLabel={`Tugas: ${assignment.title}, mata pelajaran ${assignment.subject}`}
-                              />
-                            </React.Fragment>
-                          )
-                        )
-                      )}
-                    </>
-                  )}
-
-                  {activityFilter === "Info" && (
-                    <>
-                      {announcements.length === 0 ? (
-                        <View style={styles.emptyInlineRow}>
-                          <Text style={styles.emptyInlineText}>
-                            Belum ada pengumuman sekolah baru.
-                          </Text>
-                        </View>
-                      ) : (
-                        announcements.slice(0, 4).map((ann, idx) => (
-                          <React.Fragment key={ann.id}>
-                            {idx > 0 && <Separator />}
-                            <DarkIconRow
-                              icon={
-                                ann.category === "DARURAT"
-                                  ? "alert-circle-outline"
-                                  : "megaphone-outline"
-                              }
-                              title={ann.title}
-                              subtitle={ann.content}
-                              rightPrimary={formatTanggalId(ann.created_at, {
-                                shortMonth: true,
-                              })}
-                              rightSecondary={ann.category}
-                              rightSecondaryTone={
-                                ann.category === "DARURAT" ? "danger" : "info"
-                              }
-                              onPress={() => router.push("/pengumuman")}
-                              accessibilityLabel={`Pengumuman: ${ann.title}`}
-                            />
-                          </React.Fragment>
-                        ))
-                      )}
-                    </>
-                  )}
-                </View>
-              </View>
-
-              {/* Kanan: DarkActionCard */}
-              <View
-                style={
-                  isTablet ? styles.bentoRow2RightColumn : styles.bentoFullColumn
-                }
-              >
-                <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionHeading}>Aksi & Layanan</Text>
-                </View>
-
-                <DarkActionCard
-                  eyebrow="Cepat"
-                  title="Ajukan Izin Lebih Cepat"
-                  description="Beritahukan ketidakhadiran atau kondisi kesehatan ananda langsung kepada wali kelas melalui formulir digital."
-                  ctaLabel="Ajukan Izin"
-                  compact={!isTablet}
-                  onPress={() => router.push("/(tabs)/presensi")}
-                  style={isTablet ? styles.actionCardFill : undefined}
-                />
+                    </FadeSlideView>
+                  </View>
+                </StaggerItem>
               </View>
             </View>
           </>
         )}
       </ScrollView>
+
+      {/* Sheet Pemilih Anak */}
+      <Sheet
+        visible={childSheetOpen}
+        onClose={() => setChildSheetOpen(false)}
+        title="Pilih Anak"
+      >
+        <View style={styles.childSheetList}>
+          {students.map((student) => {
+            const isSelected = student.id === activeStudentId;
+            return (
+              <SpringPressable
+                key={student.id}
+                onPress={() => {
+                  setActiveStudentId(student.id);
+                  setChildSheetOpen(false);
+                }}
+                style={[
+                  styles.childSheetItem,
+                  isSelected && styles.childSheetItemSelected,
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`Pilih ${student.full_name}`}
+              >
+                <Avatar name={student.full_name} size="sm" />
+                <View style={styles.childSheetInfo}>
+                  <Text style={styles.childSheetName}>{student.full_name}</Text>
+                  <Text style={styles.childSheetMeta}>
+                    {student.class_name || "Siswa"} · NIS {student.nis}
+                  </Text>
+                </View>
+                {isSelected && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={22}
+                    color={bento.obsidian}
+                  />
+                )}
+              </SpringPressable>
+            );
+          })}
+        </View>
+      </Sheet>
     </Screen>
   );
 }
@@ -570,55 +1052,238 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: bento.surface,
   },
-  headerBlock: {
-    gap: 12,
-  },
   scrollBody: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    gap: layout.sectionGap,
+    gap: layout.bentoGap,
   },
-  bentoRow: {
-    gap: spacing.lg,
+  headerContainer: {
+    paddingVertical: 4,
   },
-  bentoRowHorizontal: {
+  headerMobileStack: {
+    gap: 10,
+  },
+  headerMobileUtilityBar: {
     flexDirection: "row",
-    alignItems: "stretch",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  headerMobileRightIcons: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    flexShrink: 0,
+  },
+  headerMobileGreetingBlock: {
+    gap: 2,
+  },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  headerTitleCol: {
+    flexShrink: 1,
+    minWidth: 180,
+  },
+  headerGreeting: {
+    fontSize: typography.size.xl,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.tight,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    marginTop: 2,
+  },
+  headerUtilityGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  childHeaderPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    gap: 6,
+    maxWidth: 210,
+  },
+  childHeaderPillInteractive: {
+    backgroundColor: bento.surface,
+  },
+  childHeaderDot: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  childHeaderDotText: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+  },
+  childHeaderText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+    flexShrink: 1,
+  },
+  utilityIconButton: {
+    width: touchTarget.minWidth,
+    height: touchTarget.minHeight,
+    minHeight: touchTarget.minHeight,
+    minWidth: touchTarget.minWidth,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  notificationDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: shadcn.destructive,
+    position: "absolute",
+    top: 10,
+    right: 10,
+  },
+  profilePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: bento.pillSurface,
+    borderRadius: radius.full,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    gap: 4,
+  },
+  profilePillName: {
+    fontSize: typography.size.sm,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+    marginHorizontal: 4,
+    maxWidth: 90,
+  },
+  alpaBannerCard: {
+    backgroundColor: bento.obsidian,
+    borderRadius: radius.xxl,
+    padding: layout.cardPadding,
+    gap: spacing.sm,
+  },
+  alpaBadge: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: bento.creamBadge,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  alpaBadgeText: {
+    fontSize: 11,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidian,
+  },
+  alpaTitle: {
+    fontSize: typography.size.lg,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+    letterSpacing: typography.tracking.snug,
+  },
+  alpaDescription: {
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.regular,
+    color: bento.obsidianMuted,
+  },
+  alpaActionRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: 4,
+  },
+  alpaPrimaryButton: {
+    flex: 1,
+    minHeight: touchTarget.minHeight,
+    borderRadius: radius.full,
+    backgroundColor: bento.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: spacing.md,
+  },
+  alpaPrimaryButtonText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.bold,
+    color: bento.obsidian,
+  },
+  alpaSecondaryButton: {
+    flex: 1,
+    minHeight: touchTarget.minHeight,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidianHover,
+    borderWidth: 1,
+    borderColor: bento.obsidianBorder,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: spacing.md,
+  },
+  alpaSecondaryButtonText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianForeground,
+  },
+  mainGrid: {
+    gap: layout.bentoGap,
+  },
+  mainGridTablet: {
+    flexDirection: "row",
+    alignItems: "flex-start",
     gap: 20,
   },
-  bentoRowVertical: {
+  mainGridMobile: {
     flexDirection: "column",
   },
-  bentoRow1LeftColumn: {
-    flex: 1.05,
-    alignSelf: "stretch",
-  },
-  bentoRow1RightColumn: {
-    flex: 1.35,
-    alignSelf: "stretch",
-  },
-  bentoRow2LeftColumn: {
-    flex: 1.55,
-  },
-  bentoRow2RightColumn: {
+  tabletColumn: {
     flex: 1,
-    alignSelf: "stretch",
+    minWidth: 0,
+    gap: layout.bentoGap,
   },
-  bentoFullColumn: {
+  mobileFullColumn: {
     width: "100%",
+    gap: layout.bentoGap,
   },
-  trendChartFill: {
-    flex: 1,
-    alignSelf: "stretch",
-  },
-  actionCardFill: {
-    flex: 1,
-    alignItems: "stretch",
+  sectionBlock: {
+    gap: spacing.sm,
   },
   sectionHeaderRow: {
-    marginBottom: spacing.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
   },
   sectionHeading: {
     fontSize: typography.size.base,
@@ -627,36 +1292,139 @@ const styles = StyleSheet.create({
     color: shadcn.foreground,
     letterSpacing: typography.tracking.snug,
   },
-  statCardsGridTablet: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 14,
-    flex: 1,
+  sectionLinkButton: {
+    minHeight: touchTarget.minHeight,
+    minWidth: touchTarget.minWidth,
+    justifyContent: "center",
+    paddingHorizontal: 8,
   },
-  statCardItemTablet: {
-    flex: 1,
-    alignSelf: "stretch",
+  sectionLinkText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: bento.iceBlueText,
   },
-  statCardsMobileStrip: {
-    marginHorizontal: -layout.mobilePaddingX,
-    flexGrow: 0,
+  countBadge: {
+    minWidth: 24,
+    height: 24,
+    paddingHorizontal: 8,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  statCardsScrollMobile: {
+  countBadgeText: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: bento.obsidianForeground,
+  },
+  surfaceCard: {
+    backgroundColor: bento.surface,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xs,
+    overflow: "hidden",
+  },
+  calmDoneRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: layout.mobilePaddingX,
-    paddingVertical: spacing.xs,
-  },
-  statCardItemMobile: {
-    width: 176,
-    height: 164,
-  },
-  filterChipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
     gap: spacing.sm,
-    marginBottom: spacing.md,
+    minHeight: touchTarget.minHeight + 8,
+    paddingVertical: spacing.sm,
+  },
+  calmDoneIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    backgroundColor: bento.mint,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  calmDoneText: {
+    flex: 1,
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.medium,
+    color: bento.pastelMutedText,
+  },
+  todoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: touchTarget.minHeight + 12,
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+  },
+  todoIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  todoTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  todoTitle: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
+  todoSubtitle: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+  },
+  todoTagPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    flexShrink: 0,
+  },
+  todoTagText: {
+    fontSize: 11,
+    fontFamily: typography.family.semibold,
+  },
+  kabarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: touchTarget.minHeight + 12,
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+  },
+  kabarIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  kabarTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  kabarLabel: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
+  kabarDetail: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+  },
+  kabarValue: {
+    fontSize: typography.size.base,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+    flexShrink: 0,
   },
   activityListCard: {
     backgroundColor: bento.surface,
@@ -678,5 +1446,39 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
     textAlign: "center",
+  },
+  childSheetList: {
+    gap: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  childSheetItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    minHeight: touchTarget.minHeight + 12,
+    padding: spacing.md,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    backgroundColor: bento.surface,
+  },
+  childSheetItemSelected: {
+    borderColor: bento.obsidian,
+    backgroundColor: bento.pillSurface,
+  },
+  childSheetInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  childSheetName: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
+  childSheetMeta: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
   },
 });

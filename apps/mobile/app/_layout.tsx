@@ -86,11 +86,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
+      document.documentElement.lang = "id";
       const styleId = "neoschola-web-polish";
-      if (!document.getElementById(styleId)) {
-        const style = document.createElement("style");
-        style.id = styleId;
-        style.textContent = `
+      const existing = document.getElementById(styleId) as HTMLStyleElement | null;
+      const style = existing ?? document.createElement("style");
+      style.id = styleId;
+      style.textContent = `
           html, body {
             font-family: 'PlusJakartaSans_400Regular', -apple-system, BlinkMacSystemFont, sans-serif;
             -webkit-font-smoothing: antialiased;
@@ -112,10 +113,32 @@ export default function RootLayout() {
             background-color: ${colors.modalHandle};
             border-radius: 9999px;
           }
-          [role="button"], [role="tab"] {
+          [role="button"], [role="tab"], button, a[href] {
+            cursor: pointer;
             transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, opacity 180ms ease;
           }
+          [aria-disabled="true"], button:disabled {
+            cursor: not-allowed;
+          }
+          [role="button"]:focus-visible, [role="tab"]:focus-visible, button:focus-visible, a[href]:focus-visible {
+            outline: 2px solid #3B82F6;
+            outline-offset: 2px;
+          }
+          input:focus:not(:focus-visible), textarea:focus:not(:focus-visible) {
+            outline: none;
+          }
+          input:focus-visible, textarea:focus-visible {
+            outline: 2px solid #3B82F6;
+            outline-offset: 1px;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+              transition-duration: 0.01ms !important;
+              animation-duration: 0.01ms !important;
+            }
+          }
         `;
+      if (!existing) {
         document.head.appendChild(style);
       }
     }

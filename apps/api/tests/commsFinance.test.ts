@@ -401,6 +401,85 @@ describe("Wave 1 Comms & Finance Route Tests", () => {
       });
       expect(res.status).toBe(403);
     });
+
+    // --- Admin TU (Role.ADMIN) Read-Only Tests ---
+    it("GET /api/threads sebagai Admin TU -> 200, melihat thread dan seluruh unread_count === 0", async () => {
+      const res = await app.request("/api/threads", {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(Array.isArray(data.threads)).toBe(true);
+      expect(data.threads.length).toBeGreaterThan(0);
+      // Semua unread_count harus 0 untuk admin pemantau
+      for (const t of data.threads) {
+        expect(t.unread_count).toBe(0);
+      }
+    });
+
+    it("GET /api/threads/th_1/messages sebagai Admin TU -> 200, dapat membaca riwayat pesan", async () => {
+      const res = await app.request("/api/threads/th_1/messages", {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(data.thread.id).toBe("th_1");
+      expect(Array.isArray(data.messages)).toBe(true);
+      expect(data.messages.length).toBeGreaterThan(0);
+    });
+
+    it("POST /api/threads sebagai Admin TU -> 403", async () => {
+      const res = await app.request("/api/threads", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          student_id: "std_raka",
+          teacher_id: "usr_ani",
+          subject: "Admin mencoba membuat thread",
+          initial_message: "Halo dari Admin TU",
+        }),
+      });
+
+      expect(res.status).toBe(403);
+      const data = await res.json();
+      expect(data.error.code).toBe("FORBIDDEN");
+      expect(data.error.message).toContain("Admin TU hanya dapat memantau percakapan");
+    });
+
+    it("POST /api/threads/th_1/messages sebagai Admin TU -> 403", async () => {
+      const res = await app.request("/api/threads/th_1/messages", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          content: "Admin mencoba membalas pesan",
+        }),
+      });
+
+      expect(res.status).toBe(403);
+      const data = await res.json();
+      expect(data.error.code).toBe("FORBIDDEN");
+      expect(data.error.message).toContain("Admin TU hanya dapat memantau percakapan");
+    });
+
+    it("POST /api/threads/th_1/read sebagai Admin TU -> 403", async () => {
+      const res = await app.request("/api/threads/th_1/read", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+
+      expect(res.status).toBe(403);
+      const data = await res.json();
+      expect(data.error.code).toBe("FORBIDDEN");
+      expect(data.error.message).toContain("Admin TU berada pada mode hanya baca");
+    });
   });
 
   // ==========================================

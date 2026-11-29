@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Animated,
   View,
   Text,
   StyleSheet,
@@ -32,7 +33,8 @@ import {
   layout,
 } from "../theme/tokens";
 import { Avatar } from "./ui/shadcn";
-import { SpringPressable } from "./ui/motion";
+import { headingAria } from "./ui/bento";
+import { MOTION, SpringPressable, useReducedMotion } from "./ui/motion";
 
 // Re-export seluruh primitif shadcn/ui, bento, dan motion
 export * from "./ui/shadcn";
@@ -88,7 +90,11 @@ export function Screen({
           ]}
         >
           <View style={styles.screenHeaderTitleContainer}>
-            {Boolean(title) && <Text style={styles.screenTitle}>{title}</Text>}
+            {Boolean(title) && (
+              <Text {...headingAria(1)} style={styles.screenTitle}>
+                {title}
+              </Text>
+            )}
             {Boolean(subtitle) && (
               <Text style={styles.screenSubtitle}>{subtitle}</Text>
             )}
@@ -236,7 +242,7 @@ export function Button({
       case "outline":
         return {
           backgroundColor: pressed ? shadcn.secondary : shadcn.background,
-          borderColor: shadcn.border,
+          borderColor: shadcn.input,
           borderWidth: 1,
         };
       case "ghost":
@@ -312,9 +318,10 @@ export function Button({
   const displayTitle = title || (typeof children === "string" ? children : "");
 
   return (
-    <Pressable
+    <SpringPressable
       onPress={onPress}
       disabled={isDisabled}
+      activeScale={0.975}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || displayTitle}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
@@ -353,7 +360,7 @@ export function Button({
           )}
         </View>
       )}
-    </Pressable>
+    </SpringPressable>
   );
 }
 
@@ -507,6 +514,7 @@ export interface InputProps extends TextInputProps {
   error?: string | null;
   helperText?: string;
   containerStyle?: StyleProp<ViewStyle>;
+  wrapperStyle?: StyleProp<ViewStyle>;
   inputStyle?: StyleProp<TextStyle>;
   leftAddon?: React.ReactNode;
   rightAddon?: React.ReactNode;
@@ -517,6 +525,7 @@ export function Input({
   error,
   helperText,
   containerStyle,
+  wrapperStyle,
   inputStyle,
   leftAddon,
   rightAddon,
@@ -533,6 +542,7 @@ export function Input({
         style={[
           styles.inputWrapper,
           rest.multiline && styles.inputWrapperMultiline,
+          wrapperStyle,
           isFocused && styles.inputWrapperFocused,
           Boolean(error) && styles.inputWrapperError,
         ]}
@@ -588,7 +598,9 @@ export function SectionHeader({
   return (
     <View style={[styles.sectionHeader, style]}>
       <View style={styles.sectionHeaderTitleCol}>
-        <Text style={styles.sectionHeaderTitle}>{title}</Text>
+        <Text {...headingAria(2)} style={styles.sectionHeaderTitle}>
+          {title}
+        </Text>
         {Boolean(subtitle) && (
           <Text style={styles.sectionHeaderSubtitle}>{subtitle}</Text>
         )}
@@ -735,7 +747,7 @@ export function StateView({
       <View style={[styles.stateViewContainer, style]}>
         <ActivityIndicator size="large" color={shadcn.primary} />
         <Text style={styles.stateLoadingText}>
-          {message || "Memuat data..."}
+          {message || "Menyiapkan ringkasan..."}
         </Text>
       </View>
     );
@@ -751,9 +763,11 @@ export function StateView({
             color={shadcn.mutedForeground}
           />
         </View>
-        <Text style={styles.stateTitle}>{title || "Belum Ada Data"}</Text>
+        <Text style={styles.stateTitle}>
+          {title || "Belum ada catatan untuk ditampilkan"}
+        </Text>
         <Text style={styles.stateMessage}>
-          {message || "Data yang Anda cari saat ini belum tersedia."}
+          {message || "Tarik ke bawah untuk memuat ulang atau periksa filter aktif."}
         </Text>
         {Boolean(actionLabel && onAction) && (
           <Button
@@ -798,6 +812,7 @@ export interface ModalSheetProps {
   visible: boolean;
   onClose: () => void;
   title?: string;
+  variant?: "sheet" | "floating";
   children: React.ReactNode;
 }
 
@@ -805,31 +820,164 @@ export function ModalSheet({
   visible,
   onClose,
   title,
+  variant = "sheet",
   children,
 }: ModalSheetProps) {
+  const { width } = useWindowDimensions();
+  const isTablet = width >= breakpoints.tablet;
+  const isFloating = variant === "floating";
+  const reducedMotion = useReducedMotion();
+  const [rendered, setRendered] = useState(visible);
+  const scrimAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(
+    new Animated.Value(isFloating ? 18 : isTablet ? 480 : 420)
+  ).current;
+
+  useEffect(() => {
+    const offscreen = isFloating ? 18 : isTablet ? 480 : 420;
+    const useNativeDriver = Platform.OS !== "web";
+
+    if (visible) {
+      setRendered(true);
+      if (reducedMotion) {
+        scrimAnim.setValue(1);
+        slideAnim.setValue(0);
+        return;
+      }
+      scrimAnim.setValue(0);
+      slideAnim.setValue(offscreen);
+      Animated.parallel([
+        Animated.timing(scrimAnim, {
+          toValue: 1,
+          duration: 220,
+          easing: MOTION.easeSmooth,
+          useNativeDriver,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: 0,
+          duration: isFloating ? 260 : 320,
+          easing: MOTION.easeOutExpo,
+          useNativeDriver,
+        }),
+      ]).start();
+      return;
+    }
+
+    if (rendered) {
+      if (reducedMotion) {
+        scrimAnim.setValue(0);
+        slideAnim.setValue(offscreen);
+        setRendered(false);
+        return;
+      }
+      Animated.parallel([
+        Animated.timing(scrimAnim, {
+          toValue: 0,
+          duration: 180,
+          easing: MOTION.easeInQuick,
+          useNativeDriver,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: offscreen,
+          duration: MOTION.duration.exit,
+          easing: MOTION.easeInQuick,
+          useNativeDriver,
+        }),
+      ]).start(({ finished }) => {
+        if (finished) {
+          setRendered(false);
+        }
+      });
+    }
+  }, [visible, isTablet, isFloating, reducedMotion]);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || !visible || typeof window === "undefined") {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [visible, onClose]);
+
+  const floatingScale = scrimAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.96, 1],
+  });
+
   return (
     <Modal
-      visible={visible}
+      visible={rendered}
       transparent
-      animationType="slide"
+      animationType="none"
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.modalBackdrop}
+        style={[
+          styles.modalBackdrop,
+          isFloating && styles.modalBackdropFloating,
+        ]}
       >
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.modalScrim, { opacity: scrimAnim }]}
+        />
         <Pressable
-          style={styles.modalDismissArea}
+          style={
+            isFloating ? styles.modalDismissAreaFloating : styles.modalDismissArea
+          }
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Tutup modal"
         />
-        <View style={styles.modalSheetCard}>
-          <View style={styles.modalHeaderRow}>
-            <View style={styles.modalHandleBar} />
-          </View>
+        <Animated.View
+          role="dialog"
+          aria-modal={true}
+          aria-label={title || "Dialog"}
+          style={
+            isFloating
+              ? [
+                  styles.modalFloatingCard,
+                  {
+                    opacity: scrimAnim,
+                    transform: [
+                      { translateY: slideAnim },
+                      { scale: floatingScale },
+                    ],
+                  },
+                ]
+              : [
+                  styles.modalSheetCard,
+                  isTablet && [
+                    styles.modalDrawerCard,
+                    { width: Math.min(420, width - 32) },
+                  ],
+                  {
+                    transform: [
+                      isTablet
+                        ? { translateX: slideAnim }
+                        : { translateY: slideAnim },
+                    ],
+                  },
+                ]
+          }
+        >
+          {!isTablet && !isFloating && (
+            <View style={styles.modalHeaderRow}>
+              <View style={styles.modalHandleBar} />
+            </View>
+          )}
           <View style={styles.modalTitleRow}>
-            <Text style={styles.modalTitleText}>{title || ""}</Text>
+            <Text {...headingAria(2)} style={styles.modalTitleText}>
+              {title || ""}
+            </Text>
             <SpringPressable
               style={styles.modalCloseButton}
               onPress={onClose}
@@ -847,7 +995,7 @@ export function ModalSheet({
           >
             {children}
           </ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -1003,7 +1151,7 @@ const styles = StyleSheet.create({
   },
   chipUnselected: {
     backgroundColor: colors.card,
-    borderColor: colors.border,
+    borderColor: shadcn.input,
   },
   chipText: {
     fontSize: typography.size.sm,
@@ -1034,7 +1182,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cardSecondary,
   },
   chipCountText: {
-    fontSize: 10,
+    fontSize: typography.size.xs,
+    lineHeight: 16,
     fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
@@ -1062,7 +1211,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: shadcn.input,
     borderRadius: radius.md,
     minHeight: touchTarget.minHeight,
     paddingHorizontal: spacing.md,
@@ -1074,7 +1223,14 @@ const styles = StyleSheet.create({
   },
   inputWrapperFocused: {
     borderColor: shadcn.primary,
-    borderWidth: 1.5,
+    ...Platform.select({
+      web: {
+        boxShadow: "0 0 0 2px rgba(24, 24, 27, 0.14)",
+      },
+      default: {
+        borderWidth: 1.5,
+      },
+    }),
   },
   inputWrapperError: {
     borderColor: shadcn.destructive,
@@ -1148,11 +1304,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
-    marginBottom: spacing.md,
   },
   childSingleAvatar: {
     marginRight: spacing.md,
@@ -1173,9 +1328,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 2,
   },
-  childSwitcherContainer: {
-    marginBottom: spacing.md,
-  },
+  childSwitcherContainer: {},
   childSwitcherLabel: {
     fontSize: typography.size.xs,
     fontWeight: typography.weight.medium,
@@ -1192,28 +1345,28 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderWidth: 1,
     marginRight: spacing.sm,
   },
   childTabItemActive: {
-    backgroundColor: shadcn.primary,
-    borderColor: shadcn.primary,
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
   },
   childTabItemInactive: {
     backgroundColor: colors.card,
-    borderColor: colors.border,
+    borderColor: shadcn.input,
   },
   childTabAvatar: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
     marginRight: spacing.sm,
   },
   childTabAvatarActive: {
-    backgroundColor: shadcn.primaryPressed,
+    backgroundColor: bento.obsidianHover,
   },
   childTabAvatarInactive: {
     backgroundColor: shadcn.secondary,
@@ -1247,7 +1400,8 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.medium,
   },
   childTabClass: {
-    fontSize: 11,
+    fontSize: typography.size.xs,
+    lineHeight: 16,
     fontFamily: typography.family.regular,
   },
   childTabClassActive: {
@@ -1310,16 +1464,55 @@ const styles = StyleSheet.create({
   // ModalSheet
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(9, 9, 11, 0.45)",
+    backgroundColor: "transparent",
     justifyContent: "flex-end",
+  },
+  modalBackdropFloating: {
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xl,
+  },
+  modalScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(9, 9, 11, 0.45)",
   },
   modalDismissArea: {
     flex: 1,
   },
+  modalDismissAreaFloating: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  modalFloatingCard: {
+    width: "100%",
+    maxWidth: 500,
+    maxHeight: "88%",
+    backgroundColor: colors.card,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden",
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
+    ...Platform.select({
+      ios: {
+        shadowColor: shadows.sm.shadowColor,
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.16,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 14,
+      },
+      web: {
+        boxShadow: "0 20px 48px rgba(9, 9, 11, 0.18)",
+      },
+    }),
+  },
   modalSheetCard: {
     backgroundColor: colors.card,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
     borderTopWidth: 1,
     borderTopColor: colors.border,
     maxHeight: "85%",
@@ -1333,6 +1526,31 @@ const styles = StyleSheet.create({
       },
       android: {
         elevation: 8,
+      },
+    }),
+  },
+  modalDrawerCard: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    bottom: 12,
+    maxHeight: undefined,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingTop: spacing.sm,
+    ...Platform.select({
+      ios: {
+        shadowColor: shadows.sm.shadowColor,
+        shadowOffset: { width: -4, height: 8 },
+        shadowOpacity: 0.12,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 12,
+      },
+      web: {
+        boxShadow: "0 16px 40px rgba(9, 9, 11, 0.14)",
       },
     }),
   },

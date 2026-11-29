@@ -9,12 +9,10 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { formatTanggalId, formatRupiah } from "@neoschola/shared";
+import { formatRupiah } from "@neoschola/shared";
 import type { Invoice, InvoiceStatus } from "@neoschola/shared";
 import {
   Screen,
-  TopUtilityBar,
-  PastelStatCard,
   DarkIconRow,
   Card,
   Badge,
@@ -25,8 +23,11 @@ import {
   Sheet,
   Alert,
   Separator,
-  ChildSwitcher,
+  Avatar,
   StateView,
+  SpringPressable,
+  FadeSlideView,
+  StaggerItem,
 } from "../../components/ui";
 import type { BadgeVariant } from "../../components/ui";
 import { useAuth } from "../../store/auth";
@@ -42,13 +43,95 @@ import {
   touchTarget,
 } from "../../theme/tokens";
 
-type FinanceFilter = "SEMUA" | "BELUM_LUNAS" | "MENUNGGU_VERIFIKASI" | "LUNAS";
+type FinanceFilter = "SEMUA" | "PERLU_TINDAKAN" | "MENUNGGU" | "LUNAS";
 
 const PAYMENT_METHODS = [
   { id: "TRANSFER_BANK", label: "Transfer Bank" },
   { id: "VIRTUAL_ACCOUNT", label: "Virtual Account" },
   { id: "QRIS_SANDBOX", label: "QRIS (Uji Coba)" },
 ];
+
+const HARI_ID = [
+  "Minggu",
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
+  "Sabtu",
+];
+const BULAN_PENDEK_ID = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+const BULAN_LENGKAP_ID = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+function normalizeTimestamp(raw: string): string {
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(trimmed)) {
+    return `${trimmed.replace(" ", "T")}Z`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed}T00:00:00+07:00`;
+  }
+  return trimmed;
+}
+
+function formatWibDate(
+  dateStr: string,
+  opts?: { includeDay?: boolean; shortMonth?: boolean }
+): string {
+  if (!dateStr) return "-";
+  const parsed = new Date(normalizeTimestamp(dateStr));
+  if (isNaN(parsed.getTime())) return dateStr;
+
+  const wib = new Date(parsed.getTime() + 7 * 3600000);
+  const d = wib.getUTCDate();
+  const m = opts?.shortMonth
+    ? BULAN_PENDEK_ID[wib.getUTCMonth()]
+    : BULAN_LENGKAP_ID[wib.getUTCMonth()];
+  const y = wib.getUTCFullYear();
+
+  if (opts?.includeDay) {
+    return `${HARI_ID[wib.getUTCDay()]}, ${d} ${m} ${y}`;
+  }
+  return `${d} ${m} ${y}`;
+}
+
+function isActionableStatus(status: InvoiceStatus): boolean {
+  return status === "OVERDUE" || status === "REJECTED" || status === "UNPAID";
+}
+
+function urgencyRank(status: InvoiceStatus): number {
+  if (status === "OVERDUE") return 0;
+  if (status === "REJECTED") return 1;
+  if (status === "UNPAID") return 2;
+  if (status === "WAITING_VERIFICATION") return 3;
+  return 4;
+}
 
 export function FinanceScreen() {
   const router = useRouter();
@@ -59,12 +142,10 @@ export function FinanceScreen() {
     : layout.mobilePaddingX;
 
   const {
-    user,
     students,
     activeStudentId,
     activeStudent,
     setActiveStudentId,
-    unreadNotificationCount,
   } = useAuth();
 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -72,6 +153,7 @@ export function FinanceScreen() {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [childSheetOpen, setChildSheetOpen] = useState<boolean>(false);
 
   // Sheet Pembayaran Sandbox
   const [paymentModalInvoice, setPaymentModalInvoice] = useState<Invoice | null>(
@@ -85,7 +167,9 @@ export function FinanceScreen() {
   const [submittingPayment, setSubmittingPayment] = useState<boolean>(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
-  // Sheet Kuitansi Digital
+  // Sheet Detail Menunggu Verifikasi & Kuitansi Digital
+  const [waitingDetailInvoice, setWaitingDetailInvoice] =
+    useState<Invoice | null>(null);
   const [receiptModalInvoice, setReceiptModalInvoice] = useState<Invoice | null>(
     null
   );
@@ -120,77 +204,51 @@ export function FinanceScreen() {
     fetchInvoices();
   }, [fetchInvoices]);
 
-  // Filter tagihan sesuai tab
-  const filteredInvoices = useMemo(() => {
-    return invoices.filter((item) => {
-      if (selectedFilter === "SEMUA") return true;
-      if (selectedFilter === "BELUM_LUNAS") {
-        return (
-          item.status === "UNPAID" ||
-          item.status === "OVERDUE" ||
-          item.status === "REJECTED"
-        );
-      }
-      if (selectedFilter === "MENUNGGU_VERIFIKASI") {
-        return item.status === "WAITING_VERIFICATION";
-      }
-      if (selectedFilter === "LUNAS") {
-        return item.status === "PAID";
-      }
-      return true;
+  const sortedInvoices = useMemo(() => {
+    return [...invoices].sort((a, b) => {
+      const rankDiff = urgencyRank(a.status) - urgencyRank(b.status);
+      if (rankDiff !== 0) return rankDiff;
+      return a.due_date.localeCompare(b.due_date);
     });
-  }, [invoices, selectedFilter]);
-
-  // Hitung total tagihan aktif (UNPAID + OVERDUE + REJECTED)
-  const totalUnpaidAmount = useMemo(() => {
-    return invoices
-      .filter(
-        (item) =>
-          item.status === "UNPAID" ||
-          item.status === "OVERDUE" ||
-          item.status === "REJECTED"
-      )
-      .reduce((sum, item) => sum + item.amount, 0);
   }, [invoices]);
 
-  // Hitung jumlah untuk chips
-  const filterCounts = useMemo(() => {
-    const counts = {
-      SEMUA: invoices.length,
-      BELUM_LUNAS: 0,
-      MENUNGGU_VERIFIKASI: 0,
-      LUNAS: 0,
-    };
-    for (const item of invoices) {
-      if (
-        item.status === "UNPAID" ||
-        item.status === "OVERDUE" ||
-        item.status === "REJECTED"
-      ) {
-        counts.BELUM_LUNAS++;
-      } else if (item.status === "WAITING_VERIFICATION") {
-        counts.MENUNGGU_VERIFIKASI++;
-      } else if (item.status === "PAID") {
-        counts.LUNAS++;
-      }
-    }
-    return counts;
-  }, [invoices]);
+  const actionableInvoices = useMemo(
+    () => sortedInvoices.filter((item) => isActionableStatus(item.status)),
+    [sortedInvoices]
+  );
+
+  const waitingInvoices = useMemo(
+    () =>
+      sortedInvoices.filter((item) => item.status === "WAITING_VERIFICATION"),
+    [sortedInvoices]
+  );
+
+  const paidInvoices = useMemo(
+    () => sortedInvoices.filter((item) => item.status === "PAID"),
+    [sortedInvoices]
+  );
+
+  const totalUnpaidAmount = useMemo(
+    () => actionableInvoices.reduce((sum, item) => sum + item.amount, 0),
+    [actionableInvoices]
+  );
+
+  const mostUrgentInvoice = actionableInvoices[0] || null;
 
   const getStatusBadge = (
     status: InvoiceStatus
   ): { label: string; variant: BadgeVariant } => {
     switch (status) {
+      case "OVERDUE":
+        return { label: "Jatuh Tempo", variant: "destructive" };
+      case "REJECTED":
+        return { label: "Ditolak", variant: "destructive" };
       case "UNPAID":
         return { label: "Belum Dibayar", variant: "destructive" };
       case "WAITING_VERIFICATION":
         return { label: "Menunggu Verifikasi", variant: "warning" };
       case "PAID":
         return { label: "Lunas", variant: "success" };
-      case "OVERDUE":
-        return { label: "Jatuh Tempo", variant: "destructive" };
-      case "REJECTED":
-        return { label: "Ditolak", variant: "destructive" };
       default:
         return { label: status, variant: "neutral" };
     }
@@ -201,7 +259,11 @@ export function FinanceScreen() {
     setSelectedPaymentMethod("TRANSFER_BANK");
     const randomRef = `REF-${Math.floor(100000 + Math.random() * 900000)}`;
     setPaymentRef(randomRef);
-    setProofNote(`Pembayaran ${invoice.title} a.n. ${activeStudent?.full_name || "Siswa"}`);
+    setProofNote(
+      `Pembayaran ${invoice.title} a.n. ${
+        invoice.student_name || activeStudent?.full_name || "Siswa"
+      }`
+    );
     setPaymentProofUrl("");
     setPaymentError(null);
   };
@@ -231,26 +293,204 @@ export function FinanceScreen() {
       fetchInvoices(false);
     } catch (err: any) {
       setPaymentError(
-        err?.message || "Gagal mengirim konfirmasi pembayaran. Silakan coba lagi."
+        err?.message ||
+          "Gagal mengirim konfirmasi pembayaran. Silakan coba lagi."
       );
     } finally {
       setSubmittingPayment(false);
     }
   };
 
+  const childDisplayLabel = activeStudent
+    ? activeStudent.nickname || activeStudent.full_name
+    : "";
+  const childSubtitle = activeStudent
+    ? `${activeStudent.full_name}${
+        activeStudent.class_name ? ` · ${activeStudent.class_name}` : ""
+      }`
+    : "Tagihan dan kuitansi resmi sekolah";
+
+  const handlePressChildPill = () => {
+    if (students.length > 1) {
+      setChildSheetOpen(true);
+    }
+  };
+
+  const renderChildPill = () => {
+    if (!activeStudent) return <View />;
+    return (
+      <SpringPressable
+        onPress={handlePressChildPill}
+        disabled={students.length <= 1}
+        style={[
+          styles.childHeaderPill,
+          students.length > 1 && styles.childHeaderPillInteractive,
+        ]}
+        accessibilityRole={students.length > 1 ? "button" : "text"}
+        accessibilityLabel={
+          students.length > 1
+            ? `Anak aktif ${childDisplayLabel}. Ketuk untuk mengganti anak.`
+            : `Anak aktif ${childDisplayLabel}`
+        }
+      >
+        <View style={styles.childHeaderDot}>
+          <Text style={styles.childHeaderDotText}>
+            {childDisplayLabel.slice(0, 1).toUpperCase() || "A"}
+          </Text>
+        </View>
+        <Text style={styles.childHeaderText} numberOfLines={1}>
+          {childDisplayLabel}
+          {activeStudent?.class_name ? ` · ${activeStudent.class_name}` : ""}
+        </Text>
+        {students.length > 1 && (
+          <Ionicons
+            name="chevron-down"
+            size={14}
+            color={bento.pastelMutedText}
+          />
+        )}
+      </SpringPressable>
+    );
+  };
+
+  const renderInvoiceGroup = (
+    groupTitle: string,
+    groupCount: number,
+    items: Invoice[],
+    tone: "danger" | "warning" | "success"
+  ) => {
+    if (items.length === 0) return null;
+
+    return (
+      <View style={styles.groupSection}>
+        <View style={styles.groupHeaderRow}>
+          <Text style={styles.groupHeading}>{groupTitle}</Text>
+          <Badge label={`${groupCount}`} variant={tone === "danger" ? "destructive" : tone === "warning" ? "warning" : "success"} />
+        </View>
+
+        <View style={styles.groupList}>
+          {items.map((invoice) => {
+            const statusBadge = getStatusBadge(invoice.status);
+            const isPayable = isActionableStatus(invoice.status);
+            const isPaid = invoice.status === "PAID";
+            const isWaiting = invoice.status === "WAITING_VERIFICATION";
+
+            return (
+              <Card key={invoice.id} style={styles.invoiceCard}>
+                <View style={styles.invoiceHeaderRow}>
+                  <View style={styles.invoiceTitleCol}>
+                    <Text style={styles.invoiceTitle} numberOfLines={2}>
+                      {invoice.title}
+                    </Text>
+                    <Text style={styles.invoiceMeta} numberOfLines={1}>
+                      {invoice.student_name || activeStudent?.full_name || "Siswa"} · Jatuh tempo {formatWibDate(invoice.due_date, { shortMonth: true })}
+                    </Text>
+                  </View>
+                  <Badge
+                    label={statusBadge.label}
+                    variant={statusBadge.variant}
+                  />
+                </View>
+
+                {Boolean(invoice.description) && (
+                  <Text style={styles.invoiceDescription} numberOfLines={2}>
+                    {invoice.description}
+                  </Text>
+                )}
+
+                <Separator style={styles.cardSeparator} />
+
+                <View style={styles.invoiceFooterRow}>
+                  <View style={styles.invoiceAmountCol}>
+                    <Text style={styles.invoiceAmountLabel}>Nominal</Text>
+                    <Text style={styles.invoiceAmountValue}>
+                      {formatRupiah(invoice.amount)}
+                    </Text>
+                  </View>
+
+                  {isPayable && (
+                    <Button
+                      title="Bayar"
+                      variant="default"
+                      size="sm"
+                      onPress={() => handleOpenPaymentModal(invoice)}
+                      leftIcon={
+                        <Ionicons
+                          name="card-outline"
+                          size={16}
+                          color={shadcn.primaryForeground}
+                        />
+                      }
+                      accessibilityLabel={`Bayar tagihan ${invoice.title} sejumlah ${formatRupiah(
+                        invoice.amount
+                      )}`}
+                    />
+                  )}
+
+                  {isWaiting && (
+                    <Button
+                      title="Rincian Bukti"
+                      variant="outline"
+                      size="sm"
+                      onPress={() => setWaitingDetailInvoice(invoice)}
+                      leftIcon={
+                        <Ionicons
+                          name="time-outline"
+                          size={16}
+                          color={shadcn.foreground}
+                        />
+                      }
+                      accessibilityLabel={`Lihat status verifikasi ${invoice.title}`}
+                    />
+                  )}
+
+                  {isPaid && (
+                    <Button
+                      title="Kuitansi"
+                      variant="outline"
+                      size="sm"
+                      onPress={() => setReceiptModalInvoice(invoice)}
+                      leftIcon={
+                        <Ionicons
+                          name="receipt-outline"
+                          size={16}
+                          color={shadcn.foreground}
+                        />
+                      }
+                      accessibilityLabel={`Buka kuitansi resmi untuk ${invoice.title}`}
+                    />
+                  )}
+                </View>
+              </Card>
+            );
+          })}
+        </View>
+      </View>
+    );
+  };
+
+  const hasVisibleInFilter =
+    selectedFilter === "SEMUA"
+      ? invoices.length > 0
+      : selectedFilter === "PERLU_TINDAKAN"
+      ? actionableInvoices.length > 0
+      : selectedFilter === "MENUNGGU"
+      ? waitingInvoices.length > 0
+      : paidInvoices.length > 0;
+
   return (
-    <Screen scroll={false} headerShown={false}>
+    <Screen scroll={false} headerShown={false} style={styles.screen}>
       <ScrollView
         style={styles.screenScroll}
         contentContainerStyle={[
           styles.screenScrollContent,
           {
             paddingHorizontal: responsiveHorizontalPadding,
-            paddingTop: isTablet ? 8 : 4,
+            paddingTop: isTablet ? 16 : 8,
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
-            gap: layout.sectionGap,
+            gap: layout.bentoGap,
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -266,147 +506,39 @@ export function FinanceScreen() {
           />
         }
       >
-        <View style={styles.headerBlock}>
-          {/* TopUtilityBar ("Keuangan") menyatu di aliran scroll */}
-          <TopUtilityBar
-            noHorizontalPadding
-            title="Keuangan"
-            subtitle="Pengelolaan tagihan dan kuitansi siswa"
-            profileName={user?.name || "Wali Murid"}
-            unreadCount={unreadNotificationCount}
-            onPressAnnouncements={() => router.push("/pengumuman")}
-            onPressNotifications={() => router.push("/notifications")}
-            onPressProfile={() => router.push("/(tabs)/profil")}
-          />
-
-          {/* Pemilih Anak Asuh */}
-          {students.length > 0 && (
-            <ChildSwitcher
-              students={students}
-              activeStudentId={activeStudentId}
-              onSelectStudent={setActiveStudentId}
-              style={styles.childSwitcherStyle}
-            />
+        {/* Header Responsif */}
+        <View style={styles.headerContainer}>
+          {isTablet ? (
+            <View style={styles.headerTopRow}>
+              <View style={styles.headerTitleCol}>
+                <Text style={styles.headerTitle} numberOfLines={1}>
+                  Keuangan
+                </Text>
+                <Text style={styles.headerSubtitle} numberOfLines={1}>
+                  {childSubtitle}
+                </Text>
+              </View>
+              <View style={styles.headerUtilityGroup}>
+                {renderChildPill()}
+              </View>
+            </View>
+          ) : (
+            <View style={styles.headerMobileStack}>
+              <View style={styles.headerMobileUtilityBar}>
+                {renderChildPill()}
+              </View>
+              <View style={styles.headerMobileTitleBlock}>
+                <Text style={styles.headerTitle} numberOfLines={1}>
+                  Keuangan
+                </Text>
+                <Text style={styles.headerSubtitle} numberOfLines={1}>
+                  {childSubtitle}
+                </Text>
+              </View>
+            </View>
           )}
         </View>
 
-        {/* Bento Row Atas (Tablet: 2 kolom sejajar, Mobile: bertumpuk) */}
-        <View style={[styles.bentoRow, isTablet && styles.bentoRowTablet]}>
-          {/* Kartu Hero Soft Ice Blue: Total Tagihan Aktif */}
-          <View style={[styles.heroCard, isTablet && styles.heroCardTablet]}>
-            <View style={styles.heroTopRow}>
-              <View style={styles.heroTextCol}>
-                <Text style={styles.heroEyebrow}>Total Tagihan Aktif</Text>
-                <Text style={styles.heroStudentName}>
-                  {activeStudent?.full_name || "Semua Siswa"}
-                </Text>
-              </View>
-              <Badge
-                label={
-                  filterCounts.BELUM_LUNAS > 0
-                    ? `${filterCounts.BELUM_LUNAS} Tagihan`
-                    : "Semua Lunas"
-                }
-                variant={filterCounts.BELUM_LUNAS > 0 ? "warning" : "success"}
-              />
-            </View>
-
-            <Text style={styles.heroAmount}>
-              {formatRupiah(totalUnpaidAmount)}
-            </Text>
-
-            <Separator style={styles.heroSeparator} />
-
-            <View style={styles.heroFooterRow}>
-              <Ionicons
-                name={
-                  filterCounts.BELUM_LUNAS > 0
-                    ? "alert-circle-outline"
-                    : "checkmark-circle-outline"
-                }
-                size={16}
-                color={
-                  filterCounts.BELUM_LUNAS > 0
-                    ? bento.butterText
-                    : bento.mintText
-                }
-              />
-              <Text style={styles.heroFooterText}>
-                {filterCounts.BELUM_LUNAS > 0
-                  ? `${filterCounts.BELUM_LUNAS} tagihan memerlukan penyelesaian`
-                  : "Seluruh kewajiban pembayaran telah lunas"}
-              </Text>
-            </View>
-          </View>
-
-          {/* 2 PastelStatCard: Mint Lunas & Butter Menunggu Verifikasi */}
-          <View style={[styles.statsGroup, isTablet && styles.statsGroupTablet]}>
-            <PastelStatCard
-              tone="mint"
-              value={String(filterCounts.LUNAS)}
-              label="Tagihan Lunas"
-              trendText="Terverifikasi"
-              icon="checkmark-circle-outline"
-              style={styles.statCardItem}
-            />
-            <PastelStatCard
-              tone="butter"
-              value={String(filterCounts.MENUNGGU_VERIFIKASI)}
-              label="Menunggu Verifikasi"
-              trendText="Dalam Proses"
-              icon="time-outline"
-              style={styles.statCardItem}
-            />
-          </View>
-        </View>
-
-        {/* Filter Status Chip Horizontal (Aman di 360px) */}
-        <View style={styles.filterSection}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            scrollEventThrottle={16}
-            decelerationRate="normal"
-            bounces={true}
-            style={styles.filterScrollView}
-            contentContainerStyle={styles.filterScroll}
-          >
-            <Chip
-              label="Semua"
-              count={filterCounts.SEMUA}
-              selected={selectedFilter === "SEMUA"}
-              onPress={() => setSelectedFilter("SEMUA")}
-              style={styles.filterChip}
-              accessibilityLabel={`Semua tagihan, ${filterCounts.SEMUA} tagihan`}
-            />
-            <Chip
-              label="Belum Lunas"
-              count={filterCounts.BELUM_LUNAS}
-              selected={selectedFilter === "BELUM_LUNAS"}
-              onPress={() => setSelectedFilter("BELUM_LUNAS")}
-              style={styles.filterChip}
-              accessibilityLabel={`Tagihan belum lunas, ${filterCounts.BELUM_LUNAS} tagihan`}
-            />
-            <Chip
-              label="Menunggu Verifikasi"
-              count={filterCounts.MENUNGGU_VERIFIKASI}
-              selected={selectedFilter === "MENUNGGU_VERIFIKASI"}
-              onPress={() => setSelectedFilter("MENUNGGU_VERIFIKASI")}
-              style={styles.filterChip}
-              accessibilityLabel={`Tagihan menunggu verifikasi, ${filterCounts.MENUNGGU_VERIFIKASI} tagihan`}
-            />
-            <Chip
-              label="Lunas"
-              count={filterCounts.LUNAS}
-              selected={selectedFilter === "LUNAS"}
-              onPress={() => setSelectedFilter("LUNAS")}
-              style={styles.filterChip}
-              accessibilityLabel={`Tagihan lunas, ${filterCounts.LUNAS} tagihan`}
-            />
-          </ScrollView>
-        </View>
-
-        {/* Konten Daftar Tagihan */}
         {loading ? (
           <StateView type="loading" message="Memuat daftar tagihan..." />
         ) : errorMessage ? (
@@ -417,115 +549,362 @@ export function FinanceScreen() {
             actionLabel="Muat Ulang"
             onAction={() => fetchInvoices(false)}
           />
-        ) : filteredInvoices.length === 0 ? (
-          <StateView
-            type="empty"
-            title="Tidak Ada Tagihan"
-            message="Tidak ditemukan tagihan untuk filter yang dipilih."
-            actionLabel="Segarkan Data"
-            onAction={() => fetchInvoices(false)}
-          />
         ) : (
-          <View style={styles.invoiceList}>
-            {filteredInvoices.map((invoice) => {
-              const statusBadge = getStatusBadge(invoice.status);
-              const isPayable =
-                invoice.status === "UNPAID" ||
-                invoice.status === "OVERDUE" ||
-                invoice.status === "REJECTED";
-              const isPaid = invoice.status === "PAID";
-              const isWaiting = invoice.status === "WAITING_VERIFICATION";
-
-              return (
-                <Card key={invoice.id} style={styles.invoiceCard}>
-                  {/* Item Tagihan dengan DarkIconRow */}
-                  <DarkIconRow
-                    icon={isPaid ? "receipt-outline" : "card-outline"}
-                    title={invoice.title}
-                    subtitle={`${invoice.student_name || activeStudent?.full_name || "Siswa"} • Jatuh Tempo: ${formatTanggalId(invoice.due_date, { includeDay: true })}`}
-                    rightPrimary={formatRupiah(invoice.amount)}
-                    rightSecondary={statusBadge.label}
-                    rightSecondaryTone={
-                      isPaid
-                        ? "success"
-                        : isWaiting
-                        ? "warning"
-                        : "danger"
-                    }
-                  />
-
-                  {/* Deskripsi Tagihan */}
-                  {Boolean(invoice.description) && (
-                    <Text style={styles.invoiceDescription}>
-                      {invoice.description}
-                    </Text>
-                  )}
-
-                  {/* Tombol Aksi Dipisah Separator */}
-                  {(isPayable || isPaid || isWaiting) && (
-                    <>
-                      <Separator style={styles.cardSeparator} />
-                      <View style={styles.actionRow}>
-                        {isPayable && (
-                          <Button
-                            title="Bayar / Konfirmasi"
-                            variant="default"
-                            onPress={() => handleOpenPaymentModal(invoice)}
-                            leftIcon={
-                              <Ionicons
-                                name="card-outline"
-                                size={18}
-                                color={shadcn.primaryForeground}
-                              />
-                            }
-                            accessibilityLabel={`Bayar tagihan ${invoice.title} sejumlah ${formatRupiah(
-                              invoice.amount
-                            )}`}
-                          />
-                        )}
-
-                        {isPaid && (
-                          <Button
-                            title="Lihat Kuitansi"
-                            variant="outline"
-                            onPress={() => setReceiptModalInvoice(invoice)}
-                            leftIcon={
-                              <Ionicons
-                                name="receipt-outline"
-                                size={18}
-                                color={shadcn.foreground}
-                              />
-                            }
-                            accessibilityLabel={`Buka kuitansi resmi untuk ${invoice.title}`}
-                          />
-                        )}
-
-                        {isWaiting && (
-                          <Alert
-                            variant="warning"
-                            title="Menunggu Verifikasi"
-                            description="Bukti pembayaran telah dikirim dan sedang diverifikasi oleh staf tata usaha."
-                          />
-                        )}
+          <View
+            style={[
+              styles.mainGrid,
+              isTablet ? styles.mainGridTablet : styles.mainGridMobile,
+            ]}
+          >
+            {/* Kolom Kiri: Decision Hero + Ringkasan Status */}
+            <View
+              style={isTablet ? styles.leftTabletCol : styles.mobileFullCol}
+            >
+              <StaggerItem index={0} style={styles.leftColumnStack}>
+                {mostUrgentInvoice ? (
+                  <View style={styles.obsidianHeroCard}>
+                    <View style={styles.obsidianTopRow}>
+                      <View style={styles.obsidianBadge}>
+                        <Ionicons
+                          name="alert-circle"
+                          size={14}
+                          color={bento.obsidian}
+                        />
+                        <Text style={styles.obsidianBadgeText}>
+                          Perlu Dibayar
+                        </Text>
                       </View>
-                    </>
-                  )}
-                </Card>
-              );
-            })}
+                      <Text style={styles.obsidianCountText}>
+                        {actionableInvoices.length} tagihan
+                      </Text>
+                    </View>
+
+                    <Text style={styles.obsidianAmount}>
+                      {formatRupiah(totalUnpaidAmount)}
+                    </Text>
+
+                    <Text style={styles.obsidianDesc}>
+                      Prioritas terdekat: {mostUrgentInvoice.title} · Jatuh
+                      tempo{" "}
+                      {formatWibDate(mostUrgentInvoice.due_date, {
+                        shortMonth: true,
+                      })}
+                    </Text>
+
+                    <SpringPressable
+                      onPress={() => handleOpenPaymentModal(mostUrgentInvoice)}
+                      style={styles.obsidianPrimaryBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Bayar sekarang ${mostUrgentInvoice.title}`}
+                    >
+                      <Ionicons
+                        name="card-outline"
+                        size={17}
+                        color={bento.obsidian}
+                      />
+                      <Text style={styles.obsidianPrimaryBtnText}>
+                        Bayar Sekarang
+                      </Text>
+                    </SpringPressable>
+                  </View>
+                ) : (
+                  <View
+                    style={[
+                      styles.calmPaidCard,
+                      waitingInvoices.length > 0 && {
+                        backgroundColor: bento.butter,
+                      },
+                    ]}
+                  >
+                    <View style={styles.calmPaidHeader}>
+                      <View style={styles.calmPaidIcon}>
+                        <Ionicons
+                          name={
+                            waitingInvoices.length > 0
+                              ? "time-outline"
+                              : "checkmark-circle"
+                          }
+                          size={22}
+                          color={
+                            waitingInvoices.length > 0
+                              ? bento.butterText
+                              : bento.mintText
+                          }
+                        />
+                      </View>
+                      <Badge
+                        label={
+                          waitingInvoices.length > 0
+                            ? "Dalam Proses"
+                            : "Status Tenang"
+                        }
+                        variant={
+                          waitingInvoices.length > 0 ? "warning" : "success"
+                        }
+                      />
+                    </View>
+                    <Text style={styles.calmPaidTitle}>
+                      {waitingInvoices.length > 0
+                        ? "Menunggu Verifikasi TU"
+                        : "Semua Tagihan Lunas"}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.calmPaidDesc,
+                        waitingInvoices.length > 0 && {
+                          color: bento.butterText,
+                        },
+                      ]}
+                    >
+                      {waitingInvoices.length > 0
+                        ? `Tidak ada tagihan tertunggak. ${waitingInvoices.length} pembayaran sedang menunggu verifikasi Tata Usaha.`
+                        : "Seluruh kewajiban pembayaran untuk anak terpilih sudah selesai."}
+                    </Text>
+                  </View>
+                )}
+
+                {/* 2 Kartu Ringkasan Status Seimbang */}
+                <View style={styles.summaryRow}>
+                  <SpringPressable
+                    onPress={() => setSelectedFilter("MENUNGGU")}
+                    style={[
+                      styles.summaryTile,
+                      { backgroundColor: bento.butter },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Filter menunggu verifikasi: ${waitingInvoices.length} tagihan`}
+                  >
+                    <View style={styles.summaryTileTop}>
+                      <Text
+                        style={[
+                          styles.summaryTileLabel,
+                          { color: bento.butterText },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        Menunggu Verifikasi
+                      </Text>
+                      <Ionicons
+                        name="time-outline"
+                        size={16}
+                        color={bento.butterText}
+                      />
+                    </View>
+                    <Text style={styles.summaryTileValue}>
+                      {waitingInvoices.length}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.summaryTileSub,
+                        { color: bento.butterText },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      Dalam proses TU
+                    </Text>
+                  </SpringPressable>
+
+                  <SpringPressable
+                    onPress={() => setSelectedFilter("LUNAS")}
+                    style={[
+                      styles.summaryTile,
+                      { backgroundColor: bento.mint },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Filter riwayat lunas: ${paidInvoices.length} tagihan`}
+                  >
+                    <View style={styles.summaryTileTop}>
+                      <Text
+                        style={[
+                          styles.summaryTileLabel,
+                          { color: bento.mintText },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        Riwayat Lunas
+                      </Text>
+                      <Ionicons
+                        name="receipt-outline"
+                        size={16}
+                        color={bento.mintText}
+                      />
+                    </View>
+                    <Text style={styles.summaryTileValue}>
+                      {paidInvoices.length}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.summaryTileSub,
+                        { color: bento.mintText },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      Kuitansi tersedia
+                    </Text>
+                  </SpringPressable>
+                </View>
+              </StaggerItem>
+            </View>
+
+            {/* Kolom Kanan: Filter + Daftar Tagihan Dikelompokkan */}
+            <View
+              style={isTablet ? styles.rightTabletCol : styles.mobileFullCol}
+            >
+              <StaggerItem index={1} style={styles.listSectionStack}>
+                <View
+                  style={[
+                    styles.filterSection,
+                    !isTablet && {
+                      marginHorizontal: -responsiveHorizontalPadding,
+                    },
+                  ]}
+                >
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    scrollEventThrottle={16}
+                    decelerationRate="normal"
+                    bounces={true}
+                    style={styles.filterScrollView}
+                    contentContainerStyle={[
+                      styles.filterScroll,
+                      !isTablet && {
+                        paddingHorizontal: responsiveHorizontalPadding,
+                      },
+                    ]}
+                  >
+                    <Chip
+                      label="Semua"
+                      count={invoices.length}
+                      selected={selectedFilter === "SEMUA"}
+                      onPress={() => setSelectedFilter("SEMUA")}
+                      accessibilityLabel={`Semua tagihan, ${invoices.length} tagihan`}
+                    />
+                    <Chip
+                      label="Perlu Tindakan"
+                      count={actionableInvoices.length}
+                      selected={selectedFilter === "PERLU_TINDAKAN"}
+                      onPress={() => setSelectedFilter("PERLU_TINDAKAN")}
+                      accessibilityLabel={`Perlu tindakan, ${actionableInvoices.length} tagihan`}
+                    />
+                    <Chip
+                      label="Menunggu Verifikasi"
+                      count={waitingInvoices.length}
+                      selected={selectedFilter === "MENUNGGU"}
+                      onPress={() => setSelectedFilter("MENUNGGU")}
+                      accessibilityLabel={`Menunggu verifikasi, ${waitingInvoices.length} tagihan`}
+                    />
+                    <Chip
+                      label="Lunas"
+                      count={paidInvoices.length}
+                      selected={selectedFilter === "LUNAS"}
+                      onPress={() => setSelectedFilter("LUNAS")}
+                      accessibilityLabel={`Lunas, ${paidInvoices.length} tagihan`}
+                    />
+                  </ScrollView>
+                </View>
+
+                {!hasVisibleInFilter ? (
+                  <StateView
+                    type="empty"
+                    title="Tidak Ada Tagihan"
+                    message="Tidak ditemukan tagihan untuk kelompok yang dipilih."
+                    actionLabel="Segarkan Data"
+                    onAction={() => fetchInvoices(false)}
+                  />
+                ) : (
+                  <FadeSlideView
+                    transitionKey={selectedFilter}
+                    offsetY={8}
+                    style={styles.groupedContainer}
+                  >
+                    {(selectedFilter === "SEMUA" ||
+                      selectedFilter === "PERLU_TINDAKAN") &&
+                      renderInvoiceGroup(
+                        "Perlu Tindakan",
+                        actionableInvoices.length,
+                        actionableInvoices,
+                        "danger"
+                      )}
+
+                    {(selectedFilter === "SEMUA" ||
+                      selectedFilter === "MENUNGGU") &&
+                      renderInvoiceGroup(
+                        "Menunggu Verifikasi",
+                        waitingInvoices.length,
+                        waitingInvoices,
+                        "warning"
+                      )}
+
+                    {(selectedFilter === "SEMUA" ||
+                      selectedFilter === "LUNAS") &&
+                      renderInvoiceGroup(
+                        "Riwayat Lunas",
+                        paidInvoices.length,
+                        paidInvoices,
+                        "success"
+                      )}
+                  </FadeSlideView>
+                )}
+              </StaggerItem>
+            </View>
           </View>
         )}
       </ScrollView>
 
-      {/* Sheet Konfirmasi Pembayaran Sandbox */}
+      {/* Sheet Pemilih Anak */}
+      <Sheet
+        visible={childSheetOpen}
+        onClose={() => setChildSheetOpen(false)}
+        title="Pilih Anak"
+      >
+        <View style={styles.childSheetList}>
+          {students.map((student) => {
+            const isSelected = student.id === activeStudentId;
+            return (
+              <SpringPressable
+                key={student.id}
+                onPress={() => {
+                  setActiveStudentId(student.id);
+                  setChildSheetOpen(false);
+                }}
+                style={[
+                  styles.childSheetItem,
+                  isSelected && styles.childSheetItemSelected,
+                ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`Pilih ${student.full_name}`}
+              >
+                <Avatar name={student.full_name} size="sm" />
+                <View style={styles.childSheetInfo}>
+                  <Text style={styles.childSheetName}>{student.full_name}</Text>
+                  <Text style={styles.childSheetMeta}>
+                    {student.class_name || "Siswa"} · NIS {student.nis}
+                  </Text>
+                </View>
+                {isSelected && (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={22}
+                    color={bento.obsidian}
+                  />
+                )}
+              </SpringPressable>
+            );
+          })}
+        </View>
+      </Sheet>
+
+      {/* Sheet Konfirmasi Pembayaran */}
       <Sheet
         visible={Boolean(paymentModalInvoice)}
         onClose={() => setPaymentModalInvoice(null)}
         title="Konfirmasi Pembayaran (Uji Coba)"
+        variant="floating"
       >
         {paymentModalInvoice && (
           <View style={styles.sheetBody}>
-            {/* Ringkasan Tagihan */}
             <View style={styles.paymentSummaryCard}>
               <Text style={styles.paymentSummaryLabel}>
                 Total Yang Harus Dibayar
@@ -534,13 +913,13 @@ export function FinanceScreen() {
                 {formatRupiah(paymentModalInvoice.amount)}
               </Text>
               <Text style={styles.paymentSummaryTitle}>
-                {paymentModalInvoice.title} - {activeStudent?.full_name}
+                {paymentModalInvoice.title} ·{" "}
+                {paymentModalInvoice.student_name || activeStudent?.full_name}
               </Text>
             </View>
 
             <Separator style={styles.sheetSeparator} />
 
-            {/* Pilihan Metode Pembayaran */}
             <View style={styles.formSection}>
               <Label required>Metode Pembayaran</Label>
               <View style={styles.paymentMethodChips}>
@@ -556,20 +935,18 @@ export function FinanceScreen() {
               </View>
             </View>
 
-            {/* Rekening Tujuan Sandbox */}
             <View style={styles.bankInfoBox}>
               <Text style={styles.bankInfoTitle}>Rekening Tujuan Resmi:</Text>
               <Text style={styles.bankInfoNumber}>
                 Bank Mandiri: 137-00-1234567-8
               </Text>
               <Text style={styles.bankInfoName}>
-                a.n. SDN Nusantara Harapan
+                a.n. SDN Nusantara Harapan (Demo)
               </Text>
             </View>
 
             <Separator style={styles.sheetSeparator} />
 
-            {/* Input Nomor Referensi Transfer */}
             <View style={styles.formGroup}>
               <Label required>Nomor Referensi Transfer / Transaksi</Label>
               <Input
@@ -580,7 +957,6 @@ export function FinanceScreen() {
               />
             </View>
 
-            {/* Catatan / Keterangan Bukti Bayar */}
             <View style={styles.formGroup}>
               <Label>Catatan Pembayaran</Label>
               <Input
@@ -591,7 +967,6 @@ export function FinanceScreen() {
               />
             </View>
 
-            {/* Opsional URL Bukti Bayar */}
             <View style={styles.formGroup}>
               <Label>URL Bukti Transfer (Opsional)</Label>
               <Input
@@ -602,7 +977,6 @@ export function FinanceScreen() {
               />
             </View>
 
-            {/* Alert Error jika ada */}
             {Boolean(paymentError) && (
               <Alert
                 variant="destructive"
@@ -614,7 +988,6 @@ export function FinanceScreen() {
 
             <Separator style={styles.sheetSeparator} />
 
-            {/* Tombol Kirim Konfirmasi */}
             <View style={styles.sheetActionButtons}>
               <Button
                 title="Kirim Konfirmasi Pembayaran"
@@ -641,7 +1014,75 @@ export function FinanceScreen() {
         )}
       </Sheet>
 
-      {/* Sheet Kuitansi Digital Resmi Bergaya Editorial Rapi */}
+      {/* Sheet Detail Menunggu Verifikasi */}
+      <Sheet
+        visible={Boolean(waitingDetailInvoice)}
+        onClose={() => setWaitingDetailInvoice(null)}
+        title="Detail Bukti Pembayaran"
+      >
+        {waitingDetailInvoice && (
+          <View style={styles.sheetBody}>
+            <Alert
+              variant="warning"
+              title="Menunggu Verifikasi Tata Usaha"
+              description="Bukti pembayaran Anda sudah diterima dan sedang diperiksa oleh staf Tata Usaha."
+              style={styles.formAlert}
+            />
+
+            <View style={styles.receiptGrid}>
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptFieldLabel}>Tagihan</Text>
+                <Text style={styles.receiptFieldValue}>
+                  {waitingDetailInvoice.title}
+                </Text>
+              </View>
+              <Separator style={styles.rowSeparator} />
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptFieldLabel}>Nominal</Text>
+                <Text style={[styles.receiptFieldValue, styles.receiptAmount]}>
+                  {formatRupiah(waitingDetailInvoice.amount)}
+                </Text>
+              </View>
+              <Separator style={styles.rowSeparator} />
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptFieldLabel}>Metode</Text>
+                <Text style={styles.receiptFieldValue}>
+                  {waitingDetailInvoice.payment_method || "Transfer Bank"}
+                </Text>
+              </View>
+              <Separator style={styles.rowSeparator} />
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptFieldLabel}>Referensi</Text>
+                <Text style={styles.receiptFieldValue}>
+                  {waitingDetailInvoice.payment_ref || "-"}
+                </Text>
+              </View>
+              {Boolean(waitingDetailInvoice.proof_note) && (
+                <>
+                  <Separator style={styles.rowSeparator} />
+                  <View style={styles.receiptRow}>
+                    <Text style={styles.receiptFieldLabel}>Catatan</Text>
+                    <Text style={styles.receiptFieldValue}>
+                      {waitingDetailInvoice.proof_note}
+                    </Text>
+                  </View>
+                </>
+              )}
+            </View>
+
+            <View style={styles.waitingActionWrap}>
+              <Button
+                title="Tutup"
+                variant="outline"
+                onPress={() => setWaitingDetailInvoice(null)}
+                accessibilityLabel="Tutup detail bukti pembayaran"
+              />
+            </View>
+          </View>
+        )}
+      </Sheet>
+
+      {/* Sheet Kuitansi Digital Resmi */}
       <Sheet
         visible={Boolean(receiptModalInvoice)}
         onClose={() => setReceiptModalInvoice(null)}
@@ -649,15 +1090,24 @@ export function FinanceScreen() {
       >
         {receiptModalInvoice && (
           <View style={styles.receiptContainer}>
-            {/* Header Dokumen Kuitansi */}
             <View style={styles.receiptHeader}>
               <View style={styles.schoolBadgeSmall}>
-                <Ionicons name="school-outline" size={18} color={shadcn.foreground} />
-                <Text style={styles.schoolBadgeText}>SDN Nusantara Harapan</Text>
+                <Ionicons
+                  name="school-outline"
+                  size={18}
+                  color={shadcn.foreground}
+                />
+                <Text style={styles.schoolBadgeText}>
+                  SDN Nusantara Harapan (Demo)
+                </Text>
               </View>
-              <Text style={styles.receiptMainTitle}>BUKTI PEMBAYARAN RESMI</Text>
+              <Text style={styles.receiptMainTitle}>
+                BUKTI PEMBAYARAN RESMI
+              </Text>
               <Text style={styles.receiptNo}>
-                No: {receiptModalInvoice.receipt_no || `KWT-${receiptModalInvoice.id.slice(-6).toUpperCase()}`}
+                No:{" "}
+                {receiptModalInvoice.receipt_no ||
+                  `KWT-${receiptModalInvoice.id.slice(-6).toUpperCase()}`}
               </Text>
               <View style={styles.statusPaidBadge}>
                 <Badge label="LUNAS & TERVERIFIKASI" variant="success" />
@@ -666,12 +1116,13 @@ export function FinanceScreen() {
 
             <Separator style={styles.receiptSeparator} />
 
-            {/* Rincian Kuitansi Bergaya Struk Dokumen Editorial */}
             <View style={styles.receiptGrid}>
               <View style={styles.receiptRow}>
                 <Text style={styles.receiptFieldLabel}>Nama Siswa</Text>
                 <Text style={styles.receiptFieldValue}>
-                  {receiptModalInvoice.student_name || activeStudent?.full_name || "-"}
+                  {receiptModalInvoice.student_name ||
+                    activeStudent?.full_name ||
+                    "-"}
                 </Text>
               </View>
               <Separator style={styles.rowSeparator} />
@@ -679,7 +1130,9 @@ export function FinanceScreen() {
               <View style={styles.receiptRow}>
                 <Text style={styles.receiptFieldLabel}>Kelas</Text>
                 <Text style={styles.receiptFieldValue}>
-                  {receiptModalInvoice.class_name || activeStudent?.class_name || "Kelas 4A"}
+                  {receiptModalInvoice.class_name ||
+                    activeStudent?.class_name ||
+                    "Kelas"}
                 </Text>
               </View>
               <Separator style={styles.rowSeparator} />
@@ -717,9 +1170,11 @@ export function FinanceScreen() {
               <Separator style={styles.rowSeparator} />
 
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Tanggal Verifikasi</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  Tanggal Verifikasi (WIB)
+                </Text>
                 <Text style={styles.receiptFieldValue}>
-                  {formatTanggalId(
+                  {formatWibDate(
                     receiptModalInvoice.verified_at ||
                       receiptModalInvoice.paid_at ||
                       receiptModalInvoice.created_at,
@@ -739,11 +1194,10 @@ export function FinanceScreen() {
 
             <Separator style={styles.receiptSeparator} />
 
-            {/* Catatan Dokumen Resmi */}
             <Alert
               variant="default"
               title="Keabsahan Dokumen"
-              description="Kuitansi digital ini merupakan bukti pembayaran sah yang dikeluarkan oleh sistem informasi SDN Nusantara Harapan."
+              description="Kuitansi digital ini merupakan bukti pembayaran simulasi mode demo yang dikeluarkan oleh sistem informasi SDN Nusantara Harapan (Demo)."
               icon={
                 <Ionicons
                   name="information-circle-outline"
@@ -768,6 +1222,9 @@ export function FinanceScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    backgroundColor: bento.surface,
+  },
   screenScroll: {
     flex: 1,
     backgroundColor: bento.surface,
@@ -775,92 +1232,246 @@ const styles = StyleSheet.create({
   screenScrollContent: {
     flexGrow: 1,
   },
-  headerBlock: {
-    gap: 12,
+  headerContainer: {
+    paddingVertical: 4,
   },
-  childSwitcherStyle: {},
-
-  bentoRow: {
-    gap: spacing.md,
+  headerMobileStack: {
+    gap: 10,
   },
-  bentoRowTablet: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 20,
-  },
-
-  heroCard: {
-    backgroundColor: bento.iceBlue,
-    borderRadius: radius.xxl,
-    padding: layout.heroPadding,
-    justifyContent: "space-between",
-  },
-  heroCardTablet: {
-    flex: 1.15,
-  },
-  heroTopRow: {
+  headerMobileUtilityBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.xs,
+    gap: spacing.sm,
   },
-  heroTextCol: {
+  headerMobileTitleBlock: {
+    gap: 2,
+  },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  headerTitleCol: {
     flex: 1,
+    minWidth: 180,
   },
-  heroEyebrow: {
-    fontSize: typography.size.xs,
-    fontFamily: typography.family.medium,
-    color: bento.pastelMutedText,
-    fontWeight: typography.weight.medium,
-  },
-  heroStudentName: {
-    fontSize: typography.size.sm,
-    fontFamily: typography.family.semibold,
-    color: shadcn.foreground,
-    fontWeight: typography.weight.semibold,
-    marginTop: 2,
-  },
-  heroAmount: {
-    fontSize: typography.size.xxxl,
-    fontFamily: typography.family.bold,
+  headerTitle: {
+    fontSize: typography.size.xxl,
     fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
     color: shadcn.foreground,
-    fontVariant: ["tabular-nums"],
-    marginVertical: spacing.xs,
     letterSpacing: typography.tracking.tight,
   },
-  heroSeparator: {
-    marginVertical: spacing.sm,
-    backgroundColor: bento.iceBlueBar,
-  },
-  heroFooterRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  heroFooterText: {
-    fontSize: typography.size.xs,
+  headerSubtitle: {
+    fontSize: 13,
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
+    marginTop: 2,
+  },
+  headerUtilityGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  childHeaderPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    gap: 6,
+    maxWidth: 210,
+    minWidth: 0,
+  },
+  childHeaderPillInteractive: {
+    backgroundColor: bento.surface,
+  },
+  childHeaderDot: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  childHeaderDotText: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+  },
+  childHeaderText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
     flexShrink: 1,
   },
-
-  statsGroup: {
+  mainGrid: {
+    gap: layout.bentoGap,
+  },
+  mainGridTablet: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 20,
+  },
+  mainGridMobile: {
+    flexDirection: "column",
+  },
+  leftTabletCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  rightTabletCol: {
+    flex: 1.35,
+    minWidth: 0,
+  },
+  mobileFullCol: {
+    width: "100%",
+  },
+  leftColumnStack: {
+    gap: layout.bentoGap,
+  },
+  obsidianHeroCard: {
+    backgroundColor: bento.obsidian,
+    borderRadius: radius.xxl,
+    padding: layout.heroPadding,
+    gap: spacing.sm,
+    overflow: "hidden",
+  },
+  obsidianTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  obsidianBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: bento.creamBadge,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  obsidianBadgeText: {
+    fontSize: 11,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidian,
+  },
+  obsidianCountText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianMuted,
+    fontVariant: ["tabular-nums"],
+  },
+  obsidianAmount: {
+    fontSize: typography.size.xxxl,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+    fontVariant: ["tabular-nums"],
+    letterSpacing: typography.tracking.tight,
+    marginTop: 2,
+  },
+  obsidianDesc: {
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.regular,
+    color: bento.obsidianMuted,
+  },
+  obsidianPrimaryBtn: {
+    minHeight: touchTarget.minHeight,
+    borderRadius: radius.full,
+    backgroundColor: bento.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: spacing.lg,
+    marginTop: 4,
+  },
+  obsidianPrimaryBtnText: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.bold,
+    color: bento.obsidian,
+  },
+  calmPaidCard: {
+    backgroundColor: bento.mint,
+    borderRadius: radius.xxl,
+    padding: layout.heroPadding,
+    gap: spacing.sm,
+    overflow: "hidden",
+  },
+  calmPaidHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  calmPaidIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.full,
+    backgroundColor: bento.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  calmPaidTitle: {
+    fontSize: typography.size.xl,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.snug,
+  },
+  calmPaidDesc: {
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.regular,
+    color: bento.mintText,
+  },
+  summaryRow: {
     flexDirection: "row",
     alignItems: "stretch",
     gap: 12,
   },
-  statsGroupTablet: {
-    flex: 1.25,
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 14,
-  },
-  statCardItem: {
+  summaryTile: {
     flex: 1,
-    alignSelf: "stretch",
+    minWidth: 0,
+    minHeight: 112,
+    borderRadius: radius.xxl,
+    padding: spacing.lg,
+    justifyContent: "space-between",
+    overflow: "hidden",
+    gap: 4,
   },
-
+  summaryTileTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.xs,
+  },
+  summaryTileLabel: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    flexShrink: 1,
+  },
+  summaryTileValue: {
+    fontSize: typography.size.xxl,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  summaryTileSub: {
+    fontSize: 11,
+    fontFamily: typography.family.medium,
+  },
+  listSectionStack: {
+    gap: layout.bentoGap,
+  },
   filterSection: {
     width: "100%",
   },
@@ -873,37 +1484,123 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.xs,
   },
-  filterChip: {
-    minWidth: 112,
+  groupedContainer: {
+    gap: layout.sectionGap,
   },
-
-  invoiceList: {
+  groupSection: {
+    gap: spacing.sm,
+  },
+  groupHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  groupHeading: {
+    fontSize: typography.size.base,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.snug,
+  },
+  groupList: {
     gap: spacing.md,
   },
   invoiceCard: {
-    borderRadius: radius.xl,
-    padding: spacing.md,
+    borderRadius: radius.xxl,
+    padding: spacing.lg,
     borderWidth: 1,
     borderColor: shadcn.border,
     backgroundColor: shadcn.card,
+    minWidth: 0,
+    overflow: "hidden",
+  },
+  invoiceHeaderRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  invoiceTitleCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  invoiceTitle: {
+    fontSize: typography.size.base,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
+  invoiceMeta: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    fontVariant: ["tabular-nums"],
   },
   invoiceDescription: {
-    fontSize: typography.size.sm,
+    fontSize: typography.size.xs,
     fontFamily: typography.family.regular,
     color: shadcn.mutedForeground,
     marginTop: spacing.xs,
-    marginHorizontal: spacing.xs,
-    lineHeight: typography.lineHeight.sm,
+    lineHeight: typography.lineHeight.xs,
   },
   cardSeparator: {
-    marginVertical: spacing.sm,
+    marginVertical: spacing.md,
   },
-  actionRow: {
-    marginTop: spacing.xs,
-    gap: spacing.xs,
+  invoiceFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
   },
-
-  // Sheet Pembayaran Styles
+  invoiceAmountCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  invoiceAmountLabel: {
+    fontSize: 11,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+  },
+  invoiceAmountValue: {
+    fontSize: typography.size.lg,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  childSheetList: {
+    gap: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  childSheetItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    minHeight: touchTarget.minHeight + 12,
+    padding: spacing.md,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    backgroundColor: bento.surface,
+  },
+  childSheetItemSelected: {
+    borderColor: bento.obsidian,
+    backgroundColor: bento.pillSurface,
+  },
+  childSheetInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  childSheetName: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
+  childSheetMeta: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+  },
   sheetBody: {
     paddingBottom: spacing.xxl,
   },
@@ -917,12 +1614,10 @@ const styles = StyleSheet.create({
     fontSize: typography.size.xs,
     fontFamily: typography.family.medium,
     color: bento.pastelMutedText,
-    fontWeight: typography.weight.medium,
   },
   paymentSummaryAmount: {
     fontSize: typography.size.xxl,
     fontFamily: typography.family.bold,
-    fontWeight: typography.weight.bold,
     color: shadcn.foreground,
     fontVariant: ["tabular-nums"],
     marginVertical: 4,
@@ -932,6 +1627,7 @@ const styles = StyleSheet.create({
     fontSize: typography.size.sm,
     fontFamily: typography.family.medium,
     color: shadcn.foreground,
+    textAlign: "center",
   },
   sheetSeparator: {
     marginVertical: spacing.md,
@@ -962,7 +1658,6 @@ const styles = StyleSheet.create({
   bankInfoNumber: {
     fontSize: typography.size.base,
     fontFamily: typography.family.semibold,
-    fontWeight: typography.weight.semibold,
     color: shadcn.foreground,
     fontVariant: ["tabular-nums"],
   },
@@ -981,8 +1676,9 @@ const styles = StyleSheet.create({
   sheetActionButtons: {
     gap: spacing.sm,
   },
-
-  // Sheet Kuitansi Styles
+  waitingActionWrap: {
+    marginTop: spacing.lg,
+  },
   receiptContainer: {
     paddingBottom: spacing.xxl,
   },
@@ -999,13 +1695,11 @@ const styles = StyleSheet.create({
   schoolBadgeText: {
     fontSize: typography.size.sm,
     fontFamily: typography.family.semibold,
-    fontWeight: typography.weight.semibold,
     color: shadcn.foreground,
   },
   receiptMainTitle: {
     fontSize: typography.size.base,
     fontFamily: typography.family.semibold,
-    fontWeight: typography.weight.semibold,
     color: shadcn.foreground,
     letterSpacing: 0.5,
   },
@@ -1048,7 +1742,6 @@ const styles = StyleSheet.create({
   receiptFieldValue: {
     fontSize: typography.size.sm,
     fontFamily: typography.family.medium,
-    fontWeight: typography.weight.medium,
     color: shadcn.foreground,
     flex: 1,
     textAlign: "right",
@@ -1056,10 +1749,11 @@ const styles = StyleSheet.create({
   },
   receiptAmount: {
     fontFamily: typography.family.semibold,
-    fontWeight: typography.weight.semibold,
     color: shadcn.foreground,
   },
   receiptAlert: {
     marginBottom: spacing.md,
   },
 });
+
+export default FinanceScreen;

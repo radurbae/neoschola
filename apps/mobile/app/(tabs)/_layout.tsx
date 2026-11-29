@@ -1,12 +1,53 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { ResponsiveShell, type ShellNavItem } from "../../src/components/ui";
 import { useAuth } from "../../src/store/auth";
+import * as api from "../../src/lib/api";
 
 export default function TabsLayout() {
   const pathname = usePathname();
   const router = useRouter();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
+  const lastNonChatHrefRef = useRef<string>("/(tabs)");
+
+  useEffect(() => {
+    if (!pathname.includes("pesan")) {
+      if (pathname.includes("presensi")) {
+        lastNonChatHrefRef.current = "/(tabs)/presensi";
+      } else if (pathname.includes("akademik")) {
+        lastNonChatHrefRef.current = "/(tabs)/akademik";
+      } else if (pathname.includes("keuangan")) {
+        lastNonChatHrefRef.current = "/(tabs)/keuangan";
+      } else {
+        lastNonChatHrefRef.current = "/(tabs)";
+      }
+    }
+  }, [pathname]);
+
+  const isChatMenu = pathname.includes("pesan");
+
+  useEffect(() => {
+    if (!user) {
+      setUnreadMessagesCount(0);
+      return;
+    }
+    let mounted = true;
+    api
+      .getThreads()
+      .then((res) => {
+        if (!mounted) return;
+        const total = (res.threads || []).reduce(
+          (sum, t) => sum + (t.unread_count || 0),
+          0
+        );
+        setUnreadMessagesCount(total);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [user, pathname]);
 
   const getActiveKey = (): string => {
     if (pathname.includes("presensi")) return "presensi";
@@ -42,14 +83,6 @@ export default function TabsLayout() {
       href: "/(tabs)/akademik",
     },
     {
-      key: "pesan",
-      label: "Pesan",
-      accessibilityLabel: "Tab Pesan",
-      icon: "chatbubbles-outline",
-      activeIcon: "chatbubbles",
-      href: "/(tabs)/pesan",
-    },
-    {
       key: "keuangan",
       label: "Keuangan",
       accessibilityLabel: "Tab Keuangan",
@@ -72,6 +105,26 @@ export default function TabsLayout() {
     <ResponsiveShell
       navItems={navItems}
       activeKey={getActiveKey()}
+      hideNav={isChatMenu}
+      floatingAction={{
+        icon: "chatbubbles-outline",
+        activeIcon: "close",
+        isActive: isChatMenu,
+        badgeCount:
+          !isChatMenu && unreadMessagesCount > 0
+            ? unreadMessagesCount
+            : undefined,
+        accessibilityLabel: isChatMenu
+          ? "Tutup menu pesan"
+          : "Buka Pesan dengan Guru",
+        onPress: () => {
+          if (isChatMenu) {
+            router.replace(lastNonChatHrefRef.current as any);
+          } else {
+            router.push("/(tabs)/pesan" as any);
+          }
+        },
+      }}
       onSelect={(href) => router.push(href as any)}
       onLogout={handleLogout}
     >
@@ -85,7 +138,12 @@ export default function TabsLayout() {
         <Tabs.Screen name="index" />
         <Tabs.Screen name="presensi" />
         <Tabs.Screen name="akademik" />
-        <Tabs.Screen name="pesan" />
+        <Tabs.Screen
+          name="pesan"
+          options={{
+            href: null,
+          }}
+        />
         <Tabs.Screen name="keuangan" />
         <Tabs.Screen
           name="profil"

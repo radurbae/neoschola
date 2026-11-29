@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, initial-scale=1.0">
+  <title>NeoSchola Apple Keynote Launch Motion Graphic 9:16</title>
+  <style>
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/400Regular/PlusJakartaSans_400Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/500Medium/PlusJakartaSans_500Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/600SemiBold/PlusJakartaSans_600SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/700Bold/PlusJakartaSans_700Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/800ExtraBold/PlusJakartaSans_800ExtraBold.ttf') format('truetype');
+      font-weight: 800;
+      font-style: normal;
+      font-display: block;
+    }
+
+    :root {
+      --keynote-black: #0A0A0C;
+      --obsidian: #141416;
+      --obsidian-card: #1C1C20;
+      --obsidian-hover: #27272A;
+      --obsidian-border: #2E2E32;
+      --obsidian-muted: #A1A1AA;
+      --obsidian-fg: #FAFAFA;
+      --cream-badge: #FAF3DF;
+      --cream-border: #F5E6B8;
+      --cream-text: #78350F;
+      --surface: #FFFFFF;
+      --pill-surface: #F4F4F5;
+      --ice-blue: #EAF3FE;
+      --ice-blue-text: #1D4ED8;
+      --ice-blue-cta: #D6E8FF;
+      --ice-blue-bar: #3B82F6;
+      --ice-blue-active: #1D4ED8;
+      --lavender: #EDE7FA;
+      --lavender-text: #5B21B6;
+      --mint: #E2F5E9;
+      --mint-text: #166534;
+      --butter: #FCF4DC;
+      --butter-text: #92400E;
+      --pastel-muted: #3F3F46;
+      --fg: #09090B;
+      --muted-fg: #52525B;
+      --border: #E4E4E7;
+      --danger: #DC2626;
+      --font-sans: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0A0A0C;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.preview-mode {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      transform-origin: center center;
+    }
+
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: var(--keynote-black);
+      color: var(--fg);
+      font-family: var(--font-sans);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seq-layer {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* ================= SEQ 1: DON'T BLINK STACCATO INTRO (0.00 - 4.69s) ================= */
+    #seq-1 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 160px 88px 250px;
+      text-align: center;
+    }
+
+    #s1-word-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #s1-word {
+      font-size: 114px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.06;
+    }
+
+    #s1-sub-badge {
+      margin-top: 26px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      font-size: 28px;
+      font-weight: 700;
+      opacity: 0;
+    }
+
+    #s1-portal-wipe {
+      position: absolute;
+      inset: 0;
+      background: var(--surface);
+      z-index: 30;
+      clip-path: circle(0% at 50% 50%);
+      opacity: 0;
+    }
+
+    #s1-ns-portal {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 176px;
+      height: 176px;
+      margin-left: -88px;
+      margin-top: -88px;
+      border-radius: 42px;
+      background: var(--cream-badge);
+      border: 3px solid var(--cream-border);
+      color: var(--cream-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 68px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      z-index: 35;
+      opacity: 0;
+    }
+
+    /* ================= SEQ 2: BRAND REVEAL & 3D HERO DEVICE (4.69 - 8.44s) ================= */
+    #seq-2 {
+      background: var(--surface);
+      padding: 170px 88px 250px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #s2-lockup {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 20px;
+      margin-top: 320px;
+    }
+
+    .s2-kicker {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--muted-fg);
+    }
+
+    .s2-badge {
+      width: 132px;
+      height: 132px;
+      border-radius: 32px;
+      background: var(--cream-badge);
+      border: 2.5px solid var(--cream-border);
+      color: var(--cream-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 54px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .s2-title-wrap {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .s2-title {
+      font-size: 102px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      color: var(--fg);
+    }
+
+    #s2-title-sheen {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 140px;
+      background: linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.75) 50%, rgba(255,255,255,0) 100%);
+      transform: translateX(-200px);
+    }
+
+    .s2-subtitle {
+      font-size: 38px;
+      font-weight: 700;
+      color: var(--muted-fg);
+      line-height: 1.3;
+      max-width: 780px;
+    }
+
+    /* 3D Perspective Obsidian Phone */
+    .device-3d-stage {
+      perspective: 1500px;
+      width: 700px;
+      height: 1040px;
+      margin-top: 40px;
+    }
+
+    #s2-phone-3d {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--obsidian);
+      border-radius: 58px;
+      padding: 18px;
+      border: 2.5px solid #3F3F46;
+      box-shadow: 0 42px 90px rgba(9, 9, 11, 0.24);
+      transform-style: preserve-3d;
+      overflow: hidden;
+    }
+
+    #s2-bezel-glint {
+      position: absolute;
+      top: -100px;
+      bottom: -100px;
+      width: 180px;
+      background: linear-gradient(110deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0) 100%);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .s2-screen {
+      width: 100%;
+      height: 100%;
+      background: var(--surface);
+      border-radius: 42px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .s2-app-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+    }
+
+    .s2-school-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .s2-mini-ns {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--cream-badge);
+      border: 1.5px solid var(--cream-border);
+      color: var(--cream-text);
+      font-weight: 800;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .s2-bento-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .s2-bento-tile {
+      border-radius: 24px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .s2-bento-tile.wide {
+      grid-column: span 2;
+      background: var(--ice-blue);
+    }
+    .s2-bento-tile.mint { background: var(--mint); }
+    .s2-bento-tile.butter { background: var(--butter); }
+    .s2-bento-tile.obsidian { background: var(--obsidian); color: var(--obsidian-fg); grid-column: span 2; }
+
+    /* ================= SEQ 3: MACRO PRESENSI + LIVE SYNC (8.44 - 13.125s) ================= */
+    #seq-3 {
+      background: var(--surface);
+      padding: 168px 88px 250px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .macro-header {
+      width: 100%;
+      text-align: left;
+    }
+
+    .macro-kicker {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--muted-fg);
+      margin-bottom: 12px;
+    }
+
+    .macro-h1 {
+      font-size: 84px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      color: var(--fg);
+    }
+
+    .macro-stage-box {
+      position: relative;
+      width: 904px;
+      height: 1120px;
+    }
+
+    #s3-macro-card {
+      width: 100%;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 36px;
+      padding: 36px;
+      box-shadow: 0 28px 64px rgba(9, 9, 11, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .s3-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .s3-class-name {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .s3-teacher-name {
+      font-size: 23px;
+      font-weight: 600;
+      color: var(--muted-fg);
+      margin-top: 4px;
+    }
+
+    .s3-counter-pill {
+      background: var(--ice-blue);
+      color: var(--ice-blue-text);
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    #s3-btn-all {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      border-radius: 22px;
+      padding: 24px 32px;
+      font-size: 30px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .s3-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .s3-row {
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      padding: 22px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+    }
+
+    .s3-row-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .s3-av {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: var(--pill-surface);
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .s3-name {
+      font-size: 30px;
+      font-weight: 700;
+    }
+
+    .s3-nis {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--muted-fg);
+    }
+
+    .s3-chip {
+      padding: 12px 28px;
+      border-radius: 999px;
+      font-size: 24px;
+      font-weight: 800;
+      min-width: 144px;
+      text-align: center;
+      background: var(--pill-surface);
+      color: var(--muted-fg);
+    }
+
+    .s3-chip.mint { background: var(--mint); color: var(--mint-text); }
+    .s3-chip.butter { background: var(--butter); color: var(--butter-text); }
+
+    #s3-wali-sync {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 60px;
+      background: var(--mint);
+      border: 2.5px solid #BBF7D0;
+      border-radius: 34px;
+      padding: 36px;
+      box-shadow: 0 32px 72px rgba(9, 9, 11, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      opacity: 0;
+      z-index: 10;
+    }
+
+    .s3-sync-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .s3-sync-pill {
+      background: #FFFFFF;
+      color: var(--mint-text);
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    .s3-sync-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .s3-spark-box {
+      background: var(--ice-blue);
+      border-radius: 22px;
+      padding: 18px 22px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 110px;
+      flex-shrink: 0;
+    }
+
+    .s3-bar {
+      width: 18px;
+      border-radius: 6px;
+      background: var(--ice-blue-bar);
+      height: 12px;
+    }
+
+    .s3-bar.active {
+      background: var(--ice-blue-active);
+    }
+
+    /* ================= SEQ 4: IZIN & EDARAN 28/28 (Obsidian Contrast Cut) ================= */
+    #seq-4 {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      padding: 168px 88px 250px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .s4-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      width: 100%;
+    }
+
+    .s4-card {
+      border-radius: 32px;
+      padding: 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .s4-card.butter { background: var(--butter); color: var(--fg); }
+    .s4-card.mint { background: var(--mint); color: var(--fg); }
+    .s4-card.ice { background: var(--ice-blue); color: var(--fg); }
+    .s4-card.lavender { background: var(--lavender); color: var(--fg); }
+
+    .s4-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .s4-kicker {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--pastel-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .s4-badge {
+      background: #FFFFFF;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .s4-title {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .s4-desc {
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--pastel-muted);
+      line-height: 1.38;
+    }
+
+    .s4-approve-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      border-radius: 20px;
+      padding: 20px 26px;
+      font-size: 26px;
+      font-weight: 800;
+    }
+
+    .s4-track {
+      height: 18px;
+      border-radius: 999px;
+      background: var(--ice-blue-bar);
+      overflow: hidden;
+    }
+
+    .s4-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--ice-blue-active);
+      width: 43%;
+    }
+
+    /* ================= SEQ 5: APPLE WALLET DIGITAL RECEIPT SLIDE-OUT ================= */
+    #seq-5 {
+      background: var(--surface);
+      padding: 168px 88px 250px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .wallet-stage {
+      width: 860px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #s5-slot-bar {
+      width: 100%;
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      border-radius: 28px;
+      padding: 28px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 15;
+      box-shadow: 0 22px 44px rgba(9, 9, 11, 0.22);
+    }
+
+    .s5-slot-pill {
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-size: 23px;
+      font-weight: 800;
+      background: var(--butter);
+      color: var(--butter-text);
+    }
+
+    .s5-slot-lip {
+      width: 780px;
+      height: 12px;
+      background: #050506;
+      border-radius: 0 0 10px 10px;
+      margin-top: -4px;
+      z-index: 14;
+    }
+
+    /* Mask container directly below slot lip */
+    .s5-receipt-mask {
+      width: 816px;
+      overflow: hidden;
+      padding: 0 18px 48px;
+      margin-top: -2px;
+    }
+
+    #s5-receipt-pass {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-top: 0;
+      border-radius: 0 0 36px 36px;
+      padding: 36px;
+      box-shadow: 0 28px 60px rgba(9, 9, 11, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .s5-mint-banner {
+      background: var(--mint);
+      border-radius: 24px;
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .s5-check-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      background: #166534;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .s5-nominal {
+      font-size: 68px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--mint-text);
+      line-height: 1.05;
+    }
+
+    .s5-dashed {
+      border-top: 2.5px dashed var(--border);
+    }
+
+    .s5-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 26px;
+    }
+
+    #s5-archive-pill {
+      margin-top: 10px;
+      background: var(--pill-surface);
+      border: 1.5px solid var(--border);
+      color: var(--fg);
+      padding: 18px 34px;
+      border-radius: 999px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    /* ================= SEQ 6: APPLE KEYNOTE BENTO SPEC GRID ================= */
+    #seq-6 {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      padding: 168px 88px 250px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 44px;
+    }
+
+    #s6-camera {
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+      transform-origin: center center;
+    }
+
+    .s6-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 22px;
+      width: 100%;
+    }
+
+    .bento-spec {
+      border-radius: 30px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 270px;
+    }
+
+    .bento-spec.c-7 { grid-column: span 7; }
+    .bento-spec.c-5 { grid-column: span 5; }
+    .bento-spec.c-6 { grid-column: span 6; }
+
+    .bento-spec.ice { background: var(--ice-blue); color: var(--fg); }
+    .bento-spec.mint { background: var(--mint); color: var(--fg); }
+    .bento-spec.butter { background: var(--butter); color: var(--fg); }
+    .bento-spec.lavender { background: var(--lavender); color: var(--fg); }
+    .bento-spec.cream { background: var(--cream-badge); color: var(--cream-text); }
+    .bento-spec.dark { background: #1E1E24; border: 2px solid #3F3F46; color: var(--obsidian-fg); }
+
+    .spec-num {
+      font-size: 48px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .spec-label {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.35;
+      margin-top: 12px;
+    }
+
+    /* ================= SEQ 7: GRAND KEYNOTE FINALE (25.31 - 30.00s) ================= */
+    #seq-7 {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      padding: 175px 92px 255px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+    }
+
+    .s7-arc {
+      position: absolute;
+      right: -200px;
+      bottom: -200px;
+      width: 740px;
+      height: 740px;
+      border-radius: 50%;
+      border: 2px solid var(--obsidian-border);
+      pointer-events: none;
+    }
+
+    .s7-arc.inner {
+      right: -90px;
+      bottom: -90px;
+      width: 520px;
+      height: 520px;
+    }
+
+    .s7-lockup {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .s7-ns {
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      background: var(--cream-badge);
+      border: 2px solid var(--cream-border);
+      color: var(--cream-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 800;
+    }
+
+    .s7-brand {
+      font-size: 48px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .s7-kicker {
+      background: var(--butter);
+      color: var(--butter-text);
+      padding: 11px 28px;
+      border-radius: 999px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      position: relative;
+      z-index: 2;
+    }
+
+    .s7-headline {
+      font-size: 76px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.022em;
+      position: relative;
+      z-index: 2;
+    }
+
+    .s7-stamp {
+      background: var(--mint);
+      color: var(--mint-text);
+      border-radius: 30px;
+      padding: 30px 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .s7-stamp-big {
+      font-size: 72px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+    }
+
+    .s7-facts {
+      width: 100%;
+      max-width: 840px;
+      background: var(--obsidian-card);
+      border: 1.5px solid var(--obsidian-border);
+      border-radius: 26px;
+      padding: 26px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .s7-ctas {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .s7-cta-primary {
+      background: var(--ice-blue-cta);
+      color: var(--fg);
+      border-radius: 26px;
+      padding: 26px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .s7-cta-secondary {
+      background: var(--obsidian-hover);
+      border: 1.5px solid #3F3F46;
+      color: var(--obsidian-fg);
+      border-radius: 24px;
+      padding: 22px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    #preview-controls {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 20, 22, 0.92);
+      border: 1px solid #3F3F46;
+      border-radius: 999px;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #FAFAFA;
+      z-index: 999;
+      font-size: 14px;
+    }
+
+    #preview-controls button {
+      background: var(--ice-blue-cta);
+      color: var(--fg);
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #preview-scrubber {
+      width: 260px;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap" id="stage-wrap">
+    <div id="stage">
+
+      <!-- SEQ 1: DON'T BLINK STACCATO INTRO -->
+      <div class="seq-layer" id="seq-1">
+        <div id="s1-word-wrap">
+          <div id="s1-word">Grup WA.</div>
+          <div id="s1-sub-badge"></div>
+        </div>
+        <div id="s1-portal-wipe"></div>
+        <div id="s1-ns-portal">NS</div>
+      </div>
+
+      <!-- SEQ 2: BRAND REVEAL & 3D HERO DEVICE -->
+      <div class="seq-layer" id="seq-2">
+        <div id="s2-lockup">
+          <div class="s2-kicker" id="s2-kicker">MEMPERKENALKAN</div>
+          <div class="s2-badge" id="s2-badge">NS</div>
+          <div class="s2-title-wrap">
+            <div class="s2-title">NeoSchola</div>
+            <div id="s2-title-sheen"></div>
+          </div>
+          <div class="s2-subtitle" id="s2-subtitle">Portal sekolah terpadu. Langsung dari browser.</div>
+        </div>
+
+        <div class="device-3d-stage" id="s2-device-wrap">
+          <div id="s2-phone-3d">
+            <div id="s2-bezel-glint"></div>
+            <div class="s2-screen">
+              <div class="s2-app-top">
+                <div class="s2-school-pill">
+                  <div class="s2-mini-ns">NS</div>
+                  <div>
+                    <div style="font-size:22px;font-weight:800;">SDN Nusantara Harapan</div>
+                    <div style="font-size:17px;font-weight:600;color:var(--muted-fg);">Portal Tata Kelola Terpadu</div>
+                  </div>
+                </div>
+                <div style="background:var(--pill-surface);padding:8px 16px;border-radius:999px;font-size:16px;font-weight:700;color:var(--muted-fg);">Simulasi Data Demo</div>
+              </div>
+
+              <div class="s2-bento-grid">
+                <div class="s2-bento-tile wide" id="s2-tile-1">
+                  <div style="font-size:20px;font-weight:700;color:var(--pastel-muted);">PRESENSI HARIAN · KELAS 4A</div>
+                  <div style="display:flex;align-items:baseline;justify-content:space-between;">
+                    <div class="tabular-nums" style="font-size:56px;font-weight:800;color:var(--ice-blue-text);">96,4%</div>
+                    <div style="font-size:22px;font-weight:700;color:var(--ice-blue-text);">27/28 Hadir</div>
+                  </div>
+                </div>
+
+                <div class="s2-bento-tile mint" id="s2-tile-2">
+                  <div style="font-size:19px;font-weight:700;color:var(--pastel-muted);">KUITANSI SPP</div>
+                  <div style="font-size:34px;font-weight:800;color:var(--mint-text);">Lunas</div>
+                </div>
+
+                <div class="s2-bento-tile butter" id="s2-tile-3">
+                  <div style="font-size:19px;font-weight:700;color:var(--pastel-muted);">IZIN SISWA</div>
+                  <div style="font-size:34px;font-weight:800;color:var(--butter-text);">1 Disetujui</div>
+                </div>
+
+                <div class="s2-bento-tile obsidian" id="s2-tile-4">
+                  <div style="font-size:20px;font-weight:700;color:var(--obsidian-muted);">AKSES TANPA INSTALASI</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;">
+                    <div style="font-size:32px;font-weight:800;">3 Peran Terpisah Rapi</div>
+                    <div style="background:var(--ice-blue-cta);color:var(--fg);padding:10px 20px;border-radius:999px;font-size:20px;font-weight:800;">Buka</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEQ 3: MACRO FEATURE 1 - PRESENSI & WALI MURID LIVE SYNC -->
+      <div class="seq-layer" id="seq-3">
+        <div class="macro-header">
+          <div class="macro-kicker">FITUR 01 · WALI KELAS KE ORANG TUA</div>
+          <div class="macro-h1">Absen 1 kelas.<br><span style="color: var(--ice-blue-text);">Sekejap.</span></div>
+        </div>
+
+        <div class="macro-stage-box">
+          <div id="s3-macro-card">
+            <div class="s3-card-top">
+              <div>
+                <div class="s3-class-name">Presensi Kelas 4A</div>
+                <div class="s3-teacher-name">Ibu Ani Wijayanti · Senin, 25 Nov</div>
+              </div>
+              <div class="s3-counter-pill tabular-nums" id="s3-counter">0/28 Hadir</div>
+            </div>
+
+            <div id="s3-btn-all">Tandai Semua Hadir</div>
+
+            <div class="s3-rows">
+              <div class="s3-row">
+                <div class="s3-row-left">
+                  <div class="s3-av">RP</div>
+                  <div>
+                    <div class="s3-name">Raka Pratama</div>
+                    <div class="s3-nis tabular-nums">NIS 2024011</div>
+                  </div>
+                </div>
+                <div class="s3-chip" id="s3-chip-1">Belum</div>
+              </div>
+
+              <div class="s3-row">
+                <div class="s3-row-left">
+                  <div class="s3-av">DM</div>
+                  <div>
+                    <div class="s3-name">Dimas Mahendra</div>
+                    <div class="s3-nis tabular-nums">NIS 2024014</div>
+                  </div>
+                </div>
+                <div class="s3-chip" id="s3-chip-2">Belum</div>
+              </div>
+
+              <div class="s3-row">
+                <div class="s3-row-left">
+                  <div class="s3-av">AZ</div>
+                  <div>
+                    <div class="s3-name">Aulia Zahra</div>
+                    <div class="s3-nis tabular-nums">NIS 2024019</div>
+                  </div>
+                </div>
+                <div class="s3-chip" id="s3-chip-3">Belum</div>
+              </div>
+
+              <div class="s3-row">
+                <div class="s3-row-left">
+                  <div class="s3-av">BS</div>
+                  <div>
+                    <div class="s3-name">Bagas Saputra</div>
+                    <div class="s3-nis tabular-nums">NIS 2024022</div>
+                  </div>
+                </div>
+                <div class="s3-chip" id="s3-chip-4">Belum</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="s3-wali-sync">
+            <div class="s3-sync-head">
+              <span class="s3-sync-pill">PORTAL WALI MURID · LIVE SYNC</span>
+              <span class="tabular-nums" style="font-size:24px;font-weight:800;color:var(--mint-text);">06.48 WIB</span>
+            </div>
+            <div class="s3-sync-body">
+              <div>
+                <div style="font-size:38px;font-weight:800;color:var(--fg);line-height:1.18;">Raka Pratama (4A)<br>Hadir Tepat Waktu</div>
+                <div style="font-size:24px;font-weight:600;color:var(--pastel-muted);margin-top:8px;">Langsung tampil di HP orang tua</div>
+              </div>
+              <div class="s3-spark-box" id="s3-spark-box">
+                <div class="s3-bar" data-h="42"></div>
+                <div class="s3-bar" data-h="56"></div>
+                <div class="s3-bar" data-h="48"></div>
+                <div class="s3-bar" data-h="66"></div>
+                <div class="s3-bar active" data-h="76"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEQ 4: MACRO FEATURE 2 - IZIN & EDARAN (OBSIDIAN CONTRAST CUT) -->
+      <div class="seq-layer" id="seq-4">
+        <div class="macro-header">
+          <div class="macro-kicker" style="color:var(--obsidian-muted);">FITUR 02 · TERTIB ARSIP &amp; PRIVASI</div>
+          <div class="macro-h1" style="color:var(--obsidian-fg);">Izin &amp; edaran.<br><span style="color:#86EFAC;">Tercatat resmi.</span></div>
+        </div>
+
+        <div class="s4-cards">
+          <div class="s4-card butter" id="s4-izin-card">
+            <div class="s4-card-head">
+              <span class="s4-kicker">PENGAJUAN IZIN SISWA</span>
+              <span class="s4-badge" id="s4-izin-badge" style="color:var(--butter-text);">Menunggu</span>
+            </div>
+            <div class="s4-title">Nadia Putri (Kelas 2B)</div>
+            <div class="s4-desc">Alasan: Sakit demam · Surat keterangan dokter terlampir</div>
+            <div class="s4-approve-bar" id="s4-approve-bar">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path id="s4-check-path" d="M5 13l4 4L19 7" stroke-dasharray="30" stroke-dashoffset="30"/>
+              </svg>
+              <span id="s4-approve-text">Setujui Permohonan Izin</span>
+            </div>
+          </div>
+
+          <div class="s4-card ice" id="s4-edaran-card">
+            <div class="s4-card-head">
+              <span class="s4-kicker">PENGUMUMAN SEKOLAH</span>
+              <span class="s4-badge tabular-nums" id="s4-ack-badge" style="color:var(--ice-blue-text);">12/28 Dibaca</span>
+            </div>
+            <div class="s4-title">Jadwal PTS Semester Ganjil</div>
+            <div class="s4-track"><div class="s4-fill" id="s4-ack-fill"></div></div>
+            <div class="s4-desc" id="s4-ack-sub">Konfirmasi baca terpantau oleh Guru &amp; TU</div>
+          </div>
+
+          <div class="s4-card lavender" id="s4-chat-card" style="padding: 26px 34px; gap: 10px;">
+            <div class="s4-card-head">
+              <span class="s4-kicker" style="color:var(--lavender-text);">PESAN WALI KELAS</span>
+              <span class="s4-badge tabular-nums" style="color:var(--lavender-text);">07.00 - 15.00 WIB</span>
+            </div>
+            <div class="s4-desc">Batas jam dinas aktif menjaga waktu istirahat guru.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEQ 5: APPLE WALLET DIGITAL RECEIPT SLIDE-OUT -->
+      <div class="seq-layer" id="seq-5">
+        <div class="macro-header">
+          <div class="macro-kicker">FITUR 03 · KEUANGAN TATA USAHA</div>
+          <div class="macro-h1">SPP lunas.<br><span style="color: var(--mint-text);">Kuitansi langsung terbit.</span></div>
+        </div>
+
+        <div class="wallet-stage">
+          <div id="s5-slot-bar">
+            <div>
+              <div style="font-size:20px;font-weight:700;color:var(--obsidian-muted);">MODUL KEUANGAN TU · HENDRA SETIAWAN</div>
+              <div style="font-size:32px;font-weight:800;margin-top:4px;">Tagihan SPP November 2026</div>
+            </div>
+            <div class="s5-slot-pill" id="s5-slot-pill">Menunggu Verifikasi</div>
+          </div>
+          <div class="s5-slot-lip"></div>
+
+          <div class="s5-receipt-mask">
+            <div id="s5-receipt-pass">
+              <div class="s5-mint-banner">
+                <div class="s5-check-circle">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <path id="s5-check-path" d="M5 13l4 4L19 7" stroke-dasharray="30" stroke-dashoffset="30"/>
+                  </svg>
+                </div>
+                <div>
+                  <div style="font-size:30px;font-weight:800;color:var(--mint-text);">LUNAS TERVERIFIKASI</div>
+                  <div class="tabular-nums" style="font-size:23px;font-weight:700;color:var(--pastel-muted);">Kuitansi Digital No. NS-202611-042</div>
+                </div>
+              </div>
+
+              <div class="s5-nominal tabular-nums" id="s5-nominal">Rp 0</div>
+
+              <div class="s5-dashed"></div>
+              <div class="s5-row"><span style="font-weight:600;color:var(--muted-fg);">Siswa</span><span style="font-weight:800;">Raka Pratama (Kelas 4A)</span></div>
+              <div class="s5-row"><span style="font-weight:600;color:var(--muted-fg);">Periode</span><span style="font-weight:800;">November 2026</span></div>
+              <div class="s5-row"><span style="font-weight:600;color:var(--muted-fg);">Petugas TU</span><span style="font-weight:800;">Hendra Setiawan</span></div>
+            </div>
+          </div>
+
+          <div id="s5-archive-pill">Arsip permanen · Cek kapan saja di HP orang tua</div>
+        </div>
+      </div>
+
+      <!-- SEQ 6: APPLE KEYNOTE BENTO SPEC GRID PULL-BACK -->
+      <div class="seq-layer" id="seq-6">
+        <div id="s6-camera">
+          <div class="macro-header">
+            <div class="macro-kicker" style="color:var(--obsidian-muted);text-transform:none;letter-spacing:normal;">Ringkasan Operasional Sekolah</div>
+            <div class="macro-h1" style="color:var(--obsidian-fg);">Semua dalam satu<br>NeoSchola.</div>
+          </div>
+
+          <div class="s6-grid">
+            <div class="bento-spec ice c-7" id="b6-0">
+              <div style="font-size:20px;font-weight:800;color:var(--ice-blue-text);">PRESENSI MASSAL</div>
+              <div>
+                <div class="spec-num">1 Kelas Sekejap</div>
+                <div class="spec-label" style="color:var(--pastel-muted);">Simpan dari guru, langsung tampil di portal orang tua.</div>
+              </div>
+            </div>
+
+            <div class="bento-spec mint c-5" id="b6-1">
+              <div style="font-size:20px;font-weight:800;color:var(--mint-text);">KUITANSI SAH</div>
+              <div>
+                <div class="spec-num tabular-nums">NS-202611</div>
+                <div class="spec-label" style="color:var(--pastel-muted);">Arsip digital bernomor seri.</div>
+              </div>
+            </div>
+
+            <div class="bento-spec butter c-5" id="b6-2">
+              <div style="font-size:20px;font-weight:800;color:var(--butter-text);">KONFIRMASI EDARAN</div>
+              <div>
+                <div class="spec-num tabular-nums">28/28</div>
+                <div class="spec-label" style="color:var(--pastel-muted);">Keterbacaan surat terpantau.</div>
+              </div>
+            </div>
+
+            <div class="bento-spec lavender c-7" id="b6-3">
+              <div style="font-size:20px;font-weight:800;color:var(--lavender-text);">KOMUNIKASI RESMI</div>
+              <div>
+                <div class="spec-num tabular-nums">07.00 - 15.00</div>
+                <div class="spec-label" style="color:var(--pastel-muted);">Jam layanan terjaga demi privasi wali kelas.</div>
+              </div>
+            </div>
+
+            <div class="bento-spec cream c-6" id="b6-4">
+              <div style="font-size:20px;font-weight:800;">AKSES TERPISAH</div>
+              <div>
+                <div class="spec-num">3 Peran</div>
+                <div class="spec-label">Wali Murid · Wali Kelas · Admin TU</div>
+              </div>
+            </div>
+
+            <div class="bento-spec dark c-6" id="b6-5">
+              <div style="font-size:20px;font-weight:800;color:var(--ice-blue-cta);">BERBASIS WEB</div>
+              <div>
+                <div class="spec-num">Tanpa Instal</div>
+                <div class="spec-label" style="color:var(--obsidian-muted);">Siap MoU/DPA · Prinsip UU PDP</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEQ 7: GRAND KEYNOTE FINALE -->
+      <div class="seq-layer" id="seq-7">
+        <div class="s7-arc" id="s7-arc-1"></div>
+        <div class="s7-arc inner" id="s7-arc-2"></div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:22px;position:relative;z-index:2;">
+          <div class="s7-lockup" id="s7-lockup">
+            <div class="s7-ns">NS</div>
+            <div class="s7-brand">NeoSchola</div>
+          </div>
+          <div class="s7-kicker" id="s7-kicker">PROGRAM PILOT SEKOLAH PERINTIS</div>
+          <div class="s7-headline" id="s7-headline">Uji Coba Penuh<br>1 Bulan Pertama.</div>
+        </div>
+
+        <div class="s7-stamp" id="s7-stamp">
+          <div class="s7-stamp-big tabular-nums">GRATIS · Rp 0</div>
+          <div style="font-size:24px;font-weight:700;color:var(--pastel-muted);">Khusus 1-3 sekolah perintis · Tanpa kontrak panjang</div>
+        </div>
+
+        <div class="s7-facts" id="s7-facts">
+          <div style="font-size:25px;font-weight:600;color:#E4E4E7;">Termasuk bantuan input data awal &amp; pendampingan Guru/TU</div>
+          <div class="tabular-nums" style="font-size:25px;font-weight:600;color:#E4E4E7;">Pasca-pilot mulai Rp 4.000/siswa/bulan (min. Rp 400.000)</div>
+        </div>
+
+        <div class="s7-ctas">
+          <div class="s7-cta-primary" id="s7-cta-1">
+            <div style="font-size:42px;font-weight:800;letter-spacing:-0.02em;">neoschola.floc.site</div>
+            <div style="font-size:22px;font-weight:700;color:var(--pastel-muted);">Buka Demo Interaktif Langsung di Browser</div>
+          </div>
+          <div class="s7-cta-secondary" id="s7-cta-2">
+            <div class="tabular-nums" style="font-size:33px;font-weight:800;">WA +62 857-9170-2218</div>
+            <div style="font-size:21px;font-weight:600;color:var(--obsidian-muted);">Jadwalkan Demo 15 Menit untuk Sekolah Anda</div>
+          </div>
+        </div>
+
+        <div id="s7-trust" style="font-size:21px;font-weight:600;color:var(--obsidian-muted);position:relative;z-index:2;">
+          Berbasis Web · Tanpa Instal Aplikasi · Sesuai Prinsip UU PDP
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="preview-controls" style="display: none;">
+    <button id="btn-play" type="button">Pause</button>
+    <input id="preview-scrubber" type="range" min="0" max="1799" value="0">
+    <span id="preview-time" class="tabular-nums">0.00s / 30.00s</span>
+  </div>
+
+  <script>
+    const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const invLerp = (a, b, v) => clamp01((v - a) / (b - a));
+    const easeOutExpo = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+    const easeInOutCubic = (t) => {
+      const x = clamp01(t);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+
+    function spring(t, t0, { stiffness = 260, damping = 18, mass = 1 } = {}) {
+      const dt = t - t0;
+      if (dt <= 0) return 0;
+      const w0 = Math.sqrt(stiffness / mass);
+      const zeta = damping / (2 * Math.sqrt(stiffness * mass));
+      if (zeta < 1) {
+        const wd = w0 * Math.sqrt(1 - zeta * zeta);
+        return 1 - Math.exp(-zeta * w0 * dt) * (Math.cos(wd * dt) + ((zeta * w0) / wd) * Math.sin(wd * dt));
+      }
+      return 1 - Math.exp(-w0 * dt) * (1 + w0 * dt);
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    function setLayer(el, show, opacity = 1, transform = '') {
+      if (!show || opacity <= 0.001) {
+        el.style.opacity = '0';
+        el.style.visibility = 'hidden';
+      } else {
+        el.style.visibility = 'visible';
+        el.style.opacity = String(opacity);
+        if (transform !== '') el.style.transform = transform;
+      }
+    }
+
+    const BEAT = 60 / 128; // 0.46875s
+
+    // Beat cards for Seq 1 ("Don't Blink" staccato hard-cut intro)
+    const S1_CARDS = [
+      { bg: '#0A0A0C', color: '#FAFAFA', html: 'Grup WA.', sub: '', subBg: '', subColor: '' },
+      { bg: '#FFFFFF', color: '#09090B', html: '<span style="color:#DC2626">99+</span> chat.', sub: 'Belum terbaca tiap pagi', subBg: '#FEF2F2', subColor: '#DC2626' },
+      { bg: '#0A0A0C', color: '#FAFAFA', html: 'Izin sakit.', sub: '', subBg: '', subColor: '' },
+      { bg: '#FCF4DC', color: '#92400E', html: 'Tenggelam.', sub: 'Tertimbun obrolan grup', subBg: '#FFFFFF', subColor: '#92400E' },
+      { bg: '#0A0A0C', color: '#FAFAFA', html: 'Bukti SPP.', sub: '', subBg: '', subColor: '' },
+      { bg: '#FFFFFF', color: '#09090B', html: 'Tercecer.', sub: 'Menumpuk di HP TU', subBg: '#F4F4F5', subColor: '#3F3F46' },
+      { bg: '#0A0A0C', color: '#FAFAFA', html: 'Edaran resmi.', sub: '', subBg: '', subColor: '' },
+      { bg: '#EAF3FE', color: '#1D4ED8', html: 'Terlewat.', sub: 'Tak tahu siapa yang baca', subBg: '#FFFFFF', subColor: '#1D4ED8' },
+      { bg: '#0A0A0C', color: '#FAFAFA', html: 'Saatnya<br>lebih rapi.', sub: '', subBg: '', subColor: '' },
+    ];
+
+    window.renderFrame = function renderFrame(frameIndex, totalFrames = 1800, fps = 60) {
+      const t = frameIndex / fps;
+
+      // ================= SEQ 1: STACCATO INTRO (0.00 - 4.75s) =================
+      const s1 = $('seq-1');
+      if (t < 4.82) {
+        setLayer(s1, true, 1);
+        const beatIdx = Math.min(8, Math.floor(t / BEAT));
+        const inPortal = t >= 9 * BEAT; // >= 4.21875s
+
+        if (!inPortal) {
+          const card = S1_CARDS[beatIdx];
+          s1.style.background = card.bg;
+          $('s1-word').style.color = card.color;
+          $('s1-word').innerHTML = card.html;
+          const localBeatT = (t - beatIdx * BEAT) / BEAT;
+          const zoom = lerp(0.93, 1.04, easeOutExpo(clamp01(localBeatT * 1.4)));
+          $('s1-word-wrap').style.opacity = '1';
+          $('s1-word-wrap').style.transform = `scale(${zoom.toFixed(4)})`;
+
+          const subEl = $('s1-sub-badge');
+          if (card.sub) {
+            subEl.style.opacity = '1';
+            subEl.textContent = card.sub;
+            subEl.style.background = card.subBg;
+            subEl.style.color = card.subColor;
+          } else {
+            subEl.style.opacity = '0';
+          }
+          $('s1-ns-portal').style.opacity = '0';
+          $('s1-portal-wipe').style.opacity = '0';
+        } else {
+          // 4.22s - 4.69s: Cream NS Badge snaps in & circular white portal reveals Seq 2
+          s1.style.background = '#0A0A0C';
+          $('s1-word-wrap').style.opacity = '0';
+          const nsP = spring(t, 9 * BEAT, { stiffness: 360, damping: 18 });
+          const nsOut = 1 - invLerp(10 * BEAT, 10 * BEAT + 0.12, t);
+          $('s1-ns-portal').style.opacity = String(clamp01(nsP * 2) * nsOut);
+          $('s1-ns-portal').style.transform = `scale(${lerp(0.3, 1.08, nsP)})`;
+
+          const wipeP = easeInOutCubic(invLerp(9.35 * BEAT, 10.05 * BEAT, t));
+          const wipeFade = 1 - invLerp(10.05 * BEAT, 10.25 * BEAT, t);
+          $('s1-portal-wipe').style.opacity = String(wipeFade);
+          $('s1-portal-wipe').style.clipPath = `circle(${(wipeP * 140).toFixed(1)}% at 50% 50%)`;
+        }
+      } else {
+        setLayer(s1, false);
+      }
+
+      // ================= SEQ 2: BRAND REVEAL & 3D DEVICE (4.6875 - 8.44s) =================
+      const s2 = $('seq-2');
+      if (t >= 4.65 && t < 8.58) {
+        const exit2 = easeInOutCubic(invLerp(8.18, 8.55, t));
+        setLayer(s2, true, 1 - exit2, `scale(${lerp(1, 0.96, exit2)})`);
+
+        // 4.69 -> 6.56: center lockup; 6.56 -> 8.44: lockup slides up as 3D phone rises
+        const liftUp = easeInOutCubic(invLerp(6.35, 7.05, t));
+        const lockupMargin = lerp(330, 12, liftUp);
+        const lockupScale = lerp(1.0, 0.72, liftUp);
+        $('s2-lockup').style.marginTop = `${lockupMargin.toFixed(1)}px`;
+        $('s2-lockup').style.transform = `scale(${lockupScale.toFixed(4)})`;
+        $('s2-lockup').style.transformOrigin = 'top center';
+
+        const bPop = spring(t, 4.6875, { stiffness: 260, damping: 18 });
+        $('s2-badge').style.opacity = String(clamp01(bPop * 2));
+        $('s2-badge').style.transform = `scale(${lerp(0.6, 1, bPop)})`;
+
+        const sheenP = invLerp(5.15, 5.95, t);
+        $('s2-title-sheen').style.transform = `translateX(${lerp(-240, 760, sheenP)}px)`;
+
+        $('s2-kicker').style.opacity = String(easeOutExpo(invLerp(4.70, 5.15, t)));
+        $('s2-subtitle').style.opacity = String(easeOutExpo(invLerp(5.05, 5.65, t)));
+
+        // 3D Phone Mockup rises with tilt rotation -> straightens smoothly + specular bezel glint
+        const devIn = easeOutExpo(invLerp(6.48, 7.55, t));
+        const devY = lerp(820, -140, devIn);
+        const rotX = lerp(28, 0, devIn);
+        const rotY = lerp(-12, 0, devIn);
+        const phoneScale = lerp(0.88, 1.0, devIn);
+        $('s2-device-wrap').style.opacity = String(clamp01(devIn * 2.2));
+        $('s2-phone-3d').style.transform =
+          `translateY(${devY.toFixed(1)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${phoneScale.toFixed(4)})`;
+
+        const glintP = invLerp(7.15, 8.15, t);
+        $('s2-bezel-glint').style.transform = `translateX(${lerp(-260, 920, glintP)}px)`;
+
+        // Stagger internal Bento tiles
+        [7.05, 7.20, 7.32, 7.44].forEach((tt, idx) => {
+          const p = spring(t, tt, { stiffness: 250, damping: 20 });
+          const el = $('s2-tile-' + (idx + 1));
+          el.style.opacity = String(clamp01(p * 1.6));
+          el.style.transform = `translateY(${lerp(36, 0, p)}px) scale(${lerp(0.95, 1, p)})`;
+        });
+      } else {
+        setLayer(s2, false);
+      }
+
+      // ================= SEQ 3: MACRO PRESENSI + WALI MURID SYNC (8.44 - 13.125s) =================
+      const s3 = $('seq-3');
+      if (t >= 8.38 && t < 13.25) {
+        const enter3 = easeOutExpo(invLerp(8.38, 8.85, t));
+        const exit3 = easeInOutCubic(invLerp(12.88, 13.22, t));
+        const camScale = lerp(0.96, 1.01, invLerp(8.44, 13.125, t));
+        setLayer(s3, true, enter3 * (1 - exit3), `scale(${camScale.toFixed(4)})`);
+
+        // Button press at 9.38s
+        const tapAll = Math.sin(clamp01((t - 9.34) / 0.16) * Math.PI);
+        $('s3-btn-all').style.transform = `scale(${1 - 0.04 * tapAll})`;
+        $('s3-btn-all').style.background = t >= 9.48 ? '#166534' : '#141416';
+        $('s3-btn-all').textContent = t >= 9.48 ? 'Semua Siswa Ditandai Hadir' : 'Tandai Semua Hadir';
+
+        // Counter 0/28 -> 28/28 -> 27/28 (when Dimas flips to Izin at 10.55s)
+        let hadCount = 0;
+        if (t >= 10.55) hadCount = 27;
+        else if (t >= 9.60) hadCount = Math.round(lerp(0, 28, easeOutExpo(invLerp(9.60, 10.15, t))));
+        $('s3-counter').textContent = `${hadCount}/28 Hadir`;
+
+        // 4 student domino flips (9.60, 9.72, 9.84, 9.96s) + Dimas Izin flip at 10.55s
+        const chipTimes = [9.60, 9.72, 9.84, 9.96];
+        chipTimes.forEach((ct, idx) => {
+          const chip = $('s3-chip-' + (idx + 1));
+          if (idx === 1 && t >= 10.55) {
+            chip.className = 's3-chip butter';
+            chip.textContent = 'Izin';
+            const pI = spring(t, 10.55, { stiffness: 320, damping: 19 });
+            chip.style.transform = `scale(${lerp(0.85, 1, pI)})`;
+          } else if (t >= ct) {
+            chip.className = 's3-chip mint';
+            chip.textContent = 'Hadir';
+            const p = spring(t, ct, { stiffness: 320, damping: 19 });
+            chip.style.transform = `scale(${lerp(0.85, 1, p)})`;
+          } else {
+            chip.className = 's3-chip';
+            chip.textContent = 'Belum';
+            chip.style.transform = 'scale(1)';
+          }
+        });
+
+        // Dim background macro card cleanly when Wali Murid Sync pops at 11.25s
+        const dimP = easeInOutCubic(invLerp(11.15, 11.55, t));
+        $('s3-macro-card').style.opacity = String(lerp(1, 0.28, dimP));
+        $('s3-macro-card').style.transform = `scale(${lerp(1, 0.96, dimP)})`;
+
+        const syncP = spring(t, 11.25, { stiffness: 230, damping: 18 });
+        if (t >= 11.22) {
+          $('s3-wali-sync').style.opacity = String(clamp01(syncP * 1.8));
+          $('s3-wali-sync').style.transform = `translateY(${lerp(100, 0, syncP)}px) scale(${lerp(0.92, 1, syncP)})`;
+          $('s3-spark-box').querySelectorAll('.s3-bar').forEach((bar, bIdx) => {
+            const targetH = Number(bar.dataset.h);
+            const bp = easeOutExpo(invLerp(11.40 + bIdx * 0.08, 11.82 + bIdx * 0.08, t));
+            bar.style.height = `${Math.round(lerp(10, targetH, bp))}px`;
+          });
+        } else {
+          $('s3-wali-sync').style.opacity = '0';
+        }
+      } else {
+        setLayer(s3, false);
+      }
+
+      // ================= SEQ 4: IZIN & EDARAN (OBSIDIAN CONTRAST CUT: 13.125 - 17.8125s) =================
+      const s4 = $('seq-4');
+      if (t >= 13.10 && t < 17.92) {
+        const enter4 = easeOutExpo(invLerp(13.10, 13.52, t));
+        const exit4 = easeInOutCubic(invLerp(17.58, 17.88, t));
+        const cam4 = lerp(0.97, 1.01, invLerp(13.125, 17.8125, t));
+        setLayer(s4, true, enter4 * (1 - exit4), `scale(${cam4.toFixed(4)})`);
+
+        // Izin approval at 14.53s
+        const approved = t >= 14.53;
+        $('s4-izin-card').className = approved ? 's4-card mint' : 's4-card butter';
+        $('s4-izin-badge').textContent = approved ? 'Disetujui' : 'Menunggu';
+        $('s4-izin-badge').style.color = approved ? '#166534' : '#92400E';
+        $('s4-approve-bar').style.background = approved ? '#166534' : '#141416';
+        $('s4-approve-text').textContent = approved ? 'Disetujui · Otomatis Masuk Rekap' : 'Setujui Permohonan Izin';
+        const chk4 = easeOutExpo(invLerp(14.53, 14.95, t));
+        $('s4-check-path').style.strokeDashoffset = String(30 * (1 - chk4));
+
+        // Edaran progress 12/28 -> 28/28
+        const ackP = easeOutExpo(invLerp(15.20, 16.45, t));
+        const ackCount = Math.round(lerp(12, 28, ackP));
+        $('s4-ack-badge').textContent = ackCount >= 28 ? '28/28 Sudah Baca' : `${ackCount}/28 Dibaca`;
+        $('s4-ack-badge').style.background = ackCount >= 28 ? '#2563EB' : '#FFFFFF';
+        $('s4-ack-badge').style.color = ackCount >= 28 ? '#FFFFFF' : '#1D4ED8';
+        $('s4-ack-fill').style.width = `${Math.round((ackCount / 28) * 100)}%`;
+
+        // Stagger entrance of the 3 cards
+        [13.22, 13.38, 13.54].forEach((ct, idx) => {
+          const ids = ['s4-izin-card', 's4-edaran-card', 's4-chat-card'];
+          const p = spring(t, ct, { stiffness: 250, damping: 20 });
+          $(ids[idx]).style.opacity = String(clamp01(p * 1.5));
+          $(ids[idx]).style.transform = `translateY(${lerp(42, 0, p)}px)`;
+        });
+      } else {
+        setLayer(s4, false);
+      }
+
+      // ================= SEQ 5: APPLE WALLET DIGITAL RECEIPT SLIDE-OUT (17.8125 - 22.03s) =================
+      const s5 = $('seq-5');
+      if (t >= 17.78 && t < 22.15) {
+        const enter5 = easeOutExpo(invLerp(17.78, 18.22, t));
+        const exit5 = easeInOutCubic(invLerp(21.78, 22.12, t));
+        setLayer(s5, true, enter5 * (1 - exit5));
+
+        const tapVerify = Math.sin(clamp01((t - 18.71) / 0.16) * Math.PI);
+        $('s5-slot-bar').style.transform = `scale(${1 - 0.03 * tapVerify})`;
+        const verified = t >= 18.82;
+        $('s5-slot-pill').textContent = verified ? 'Terverifikasi' : 'Menunggu Verifikasi';
+        $('s5-slot-pill').style.background = verified ? '#E2F5E9' : '#FCF4DC';
+        $('s5-slot-pill').style.color = verified ? '#166534' : '#92400E';
+
+        // Receipt slides DOWN out of slot lip starting 19.22s
+        const slideP = easeOutExpo(invLerp(19.22, 20.15, t));
+        $('s5-receipt-pass').style.transform = `translateY(${lerp(-660, 0, slideP).toFixed(1)}px)`;
+        $('s5-receipt-pass').style.opacity = String(clamp01(slideP * 4));
+
+        const chk5 = easeOutExpo(invLerp(19.65, 20.15, t));
+        $('s5-check-path').style.strokeDashoffset = String(30 * (1 - chk5));
+
+        const nomVal = Math.round(lerp(0, 250, easeOutExpo(invLerp(19.45, 20.25, t)))) * 1000;
+        $('s5-nominal').textContent = `Rp ${nomVal.toLocaleString('id-ID')}`;
+
+        const archP = spring(t, 20.10, { stiffness: 220, damping: 19 });
+        $('s5-archive-pill').style.opacity = String(clamp01(archP * 1.6));
+        $('s5-archive-pill').style.transform = `translateY(${lerp(24, 0, archP)}px)`;
+      } else {
+        setLayer(s5, false);
+      }
+
+      // ================= SEQ 6: BENTO SPEC GRID PULL-BACK (22.03 - 25.3125s) =================
+      const s6 = $('seq-6');
+      if (t >= 22.00 && t < 25.42) {
+        const enter6 = easeOutExpo(invLerp(22.00, 22.35, t));
+        const exit6 = easeInOutCubic(invLerp(25.05, 25.38, t));
+        setLayer(s6, true, enter6 * (1 - exit6));
+
+        const pullBack = easeOutExpo(invLerp(22.03, 25.05, t));
+        $('s6-camera').style.transform = `scale(${lerp(1.16, 1.0, pullBack).toFixed(4)})`;
+
+        // 6 rapid-fire tile snap-ins spaced 0.12s apart
+        for (let i = 0; i < 6; i++) {
+          const ct = 22.03 + i * 0.12;
+          const p = spring(t, ct, { stiffness: 320, damping: 20 });
+          const el = $('b6-' + i);
+          el.style.opacity = String(clamp01(p * 1.8));
+          el.style.transform = `scale(${lerp(0.84, 1, p)}) translateY(${lerp(30, 0, p)}px)`;
+        }
+      } else {
+        setLayer(s6, false);
+      }
+
+      // ================= SEQ 7: GRAND KEYNOTE FINALE (25.3125 - 30.00s) =================
+      const s7 = $('seq-7');
+      if (t >= 25.28) {
+        const enter7 = easeOutExpo(invLerp(25.28, 25.85, t));
+        setLayer(s7, true, enter7);
+
+        // Subtle continuous arc drift
+        const arcAngle = lerp(0, 14, invLerp(25.31, 30.0, t));
+        $('s7-arc-1').style.transform = `rotate(${arcAngle.toFixed(2)}deg)`;
+        $('s7-arc-2').style.transform = `rotate(${(-arcAngle * 0.8).toFixed(2)}deg)`;
+
+        const lP = easeOutExpo(invLerp(25.40, 25.95, t));
+        $('s7-lockup').style.opacity = String(lP);
+        $('s7-lockup').style.transform = `translateY(${lerp(24, 0, lP)}px)`;
+
+        const kP = easeOutExpo(invLerp(25.60, 26.10, t));
+        $('s7-kicker').style.opacity = String(kP);
+        $('s7-kicker').style.transform = `translateY(${lerp(20, 0, kP)}px)`;
+
+        const hP = easeOutExpo(invLerp(25.80, 26.35, t));
+        $('s7-headline').style.opacity = String(hP);
+        $('s7-headline').style.transform = `translateY(${lerp(30, 0, hP)}px)`;
+
+        // Huge GRATIS · Rp 0 stamp impact at 26.72s
+        const stP = spring(t, 26.70, { stiffness: 270, damping: 17 });
+        $('s7-stamp').style.opacity = String(clamp01(stP * 1.8));
+        $('s7-stamp').style.transform = `scale(${lerp(0.62, 1, stP)})`;
+
+        const fP = easeOutExpo(invLerp(27.05, 27.55, t));
+        $('s7-facts').style.opacity = String(fP);
+        $('s7-facts').style.transform = `translateY(${lerp(24, 0, fP)}px)`;
+
+        const c1P = spring(t, 27.25, { stiffness: 230, damping: 20 });
+        $('s7-cta-1').style.opacity = String(clamp01(c1P * 1.6));
+        $('s7-cta-1').style.transform = `translateY(${lerp(32, 0, c1P)}px)`;
+
+        const c2P = spring(t, 27.45, { stiffness: 230, damping: 20 });
+        $('s7-cta-2').style.opacity = String(clamp01(c2P * 1.6));
+        $('s7-cta-2').style.transform = `translateY(${lerp(32, 0, c2P)}px)`;
+
+        $('s7-trust').style.opacity = String(easeOutExpo(invLerp(27.65, 28.10, t)));
+      } else {
+        setLayer(s7, false);
+      }
+
+      void $('stage').offsetHeight;
+      return true;
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('render') !== '1') {
+      document.body.classList.add('preview-mode');
+      const controls = $('preview-controls');
+      controls.style.display = 'flex';
+      const wrap = $('stage-wrap');
+
+      function fitStage() {
+        const s = Math.min((window.innerWidth - 40) / 1080, (window.innerHeight - 100) / 1920);
+        wrap.style.transform = `scale(${Math.max(0.2, s).toFixed(4)})`;
+      }
+      fitStage();
+      window.addEventListener('resize', fitStage);
+
+      let playing = true;
+      let curFrame = 0;
+      const total = 1800;
+      const scrubber = $('preview-scrubber');
+      const timeLbl = $('preview-time');
+      const playBtn = $('btn-play');
+      let lastTs = performance.now();
+
+      playBtn.onclick = () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+        lastTs = performance.now();
+      };
+      scrubber.oninput = () => {
+        curFrame = Number(scrubber.value);
+        window.renderFrame(curFrame, total, 60);
+        timeLbl.textContent = `${(curFrame / 60).toFixed(2)}s / 30.00s`;
+      };
+
+      function loop(now) {
+        if (playing) {
+          const dt = (now - lastTs) / 1000;
+          lastTs = now;
+          curFrame = (curFrame + dt * 60) % total;
+          scrubber.value = String(Math.floor(curFrame));
+          window.renderFrame(Math.floor(curFrame), total, 60);
+          timeLbl.textContent = `${(curFrame / 60).toFixed(2)}s / 30.00s`;
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>

@@ -8,19 +8,23 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { formatTanggalId } from "@neoschola/shared";
+import { Role } from "@neoschola/shared";
 import {
   Screen,
-  TopUtilityBar,
   Avatar,
   Badge,
   Button,
   DarkIconRow,
   Separator,
+  Sheet,
   SpringPressable,
+  StaggerItem,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
-import { getHomeRouteForRole } from "../../config/appVariant";
+import {
+  getActiveVariantConfig,
+  getHomeRouteForRole,
+} from "../../config/appVariant";
 import {
   bento,
   shadcn,
@@ -32,17 +36,67 @@ import {
   touchTarget,
 } from "../../theme/tokens";
 
+const BULAN_PENDEK_ID = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+
+function normalizeTimestamp(raw: string): string {
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(trimmed)) {
+    return `${trimmed.replace(" ", "T")}Z`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed}T00:00:00+07:00`;
+  }
+  return trimmed;
+}
+
+function formatWibShortDate(dateStr: string): string {
+  if (!dateStr) return "-";
+  const parsed = new Date(normalizeTimestamp(dateStr));
+  if (isNaN(parsed.getTime())) return dateStr;
+  const wib = new Date(parsed.getTime() + 7 * 3600000);
+  return `${wib.getUTCDate()} ${BULAN_PENDEK_ID[wib.getUTCMonth()]} ${wib.getUTCFullYear()}`;
+}
+
 export function ProfileScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
-  const { user, students, logout, unreadNotificationCount } = useAuth();
-  const [loggingOut, setLoggingOut] = useState(false);
+  const {
+    user,
+    students,
+    activeStudentId,
+    setActiveStudentId,
+    logout,
+    unreadNotificationCount,
+  } = useAuth();
 
-  const handleLogout = async () => {
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutSheetVisible, setLogoutSheetVisible] = useState(false);
+  const [appInfoSheetVisible, setAppInfoSheetVisible] = useState(false);
+  const [childSelectedNote, setChildSelectedNote] = useState<string | null>(
+    null
+  );
+
+  const variantConfig = getActiveVariantConfig();
+
+  const handleConfirmLogout = async () => {
     setLoggingOut(true);
     try {
       await logout();
+      setLogoutSheetVisible(false);
       router.replace("/login");
     } finally {
       setLoggingOut(false);
@@ -59,16 +113,84 @@ export function ProfileScreen() {
 
   const getRoleName = (role?: string) => {
     switch (role) {
-      case "GUARDIAN":
+      case Role.GUARDIAN:
         return "Wali Murid";
-      case "TEACHER":
+      case Role.TEACHER:
         return "Guru / Wali Kelas";
-      case "ADMIN":
+      case Role.ADMIN:
         return "Admin Tata Usaha";
       default:
         return "Pengguna";
     }
   };
+
+  const getRoleSummary = (role?: string) => {
+    switch (role) {
+      case Role.TEACHER:
+        return "Mengelola presensi kelas, persetujuan izin siswa, nilai, jadwal, dan pesan wali murid.";
+      case Role.ADMIN:
+        return "Mengelola verifikasi pembayaran tagihan, pengumuman resmi sekolah, dan administrasi.";
+      default:
+        return "Terhubung langsung dengan perkembangan kehadiran, akademik, tagihan, dan wali kelas.";
+    }
+  };
+
+  const staffQuickRoutes =
+    user?.role === Role.ADMIN
+      ? [
+          {
+            label: "Ringkasan Staf",
+            subtitle: "Pantau operasional harian sekolah",
+            icon: "grid-outline" as const,
+            route: "/(staff)",
+          },
+          {
+            label: "Keuangan & Tagihan",
+            subtitle: "Verifikasi pembayaran dan kuitansi",
+            icon: "wallet-outline" as const,
+            route: "/(staff)/keuangan",
+          },
+          {
+            label: "Pengumuman Sekolah",
+            subtitle: "Terbitkan pengumuman resmi",
+            icon: "megaphone-outline" as const,
+            route: "/(staff)/pengumuman",
+          },
+          {
+            label: "Presensi & Izin",
+            subtitle: "Pantau absensi dan layanan izin",
+            icon: "calendar-outline" as const,
+            route: "/(staff)/izin",
+          },
+        ]
+      : [
+          {
+            label: "Ringkasan Staf",
+            subtitle: "Pantau presensi dan tugas kelas",
+            icon: "grid-outline" as const,
+            route: "/(staff)",
+          },
+          {
+            label: "Presensi Kelas",
+            subtitle: "Catat kehadiran harian siswa",
+            icon: "calendar-outline" as const,
+            route: "/(staff)/presensi",
+          },
+          {
+            label: "Persetujuan Izin",
+            subtitle: "Tinjau permohonan izin dari wali",
+            icon: "document-text-outline" as const,
+            route: "/(staff)/izin",
+          },
+          {
+            label: "Pesan Wali Murid",
+            subtitle: "Balas percakapan orang tua",
+            icon: "chatbubbles-outline" as const,
+            route: "/(staff)/pesan",
+          },
+        ];
+
+  const isGuardian = user?.role === Role.GUARDIAN;
 
   return (
     <Screen scroll={false} headerShown={false} style={styles.screen}>
@@ -80,7 +202,7 @@ export function ProfileScreen() {
             paddingHorizontal: isTablet
               ? layout.tabletPaddingX
               : layout.mobilePaddingX,
-            paddingTop: isTablet ? 8 : 4,
+            paddingTop: isTablet ? 16 : 8,
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
@@ -91,166 +213,377 @@ export function ProfileScreen() {
         decelerationRate="normal"
         bounces={true}
       >
-        {/* Top Utility Bar menyatu di aliran scroll */}
-        <TopUtilityBar
-          noHorizontalPadding
-          title="Profil"
-          subtitle="Informasi akun dan kontak sekolah"
-          unreadCount={unreadNotificationCount}
-          onPressNotifications={() => router.push("/notifications")}
-          leftAction={
+        {/* Header Tenang */}
+        <View style={styles.headerTopRow}>
+          <View style={styles.headerLeftGroup}>
             <SpringPressable
               style={styles.backButton}
               onPress={handleBack}
               accessibilityRole="button"
               accessibilityLabel="Kembali ke layar sebelumnya"
             >
-              <Ionicons name="arrow-back" size={22} color={shadcn.foreground} />
+              <Ionicons
+                name="arrow-back"
+                size={20}
+                color={shadcn.foreground}
+              />
             </SpringPressable>
-          }
-        />
+            <View style={styles.headerTitleCol}>
+              <Text style={styles.headerTitle} numberOfLines={1}>
+                Profil
+              </Text>
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                Identitas akun dan layanan sekolah
+              </Text>
+            </View>
+          </View>
+        </View>
 
-        {/* 1. Kartu Profil Soft Ice Blue */}
-        <View style={styles.profileCardIceBlue}>
-          <View style={styles.profileHeaderRow}>
-            <Avatar name={user?.name || "Pengguna"} size="lg" />
-            <View style={styles.profileInfoCol}>
-              <Text style={styles.profileName}>
-                {user?.name || "Nama Pengguna"}
-              </Text>
-              <Text style={styles.profileEmail}>
-                {user?.email || "email@sekolah.id"}
-              </Text>
-              <View style={styles.roleBadgeRow}>
-                <Badge label={getRoleName(user?.role)} variant="secondary" />
+        <StaggerItem index={0}>
+          <View style={styles.profileCardIceBlue}>
+            <View style={styles.profileHeaderRow}>
+              <Avatar name={user?.name || "Pengguna"} size="lg" />
+              <View style={styles.profileInfoCol}>
+                <Text style={styles.profileName} numberOfLines={1}>
+                  {user?.name || "Nama Pengguna"}
+                </Text>
+                <Text style={styles.profileEmail} numberOfLines={1}>
+                  {user?.email || "email@sekolah.id"}
+                </Text>
+                <View style={styles.roleBadgeRow}>
+                  <Badge label={getRoleName(user?.role)} variant="default" />
+                </View>
+              </View>
+            </View>
+
+            <Separator style={styles.cardSeparator} />
+
+            <View style={styles.profileMetaRow}>
+              <View style={styles.profileMetaItem}>
+                <Text style={styles.metaLabel}>Sekolah</Text>
+                <Text style={styles.metaValue} numberOfLines={1}>
+                  SDN Nusantara Harapan (Demo)
+                </Text>
+              </View>
+              <View style={styles.profileMetaItem}>
+                <Text style={styles.metaLabel}>Telepon</Text>
+                <Text style={styles.metaValue} numberOfLines={1}>
+                  {user?.phone || "-"}
+                </Text>
               </View>
             </View>
           </View>
+        </StaggerItem>
 
-          <Separator style={styles.cardSeparator} />
+        <StaggerItem index={1}>
+          <View style={isTablet ? styles.twoColTablet : styles.oneColStack}>
+            {/* Kolom Kiri: Anak Terhubung (Wali) atau Peran & Tautan Cepat (Staf) */}
+            <View style={[styles.sectionContainer, isTablet && styles.colFlex]}>
+              {isGuardian ? (
+                <>
+                  <View style={styles.sectionHeaderRow}>
+                    <Text style={styles.sectionHeading}>Anak Terhubung</Text>
+                    <Text style={styles.sectionSubheading}>
+                      {students.length > 1
+                        ? "Ketuk untuk memilih anak aktif"
+                        : `${students.length} siswa terhubung`}
+                    </Text>
+                  </View>
 
-          <View style={styles.profileMetaRow}>
-            <View style={styles.profileMetaItem}>
-              <Text style={styles.metaLabel}>Nomor Telepon</Text>
-              <Text style={styles.metaValue}>{user?.phone || "-"}</Text>
-            </View>
-            <View style={styles.profileMetaItem}>
-              <Text style={styles.metaLabel}>ID Pengguna</Text>
-              <Text style={styles.metaValue}>{user?.id || "-"}</Text>
-            </View>
-          </View>
-        </View>
+                  {Boolean(childSelectedNote) && (
+                    <View style={styles.childFeedbackPill}>
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={15}
+                        color={bento.mintText}
+                      />
+                      <Text style={styles.childFeedbackText}>
+                        {childSelectedNote}
+                      </Text>
+                    </View>
+                  )}
 
-        {/* 2. Daftar Anak Asuh (Khusus Wali Murid) memakai DarkIconRow */}
-        {user?.role === "GUARDIAN" && (
-          <View style={styles.sectionContainer}>
-            <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionHeading}>Daftar Anak Asuh</Text>
-              <Text style={styles.sectionSubheading}>
-                {students.length} siswa terhubung dengan akun ini
-              </Text>
-            </View>
-
-            <View style={styles.listCard}>
-              {students.length === 0 ? (
-                <View style={styles.emptyInlineRow}>
-                  <Text style={styles.emptyInlineText}>
-                    Belum ada data anak asuh yang terhubung. Hubungi Tata Usaha
-                    jika data anak Anda belum muncul.
-                  </Text>
-                </View>
+                  <View style={styles.listCard}>
+                    {students.length === 0 ? (
+                      <View style={styles.emptyInlineRow}>
+                        <Text style={styles.emptyInlineText}>
+                          Belum ada data anak yang terhubung. Hubungi Tata Usaha
+                          jika data anak Anda belum muncul.
+                        </Text>
+                      </View>
+                    ) : (
+                      students.map((student, index) => {
+                        const isActive = student.id === activeStudentId;
+                        return (
+                          <React.Fragment key={student.id}>
+                            {index > 0 && <Separator />}
+                            <SpringPressable
+                              onPress={() => {
+                                setActiveStudentId(student.id);
+                                setChildSelectedNote(
+                                  `${student.nickname || student.full_name} dipilih sebagai anak aktif`
+                                );
+                              }}
+                              style={styles.childSelectRow}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: isActive }}
+                              accessibilityLabel={`Pilih ${student.full_name}, ${
+                                student.class_name || "Siswa"
+                              }`}
+                            >
+                              <Avatar name={student.full_name} size="sm" />
+                              <View style={styles.childSelectInfo}>
+                                <Text
+                                  style={styles.childSelectName}
+                                  numberOfLines={1}
+                                >
+                                  {student.full_name}
+                                </Text>
+                                <Text
+                                  style={styles.childSelectMeta}
+                                  numberOfLines={1}
+                                >
+                                  {student.class_name || "Peserta Didik"} · NIS{" "}
+                                  {student.nis} · Lahir{" "}
+                                  {formatWibShortDate(student.birth_date)}
+                                </Text>
+                              </View>
+                              {isActive ? (
+                                <View style={styles.activeChildBadge}>
+                                  <Ionicons
+                                    name="checkmark-circle"
+                                    size={14}
+                                    color={bento.obsidianForeground}
+                                  />
+                                  <Text style={styles.activeChildBadgeText}>
+                                    Aktif
+                                  </Text>
+                                </View>
+                              ) : (
+                                <Text style={styles.selectHintText}>Pilih</Text>
+                              )}
+                            </SpringPressable>
+                          </React.Fragment>
+                        );
+                      })
+                    )}
+                  </View>
+                </>
               ) : (
-                students.map((student, index) => (
-                  <React.Fragment key={student.id}>
-                    {index > 0 && <Separator />}
-                    <DarkIconRow
-                      icon="person-outline"
-                      title={student.full_name}
-                      subtitle={`Kelas ${
-                        student.class_name || "Peserta Didik"
-                      } • NIS ${student.nis} • NISN ${
-                        student.nisn
-                      } • Lahir ${formatTanggalId(student.birth_date)}`}
-                      rightPrimary="Siswa"
-                      rightSecondary={
-                        student.gender === "L" ? "Laki-laki" : "Perempuan"
-                      }
-                      accessibilityLabel={`Data anak: ${student.full_name}, NIS ${student.nis}`}
-                    />
-                  </React.Fragment>
-                ))
+                <>
+                  <View style={styles.sectionHeaderRow}>
+                    <Text style={styles.sectionHeading}>
+                      Peran & Tautan Cepat
+                    </Text>
+                    <Text style={styles.sectionSubheading}>
+                      {getRoleSummary(user?.role)}
+                    </Text>
+                  </View>
+
+                  <View style={styles.listCard}>
+                    {staffQuickRoutes.map((item, idx) => (
+                      <React.Fragment key={item.route}>
+                        {idx > 0 && <Separator />}
+                        <DarkIconRow
+                          icon={item.icon}
+                          title={item.label}
+                          subtitle={item.subtitle}
+                          onPress={() => router.push(item.route as any)}
+                          accessibilityLabel={`Buka ${item.label}`}
+                        />
+                      </React.Fragment>
+                    ))}
+                  </View>
+                </>
               )}
             </View>
-          </View>
-        )}
 
-        {/* 3. Kontak Resmi Sekolah memakai DarkIconRow */}
-        <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionHeading}>Kontak Resmi Sekolah</Text>
-            <Text style={styles.sectionSubheading}>SDN Nusantara Harapan</Text>
+            {/* Kolom Kanan: Kelompok Aksi Terstruktur + Kontak Sekolah */}
+            <View style={[styles.sectionContainer, isTablet && styles.colFlex]}>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionHeading}>Aksi & Pengaturan</Text>
+                <Text style={styles.sectionSubheading}>
+                  Notifikasi, informasi aplikasi, dan sesi akun
+                </Text>
+              </View>
+
+              <View style={styles.listCard}>
+                <DarkIconRow
+                  icon="notifications-outline"
+                  title="Notifikasi"
+                  subtitle={
+                    unreadNotificationCount > 0
+                      ? `${unreadNotificationCount} kabar belum dibaca`
+                      : "Semua notifikasi sudah dibaca"
+                  }
+                  rightPrimary={
+                    unreadNotificationCount > 0
+                      ? `${unreadNotificationCount}`
+                      : "Buka"
+                  }
+                  rightSecondary={
+                    unreadNotificationCount > 0 ? "Baru" : "Terbaca"
+                  }
+                  rightSecondaryTone={
+                    unreadNotificationCount > 0 ? "info" : "neutral"
+                  }
+                  onPress={() => router.push("/notifications")}
+                  accessibilityLabel="Buka halaman notifikasi"
+                />
+                <Separator />
+                <DarkIconRow
+                  icon="information-circle-outline"
+                  title="Informasi Aplikasi"
+                  subtitle={`${variantConfig.appName} · SDN Nusantara Harapan (Demo)`}
+                  rightPrimary="Lihat"
+                  onPress={() => setAppInfoSheetVisible(true)}
+                  accessibilityLabel="Lihat informasi aplikasi"
+                />
+                <Separator />
+                <SpringPressable
+                  onPress={() => setLogoutSheetVisible(true)}
+                  style={styles.logoutActionRow}
+                  accessibilityRole="button"
+                  accessibilityLabel="Keluar dari akun"
+                >
+                  <View style={styles.logoutIconBox}>
+                    <Ionicons
+                      name="log-out-outline"
+                      size={19}
+                      color={shadcn.status.danger.text}
+                    />
+                  </View>
+                  <View style={styles.logoutTextCol}>
+                    <Text style={styles.logoutRowTitle}>Keluar</Text>
+                    <Text style={styles.logoutRowSubtitle}>
+                      Akhiri sesi akun saat ini di perangkat ini
+                    </Text>
+                  </View>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={shadcn.status.danger.text}
+                  />
+                </SpringPressable>
+              </View>
+
+              {/* Kontak Resmi Sekolah */}
+              <View style={styles.sectionHeaderRowSpaced}>
+                <Text style={styles.sectionHeading}>Kontak Resmi Sekolah</Text>
+                <Text style={styles.sectionSubheading}>
+                  Jam layanan Senin - Jumat, 07.00 - 15.00 WIB
+                </Text>
+              </View>
+
+              <View style={styles.listCard}>
+                <DarkIconRow
+                  icon="call-outline"
+                  title="Tata Usaha & Administrasi"
+                  subtitle="Layanan surat & administrasi sekolah"
+                  rightPrimary="(021) 765-4321"
+                  rightSecondary="Aktif"
+                  accessibilityLabel="Telepon Tata Usaha: (021) 765-4321"
+                />
+                <Separator />
+                <DarkIconRow
+                  icon="medkit-outline"
+                  title="UKS (Unit Kesehatan Sekolah)"
+                  subtitle="Layanan kesehatan peserta didik"
+                  rightPrimary="0812-3456-7890"
+                  rightSecondary="Darurat"
+                  rightSecondaryTone="danger"
+                  accessibilityLabel="Telepon UKS: 0812-3456-7890"
+                />
+                <Separator />
+                <DarkIconRow
+                  icon="shield-checkmark-outline"
+                  title="Pos Satpam & Keamanan"
+                  subtitle="Keamanan gerbang dan penjemputan"
+                  rightPrimary="0813-9876-5432"
+                  rightSecondary="24 Jam"
+                  accessibilityLabel="Telepon Satpam: 0813-9876-5432"
+                />
+              </View>
+            </View>
+          </View>
+        </StaggerItem>
+      </ScrollView>
+
+      {/* Sheet Informasi Aplikasi */}
+      <Sheet
+        visible={appInfoSheetVisible}
+        onClose={() => setAppInfoSheetVisible(false)}
+        title="Informasi Aplikasi"
+      >
+        <View style={styles.sheetBody}>
+          <View style={styles.infoBox}>
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Aplikasi</Text>
+              <Text style={styles.infoValue}>{variantConfig.appName}</Text>
+            </View>
+            <Separator style={styles.rowSeparator} />
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Satuan Pendidikan</Text>
+              <Text style={styles.infoValue}>SDN Nusantara Harapan (Demo)</Text>
+            </View>
+            <Separator style={styles.rowSeparator} />
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Peran Akun</Text>
+              <Text style={styles.infoValue}>{getRoleName(user?.role)}</Text>
+            </View>
+            <Separator style={styles.rowSeparator} />
+            <View style={styles.infoRow}>
+              <Text style={styles.infoLabel}>Zona Waktu Layanan</Text>
+              <Text style={styles.infoValue}>WIB (Asia/Jakarta)</Text>
+            </View>
           </View>
 
-          <View style={styles.listCard}>
-            <DarkIconRow
-              icon="call-outline"
-              title="Tata Usaha & Administrasi"
-              subtitle="Layanan surat & administrasi sekolah"
-              rightPrimary="(021) 765-4321"
-              rightSecondary="Aktif"
-              accessibilityLabel="Telepon Tata Usaha: (021) 765-4321"
-            />
-            <Separator />
-            <DarkIconRow
-              icon="medkit-outline"
-              title="UKS (Unit Kesehatan Sekolah)"
-              subtitle="Layanan kesehatan peserta didik"
-              rightPrimary="0812-3456-7890"
-              rightSecondary="Darurat"
-              rightSecondaryTone="danger"
-              accessibilityLabel="Telepon UKS: 0812-3456-7890"
-            />
-            <Separator />
-            <DarkIconRow
-              icon="shield-checkmark-outline"
-              title="Pos Satpam & Keamanan"
-              subtitle="Keamanan gerbang dan penjemputan"
-              rightPrimary="0813-9876-5432"
-              rightSecondary="24 Jam"
-              accessibilityLabel="Telepon Satpam: 0813-9876-5432"
-            />
-            <Separator />
-            <DarkIconRow
-              icon="time-outline"
-              title="Jam Layanan Kantor"
-              subtitle="Senin sampai Jumat"
-              rightPrimary="07.00 - 15.00 WIB"
-              rightSecondary="Hari Kerja"
-              accessibilityLabel="Jam layanan kantor: 07.00 sampai 15.00 WIB"
-            />
-          </View>
-        </View>
-
-        {/* 4. Tombol Keluar Akun */}
-        <View style={styles.logoutContainer}>
           <Button
-            title="Keluar Akun"
-            onPress={handleLogout}
-            loading={loggingOut}
-            variant="destructive"
-            size="lg"
-            leftIcon={
-              <Ionicons
-                name="log-out-outline"
-                size={18}
-                color={shadcn.destructiveForeground}
-              />
-            }
-            style={styles.logoutBtn}
-            accessibilityLabel="Keluar dari akun Anda saat ini"
+            title="Tutup"
+            variant="outline"
+            onPress={() => setAppInfoSheetVisible(false)}
+            accessibilityLabel="Tutup informasi aplikasi"
           />
         </View>
-      </ScrollView>
+      </Sheet>
+
+      {/* Sheet Konfirmasi Keluar */}
+      <Sheet
+        visible={logoutSheetVisible}
+        onClose={() => setLogoutSheetVisible(false)}
+        title="Konfirmasi Keluar"
+      >
+        <View style={styles.sheetBody}>
+          <Text style={styles.confirmText}>
+            Anda akan keluar dari akun {user?.name || "saat ini"}. Sesi login di
+            perangkat ini akan diakhiri dan Anda perlu masuk kembali untuk
+            mengakses data sekolah.
+          </Text>
+          <View style={styles.confirmActions}>
+            <Button
+              title="Ya, Keluar Akun"
+              variant="destructive"
+              loading={loggingOut}
+              onPress={handleConfirmLogout}
+              leftIcon={
+                <Ionicons
+                  name="log-out-outline"
+                  size={18}
+                  color={shadcn.destructiveForeground}
+                />
+              }
+              accessibilityLabel="Konfirmasi keluar dari akun"
+            />
+            <Button
+              title="Batal"
+              variant="outline"
+              disabled={loggingOut}
+              onPress={() => setLogoutSheetVisible(false)}
+              accessibilityLabel="Batal keluar akun"
+            />
+          </View>
+        </View>
+      </Sheet>
     </Screen>
   );
 }
@@ -261,38 +594,70 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: bento.surface,
   },
-  backButton: {
-    width: touchTarget.minWidth,
-    height: touchTarget.minHeight,
-    borderRadius: radius.full,
-    backgroundColor: bento.pillSurface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   scrollBody: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    gap: layout.sectionGap,
+    gap: layout.bentoGap,
+  },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingVertical: 4,
+  },
+  headerLeftGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.sm,
+  },
+  backButton: {
+    width: touchTarget.minWidth,
+    height: touchTarget.minHeight,
+    minWidth: touchTarget.minWidth,
+    minHeight: touchTarget.minHeight,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTitleCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  headerTitle: {
+    fontSize: typography.size.xxl,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.tight,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    marginTop: 2,
   },
   profileCardIceBlue: {
     backgroundColor: bento.iceBlue,
     borderRadius: radius.xxl,
     padding: layout.heroPadding,
-    borderWidth: 0,
+    overflow: "hidden",
   },
   profileHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: spacing.md,
   },
   profileInfoCol: {
     flex: 1,
-    marginLeft: spacing.md,
+    minWidth: 0,
   },
   profileName: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     color: shadcn.foreground,
     letterSpacing: typography.tracking.snug,
@@ -309,13 +674,16 @@ const styles = StyleSheet.create({
   },
   cardSeparator: {
     marginVertical: spacing.md,
+    backgroundColor: bento.iceBlueBar,
   },
   profileMetaRow: {
     flexDirection: "row",
     justifyContent: "space-between",
+    gap: spacing.md,
   },
   profileMetaItem: {
     flex: 1,
+    minWidth: 0,
   },
   metaLabel: {
     fontSize: typography.size.xs,
@@ -325,20 +693,34 @@ const styles = StyleSheet.create({
   },
   metaValue: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
     fontFamily: typography.family.semibold,
     color: shadcn.foreground,
     fontVariant: ["tabular-nums"],
+  },
+  twoColTablet: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 20,
+  },
+  oneColStack: {
+    gap: layout.bentoGap,
+  },
+  colFlex: {
+    flex: 1,
+    minWidth: 0,
   },
   sectionContainer: {
     gap: spacing.sm,
   },
   sectionHeaderRow: {
-    marginBottom: spacing.xs,
+    gap: 2,
+  },
+  sectionHeaderRowSpaced: {
+    gap: 2,
+    marginTop: spacing.sm,
   },
   sectionHeading: {
     fontSize: typography.size.base,
-    fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     color: shadcn.foreground,
     letterSpacing: typography.tracking.snug,
@@ -347,7 +729,21 @@ const styles = StyleSheet.create({
     fontSize: typography.size.xs,
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
-    marginTop: 2,
+  },
+  childFeedbackPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: bento.mint,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+  },
+  childFeedbackText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    color: bento.mintText,
+    flex: 1,
   },
   listCard: {
     backgroundColor: bento.surface,
@@ -355,8 +751,81 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: shadcn.border,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     overflow: "hidden",
+    minWidth: 0,
+  },
+  childSelectRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: touchTarget.minHeight + 14,
+    paddingVertical: spacing.sm,
+    gap: spacing.md,
+  },
+  childSelectInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  childSelectName: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
+  childSelectMeta: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    fontVariant: ["tabular-nums"],
+  },
+  activeChildBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: bento.obsidian,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.full,
+  },
+  activeChildBadgeText: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+  },
+  selectHintText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: bento.iceBlueText,
+  },
+  logoutActionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: touchTarget.minHeight + 14,
+    paddingVertical: spacing.sm,
+    gap: spacing.md,
+  },
+  logoutIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.lg,
+    backgroundColor: shadcn.status.danger.bg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoutTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  logoutRowTitle: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.semibold,
+    color: shadcn.status.danger.text,
+  },
+  logoutRowSubtitle: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
   },
   emptyInlineRow: {
     padding: spacing.lg,
@@ -370,10 +839,45 @@ const styles = StyleSheet.create({
     color: bento.pastelMutedText,
     textAlign: "center",
   },
-  logoutContainer: {
-    marginTop: spacing.xs,
+  sheetBody: {
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
   },
-  logoutBtn: {
-    width: "100%",
+  infoBox: {
+    backgroundColor: bento.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    padding: spacing.md,
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  rowSeparator: {
+    marginVertical: spacing.xs,
+  },
+  infoLabel: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: shadcn.mutedForeground,
+  },
+  infoValue: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+    textAlign: "right",
+  },
+  confirmText: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.regular,
+    color: shadcn.foreground,
+    lineHeight: typography.lineHeight.sm + 2,
+  },
+  confirmActions: {
+    gap: spacing.sm,
   },
 });

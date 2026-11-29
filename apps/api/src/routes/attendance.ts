@@ -1,17 +1,180 @@
 import { Hono } from "hono";
 import type { Database } from "bun:sqlite";
 import {
+  AttendanceStatus,
   BulkAttendanceRequestSchema,
   NotificationType,
   Role,
+  type AbsentStudentContact,
+  type SessionAttendanceWindow,
 } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole, assertStudentAccess } from "../middleware/auth";
 import { createNotifications, type CreateNotificationParams } from "../lib/notify";
 import { buildStaffAttendanceSummary } from "../lib/attendanceTrend";
 
-export function createAttendanceRoutes(db: Database): Hono<AppEnv> {
+interface ScheduleRow {
+  id: string;
+  class_id: string;
+  day_of_week: string;
+  start_time: string;
+  end_time: string;
+  subject: string;
+  teacher_id: string | null;
+  teacher_name: string;
+  room: string;
+}
+
+const SESSION_ROLLUP_PRIORITY: Record<string, number> = {
+  ALPA: 0,
+  SAKIT: 1,
+  IZIN: 2,
+  HADIR: 3,
+};
+
+const WIB_DAYS = [
+  "MINGGU",
+  "SENIN",
+  "SELASA",
+  "RABU",
+  "KAMIS",
+  "JUMAT",
+  "SABTU",
+] as const;
+
+const DAY_LABELS: Record<string, string> = {
+  MINGGU: "Minggu",
+  SENIN: "Senin",
+  SELASA: "Selasa",
+  RABU: "Rabu",
+  KAMIS: "Kamis",
+  JUMAT: "Jumat",
+  SABTU: "Sabtu",
+};
+
+function getWibDateTimeParts(now: Date): {
+  current_date_wib: string;
+  current_day_of_week: string;
+  current_time_wib: string;
+  nowMinutes: number;
+} {
+  const wib = new Date(now.getTime() + 7 * 3600_000);
+  const y = wib.getUTCFullYear();
+  const m = String(wib.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(wib.getUTCDate()).padStart(2, "0");
+  const hh = wib.getUTCHours();
+  const mm = wib.getUTCMinutes();
+  return {
+    current_date_wib: `${y}-${m}-${d}`,
+    current_day_of_week: WIB_DAYS[wib.getUTCDay()] ?? "MINGGU",
+    current_time_wib: `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`,
+    nowMinutes: hh * 60 + mm,
+  };
+}
+
+function parseTimeToMinutes(timeStr: string): number {
+  const [hhStr, mmStr] = timeStr.split(":");
+  return Number(hhStr) * 60 + Number(mmStr);
+}
+
+function evaluateSessionWindow(
+  schedule: Pick<ScheduleRow, "day_of_week" | "start_time" | "end_time" | "subject">,
+  targetDate: string,
+  now: Date
+): SessionAttendanceWindow {
+  const { current_date_wib, current_day_of_week, current_time_wib, nowMinutes } =
+    getWibDateTimeParts(now);
+  const startMinutes = parseTimeToMinutes(schedule.start_time);
+  const endMinutes = parseTimeToMinutes(schedule.end_time);
+  const dayLabel = DAY_LABELS[schedule.day_of_week] || schedule.day_of_week;
+
+  const base = {
+    day_of_week: schedule.day_of_week,
+    current_day_of_week,
+    start_time: schedule.start_time,
+    end_time: schedule.end_time,
+    current_time_wib,
+    current_date_wib,
+  };
+
+  if (targetDate !== current_date_wib || schedule.day_of_week !== current_day_of_week) {
+    return {
+      ...base,
+      status: "WRONG_DAY",
+      can_submit: false,
+      reason: `Presensi ${schedule.subject} hanya terbuka pada hari ${dayLabel} pukul ${schedule.start_time} - ${schedule.end_time} WIB.`,
+    };
+  }
+
+  if (nowMinutes < startMinutes) {
+    return {
+      ...base,
+      status: "NOT_STARTED",
+      can_submit: false,
+      reason: `Jam pelajaran ${schedule.subject} belum dimulai. Presensi dibuka pukul ${schedule.start_time} - ${schedule.end_time} WIB.`,
+    };
+  }
+
+  if (nowMinutes >= endMinutes) {
+    return {
+      ...base,
+      status: "CLOSED",
+      can_submit: false,
+      reason: `Jam pelajaran ${schedule.subject} telah selesai (${schedule.end_time} WIB). Pengisian presensi sudah ditutup.`,
+    };
+  }
+
+  return {
+    ...base,
+    status: "OPEN",
+    can_submit: true,
+    reason: `Pengisian presensi sedang dibuka hingga pukul ${schedule.end_time} WIB.`,
+  };
+}
+
+function authorizeScheduleSession(
+  db: Database,
+  user: { id: string; role: Role },
+  scheduleId: string
+):
+  | { ok: true; schedule: ScheduleRow }
+  | { ok: false; status: 403 | 404; code: string; message: string } {
+  const row = db
+    .query(
+      `SELECT s.id, s.class_id, s.day_of_week, s.start_time, s.end_time,
+              s.subject, s.teacher_id, s.teacher_name, s.room
+       FROM schedules s
+       WHERE s.id = ?`
+    )
+    .get(scheduleId) as ScheduleRow | null;
+
+  if (!row) {
+    return {
+      ok: false,
+      status: 404,
+      code: "NOT_FOUND",
+      message: "Jadwal pelajaran tidak ditemukan.",
+    };
+  }
+
+  if (user.role === Role.TEACHER && row.teacher_id !== user.id) {
+    return {
+      ok: false,
+      status: 403,
+      code: "FORBIDDEN",
+      message: "Hanya guru pengampu mata pelajaran ini yang berhak mengakses atau mengisi presensi.",
+    };
+  }
+
+  return { ok: true, schedule: row };
+}
+
+export function createAttendanceRoutes(
+  db: Database,
+  options: { now?: () => Date } = {}
+): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
+  const getNow = options.now ?? (() => new Date());
 
   const getAttendanceHandler = async (c: any) => {
     const user = c.get("user");
@@ -81,6 +244,21 @@ export function createAttendanceRoutes(db: Database): Hono<AppEnv> {
     sql += " ORDER BY a.date DESC, a.created_at DESC";
 
     const items = db.query(sql).all(...params);
+    if (studentId) {
+      const session_items = db
+        .query(
+          `SELECT sa.id, sa.schedule_id, sa.student_id, sa.class_id, sa.date,
+                  sa.status, sa.notes, sa.recorded_by,
+                  sc.subject, sc.start_time, sc.end_time, sc.teacher_name
+           FROM session_attendances sa
+           JOIN schedules sc ON sa.schedule_id = sc.id
+           WHERE sa.student_id = ?
+           ORDER BY sa.date DESC, sc.start_time ASC
+           LIMIT 30`
+        )
+        .all(studentId);
+      return c.json({ items, session_items });
+    }
     return c.json({ items });
   };
 
@@ -88,6 +266,70 @@ export function createAttendanceRoutes(db: Database): Hono<AppEnv> {
     const user = c.get("user");
     const classId = c.req.query("class_id");
     const dateParam = c.req.query("date");
+    const scheduleId = c.req.query("schedule_id");
+
+    const now = getNow();
+    const todayStr = getWibDateTimeParts(now).current_date_wib;
+    const date = dateParam || todayStr;
+
+    if (scheduleId) {
+      const authResult = authorizeScheduleSession(db, user, scheduleId);
+      if (!authResult.ok) {
+        return c.json(
+          {
+            error: {
+              code: authResult.code,
+              message: authResult.message,
+            },
+          },
+          authResult.status
+        );
+      }
+
+      const schedule = authResult.schedule;
+      const effectiveClassId = schedule.class_id;
+      const session_window = evaluateSessionWindow(schedule, date, now);
+
+      const items = db
+        .query(
+          `SELECT s.id as student_id, s.nis, s.full_name as student_name,
+                  sa.id as attendance_id,
+                  ? as schedule_id,
+                  COALESCE(sa.status, lr.leave_type) as status,
+                  NULL as check_in_time,
+                  NULL as check_out_time,
+                  CASE
+                    WHEN sa.status = 'HADIR' THEN sa.notes
+                    ELSE COALESCE(NULLIF(TRIM(sa.notes), ''), lr.reason)
+                  END as notes,
+                  lr.id as approved_leave_id,
+                  lr.leave_type as approved_leave_type,
+                  lr.reason as approved_leave_reason
+           FROM students s
+           LEFT JOIN session_attendances sa ON s.id = sa.student_id AND sa.schedule_id = ? AND sa.date = ?
+           LEFT JOIN leave_requests lr ON lr.id = (
+             SELECT lr2.id
+             FROM leave_requests lr2
+             WHERE lr2.student_id = s.id
+               AND lr2.status = 'APPROVED'
+               AND lr2.start_date <= ?
+               AND lr2.end_date >= ?
+             ORDER BY lr2.reviewed_at DESC, lr2.created_at DESC, lr2.rowid DESC
+             LIMIT 1
+           )
+           WHERE s.class_id = ? AND s.is_active = 1
+           ORDER BY s.full_name ASC`
+        )
+        .all(scheduleId, scheduleId, date, date, date, effectiveClassId);
+
+      return c.json({
+        class_id: effectiveClassId,
+        date,
+        schedule,
+        session_window,
+        items,
+      });
+    }
 
     if (!classId) {
       return c.json(
@@ -119,19 +361,35 @@ export function createAttendanceRoutes(db: Database): Hono<AppEnv> {
       }
     }
 
-    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-    const date = dateParam || todayStr;
-
     const items = db
       .query(
         `SELECT s.id as student_id, s.nis, s.full_name as student_name,
-                a.id as attendance_id, a.status, a.check_in_time, a.check_out_time, a.notes
+                a.id as attendance_id,
+                COALESCE(a.status, lr.leave_type) as status,
+                a.check_in_time, a.check_out_time,
+                CASE
+                  WHEN a.status = 'HADIR' THEN a.notes
+                  ELSE COALESCE(NULLIF(TRIM(a.notes), ''), lr.reason)
+                END as notes,
+                lr.id as approved_leave_id,
+                lr.leave_type as approved_leave_type,
+                lr.reason as approved_leave_reason
          FROM students s
          LEFT JOIN attendances a ON s.id = a.student_id AND a.date = ?
+         LEFT JOIN leave_requests lr ON lr.id = (
+           SELECT lr2.id
+           FROM leave_requests lr2
+           WHERE lr2.student_id = s.id
+             AND lr2.status = 'APPROVED'
+             AND lr2.start_date <= ?
+             AND lr2.end_date >= ?
+           ORDER BY lr2.reviewed_at DESC, lr2.created_at DESC, lr2.rowid DESC
+           LIMIT 1
+         )
          WHERE s.class_id = ? AND s.is_active = 1
          ORDER BY s.full_name ASC`
       )
-      .all(date, classId);
+      .all(date, date, date, classId);
 
     return c.json({
       class_id: classId,
@@ -157,27 +415,53 @@ export function createAttendanceRoutes(db: Database): Hono<AppEnv> {
       );
     }
 
-    const { class_id, date, attendances } = parsed.data;
+    const { date, attendances, schedule_id } = parsed.data;
+    const notifyGuardians = parsed.data.notify_guardians ?? true;
 
-    if (user.role === Role.TEACHER) {
-      const cls = db
-        .query("SELECT homeroom_teacher_id FROM classes WHERE id = ?")
-        .get(class_id) as { homeroom_teacher_id: string | null } | null;
-
-      if (!cls || cls.homeroom_teacher_id !== user.id) {
-        return c.json(
-          {
-            error: {
-              code: "FORBIDDEN",
-              message: "Anda bukan wali kelas dari kelas ini.",
-            },
+    if (!schedule_id) {
+      return c.json(
+        {
+          error: {
+            code: "SUBJECT_TEACHER_ONLY",
+            message:
+              "Presensi hanya dapat diisi oleh guru pengampu berdasarkan jam pelajaran (schedule_id wajib disertakan).",
           },
-          403
-        );
-      }
+        },
+        403
+      );
     }
 
-    const upsertStmt = db.prepare(`
+    const authResult = authorizeScheduleSession(db, user, schedule_id);
+    if (!authResult.ok) {
+      return c.json(
+        {
+          error: {
+            code: authResult.code,
+            message: authResult.message,
+          },
+        },
+        authResult.status
+      );
+    }
+
+    const authorizedSchedule = authResult.schedule;
+    const sessionWindow = evaluateSessionWindow(authorizedSchedule, date, getNow());
+    if (!sessionWindow.can_submit) {
+      return c.json(
+        {
+          error: {
+            code: "ATTENDANCE_WINDOW_CLOSED",
+            message: sessionWindow.reason,
+          },
+          session_window: sessionWindow,
+        },
+        403
+      );
+    }
+
+    const targetClassId = authorizedSchedule.class_id;
+
+    const upsertDailyStmt = db.prepare(`
       INSERT INTO attendances (id, student_id, class_id, date, status, notes, recorded_by, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
       ON CONFLICT(student_id, date) DO UPDATE SET
@@ -186,20 +470,86 @@ export function createAttendanceRoutes(db: Database): Hono<AppEnv> {
         recorded_by = excluded.recorded_by
     `);
 
+    const upsertSessionStmt = db.prepare(`
+      INSERT INTO session_attendances (id, schedule_id, student_id, class_id, date, status, notes, recorded_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      ON CONFLICT(schedule_id, student_id, date) DO UPDATE SET
+        status = excluded.status,
+        notes = excluded.notes,
+        recorded_by = excluded.recorded_by
+    `);
+
+    const queryStudentSessionStatuses = db.prepare(`
+      SELECT status, notes
+      FROM session_attendances
+      WHERE student_id = ? AND date = ?
+    `);
+
     const notifications: CreateNotificationParams[] = [];
+    const absentContactsRaw: AbsentStudentContact[] = [];
 
     const runBulk = db.transaction(() => {
       for (const item of attendances) {
-        const id = `att_${crypto.randomUUID().slice(0, 10)}`;
-        upsertStmt.run(
-          id,
-          item.student_id,
-          class_id,
-          date,
-          item.status,
-          item.notes || null,
-          user.id
-        );
+        const trimmedNotes = item.notes?.trim() ? item.notes.trim() : null;
+
+        if (authorizedSchedule && schedule_id) {
+          const sessionId = `satt_${crypto.randomUUID().slice(0, 10)}`;
+          upsertSessionStmt.run(
+            sessionId,
+            schedule_id,
+            item.student_id,
+            targetClassId,
+            date,
+            item.status,
+            trimmedNotes,
+            user.id
+          );
+
+          // Auto-roll-up ke rekap harian TU (ALPA > SAKIT > IZIN > HADIR)
+          const sessionRows = queryStudentSessionStatuses.all(item.student_id, date) as {
+            status: string;
+            notes: string | null;
+          }[];
+
+          let rolledUp = { status: item.status as string, notes: trimmedNotes };
+          if (sessionRows.length > 0) {
+            const sorted = [...sessionRows].sort((a, b) => {
+              const rankDiff =
+                (SESSION_ROLLUP_PRIORITY[a.status] ?? 9) -
+                (SESSION_ROLLUP_PRIORITY[b.status] ?? 9);
+              if (rankDiff !== 0) return rankDiff;
+              const aHasNotes = a.notes && a.notes.trim() ? 0 : 1;
+              const bHasNotes = b.notes && b.notes.trim() ? 0 : 1;
+              return aHasNotes - bHasNotes;
+            });
+            rolledUp = {
+              status: sorted[0].status,
+              notes: sorted[0].notes?.trim() ? sorted[0].notes.trim() : null,
+            };
+          }
+
+          const dailyId = `att_${crypto.randomUUID().slice(0, 10)}`;
+          upsertDailyStmt.run(
+            dailyId,
+            item.student_id,
+            targetClassId,
+            date,
+            rolledUp.status,
+            rolledUp.notes,
+            user.id
+          );
+        } else {
+          const id = `att_${crypto.randomUUID().slice(0, 10)}`;
+          upsertDailyStmt.run(
+            id,
+            item.student_id,
+            targetClassId,
+            date,
+            item.status,
+            trimmedNotes,
+            user.id
+          );
+        }
 
         if (item.status !== "HADIR") {
           const student = db
@@ -207,19 +557,79 @@ export function createAttendanceRoutes(db: Database): Hono<AppEnv> {
             .get(item.student_id) as { full_name: string } | null;
 
           const guardians = db
-            .query("SELECT guardian_id FROM guardian_students WHERE student_id = ?")
-            .all(item.student_id) as { guardian_id: string }[];
+            .query(
+              `SELECT u.id, u.name, u.phone
+               FROM guardian_students gs
+               JOIN users u ON gs.guardian_id = u.id
+               WHERE gs.student_id = ?
+               ORDER BY gs.is_primary DESC, u.name ASC`
+            )
+            .all(item.student_id) as {
+              id: string;
+              name: string;
+              phone: string | null;
+            }[];
 
-          for (const g of guardians) {
-            notifications.push({
-              userId: g.guardian_id,
-              title: "Pemberitahuan Presensi",
-              body: `Presensi ${student?.full_name || "Siswa"} pada tanggal ${date}: ${item.status}${
-                item.notes ? ` (${item.notes})` : ""
-              }.`,
-              type: NotificationType.PRESENSI,
-              referenceId: item.student_id,
-            });
+          absentContactsRaw.push({
+            student_id: item.student_id,
+            student_name: student?.full_name || "Siswa",
+            status: item.status as AttendanceStatus,
+            notes: trimmedNotes,
+            guardians: guardians.map((g) => ({
+              id: g.id,
+              name: g.name,
+              phone: g.phone ?? null,
+            })),
+          });
+
+          if (notifyGuardians) {
+            let formattedDate = date;
+            try {
+              formattedDate = new Intl.DateTimeFormat("id-ID", {
+                timeZone: "Asia/Jakarta",
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              }).format(new Date(`${date}T00:00:00+07:00`));
+            } catch {
+              formattedDate = date;
+            }
+
+            const studentName = student?.full_name || "Siswa";
+            const notesPart = trimmedNotes ? ` (${trimmedNotes})` : "";
+            const sessionPart = authorizedSchedule
+              ? ` pada pelajaran ${authorizedSchedule.subject} (${authorizedSchedule.start_time} - ${authorizedSchedule.end_time} WIB),`
+              : "";
+
+            let title = "Pemberitahuan Presensi";
+            let body = `Presensi ${studentName}${sessionPart ? sessionPart : " pada tanggal"} ${formattedDate}: ${item.status}${notesPart}.`;
+
+            if (item.status === AttendanceStatus.ALPA) {
+              title = "Pemberitahuan Ketidakhadiran";
+              body = authorizedSchedule
+                ? `Ananda ${studentName} tercatat tidak hadir (Alpa) pada pelajaran ${authorizedSchedule.subject} (${authorizedSchedule.start_time} - ${authorizedSchedule.end_time} WIB), ${formattedDate}${notesPart}. Mohon konfirmasi atau kirim keterangan izin melalui aplikasi NeoSchola.`
+                : `Ananda ${studentName} tercatat tidak hadir (Alpa) pada ${formattedDate}${notesPart}. Mohon konfirmasi atau kirim keterangan izin melalui aplikasi NeoSchola.`;
+            } else if (item.status === AttendanceStatus.SAKIT) {
+              title = "Pemberitahuan Presensi (Sakit)";
+              body = authorizedSchedule
+                ? `Ananda ${studentName} tercatat Sakit pada pelajaran ${authorizedSchedule.subject} (${authorizedSchedule.start_time} - ${authorizedSchedule.end_time} WIB), ${formattedDate}${notesPart}. Semoga ananda lekas sembuh.`
+                : `Ananda ${studentName} tercatat Sakit pada ${formattedDate}${notesPart}. Semoga ananda lekas sembuh.`;
+            } else if (item.status === AttendanceStatus.IZIN) {
+              title = "Pemberitahuan Presensi (Izin)";
+              body = authorizedSchedule
+                ? `Ananda ${studentName} tercatat Izin pada pelajaran ${authorizedSchedule.subject} (${authorizedSchedule.start_time} - ${authorizedSchedule.end_time} WIB), ${formattedDate}${notesPart}. Terima kasih atas pemberitahuannya.`
+                : `Ananda ${studentName} tercatat Izin pada ${formattedDate}${notesPart}. Terima kasih atas pemberitahuannya.`;
+            }
+
+            for (const g of guardians) {
+              notifications.push({
+                userId: g.id,
+                title,
+                body,
+                type: NotificationType.PRESENSI,
+                referenceId: item.student_id,
+              });
+            }
           }
         }
       }
@@ -231,15 +641,27 @@ export function createAttendanceRoutes(db: Database): Hono<AppEnv> {
       createNotifications(db, notifications);
     }
 
+    const statusOrder: Record<string, number> = {
+      ALPA: 0,
+      SAKIT: 1,
+      IZIN: 2,
+      HADIR: 3,
+    };
+    const absentContacts = [...absentContactsRaw].sort(
+      (a, b) => (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9)
+    );
+
     return c.json({
       success: true,
       recorded_count: attendances.length,
+      notified_count: notifications.length,
+      absent_contacts: absentContacts,
     });
   };
 
   const getAttendanceSummaryHandler = async (c: any) => {
     const user = c.get("user");
-    const todayWib = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+    const todayWib = getWibDateTimeParts(getNow()).current_date_wib;
 
     let totalStudents = 0;
     let rows: { date: string; status: string }[] = [];
@@ -321,13 +743,13 @@ export function createAttendanceRoutes(db: Database): Hono<AppEnv> {
   router.post(
     "/bulk",
     requireAuth(db),
-    requireRole(Role.TEACHER, Role.ADMIN),
+    requireRole(Role.TEACHER),
     postBulkAttendanceHandler
   );
   router.post(
     "/api/attendance/bulk",
     requireAuth(db),
-    requireRole(Role.TEACHER, Role.ADMIN),
+    requireRole(Role.TEACHER),
     postBulkAttendanceHandler
   );
 

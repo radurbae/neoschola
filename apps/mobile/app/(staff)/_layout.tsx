@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Tabs, usePathname, useRouter } from "expo-router";
-import { Role } from "@neoschola/shared";
+import { LeaveStatus, Role } from "@neoschola/shared";
 import { useAuth } from "../../src/store/auth";
+import * as api from "../../src/lib/api";
 import { ResponsiveShell, ShellNavItem } from "../../src/components/ui";
 
 export default function StaffTabsLayout() {
@@ -10,8 +11,65 @@ export default function StaffTabsLayout() {
   const { user, logout } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
   const financeOrAcademicTitle = isAdmin ? "Keuangan" : "Akademik";
+  const [pendingLeaveCount, setPendingLeaveCount] = useState<number>(0);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
+  const lastNonChatHrefRef = useRef<string>("/(staff)");
+
+  useEffect(() => {
+    if (!pathname.includes("/pesan")) {
+      if (pathname.includes("/presensi")) {
+        lastNonChatHrefRef.current = "/(staff)/presensi";
+      } else if (pathname.includes("/izin")) {
+        lastNonChatHrefRef.current = "/(staff)/izin";
+      } else if (pathname.includes("/pengumuman")) {
+        lastNonChatHrefRef.current = "/(staff)/pengumuman";
+      } else if (pathname.includes("/keuangan")) {
+        lastNonChatHrefRef.current = "/(staff)/keuangan";
+      } else {
+        lastNonChatHrefRef.current = "/(staff)";
+      }
+    }
+  }, [pathname]);
+
+  const isChatMenu = pathname.includes("/pesan");
+
+  useEffect(() => {
+    if (!user || user.role === Role.GUARDIAN) {
+      setPendingLeaveCount(0);
+      setUnreadMessagesCount(0);
+      return;
+    }
+    let mounted = true;
+    Promise.all([
+      api
+        .getLeaveRequests()
+        .then((res) => {
+          if (!mounted) return;
+          const count = (res.items || []).filter(
+            (item) => item.status === LeaveStatus.PENDING
+          ).length;
+          setPendingLeaveCount(count);
+        })
+        .catch(() => {}),
+      api
+        .getThreads()
+        .then((res) => {
+          if (!mounted) return;
+          const total = (res.threads || []).reduce(
+            (sum, t) => sum + (t.unread_count || 0),
+            0
+          );
+          setUnreadMessagesCount(total);
+        })
+        .catch(() => {}),
+    ]);
+    return () => {
+      mounted = false;
+    };
+  }, [user, pathname]);
 
   const getActiveKey = () => {
+    if (pathname.includes("/pesan")) return "pesan";
     if (pathname.includes("/presensi")) return "presensi";
     if (pathname.includes("/izin")) return "izin";
     if (pathname.includes("/pengumuman")) return "pengumuman";
@@ -43,6 +101,7 @@ export default function StaffTabsLayout() {
       icon: "document-text-outline",
       activeIcon: "document-text",
       href: "/(staff)/izin",
+      badgeCount: pendingLeaveCount > 0 ? pendingLeaveCount : undefined,
     },
     {
       key: "pengumuman",
@@ -71,6 +130,26 @@ export default function StaffTabsLayout() {
     <ResponsiveShell
       navItems={navItems}
       activeKey={getActiveKey()}
+      hideNav={isChatMenu}
+      floatingAction={{
+        icon: "chatbubbles-outline",
+        activeIcon: "close",
+        isActive: isChatMenu,
+        badgeCount:
+          !isChatMenu && unreadMessagesCount > 0
+            ? unreadMessagesCount
+            : undefined,
+        accessibilityLabel: isChatMenu
+          ? "Tutup menu pesan"
+          : "Buka Pesan Wali Murid",
+        onPress: () => {
+          if (isChatMenu) {
+            router.replace(lastNonChatHrefRef.current as any);
+          } else {
+            router.push("/(staff)/pesan" as any);
+          }
+        },
+      }}
       onSelect={(href) => router.push(href as any)}
       onLogout={handleLogout}
     >

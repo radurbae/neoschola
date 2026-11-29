@@ -24,6 +24,7 @@ export interface CreateAppOptions {
   corsOrigins?: string[];
   loginRateLimit?: { windowMs: number; max: number };
   writeRateLimit?: { windowMs: number; max: number };
+  now?: () => Date;
 }
 
 export function createApp(db: Database, options: CreateAppOptions = {}) {
@@ -101,8 +102,8 @@ export function createApp(db: Database, options: CreateAppOptions = {}) {
   });
 
   app.route("/api/auth", createAuthRoutes(db));
-  app.route("/api/students", createStudentRoutes(db));
-  app.route("/api/attendance", createAttendanceRoutes(db));
+  app.route("/api/students", createStudentRoutes(db, { now: options.now }));
+  app.route("/api/attendance", createAttendanceRoutes(db, { now: options.now }));
   app.route("/api/leave-requests", createLeaveRequestRoutes(db));
   app.route("/api/academic", createAcademicRoutes(db));
   app.route("/api/announcements", createAnnouncementRoutes(db));

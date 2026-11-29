@@ -3,38 +3,40 @@ import { Database } from "bun:sqlite";
 import { createApp } from "../src/app";
 import { ensureSchema } from "../src/db/schema";
 import { seedDatabase } from "../src/db/seed";
-import { createAuthRoutes } from "../src/routes/auth";
-import { createStudentRoutes } from "../src/routes/students";
-import { createAttendanceRoutes } from "../src/routes/attendance";
-import { createLeaveRequestRoutes } from "../src/routes/leaveRequests";
-import { createAcademicRoutes } from "../src/routes/academic";
 
-function setupTestApp() {
+function getLatestSeededTuesdayWib(): string {
+  const today = new Date();
+  for (let i = 0; i <= 13; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    if (d.getDay() === 2) {
+      return d.toISOString().split("T")[0];
+    }
+  }
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(today);
+}
+
+function setupTestApp(getNow: () => Date) {
   const db = new Database(":memory:");
   db.exec("PRAGMA foreign_keys = ON;");
   ensureSchema(db);
 
-  const app = createApp(db);
-  // Mount routes
-  app.route("/api/auth", createAuthRoutes(db));
-  app.route("/api/students", createStudentRoutes(db));
-  app.route("/api/attendance", createAttendanceRoutes(db));
-  app.route("/api/leave-requests", createLeaveRequestRoutes(db));
-  app.route("/api/academic", createAcademicRoutes(db));
-
+  const app = createApp(db, { now: getNow });
   return { app, db };
 }
 
 describe("Preclient Enhancements (Delegate A)", () => {
   let app: ReturnType<typeof createApp>;
   let db: Database;
+  const targetTuesday = getLatestSeededTuesdayWib();
+  const testNow = new Date(`${targetTuesday}T08:00:00+07:00`);
 
   let budiToken: string;
   let aniToken: string;
   let adminToken: string;
 
   beforeAll(async () => {
-    const setup = setupTestApp();
+    const setup = setupTestApp(() => testNow);
     app = setup.app;
     db = setup.db;
     await seedDatabase(db, { force: true });
@@ -116,10 +118,7 @@ describe("Preclient Enhancements (Delegate A)", () => {
     expect(dataDash.attendance_trends["Sem"]).toBeDefined();
     expect(Array.isArray(dataDash.attendance_trends["7H"].points)).toBe(true);
 
-    const prev7HTotal = dataDash.attendance_trends["7H"].total;
-    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
-
-    // Ani ubah presensi massal kelas 4A hari ini: Raka SAKIT
+    // Ani ubah presensi massal kelas 4A pada sesi Matematika (sch_4a_4, SELASA 07:15-08:45): Raka SAKIT
     const resBulk = await app.request("/api/attendance/bulk", {
       method: "POST",
       headers: {
@@ -128,7 +127,8 @@ describe("Preclient Enhancements (Delegate A)", () => {
       },
       body: JSON.stringify({
         class_id: "cls_4a",
-        date: todayStr,
+        schedule_id: "sch_4a_4",
+        date: targetTuesday,
         attendances: [
           { student_id: "std_raka", status: "SAKIT", notes: "Demam berdarah" },
           { student_id: "std_dimas", status: "HADIR", notes: "" },

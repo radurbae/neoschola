@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1080, initial-scale=1.0">
+  <title>NeoSchola Promo Motion Graphic 9:16</title>
+  <style>
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/400Regular/PlusJakartaSans_400Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/500Medium/PlusJakartaSans_500Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/600SemiBold/PlusJakartaSans_600SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/700Bold/PlusJakartaSans_700Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: block;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('/fonts/800ExtraBold/PlusJakartaSans_800ExtraBold.ttf') format('truetype');
+      font-weight: 800;
+      font-style: normal;
+      font-display: block;
+    }
+
+    :root {
+      --obsidian: #141416;
+      --obsidian-hover: #27272A;
+      --obsidian-border: #2E2E32;
+      --obsidian-muted: #A1A1AA;
+      --obsidian-fg: #FAFAFA;
+      --cream-badge: #FAF3DF;
+      --cream-border: #F5E6B8;
+      --cream-text: #78350F;
+      --surface: #FFFFFF;
+      --pill-surface: #F4F4F5;
+      --ice-blue: #EAF3FE;
+      --ice-blue-text: #1D4ED8;
+      --ice-blue-cta: #D6E8FF;
+      --ice-blue-bar: #3B82F6;
+      --ice-blue-active: #1D4ED8;
+      --lavender: #EDE7FA;
+      --lavender-text: #5B21B6;
+      --mint: #E2F5E9;
+      --mint-text: #166534;
+      --butter: #FCF4DC;
+      --butter-text: #92400E;
+      --pastel-muted: #3F3F46;
+      --fg: #09090B;
+      --muted-fg: #52525B;
+      --border: #E4E4E7;
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --font-sans: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #09090B;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.preview-mode {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      transform-origin: center center;
+    }
+
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: var(--surface);
+      color: var(--fg);
+      font-family: var(--font-sans);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Safe Progress Hairline */
+    #top-progress-wrap {
+      position: absolute;
+      top: 112px;
+      left: 100px;
+      right: 100px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      opacity: 0;
+    }
+
+    .progress-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .progress-mini-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--cream-badge);
+      border: 1.5px solid var(--cream-border);
+      color: var(--cream-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(161, 161, 170, 0.25);
+      overflow: hidden;
+    }
+
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--ice-blue-active);
+    }
+
+    /* Act Layers */
+    .act-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* ACT 1: HOOK (Obsidian) */
+    #act-1 {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      padding: 170px 100px 260px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .obs-corner {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-color: var(--obsidian-border);
+      border-style: solid;
+      border-width: 0;
+    }
+    .obs-corner.tl { top: 64px; left: 64px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 14px; }
+    .obs-corner.tr { top: 64px; right: 64px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 14px; }
+    .obs-corner.bl { bottom: 64px; left: 64px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 14px; }
+    .obs-corner.br { bottom: 64px; right: 64px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 14px; }
+
+    .mask-line {
+      overflow: hidden;
+      display: block;
+    }
+
+    .hook-headline {
+      font-size: 72px;
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+    }
+
+    .hook-highlight {
+      display: inline-block;
+      background: var(--butter);
+      color: var(--butter-text);
+      padding: 4px 20px 8px;
+      border-radius: 18px;
+      margin-top: 8px;
+    }
+
+    .wa-chaos-box {
+      position: relative;
+      background: #1C1C20;
+      border: 1.5px solid var(--obsidian-border);
+      border-radius: 28px;
+      padding: 28px;
+      min-height: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .wa-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: 1.5px solid var(--obsidian-border);
+    }
+
+    .wa-group-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .wa-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: #27272A;
+      border: 1.5px solid #3F3F46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--obsidian-fg);
+    }
+
+    .wa-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--obsidian-fg);
+    }
+
+    .wa-sub {
+      font-size: 20px;
+      color: var(--obsidian-muted);
+      margin-top: 2px;
+    }
+
+    .wa-unread-pill {
+      background: var(--danger);
+      color: #FFFFFF;
+      font-size: 22px;
+      font-weight: 800;
+      padding: 8px 18px;
+      border-radius: 999px;
+    }
+
+    .wa-bubbles-stack {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-top: 8px;
+    }
+
+    .wa-bubble {
+      background: #27272A;
+      border: 1.5px solid #3F3F46;
+      border-radius: 20px;
+      padding: 18px 24px;
+      max-width: 92%;
+      transform-origin: center center;
+    }
+
+    .wa-bubble.important {
+      background: var(--butter);
+      border-color: #FDE68A;
+      color: var(--butter-text);
+      align-self: flex-start;
+    }
+
+    .wa-bubble.noise {
+      align-self: flex-end;
+      background: #232328;
+      color: var(--obsidian-fg);
+    }
+
+    .wa-bubble.noise-left {
+      align-self: flex-start;
+      background: #27272A;
+      color: var(--obsidian-fg);
+    }
+
+    .wa-sender {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      opacity: 0.85;
+    }
+
+    .wa-text {
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .wa-time {
+      font-size: 17px;
+      opacity: 0.65;
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    .pain-pills {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .pain-pill {
+      background: #27272A;
+      border: 1.5px solid #3F3F46;
+      color: var(--obsidian-fg);
+      padding: 14px 24px;
+      border-radius: 999px;
+      font-size: 23px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pain-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #F87171;
+    }
+
+    /* Match-cut transition overlay */
+    #matchcut-badge {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 160px;
+      height: 160px;
+      margin-left: -80px;
+      margin-top: -80px;
+      border-radius: 38px;
+      background: var(--cream-badge);
+      border: 3px solid var(--cream-border);
+      color: var(--cream-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 62px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      z-index: 45;
+      opacity: 0;
+    }
+
+    #white-curtain {
+      position: absolute;
+      inset: 0;
+      background: var(--surface);
+      z-index: 40;
+      opacity: 0;
+      clip-path: circle(0% at 50% 50%);
+    }
+
+    /* ACT 2: BRAND REVEAL */
+    #act-2 {
+      background: var(--surface);
+      padding: 200px 100px 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 56px;
+      text-align: center;
+    }
+
+    .bg-accent-card {
+      position: absolute;
+      border-radius: 36px;
+      z-index: 0;
+    }
+
+    .brand-lockup {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .hero-ns-badge {
+      width: 140px;
+      height: 140px;
+      border-radius: 34px;
+      background: var(--cream-badge);
+      border: 2.5px solid var(--cream-border);
+      color: var(--cream-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .brand-wordmark {
+      font-size: 92px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      color: var(--fg);
+      line-height: 1;
+    }
+
+    .brand-tagline {
+      font-size: 42px;
+      font-weight: 700;
+      color: var(--muted-fg);
+      line-height: 1.3;
+      max-width: 780px;
+    }
+
+    .role-trio-wrap {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .role-trio {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      width: 100%;
+    }
+
+    .role-mini-card {
+      border-radius: 26px;
+      padding: 32px 22px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 220px;
+    }
+
+    .role-mini-card.mint { background: var(--mint); color: var(--mint-text); }
+    .role-mini-card.ice { background: var(--ice-blue); color: var(--ice-blue-text); }
+    .role-mini-card.butter { background: var(--butter); color: var(--butter-text); }
+
+    .role-mini-tag {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--pastel-muted);
+      margin-bottom: 10px;
+    }
+
+    .role-mini-title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .role-mini-sub {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--pastel-muted);
+      margin-top: 14px;
+      line-height: 1.35;
+    }
+
+    .pwa-pill {
+      position: relative;
+      z-index: 2;
+      background: var(--pill-surface);
+      color: var(--fg);
+      border: 1.5px solid var(--border);
+      padding: 18px 32px;
+      border-radius: 999px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    /* SHARED DEMO STAGE (ACTS 3, 4, 5) */
+    #demo-stage {
+      background: var(--surface);
+      padding: 174px 96px 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .role-switcher-pill {
+      position: relative;
+      background: var(--pill-surface);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: 780px;
+      height: 70px;
+    }
+
+    #role-indicator {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      width: 254px;
+      height: 52px;
+      border-radius: 999px;
+      background: var(--obsidian);
+      z-index: 1;
+    }
+
+    .role-switch-tab {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+      font-weight: 700;
+      color: var(--muted-fg);
+    }
+
+    .demo-headline-block {
+      width: 100%;
+      text-align: center;
+      min-height: 148px;
+      position: relative;
+    }
+
+    .demo-headline-item {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      opacity: 0;
+    }
+
+    .demo-h2 {
+      font-size: 56px;
+      font-weight: 800;
+      letter-spacing: -0.022em;
+      line-height: 1.14;
+      color: var(--fg);
+    }
+
+    .demo-sub {
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--muted-fg);
+    }
+
+    /* Obsidian Phone Frame */
+    .phone-wrap {
+      position: relative;
+      width: 720px;
+      height: 1070px;
+      margin-top: 4px;
+    }
+
+    .phone-frame {
+      width: 100%;
+      height: 100%;
+      background: var(--obsidian);
+      border-radius: 56px;
+      padding: 18px;
+      border: 2px solid #2E2E32;
+      box-shadow: 0 32px 70px rgba(9, 9, 11, 0.16);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-screen {
+      position: relative;
+      flex: 1;
+      background: var(--surface);
+      border-radius: 40px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-statusbar {
+      height: 54px;
+      padding: 14px 32px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+
+    .phone-island {
+      width: 136px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--obsidian);
+    }
+
+    .phone-app-header {
+      padding: 18px 28px 16px;
+      border-bottom: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .phone-app-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .phone-ns-sm {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--cream-badge);
+      border: 1.5px solid var(--cream-border);
+      color: var(--cream-text);
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .phone-school {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--fg);
+    }
+
+    .phone-role-name {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--muted-fg);
+    }
+
+    .phone-screen-body {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .screen-pane {
+      position: absolute;
+      inset: 0;
+      padding: 24px 28px 110px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      opacity: 0;
+    }
+
+    .phone-dock {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 20px;
+      height: 68px;
+      background: var(--obsidian);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 24px;
+      z-index: 15;
+    }
+
+    .dock-dot {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--obsidian-muted);
+    }
+
+    .dock-dot.active {
+      background: var(--obsidian-hover);
+      color: var(--ice-blue-cta);
+    }
+
+    /* UI Inside Phone - Act 3 */
+    .pane-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pane-h3 {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .pane-date {
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--muted-fg);
+    }
+
+    .btn-obsidian {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      border-radius: 18px;
+      padding: 18px 24px;
+      font-size: 23px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transform-origin: center center;
+    }
+
+    .btn-ice {
+      background: var(--ice-blue-cta);
+      color: var(--fg);
+      border-radius: 18px;
+      padding: 18px 24px;
+      font-size: 23px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .student-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .student-row {
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+    }
+
+    .student-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .student-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--pill-surface);
+      color: var(--fg);
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .student-name {
+      font-size: 23px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+
+    .student-nis {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--muted-fg);
+    }
+
+    .status-chip {
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 19px;
+      font-weight: 800;
+      background: var(--pill-surface);
+      color: var(--muted-fg);
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .status-chip.mint {
+      background: var(--mint);
+      color: var(--mint-text);
+    }
+
+    .status-chip.butter {
+      background: var(--butter);
+      color: var(--butter-text);
+    }
+
+    /* Floating Wali Murid Sync Card (Act 3 Finale) */
+    #wali-sync-card {
+      position: absolute;
+      left: -36px;
+      right: -36px;
+      bottom: 108px;
+      background: var(--mint);
+      border: 2px solid #BBF7D0;
+      border-radius: 28px;
+      padding: 26px 28px;
+      box-shadow: 0 24px 50px rgba(9, 9, 11, 0.16);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      opacity: 0;
+    }
+
+    .sync-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sync-tag {
+      background: #FFFFFF;
+      color: var(--mint-text);
+      font-size: 18px;
+      font-weight: 800;
+      padding: 6px 16px;
+      border-radius: 999px;
+    }
+
+    .sync-time {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--mint-text);
+    }
+
+    .sync-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .sync-title {
+      font-size: 29px;
+      font-weight: 800;
+      color: var(--fg);
+      line-height: 1.2;
+    }
+
+    .sync-sub {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--pastel-muted);
+      margin-top: 4px;
+    }
+
+    .sparkline-box {
+      background: var(--ice-blue);
+      border-radius: 18px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 82px;
+    }
+
+    .spark-bar {
+      width: 14px;
+      border-radius: 5px;
+      background: var(--ice-blue-bar);
+      height: 10px;
+    }
+
+    .spark-bar.active {
+      background: var(--ice-blue-active);
+    }
+
+    /* UI Inside Phone - Act 4 */
+    .bento-panel {
+      border-radius: 24px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bento-panel.butter { background: var(--butter); }
+    .bento-panel.mint { background: var(--mint); }
+    .bento-panel.ice { background: var(--ice-blue); }
+    .bento-panel.lavender { background: var(--lavender); }
+
+    .bento-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .bento-kicker {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--pastel-muted);
+    }
+
+    .bento-badge {
+      background: #FFFFFF;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .bento-title {
+      font-size: 27px;
+      font-weight: 800;
+      color: var(--fg);
+      line-height: 1.25;
+    }
+
+    .bento-body {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--pastel-muted);
+      line-height: 1.4;
+    }
+
+    .read-track {
+      height: 12px;
+      border-radius: 999px;
+      background: var(--ice-blue-bar);
+      overflow: hidden;
+    }
+
+    .read-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--ice-blue-active);
+      width: 64%;
+    }
+
+    /* UI Inside Phone - Act 5 */
+    .spp-card-pending {
+      background: var(--butter);
+      border-radius: 24px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .spp-amount {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--fg);
+    }
+
+    .spp-meta {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--butter-text);
+    }
+
+    /* Floating Kuitansi Digital Hero Card */
+    #receipt-hero-card {
+      position: absolute;
+      left: -34px;
+      right: -34px;
+      top: 295px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 30px;
+      padding: 32px;
+      box-shadow: 0 28px 64px rgba(9, 9, 11, 0.22);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      opacity: 0;
+    }
+
+    .receipt-header {
+      background: var(--mint);
+      border-radius: 20px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .receipt-check-circle {
+      width: 54px;
+      height: 54px;
+      border-radius: 999px;
+      background: #166534;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .receipt-status {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--mint-text);
+    }
+
+    .receipt-number {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--pastel-muted);
+      margin-top: 2px;
+    }
+
+    .receipt-dashed {
+      border-top: 2px dashed var(--border);
+    }
+
+    .receipt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 22px;
+    }
+
+    .receipt-label {
+      font-weight: 600;
+      color: var(--muted-fg);
+    }
+
+    .receipt-val {
+      font-weight: 800;
+      color: var(--fg);
+    }
+
+    #archive-pill {
+      position: absolute;
+      left: 50%;
+      bottom: -86px;
+      transform: translateX(-50%);
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      padding: 16px 30px;
+      border-radius: 999px;
+      font-size: 22px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      z-index: 26;
+    }
+
+    /* Animated Touch Cursor */
+    #touch-cursor {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      margin-left: -29px;
+      margin-top: -29px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cursor-ring {
+      width: 58px;
+      height: 58px;
+      border-radius: 999px;
+      background: rgba(20, 20, 22, 0.16);
+      border: 3px solid #141416;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(9, 9, 11, 0.25);
+    }
+
+    .cursor-core {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 3px solid #141416;
+    }
+
+    #touch-ripple {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 90px;
+      height: 90px;
+      margin-left: -45px;
+      margin-top: -45px;
+      border-radius: 999px;
+      border: 4px solid var(--ice-blue-active);
+      opacity: 0;
+    }
+
+    /* ACT 6: FINALE OFFER & CTA (Obsidian Frame) */
+    #act-6 {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      padding: 185px 100px 260px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      z-index: 35;
+    }
+
+    .obs-arc {
+      position: absolute;
+      right: -180px;
+      bottom: -180px;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      border: 2px solid var(--obsidian-border);
+      pointer-events: none;
+    }
+
+    .obs-arc.inner {
+      right: -80px;
+      bottom: -80px;
+      width: 480px;
+      height: 480px;
+    }
+
+    .act6-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .act6-lockup {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .act6-badge {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: var(--cream-badge);
+      border: 2px solid var(--cream-border);
+      color: var(--cream-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 800;
+    }
+
+    .act6-brand {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--obsidian-fg);
+    }
+
+    .act6-kicker {
+      background: var(--butter);
+      color: var(--butter-text);
+      padding: 10px 24px;
+      border-radius: 999px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .act6-headline {
+      font-size: 72px;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--obsidian-fg);
+    }
+
+    .act6-price-stamp {
+      position: relative;
+      z-index: 2;
+      background: var(--mint);
+      color: var(--mint-text);
+      border-radius: 28px;
+      padding: 28px 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .stamp-main {
+      font-size: 68px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+
+    .stamp-sub {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--pastel-muted);
+    }
+
+    .act6-facts {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+      max-width: 820px;
+      background: #1C1C20;
+      border: 1.5px solid var(--obsidian-border);
+      border-radius: 24px;
+      padding: 26px 32px;
+    }
+
+    .fact-line {
+      font-size: 24px;
+      font-weight: 600;
+      color: #E4E4E7;
+      line-height: 1.4;
+    }
+
+    .act6-ctas {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .cta-primary-pill {
+      background: var(--ice-blue-cta);
+      color: var(--fg);
+      border-radius: 26px;
+      padding: 26px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .cta-primary-url {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .cta-primary-sub {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--pastel-muted);
+    }
+
+    .cta-secondary-pill {
+      background: var(--obsidian-hover);
+      border: 1.5px solid #3F3F46;
+      color: var(--obsidian-fg);
+      border-radius: 24px;
+      padding: 22px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .cta-sec-wa {
+      font-size: 32px;
+      font-weight: 800;
+    }
+
+    .cta-sec-sub {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--obsidian-muted);
+    }
+
+    .act6-trust {
+      position: relative;
+      z-index: 2;
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--obsidian-muted);
+    }
+
+    /* Interactive Preview Bar (hidden in ?render=1) */
+    #preview-controls {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 20, 22, 0.92);
+      border: 1px solid #3F3F46;
+      border-radius: 999px;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #FAFAFA;
+      z-index: 999;
+      font-size: 14px;
+    }
+
+    #preview-controls button {
+      background: var(--ice-blue-cta);
+      color: var(--fg);
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #preview-scrubber {
+      width: 260px;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap" id="stage-wrap">
+    <div id="stage">
+      <!-- Top Progress Bar -->
+      <div id="top-progress-wrap">
+        <div class="progress-brand" id="progress-brand">
+          <div class="progress-mini-badge">NS</div>
+          <span>NeoSchola</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill"></div>
+        </div>
+        <div class="tabular-nums" id="progress-time" style="font-size: 20px; font-weight: 700;">00:00</div>
+      </div>
+
+      <!-- ACT 1: HOOK -->
+      <div class="act-layer" id="act-1">
+        <div class="obs-corner tl"></div>
+        <div class="obs-corner tr"></div>
+        <div class="obs-corner bl"></div>
+        <div class="obs-corner br"></div>
+
+        <div class="hook-headline">
+          <span class="mask-line"><span id="h1-l1" style="display:inline-block;">Izin sakit anak</span></span>
+          <span class="mask-line"><span id="h1-l2" style="display:inline-block;">tenggelam lagi</span></span>
+          <span class="mask-line"><span id="h1-l3" class="hook-highlight">di grup WA?</span></span>
+        </div>
+
+        <div class="wa-chaos-box" id="wa-chaos-box">
+          <div class="wa-header">
+            <div class="wa-group-info">
+              <div class="wa-avatar">4A</div>
+              <div>
+                <div class="wa-title">Grup Kelas 4A · SDN Nusantara</div>
+                <div class="wa-sub">Wali Kelas, 28 Wali Murid</div>
+              </div>
+            </div>
+            <div class="wa-unread-pill tabular-nums" id="wa-unread-pill">12 baru</div>
+          </div>
+
+          <div class="wa-bubbles-stack" id="wa-bubbles-stack">
+            <div class="wa-bubble important" id="bub-1">
+              <div class="wa-sender">Ibu Raka (Wali Murid)</div>
+              <div class="wa-text">Bu Ani, Raka izin sakit demam hari ini, surat menyusul</div>
+              <div class="wa-time tabular-nums">06.31</div>
+            </div>
+            <div class="wa-bubble noise" id="bub-2">
+              <div class="wa-sender">Wali Bima</div>
+              <div class="wa-text">Mohon info PR Matematika halaman berapa ya?</div>
+              <div class="wa-time tabular-nums">06.32</div>
+            </div>
+            <div class="wa-bubble noise-left" id="bub-3">
+              <div class="wa-sender">Wali Citra</div>
+              <div class="wa-text">[Foto] Bukti transfer SPP November sudah saya kirim</div>
+              <div class="wa-time tabular-nums">06.33</div>
+            </div>
+            <div class="wa-bubble noise" id="bub-4">
+              <div class="wa-sender">Wali Dani</div>
+              <div class="wa-text">Siap bu, terima kasih infonya</div>
+              <div class="wa-time tabular-nums">06.34</div>
+            </div>
+            <div class="wa-bubble noise-left" id="bub-5">
+              <div class="wa-sender">Wali Nadia</div>
+              <div class="wa-text">Maaf bu, kuitansi SPP bulan lalu hilang, bisa minta ulang?</div>
+              <div class="wa-time tabular-nums">06.35</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pain-pills">
+          <div class="pain-pill" id="pain-1"><span class="pain-dot"></span>Absen manual</div>
+          <div class="pain-pill" id="pain-2"><span class="pain-dot"></span>Bukti SPP tercecer</div>
+          <div class="pain-pill" id="pain-3"><span class="pain-dot"></span>Edaran tak terbaca</div>
+        </div>
+      </div>
+
+      <!-- MATCH CUT OVERLAY -->
+      <div id="white-curtain"></div>
+      <div id="matchcut-badge">NS</div>
+
+      <!-- ACT 2: BRAND REVEAL -->
+      <div class="act-layer" id="act-2">
+        <div class="bg-accent-card" id="a2-bg-1" style="top:190px; left:-90px; width:360px; height:360px; background:var(--ice-blue); opacity:0.65;"></div>
+        <div class="bg-accent-card" id="a2-bg-2" style="bottom:230px; right:-80px; width:340px; height:340px; background:var(--lavender); opacity:0.65;"></div>
+
+        <div class="brand-lockup">
+          <div class="hero-ns-badge" id="a2-badge">NS</div>
+          <div class="mask-line"><div class="brand-wordmark" id="a2-wordmark">NeoSchola</div></div>
+          <div class="brand-tagline" id="a2-tagline">Satu Portal Rapi untuk Tata Kelola Sekolah.</div>
+        </div>
+
+        <div class="role-trio-wrap">
+          <div class="role-trio">
+            <div class="role-mini-card mint" id="a2-card-1">
+              <div>
+                <div class="role-mini-tag">PERAN 01</div>
+                <div class="role-mini-title">Wali Murid</div>
+              </div>
+              <div class="role-mini-sub">Presensi, izin, tugas & kuitansi SPP</div>
+            </div>
+            <div class="role-mini-card ice" id="a2-card-2">
+              <div>
+                <div class="role-mini-tag">PERAN 02</div>
+                <div class="role-mini-title">Wali Kelas</div>
+              </div>
+              <div class="role-mini-sub">Absen massal & setujui izin resmi</div>
+            </div>
+            <div class="role-mini-card butter" id="a2-card-3">
+              <div>
+                <div class="role-mini-tag">PERAN 03</div>
+                <div class="role-mini-title">Admin TU</div>
+              </div>
+              <div class="role-mini-sub">Verifikasi SPP & kuitansi bernomor</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pwa-pill" id="a2-pwa">Akses lewat browser HP & laptop · Tanpa instal aplikasi</div>
+      </div>
+
+      <!-- ACTS 3, 4, 5: INTERACTIVE PORTAL DEMO STAGE -->
+      <div class="act-layer" id="demo-stage">
+        <div class="role-switcher-pill" id="role-switcher">
+          <div id="role-indicator"></div>
+          <div class="role-switch-tab" id="tab-guru">Wali Kelas</div>
+          <div class="role-switch-tab" id="tab-wali">Wali &amp; Guru</div>
+          <div class="role-switch-tab" id="tab-tu">Admin TU</div>
+        </div>
+
+        <div class="demo-headline-block">
+          <div class="demo-headline-item" id="head-act3">
+            <div class="demo-h2">Absen 1 Kelas Sekejap</div>
+            <div class="demo-sub">Simpan dari guru, orang tua langsung tahu</div>
+          </div>
+          <div class="demo-headline-item" id="head-act4">
+            <div class="demo-h2">Izin &amp; Edaran Tercatat Resmi</div>
+            <div class="demo-sub">Anti tenggelam, keterbacaan terpantau</div>
+          </div>
+          <div class="demo-headline-item" id="head-act5">
+            <div class="demo-h2">Verifikasi SPP &amp; Kuitansi Sah</div>
+            <div class="demo-sub">Arsip bernomor rapi tanpa cek mutasi manual</div>
+          </div>
+        </div>
+
+        <div class="phone-wrap" id="phone-wrap">
+          <div class="phone-frame">
+            <div class="phone-screen">
+              <div class="phone-statusbar">
+                <span class="tabular-nums" id="phone-clock">06:48</span>
+                <div class="phone-island"></div>
+                <span>LTE · 100%</span>
+              </div>
+
+              <div class="phone-app-header">
+                <div class="phone-app-brand">
+                  <div class="phone-ns-sm">NS</div>
+                  <div>
+                    <div class="phone-school">SDN Nusantara Harapan</div>
+                    <div class="phone-role-name" id="phone-role-label">Ibu Ani Wijayanti · Wali Kelas 4A</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="phone-screen-body">
+                <!-- PANE 3: PRESENSI MASSAL -->
+                <div class="screen-pane" id="pane-3">
+                  <div class="pane-title-row">
+                    <div class="pane-h3">Presensi Kelas 4A</div>
+                    <div class="pane-date">Senin, 25 Nov</div>
+                  </div>
+
+                  <div class="btn-obsidian" id="btn-all-present">
+                    <span>Tandai Semua Hadir</span>
+                  </div>
+
+                  <div class="student-list">
+                    <div class="student-row" id="stu-1">
+                      <div class="student-info">
+                        <div class="student-avatar">RP</div>
+                        <div>
+                          <div class="student-name">Raka Pratama</div>
+                          <div class="student-nis tabular-nums">NIS 2024011 · 4A</div>
+                        </div>
+                      </div>
+                      <div class="status-chip" id="chip-1">Belum</div>
+                    </div>
+
+                    <div class="student-row" id="stu-2">
+                      <div class="student-info">
+                        <div class="student-avatar">DM</div>
+                        <div>
+                          <div class="student-name">Dimas Mahendra</div>
+                          <div class="student-nis tabular-nums">NIS 2024014 · 4A</div>
+                        </div>
+                      </div>
+                      <div class="status-chip" id="chip-2">Belum</div>
+                    </div>
+
+                    <div class="student-row" id="stu-3">
+                      <div class="student-info">
+                        <div class="student-avatar">AZ</div>
+                        <div>
+                          <div class="student-name">Aulia Zahra</div>
+                          <div class="student-nis tabular-nums">NIS 2024019 · 4A</div>
+                        </div>
+                      </div>
+                      <div class="status-chip" id="chip-3">Belum</div>
+                    </div>
+
+                    <div class="student-row" id="stu-4">
+                      <div class="student-info">
+                        <div class="student-avatar">BS</div>
+                        <div>
+                          <div class="student-name">Bagas Saputra</div>
+                          <div class="student-nis tabular-nums">NIS 2024022 · 4A</div>
+                        </div>
+                      </div>
+                      <div class="status-chip" id="chip-4">Belum</div>
+                    </div>
+                  </div>
+
+                  <div class="btn-ice" id="btn-save-attendance" style="margin-top: 6px;">Simpan Presensi</div>
+                </div>
+
+                <!-- PANE 4: IZIN & PENGUMUMAN -->
+                <div class="screen-pane" id="pane-4">
+                  <div class="bento-panel butter" id="izin-card">
+                    <div class="bento-row-head">
+                      <span class="bento-kicker">PENGAJUAN IZIN SISWA</span>
+                      <span class="bento-badge" id="izin-status-badge" style="color: var(--butter-text);">Menunggu</span>
+                    </div>
+                    <div class="bento-title">Nadia Putri (Kelas 2B)</div>
+                    <div class="bento-body">Alasan: Sakit demam · Surat keterangan dokter terlampir</div>
+                    <div class="btn-obsidian" id="btn-approve-izin" style="margin-top: 6px; padding: 16px 22px;">
+                      <span id="btn-approve-text">Setujui Permohonan Izin</span>
+                    </div>
+                  </div>
+
+                  <div class="bento-panel ice" id="announce-card">
+                    <div class="bento-row-head">
+                      <span class="bento-kicker">PENGUMUMAN RESMI</span>
+                      <span class="bento-badge tabular-nums" id="ack-counter" style="color: var(--ice-blue-text);">18/28 Dibaca</span>
+                    </div>
+                    <div class="bento-title">Jadwal PTS Semester Ganjil</div>
+                    <div class="read-track"><div class="read-fill" id="ack-bar-fill"></div></div>
+                    <div class="btn-ice" id="btn-ack-read" style="margin-top: 4px; padding: 15px 20px; background: #FFFFFF; border: 1.5px solid var(--ice-blue-bar); color: var(--ice-blue-text);">
+                      <span id="btn-ack-text">Konfirmasi Baca Edaran</span>
+                    </div>
+                  </div>
+
+                  <div class="bento-panel lavender" style="padding: 18px 22px; gap: 6px;">
+                    <div class="bento-row-head">
+                      <span class="bento-kicker" style="color: var(--lavender-text);">PESAN WALI KELAS</span>
+                      <span class="bento-badge tabular-nums" style="color: var(--lavender-text);">07.00 - 15.00</span>
+                    </div>
+                    <div class="bento-body" style="font-size: 20px;">Komunikasi terstruktur sesuai jam dinas sekolah</div>
+                  </div>
+                </div>
+
+                <!-- PANE 5: KEUANGAN TU & SPP -->
+                <div class="screen-pane" id="pane-5">
+                  <div class="pane-title-row">
+                    <div class="pane-h3">Verifikasi Pembayaran</div>
+                    <div class="pane-date">1 Antrean</div>
+                  </div>
+
+                  <div class="spp-card-pending" id="spp-pending-card">
+                    <div class="bento-row-head">
+                      <span class="bento-kicker">TAGIHAN SPP NOVEMBER 2026</span>
+                      <span class="bento-badge" style="color: var(--butter-text);">Verifikasi TU</span>
+                    </div>
+                    <div class="bento-title">Raka Pratama · Kelas 4A</div>
+                    <div class="spp-amount tabular-nums">Rp 250.000</div>
+                    <div class="spp-meta tabular-nums">Ref Transfer: TRF-BRI-88412 · 08.15 WIB</div>
+                    <div class="btn-obsidian" id="btn-verify-spp" style="margin-top: 8px;">
+                      Verifikasi Lunas &amp; Terbitkan Kuitansi
+                    </div>
+                  </div>
+
+                  <div class="bento-panel ice" style="padding: 20px 24px; gap: 8px;">
+                    <div class="bento-row-head">
+                      <span class="bento-kicker">REKAP KAS BULAN INI</span>
+                      <span class="bento-badge tabular-nums" style="color: var(--ice-blue-text);">Tertib</span>
+                    </div>
+                    <div class="bento-body">Setiap transaksi lunas otomatis mencatat nomor seri kuitansi sah ke portal orang tua.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Phone Bottom Floating Dock -->
+              <div class="phone-dock">
+                <div class="dock-dot" id="dock-0">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                </div>
+                <div class="dock-dot" id="dock-1">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </div>
+                <div class="dock-dot" id="dock-2">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/></svg>
+                </div>
+                <div class="dock-dot" id="dock-3">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Sync Card (Act 3) -->
+          <div id="wali-sync-card">
+            <div class="sync-top">
+              <span class="sync-tag">PORTAL WALI MURID · LIVE SYNC</span>
+              <span class="sync-time tabular-nums">06.48 WIB</span>
+            </div>
+            <div class="sync-main">
+              <div>
+                <div class="sync-title">Raka Pratama (4A) · Hadir Tepat Waktu</div>
+                <div class="sync-sub">Status otomatis tampil di HP orang tua</div>
+              </div>
+              <div class="sparkline-box" id="sparkline-box">
+                <div class="spark-bar" data-h="34"></div>
+                <div class="spark-bar" data-h="46"></div>
+                <div class="spark-bar" data-h="40"></div>
+                <div class="spark-bar" data-h="52"></div>
+                <div class="spark-bar active" data-h="58"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Digital Receipt Card (Act 5) -->
+          <div id="receipt-hero-card">
+            <div class="receipt-header">
+              <div class="receipt-check-circle">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <path id="receipt-check-path" d="M5 13l4 4L19 7" stroke-dasharray="30" stroke-dashoffset="30"/>
+                </svg>
+              </div>
+              <div>
+                <div class="receipt-status">LUNAS TERVERIFIKASI</div>
+                <div class="receipt-number tabular-nums">Kuitansi Digital No. NS-202611-042</div>
+              </div>
+            </div>
+
+            <div class="receipt-row"><span class="receipt-label">Siswa</span><span class="receipt-val">Raka Pratama (Kelas 4A)</span></div>
+            <div class="receipt-row"><span class="receipt-label">Tagihan</span><span class="receipt-val">SPP November 2026</span></div>
+            <div class="receipt-dashed"></div>
+            <div class="receipt-row"><span class="receipt-label">Nominal Sah</span><span class="receipt-val tabular-nums" style="font-size: 30px; color: var(--mint-text);">Rp 250.000</span></div>
+            <div class="receipt-row"><span class="receipt-label">Verifikator TU</span><span class="receipt-val">Hendra Setiawan</span></div>
+          </div>
+
+          <div id="archive-pill">Arsip kuitansi tersimpan permanen · Cek kapan saja</div>
+
+          <!-- Animated Touch Cursor -->
+          <div id="touch-cursor">
+            <div id="touch-ripple"></div>
+            <div class="cursor-ring"><div class="cursor-core"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACT 6: OFFER & CTA (Obsidian Frame) -->
+      <div class="act-layer" id="act-6">
+        <div class="obs-arc"></div>
+        <div class="obs-arc inner"></div>
+
+        <div class="act6-header">
+          <div class="act6-lockup" id="a6-lockup">
+            <div class="act6-badge">NS</div>
+            <div class="act6-brand">NeoSchola</div>
+          </div>
+          <div class="act6-kicker" id="a6-kicker">PROGRAM PILOT SEKOLAH PERINTIS</div>
+          <div class="act6-headline" id="a6-headline">Uji Coba Penuh<br>1 Bulan Pertama</div>
+        </div>
+
+        <div class="act6-price-stamp" id="a6-stamp">
+          <div class="stamp-main tabular-nums">GRATIS · Rp 0</div>
+          <div class="stamp-sub">Tanpa biaya awal, tanpa kontrak panjang</div>
+        </div>
+
+        <div class="act6-facts" id="a6-facts">
+          <div class="fact-line">Termasuk bantuan input data awal &amp; pendampingan Guru/TU</div>
+          <div class="fact-line tabular-nums">Pasca-pilot mulai Rp 4.000/siswa/bulan (min. Rp 400.000)</div>
+        </div>
+
+        <div class="act6-ctas" id="a6-ctas">
+          <div class="cta-primary-pill" id="a6-cta-1">
+            <div class="cta-primary-url">neoschola.floc.site</div>
+            <div class="cta-primary-sub">Buka Demo Interaktif Langsung di Browser</div>
+          </div>
+          <div class="cta-secondary-pill" id="a6-cta-2">
+            <div class="cta-sec-wa tabular-nums">WA +62 857-9170-2218</div>
+            <div class="cta-sec-sub">Jadwalkan Demo 15 Menit untuk Sekolah Anda</div>
+          </div>
+        </div>
+
+        <div class="act6-trust" id="a6-trust">Berbasis Web · Tanpa Instal Aplikasi · Sesuai Prinsip UU PDP</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="preview-controls" style="display: none;">
+    <button id="btn-play" type="button">Pause</button>
+    <input id="preview-scrubber" type="range" min="0" max="2039" value="0">
+    <span id="preview-time" class="tabular-nums">0.00s / 34.00s</span>
+  </div>
+
+  <script>
+    const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const invLerp = (a, b, v) => clamp01((v - a) / (b - a));
+    const easeOutExpo = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+    const easeInOutCubic = (t) => {
+      const x = clamp01(t);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+    const easeOutBack = (t, s = 1.7) => {
+      const x = clamp01(t) - 1;
+      return 1 + (s + 1) * x * x * x + s * x * x;
+    };
+
+    // Analytical damped spring starting at t0: returns 0 -> ~1 with natural overshoot
+    function spring(t, t0, { stiffness = 240, damping = 18, mass = 1 } = {}) {
+      const dt = t - t0;
+      if (dt <= 0) return 0;
+      const w0 = Math.sqrt(stiffness / mass);
+      const zeta = damping / (2 * Math.sqrt(stiffness * mass));
+      if (zeta < 1) {
+        const wd = w0 * Math.sqrt(1 - zeta * zeta);
+        const A = 1;
+        const B = (zeta * w0) / wd;
+        return 1 - Math.exp(-zeta * w0 * dt) * (A * Math.cos(wd * dt) + B * Math.sin(wd * dt));
+      }
+      return 1 - Math.exp(-w0 * dt) * (1 + w0 * dt);
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    function setLayer(el, visible, opacity = 1, transform = '') {
+      if (!visible || opacity <= 0.001) {
+        el.style.opacity = '0';
+        el.style.visibility = 'hidden';
+      } else {
+        el.style.visibility = 'visible';
+        el.style.opacity = String(opacity);
+        if (transform !== '') el.style.transform = transform;
+      }
+    }
+
+    window.renderFrame = function renderFrame(frameIndex, totalFrames = 2040, fps = 60) {
+      const t = frameIndex / fps;
+      const progress = clamp01(frameIndex / Math.max(1, totalFrames - 1));
+
+      // Top Progress Bar (visible from 5.5s onward, adapts color to light/dark canvas)
+      const progWrap = $('top-progress-wrap');
+      const progAlpha = invLerp(5.5, 5.9, t);
+      const onDark = t >= 26.85;
+      progWrap.style.opacity = String(progAlpha);
+      $('progress-brand').style.color = onDark ? '#FAFAFA' : '#09090B';
+      $('progress-time').style.color = onDark ? '#A1A1AA' : '#52525B';
+      $('progress-fill').style.width = `${(progress * 100).toFixed(2)}%`;
+      $('progress-fill').style.background = onDark ? '#D6E8FF' : '#2563EB';
+      const secStr = Math.floor(t).toString().padStart(2, '0');
+      $('progress-time').textContent = `00:${secStr}`;
+
+      // ================= ACT 1 (0.0s - 5.5s) =================
+      const act1Active = t < 5.55;
+      const act1Layer = $('act-1');
+      if (act1Active) {
+        setLayer(act1Layer, true, 1);
+
+        // Masked headline reveal
+        const l1 = easeOutExpo(invLerp(0.05, 0.55, t));
+        const l2 = easeOutExpo(invLerp(0.22, 0.72, t));
+        const l3 = easeOutExpo(invLerp(0.40, 0.90, t));
+        $('h1-l1').style.transform = `translateY(${lerp(110, 0, l1)}%)`;
+        $('h1-l2').style.transform = `translateY(${lerp(110, 0, l2)}%)`;
+        $('h1-l3').style.transform = `translateY(${lerp(110, 0, l3)}%)`;
+
+        // WA Box container entrance & implode before match-cut
+        const boxIn = easeOutExpo(invLerp(0.55, 1.15, t));
+        const implode = easeInOutCubic(invLerp(4.75, 5.10, t));
+        const boxScale = lerp(0.95, 1, boxIn) * lerp(1, 0.08, implode);
+        $('wa-chaos-box').style.opacity = String(boxIn * (1 - implode));
+        $('wa-chaos-box').style.transform = `translateY(${lerp(40, 0, boxIn)}px) scale(${boxScale})`;
+
+        // Unread counter tick 12 -> 99+
+        const unreadNum = Math.round(lerp(12, 100, invLerp(1.4, 3.8, t)));
+        $('wa-unread-pill').textContent = unreadNum >= 99 ? '99+ baru' : `${unreadNum} baru`;
+
+        // 5 Chat Bubbles synced exactly to 1.5, 2.0, 2.5, 3.0, 3.5s
+        const bubbleStarts = [1.5, 2.0, 2.5, 3.0, 3.5];
+        const tilts = [-0.6, 0.7, -0.5, 0.6, -0.4];
+        bubbleStarts.forEach((bt, idx) => {
+          const el = $('bub-' + (idx + 1));
+          const s = spring(t, bt, { stiffness: 320, damping: 20 });
+          const alpha = clamp01(s * 1.6);
+          el.style.opacity = String(alpha);
+          el.style.transform = `translateY(${lerp(28, 0, s)}px) scale(${lerp(0.9, 1, s)}) rotate(${tilts[idx] * s}deg)`;
+        });
+
+        // Pain pills at 3.55s, 3.70s, 3.85s
+        [3.55, 3.70, 3.85].forEach((pt, idx) => {
+          const el = $('pain-' + (idx + 1));
+          const p = spring(t, pt, { stiffness: 280, damping: 20 });
+          el.style.opacity = String(clamp01(p * 1.5) * (1 - implode));
+          el.style.transform = `translateY(${lerp(24, 0, p)}px) scale(${lerp(0.92, 1, p)})`;
+        });
+      } else {
+        setLayer(act1Layer, false);
+      }
+
+      // Match-cut badge & white curtain wipe (4.95s - 5.75s)
+      const mcShow = t >= 4.95 && t <= 5.75;
+      const mcBadge = $('matchcut-badge');
+      const curtain = $('white-curtain');
+      if (mcShow) {
+        const badgePop = spring(t, 4.98, { stiffness: 340, damping: 19 });
+        const badgeFadeOut = 1 - invLerp(5.45, 5.70, t);
+        mcBadge.style.opacity = String(clamp01(badgePop * 2) * badgeFadeOut);
+        mcBadge.style.transform = `scale(${lerp(0.2, 1.05, badgePop)})`;
+
+        const wipeP = easeInOutCubic(invLerp(5.12, 5.52, t));
+        const wipeFade = 1 - invLerp(5.52, 5.74, t);
+        curtain.style.opacity = String(wipeFade);
+        curtain.style.clipPath = `circle(${(wipeP * 135).toFixed(1)}% at 50% 50%)`;
+      } else {
+        mcBadge.style.opacity = '0';
+        curtain.style.opacity = '0';
+      }
+
+      // ================= ACT 2 (5.5s - 8.5s) =================
+      const act2Active = t >= 5.45 && t < 8.70;
+      const act2Layer = $('act-2');
+      if (act2Active) {
+        const exit2 = easeInOutCubic(invLerp(8.25, 8.65, t));
+        setLayer(act2Layer, true, 1 - exit2, `translateY(${lerp(0, -40, exit2)}px)`);
+
+        const bPop = spring(t, 5.52, { stiffness: 250, damping: 18 });
+        $('a2-badge').style.opacity = String(clamp01(bPop * 2));
+        $('a2-badge').style.transform = `scale(${lerp(0.6, 1, bPop)})`;
+
+        const wReveal = easeOutExpo(invLerp(5.65, 6.20, t));
+        $('a2-wordmark').style.transform = `translateY(${lerp(110, 0, wReveal)}%)`;
+
+        const tagIn = easeOutExpo(invLerp(5.95, 6.50, t));
+        $('a2-tagline').style.opacity = String(tagIn);
+        $('a2-tagline').style.transform = `translateY(${lerp(24, 0, tagIn)}px)`;
+
+        // Subtle background corner cards
+        const bgDrift = Math.sin((t - 5.5) * 1.2) * 14;
+        $('a2-bg-1').style.transform = `translateY(${bgDrift}px) rotate(-6deg)`;
+        $('a2-bg-2').style.transform = `translateY(${-bgDrift}px) rotate(8deg)`;
+
+        // 3 role cards cascade at 6.65, 6.80, 6.95s
+        [6.65, 6.80, 6.95].forEach((ct, idx) => {
+          const p = spring(t, ct, { stiffness: 240, damping: 20 });
+          const el = $('a2-card-' + (idx + 1));
+          el.style.opacity = String(clamp01(p * 1.5));
+          el.style.transform = `translateY(${lerp(46, 0, p)}px) scale(${lerp(0.94, 1, p)})`;
+        });
+
+        const pwaIn = easeOutExpo(invLerp(7.25, 7.75, t));
+        $('a2-pwa').style.opacity = String(pwaIn);
+        $('a2-pwa').style.transform = `translateY(${lerp(20, 0, pwaIn)}px)`;
+      } else {
+        setLayer(act2Layer, false);
+      }
+
+      // ================= ACTS 3, 4, 5: DEMO STAGE (8.5s - 26.85s) =================
+      const demoActive = t >= 8.35 && t < 27.05;
+      const demoStage = $('demo-stage');
+      if (demoActive) {
+        const enterDemo = easeOutExpo(invLerp(8.35, 8.95, t));
+        const exitDemo = easeInOutCubic(invLerp(26.45, 26.95, t));
+        setLayer(demoStage, true, enterDemo * (1 - exitDemo));
+
+        // Phone entrance lift
+        const phoneLift = easeOutExpo(invLerp(8.40, 9.15, t));
+        $('phone-wrap').style.transform = `translateY(${lerp(80, 0, phoneLift)}px) scale(${lerp(0.96, 1, phoneLift)})`;
+
+        // Role switcher indicator position: 0 = Guru (8.5-14.5), 1 = Wali & Guru (14.5-20.5), 2 = Admin TU (20.5-26.5)
+        const step1 = easeInOutCubic(invLerp(14.35, 14.80, t));
+        const step2 = easeInOutCubic(invLerp(20.35, 20.80, t));
+        const indicatorX = step1 * 254 + step2 * 254;
+        $('role-indicator').style.transform = `translateX(${indicatorX.toFixed(1)}px)`;
+
+        $('tab-guru').style.color = step1 < 0.5 ? '#FAFAFA' : '#52525B';
+        $('tab-wali').style.color = step1 >= 0.5 && step2 < 0.5 ? '#FAFAFA' : '#52525B';
+        $('tab-tu').style.color = step2 >= 0.5 ? '#FAFAFA' : '#52525B';
+
+        // Headline swap
+        const h3Op = invLerp(8.45, 8.85, t) * (1 - invLerp(14.30, 14.65, t));
+        const h4Op = invLerp(14.50, 14.85, t) * (1 - invLerp(20.30, 20.65, t));
+        const h5Op = invLerp(20.50, 20.85, t);
+        $('head-act3').style.opacity = String(h3Op);
+        $('head-act3').style.transform = `translateY(${lerp(20, 0, invLerp(8.45, 8.85, t)) - 20 * invLerp(14.30, 14.65, t)}px)`;
+        $('head-act4').style.opacity = String(h4Op);
+        $('head-act4').style.transform = `translateY(${lerp(20, 0, invLerp(14.50, 14.85, t)) - 20 * invLerp(20.30, 20.65, t)}px)`;
+        $('head-act5').style.opacity = String(h5Op);
+        $('head-act5').style.transform = `translateY(${lerp(20, 0, invLerp(20.50, 20.85, t))}px)`;
+
+        // Clock & Role label inside phone
+        if (t < 14.55) {
+          $('phone-clock').textContent = '06:48';
+          $('phone-role-label').textContent = 'Ibu Ani Wijayanti · Wali Kelas 4A';
+        } else if (t < 20.55) {
+          $('phone-clock').textContent = '07:15';
+          $('phone-role-label').textContent = 'Wali Murid & Wali Kelas · Terhubung';
+        } else {
+          $('phone-clock').textContent = '08:20';
+          $('phone-role-label').textContent = 'Hendra Setiawan · Admin Tata Usaha';
+        }
+
+        // Dock active icon
+        $('dock-0').className = 'dock-dot';
+        $('dock-1').className = t < 14.55 ? 'dock-dot active' : 'dock-dot';
+        $('dock-2').className = t >= 14.55 && t < 20.55 ? 'dock-dot active' : 'dock-dot';
+        $('dock-3').className = t >= 20.55 ? 'dock-dot active' : 'dock-dot';
+
+        // Screen Panes slide horizontally
+        const p3Slide = easeInOutCubic(invLerp(14.30, 14.75, t));
+        const p4SlideIn = easeInOutCubic(invLerp(14.30, 14.75, t));
+        const p4SlideOut = easeInOutCubic(invLerp(20.30, 20.75, t));
+        const p5SlideIn = easeInOutCubic(invLerp(20.30, 20.75, t));
+
+        $('pane-3').style.opacity = String(1 - p3Slide);
+        $('pane-3').style.transform = `translateX(${-p3Slide * 120}px)`;
+
+        $('pane-4').style.opacity = String(p4SlideIn * (1 - p4SlideOut));
+        $('pane-4').style.transform = `translateX(${(1 - p4SlideIn) * 120 - p4SlideOut * 120}px)`;
+
+        $('pane-5').style.opacity = String(p5SlideIn * lerp(1, 0.22, invLerp(22.65, 23.10, t)));
+        $('pane-5').style.transform = `translateX(${(1 - p5SlideIn) * 120}px) scale(${lerp(1, 0.96, invLerp(22.65, 23.10, t))})`;
+
+        // --- ACT 3 INTERACTIONS (8.5s - 14.5s) ---
+        if (t < 14.75) {
+          // Button press feedback at 10.00s and 12.10s
+          const tapAll = Math.sin(clamp01((t - 9.96) / 0.16) * Math.PI);
+          $('btn-all-present').style.transform = `scale(${1 - 0.045 * tapAll})`;
+          const tapSave = Math.sin(clamp01((t - 12.06) / 0.16) * Math.PI);
+          $('btn-save-attendance').style.transform = `scale(${1 - 0.045 * tapSave})`;
+          $('btn-save-attendance').textContent = t >= 12.22 ? 'Presensi Tersimpan' : 'Simpan Presensi';
+          $('btn-save-attendance').style.background = t >= 12.22 ? '#E2F5E9' : '#D6E8FF';
+          $('btn-save-attendance').style.color = t >= 12.22 ? '#166534' : '#09090B';
+
+          // Student domino chips flipping at 10.12, 10.20, 10.28, 10.36
+          const chipTimes = [10.12, 10.20, 10.28, 10.36];
+          chipTimes.forEach((ct, idx) => {
+            const chip = $('chip-' + (idx + 1));
+            if (idx === 1 && t >= 11.55) {
+              chip.className = 'status-chip butter';
+              chip.textContent = 'Izin';
+              const pIzin = spring(t, 11.55, { stiffness: 320, damping: 20 });
+              chip.style.transform = `scale(${lerp(0.86, 1, pIzin)})`;
+            } else if (t >= ct) {
+              chip.className = 'status-chip mint';
+              chip.textContent = 'Hadir';
+              const p = spring(t, ct, { stiffness: 320, damping: 20 });
+              chip.style.transform = `scale(${lerp(0.86, 1, p)})`;
+            } else {
+              chip.className = 'status-chip';
+              chip.textContent = 'Belum';
+              chip.style.transform = 'scale(1)';
+            }
+          });
+
+          // Floating Wali Murid Live Sync Card (12.58s)
+          const syncOut = invLerp(14.25, 14.55, t);
+          const syncP = spring(t, 12.58, { stiffness: 230, damping: 18 });
+          const syncCard = $('wali-sync-card');
+          if (t >= 12.55) {
+            syncCard.style.opacity = String(clamp01(syncP * 1.8) * (1 - syncOut));
+            syncCard.style.transform = `translateY(${lerp(70, 0, syncP) + syncOut * 30}px) scale(${lerp(0.92, 1, syncP)})`;
+            // Sparkline bars grow sequentially
+            const bars = $('sparkline-box').querySelectorAll('.spark-bar');
+            bars.forEach((bar, bIdx) => {
+              const targetH = Number(bar.dataset.h);
+              const bp = easeOutExpo(invLerp(12.70 + bIdx * 0.08, 13.10 + bIdx * 0.08, t));
+              bar.style.height = `${Math.round(lerp(8, targetH, bp))}px`;
+            });
+          } else {
+            syncCard.style.opacity = '0';
+          }
+        } else {
+          $('wali-sync-card').style.opacity = '0';
+        }
+
+        // --- ACT 4 INTERACTIONS (14.5s - 20.5s) ---
+        if (t >= 14.30 && t < 20.75) {
+          const tapApprove = Math.sin(clamp01((t - 16.26) / 0.16) * Math.PI);
+          $('btn-approve-izin').style.transform = `scale(${1 - 0.045 * tapApprove})`;
+          const approved = t >= 16.38;
+          $('izin-card').className = approved ? 'bento-panel mint' : 'bento-panel butter';
+          $('izin-status-badge').textContent = approved ? 'Disetujui' : 'Menunggu';
+          $('izin-status-badge').style.color = approved ? '#166534' : '#92400E';
+          $('btn-approve-izin').style.background = approved ? '#166534' : '#141416';
+          $('btn-approve-text').textContent = approved ? 'Disetujui · Tercatat di Rekap' : 'Setujui Permohonan Izin';
+
+          // Pengumuman ack counter 18/28 -> 27/28 + Konfirmasi Baca tap at 18.60s
+          const ackTap = Math.sin(clamp01((t - 18.56) / 0.16) * Math.PI);
+          $('btn-ack-read').style.transform = `scale(${1 - 0.045 * ackTap})`;
+          const ackProg = easeOutExpo(invLerp(17.10, 18.85, t));
+          const ackCount = Math.round(lerp(18, 27, ackProg));
+          $('ack-counter').textContent = `${ackCount}/28 Dibaca`;
+          $('ack-bar-fill').style.width = `${Math.round((ackCount / 28) * 100)}%`;
+          const acked = t >= 18.68;
+          $('btn-ack-text').textContent = acked ? 'Sudah Dibaca' : 'Konfirmasi Baca Edaran';
+          $('btn-ack-read').style.background = acked ? '#2563EB' : '#FFFFFF';
+          $('btn-ack-read').style.color = acked ? '#FFFFFF' : '#1D4ED8';
+        }
+
+        // --- ACT 5 INTERACTIONS (20.5s - 26.5s) ---
+        if (t >= 20.30) {
+          const tapSpp = Math.sin(clamp01((t - 22.16) / 0.16) * Math.PI);
+          $('btn-verify-spp').style.transform = `scale(${1 - 0.045 * tapSpp})`;
+
+          // Digital Receipt Hero Card pops forward at 22.70s
+          const recP = spring(t, 22.70, { stiffness: 220, damping: 18 });
+          const recCard = $('receipt-hero-card');
+          const archPill = $('archive-pill');
+          if (t >= 22.65) {
+            recCard.style.opacity = String(clamp01(recP * 1.8));
+            recCard.style.transform = `translateY(${lerp(90, 0, recP)}px) scale(${lerp(0.90, 1, recP)})`;
+            // SVG stroke checkmark animation
+            const chkP = easeOutExpo(invLerp(22.90, 23.35, t));
+            $('receipt-check-path').style.strokeDashoffset = String(30 * (1 - chkP));
+
+            const archP = spring(t, 23.25, { stiffness: 220, damping: 19 });
+            archPill.style.opacity = String(clamp01(archP * 1.8));
+            archPill.style.transform = `translateX(-50%) translateY(${lerp(24, 0, archP)}px)`;
+          } else {
+            recCard.style.opacity = '0';
+            archPill.style.opacity = '0';
+          }
+        } else {
+          $('receipt-hero-card').style.opacity = '0';
+          $('archive-pill').style.opacity = '0';
+        }
+
+        // --- ANIMATED TOUCH CURSOR ---
+        // Keyframes relative to #phone-wrap (720x1070)
+        const cursor = $('touch-cursor');
+        const ripple = $('touch-ripple');
+        const cursorTargets = [
+          // Act 3: Tandai Semua Hadir (10.0s), Dimas (11.5s), Simpan (12.1s)
+          { t0: 9.25, t1: 10.45, x: 360, y: 215, tap: 10.00 },
+          { t0: 10.95, t1: 11.80, x: 560, y: 410, tap: 11.50 },
+          { t0: 11.80, t1: 12.48, x: 360, y: 695, tap: 12.10 },
+          // Act 4: Setujui Izin (16.3s), Konfirmasi Baca (18.6s)
+          { t0: 15.55, t1: 16.85, x: 360, y: 315, tap: 16.30 },
+          { t0: 17.85, t1: 19.15, x: 360, y: 622, tap: 18.60 },
+          // Act 5: Verifikasi Lunas (22.2s)
+          { t0: 21.45, t1: 22.65, x: 360, y: 465, tap: 22.20 },
+        ];
+
+        let cVisible = false;
+        let cx = 360;
+        let cy = 500;
+        let cScale = 1;
+        let cOp = 0;
+        let rScale = 0.5;
+        let rOp = 0;
+
+        for (const seg of cursorTargets) {
+          if (t >= seg.t0 && t <= seg.t1) {
+            cVisible = true;
+            const approach = easeOutExpo(invLerp(seg.t0, seg.tap - 0.12, t));
+            const leave = invLerp(seg.tap + 0.25, seg.t1, t);
+            cx = lerp(seg.x + 110, seg.x, approach);
+            cy = lerp(seg.y + 130, seg.y, approach);
+            cOp = clamp01(approach * 2) * (1 - leave);
+            const pressWave = Math.sin(clamp01((t - (seg.tap - 0.05)) / 0.18) * Math.PI);
+            cScale = 1 - 0.22 * pressWave;
+
+            if (t >= seg.tap && t <= seg.tap + 0.38) {
+              const rp = easeOutExpo((t - seg.tap) / 0.38);
+              rScale = lerp(0.5, 1.8, rp);
+              rOp = (1 - rp) * 0.85;
+            }
+            break;
+          }
+        }
+
+        if (cVisible && cOp > 0.01) {
+          cursor.style.opacity = String(cOp);
+          cursor.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px) scale(${cScale.toFixed(3)})`;
+          ripple.style.opacity = String(rOp);
+          ripple.style.transform = `scale(${rScale.toFixed(3)})`;
+        } else {
+          cursor.style.opacity = '0';
+        }
+      } else {
+        setLayer(demoStage, false);
+      }
+
+      // ================= ACT 6 (26.5s - 34.0s) =================
+      const act6Active = t >= 26.50;
+      const act6Layer = $('act-6');
+      if (act6Active) {
+        const slideUp = easeInOutCubic(invLerp(26.50, 27.15, t));
+        setLayer(act6Layer, true, 1, `translateY(${lerp(1920, 0, slideUp)}px)`);
+
+        const lockP = easeOutExpo(invLerp(26.95, 27.45, t));
+        $('a6-lockup').style.opacity = String(lockP);
+        $('a6-lockup').style.transform = `translateY(${lerp(28, 0, lockP)}px)`;
+
+        const kickP = easeOutExpo(invLerp(27.15, 27.60, t));
+        $('a6-kicker').style.opacity = String(kickP);
+        $('a6-kicker').style.transform = `translateY(${lerp(24, 0, kickP)}px)`;
+
+        const headP = easeOutExpo(invLerp(27.30, 27.85, t));
+        $('a6-headline').style.opacity = String(headP);
+        $('a6-headline').style.transform = `translateY(${lerp(32, 0, headP)}px)`;
+
+        // Huge Mint GRATIS · Rp 0 stamp pop at 28.10s
+        const stampP = spring(t, 28.08, { stiffness: 250, damping: 17 });
+        $('a6-stamp').style.opacity = String(clamp01(stampP * 1.8));
+        $('a6-stamp').style.transform = `scale(${lerp(0.65, 1, stampP)})`;
+
+        const factsP = easeOutExpo(invLerp(28.55, 29.10, t));
+        $('a6-facts').style.opacity = String(factsP);
+        $('a6-facts').style.transform = `translateY(${lerp(28, 0, factsP)}px)`;
+
+        const c1P = spring(t, 29.05, { stiffness: 220, damping: 20 });
+        $('a6-cta-1').style.opacity = String(clamp01(c1P * 1.6));
+        $('a6-cta-1').style.transform = `translateY(${lerp(34, 0, c1P)}px)`;
+
+        const c2P = spring(t, 29.25, { stiffness: 220, damping: 20 });
+        $('a6-cta-2').style.opacity = String(clamp01(c2P * 1.6));
+        $('a6-cta-2').style.transform = `translateY(${lerp(34, 0, c2P)}px)`;
+
+        const trP = easeOutExpo(invLerp(29.55, 30.05, t));
+        $('a6-trust').style.opacity = String(trP);
+      } else {
+        setLayer(act6Layer, false);
+      }
+
+      // Force synchronous layout flush for deterministic CDP screenshot capture
+      void $('stage').offsetHeight;
+      return true;
+    };
+
+    // Interactive Preview Mode when opened without ?render=1
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('render') !== '1') {
+      document.body.classList.add('preview-mode');
+      const controls = $('preview-controls');
+      controls.style.display = 'flex';
+      const wrap = $('stage-wrap');
+
+      function fitStage() {
+        const s = Math.min((window.innerWidth - 40) / 1080, (window.innerHeight - 100) / 1920);
+        wrap.style.transform = `scale(${Math.max(0.2, s).toFixed(4)})`;
+      }
+      fitStage();
+      window.addEventListener('resize', fitStage);
+
+      let playing = true;
+      let curFrame = 0;
+      const total = 2040;
+      const scrubber = $('preview-scrubber');
+      const timeLbl = $('preview-time');
+      const playBtn = $('btn-play');
+      let lastTs = performance.now();
+
+      playBtn.onclick = () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+        lastTs = performance.now();
+      };
+      scrubber.oninput = () => {
+        curFrame = Number(scrubber.value);
+        window.renderFrame(curFrame, total, 60);
+        timeLbl.textContent = `${(curFrame / 60).toFixed(2)}s / 34.00s`;
+      };
+
+      function loop(now) {
+        if (playing) {
+          const dt = (now - lastTs) / 1000;
+          lastTs = now;
+          curFrame = (curFrame + dt * 60) % total;
+          scrubber.value = String(Math.floor(curFrame));
+          window.renderFrame(Math.floor(curFrame), total, 60);
+          timeLbl.textContent = `${(curFrame / 60).toFixed(2)}s / 34.00s`;
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>

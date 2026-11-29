@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Animated,
+  LayoutChangeEvent,
   View,
   Text,
   StyleSheet,
@@ -10,7 +12,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { shadcn, shadows, radius, spacing, typography, touchTarget } from "../../theme/tokens";
-import { SpringPressable } from "./motion";
+import { MOTION, SpringPressable, useReducedMotion } from "./motion";
 
 export interface CardHeaderProps {
   children: React.ReactNode;
@@ -241,48 +243,150 @@ export function Tabs({
   items,
   style,
 }: TabsProps) {
+  const reducedMotion = useReducedMotion();
+  const layoutsRef = useRef<Record<string, { x: number; width: number }>>({});
+  const slotRefs = useRef<Array<View | null>>([]);
+  const hasInitializedRef = useRef(false);
+  const thumbX = useRef(new Animated.Value(0)).current;
+  const thumbWidth = useRef(new Animated.Value(0)).current;
+  const [thumbVisible, setThumbVisible] = useState(false);
+
+  const moveThumb = (target: { x: number; width: number }, immediate: boolean) => {
+    if (immediate) {
+      thumbX.setValue(target.x);
+      thumbWidth.setValue(target.width);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(thumbX, {
+        toValue: target.x,
+        duration: 240,
+        easing: MOTION.easeSmooth,
+        useNativeDriver: false,
+      }),
+      Animated.timing(thumbWidth, {
+        toValue: target.width,
+        duration: 240,
+        easing: MOTION.easeSmooth,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  };
+
+  useEffect(() => {
+    const target = layoutsRef.current[value];
+    if (target && hasInitializedRef.current) {
+      moveThumb(target, reducedMotion);
+    }
+  }, [value, reducedMotion]);
+
+  const handleTabLayout = (itemValue: string, event: LayoutChangeEvent) => {
+    const { x, width } = event.nativeEvent.layout;
+    layoutsRef.current[itemValue] = { x, width };
+    if (itemValue === value) {
+      if (!hasInitializedRef.current) {
+        hasInitializedRef.current = true;
+        moveThumb({ x, width }, true);
+        setThumbVisible(true);
+      } else {
+        moveThumb({ x, width }, reducedMotion);
+      }
+    }
+  };
+
+  const handleTabKeyDown = (index: number, event: any) => {
+    const key = event?.nativeEvent?.key ?? event?.key;
+    if (items.length === 0) return;
+
+    let nextIndex: number | null = null;
+    if (key === "ArrowRight") {
+      nextIndex = (index + 1) % items.length;
+    } else if (key === "ArrowLeft") {
+      nextIndex = (index - 1 + items.length) % items.length;
+    } else if (key === "Home") {
+      nextIndex = 0;
+    } else if (key === "End") {
+      nextIndex = items.length - 1;
+    }
+
+    if (nextIndex === null) return;
+    event?.preventDefault?.();
+
+    const nextItem = items[nextIndex];
+    if (nextItem) {
+      onValueChange(nextItem.value);
+    }
+
+    if (Platform.OS === "web") {
+      const slot = slotRefs.current[nextIndex] as any;
+      const target =
+        slot && typeof slot.querySelector === "function"
+          ? slot.querySelector('[role="tab"]')
+          : null;
+      (target ?? slot)?.focus?.();
+    }
+  };
+
   return (
-    <View style={[styles.tabsRail, style]}>
-      {items.map((item) => {
+    <View accessibilityRole="tablist" style={[styles.tabsRail, style]}>
+      {thumbVisible && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.tabActiveThumb,
+            {
+              width: thumbWidth,
+              transform: [{ translateX: thumbX }],
+            },
+          ]}
+        />
+      )}
+      {items.map((item, index) => {
         const isActive = item.value === value;
         return (
-          <SpringPressable
+          <View
             key={item.value}
-            onPress={() => onValueChange(item.value)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
-            accessibilityLabel={item.accessibilityLabel || item.label}
-            style={[
-              styles.tabTrigger,
-              isActive ? styles.tabTriggerActive : styles.tabTriggerInactive,
-            ]}
+            ref={(el) => {
+              slotRefs.current[index] = el;
+            }}
+            style={styles.tabTriggerSlot}
+            onLayout={(e) => handleTabLayout(item.value, e)}
           >
-            <Text
-              style={[
-                styles.tabTriggerText,
-                isActive ? styles.tabTriggerTextActive : styles.tabTriggerTextInactive,
-              ]}
+            <SpringPressable
+              onPress={() => onValueChange(item.value)}
+              onKeyDown={(e) => handleTabKeyDown(index, e)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={item.accessibilityLabel || item.label}
+              style={styles.tabTrigger}
             >
-              {item.label}
-            </Text>
-            {item.count !== undefined && (
-              <View
+              <Text
                 style={[
-                  styles.tabCountBadge,
-                  isActive ? styles.tabCountBadgeActive : styles.tabCountBadgeInactive,
+                  styles.tabTriggerText,
+                  isActive ? styles.tabTriggerTextActive : styles.tabTriggerTextInactive,
                 ]}
               >
-                <Text
+                {item.label}
+              </Text>
+              {item.count !== undefined && (
+                <View
                   style={[
-                    styles.tabCountText,
-                    isActive ? styles.tabCountTextActive : styles.tabCountTextInactive,
+                    styles.tabCountBadge,
+                    isActive ? styles.tabCountBadgeActive : styles.tabCountBadgeInactive,
                   ]}
                 >
-                  {item.count}
-                </Text>
-              </View>
-            )}
-          </SpringPressable>
+                  <Text
+                    style={[
+                      styles.tabCountText,
+                      isActive ? styles.tabCountTextActive : styles.tabCountTextInactive,
+                    ]}
+                  >
+                    {item.count}
+                  </Text>
+                </View>
+              )}
+            </SpringPressable>
+          </View>
         );
       })}
     </View>
@@ -302,14 +406,45 @@ export function Skeleton({
   radius: customRadius = radius.sm,
   style,
 }: SkeletonProps) {
+  const reducedMotion = useReducedMotion();
+  const pulseAnim = useRef(new Animated.Value(reducedMotion ? 0.65 : 0.45)).current;
+
+  useEffect(() => {
+    if (reducedMotion) {
+      pulseAnim.setValue(0.65);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 0.85,
+          duration: 700,
+          easing: MOTION.easeSmooth,
+          useNativeDriver: Platform.OS !== "web",
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 0.45,
+          duration: 700,
+          easing: MOTION.easeSmooth,
+          useNativeDriver: Platform.OS !== "web",
+        }),
+      ])
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+    };
+  }, [reducedMotion]);
+
   return (
-    <View
+    <Animated.View
       style={[
         styles.skeletonBase,
         {
           width: width as any,
           height,
           borderRadius: customRadius,
+          opacity: pulseAnim,
         },
         style,
       ]}
@@ -477,22 +612,33 @@ const styles = StyleSheet.create({
   },
 
   tabsRail: {
+    position: "relative",
     flexDirection: "row",
     backgroundColor: shadcn.secondary,
     padding: 4,
     borderRadius: radius.md,
     marginBottom: spacing.md,
   },
-  tabTrigger: {
+  tabTriggerSlot: {
     flex: 1,
+    zIndex: 1,
+  },
+  tabTrigger: {
     flexDirection: "row",
     minHeight: touchTarget.minHeight,
     paddingHorizontal: spacing.sm,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: "transparent",
   },
-  tabTriggerActive: {
+  tabActiveThumb: {
+    position: "absolute",
+    top: 4,
+    bottom: 4,
+    left: 0,
+    borderRadius: radius.sm,
     backgroundColor: shadcn.background,
     borderWidth: 1,
     borderColor: shadcn.border,
@@ -510,11 +656,6 @@ const styles = StyleSheet.create({
         boxShadow: "0 1px 2px rgba(9, 9, 11, 0.04)",
       },
     }),
-  },
-  tabTriggerInactive: {
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: "transparent",
   },
   tabTriggerText: {
     fontSize: typography.size.sm,
@@ -543,7 +684,8 @@ const styles = StyleSheet.create({
     backgroundColor: shadcn.border,
   },
   tabCountText: {
-    fontSize: 10,
+    fontSize: typography.size.xs,
+    lineHeight: 16,
     fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
   },

@@ -232,8 +232,8 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
             recorded_by = excluded.recorded_by
         `);
 
-        const start = new Date(lr.start_date);
-        const end = new Date(lr.end_date);
+        const start = new Date(`${lr.start_date}T00:00:00Z`);
+        const end = new Date(`${lr.end_date}T00:00:00Z`);
         const cur = new Date(start);
 
         while (cur <= end) {
@@ -248,7 +248,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
             lr.reason,
             user.id
           );
-          cur.setDate(cur.getDate() + 1);
+          cur.setUTCDate(cur.getUTCDate() + 1);
         }
       }
     });

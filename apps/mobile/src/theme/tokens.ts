@@ -24,6 +24,7 @@ export const bento = {
   obsidian: "#141416",
   obsidianHover: "#27272A",
   obsidianBorder: "#2E2E32",
+  obsidianActiveBorder: "#63636B",
   obsidianMuted: "#A1A1AA",
   obsidianForeground: "#FAFAFA",
   creamBadge: "#FAF3DF",
@@ -32,8 +33,8 @@ export const bento = {
   iceBlue: "#EAF3FE",
   iceBlueText: "#1D4ED8",
   iceBlueCta: "#D6E8FF",
-  iceBlueBar: "#BFDBFE",
-  iceBlueActive: "#2563EB",
+  iceBlueBar: "#3B82F6",
+  iceBlueActive: "#1D4ED8",
   lavender: "#EDE7FA",
   lavenderText: "#5B21B6",
   mint: "#E2F5E9",
@@ -65,7 +66,7 @@ export const shadcn = {
   destructivePressed: "#B91C1C",
   destructiveForeground: "#FAFAFA",
   border: "#E4E4E7",
-  input: "#E4E4E7",
+  input: "#8A8A93",
   ring: "#18181B",
   status: {
     success: {
@@ -137,7 +138,7 @@ export const colors = {
   // Teks dan Hierarki
   textPrimary: shadcn.foreground,
   textSecondary: shadcn.mutedForeground,
-  textMuted: "#71717A",
+  textMuted: "#52525B",
   textInverse: shadcn.primaryForeground,
   textInverseMuted: "#A1A1AA",
 

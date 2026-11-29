@@ -3,10 +3,8 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ScrollView,
   RefreshControl,
-  Alert as NativeAlert,
   Switch,
   useWindowDimensions,
 } from "react-native";
@@ -15,15 +13,12 @@ import {
   Announcement,
   AnnouncementCategory,
   Role,
-  formatTanggalId,
 } from "@neoschola/shared";
 import { useRouter } from "expo-router";
 import {
-  TopUtilityBar,
-  DarkActionCard,
-  DarkIconRow,
   Card,
   Chip,
+  Badge,
   Button,
   Input,
   Label,
@@ -31,10 +26,14 @@ import {
   Sheet,
   Alert,
   Separator,
+  SpringPressable,
+  FadeSlideView,
+  StaggerItem,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
 import {
+  bento,
   breakpoints,
   layout,
   radius,
@@ -44,6 +43,51 @@ import {
   typography,
 } from "../../theme/tokens";
 
+type TargetRoleOption = "ALL" | "GUARDIAN" | "TEACHER";
+
+const TARGET_ROLE_OPTIONS: { value: TargetRoleOption; label: string }[] = [
+  { value: "ALL", label: "Semua Warga" },
+  { value: "GUARDIAN", label: "Wali Murid" },
+  { value: "TEACHER", label: "Guru & Staf" },
+];
+
+function parseWibDate(raw?: string | null): Date | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(trimmed)
+    ? `${trimmed.replace(" ", "T")}Z`
+    : trimmed;
+  const d = new Date(normalized);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function formatWibPublishDate(raw?: string | null, opts?: { includeDay?: boolean }): string {
+  const date = parseWibDate(raw);
+  if (!date) return raw || "-";
+  const datePart = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    ...(opts?.includeDay ? { weekday: "long" } : {}),
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+  const timePart = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+  return `${datePart}, ${timePart} WIB`;
+}
+
+function getAudienceLabel(item: Announcement): string {
+  if (item.class_name) return `Kelas ${item.class_name}`;
+  if (item.target_role === "GUARDIAN") return "Wali Murid";
+  if (item.target_role === "TEACHER") return "Guru & Staf";
+  return "Semua Warga";
+}
+
 export function StaffAnnouncementsScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -51,7 +95,7 @@ export function StaffAnnouncementsScreen() {
   const responsiveHorizontalPadding = isTablet
     ? layout.tabletPaddingX
     : layout.mobilePaddingX;
-  const { user, classes, unreadNotificationCount } = useAuth();
+  const { user, classes } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
 
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -66,10 +110,22 @@ export function StaffAnnouncementsScreen() {
   const [title, setTitle] = useState<string>("");
   const [content, setContent] = useState<string>("");
   const [category, setCategory] = useState<AnnouncementCategory>(AnnouncementCategory.SEKOLAH);
+  const [targetRole, setTargetRole] = useState<TargetRoleOption>("ALL");
   const [targetClassId, setTargetClassId] = useState<string | null>(null);
   const [isPinned, setIsPinned] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [feedbackBanner, setFeedbackBanner] = useState<{
+    variant: "info" | "destructive" | "warning";
+    title: string;
+    description: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!feedbackBanner || feedbackBanner.variant !== "info") return;
+    const timer = setTimeout(() => setFeedbackBanner(null), 5000);
+    return () => clearTimeout(timer);
+  }, [feedbackBanner]);
 
   const availableCategories: AnnouncementCategory[] = isAdmin
     ? [
@@ -123,6 +179,7 @@ export function StaffAnnouncementsScreen() {
     setTitle("");
     setContent("");
     setCategory(AnnouncementCategory.SEKOLAH);
+    setTargetRole("ALL");
     setTargetClassId(null);
     setIsPinned(false);
     setFormError(null);
@@ -155,42 +212,38 @@ export function StaffAnnouncementsScreen() {
         title: trimmedTitle,
         content: trimmedContent,
         category,
-        target_role: "ALL",
-        class_id: targetClassId || null,
+        target_role: targetRole,
+        class_id: category === AnnouncementCategory.KELAS ? targetClassId || null : null,
         is_pinned: isPinned,
       });
 
-      NativeAlert.alert("Berhasil", "Pengumuman berhasil diterbitkan.");
+      setFeedbackBanner({
+        variant: "info",
+        title: "Berhasil",
+        description: "Pengumuman berhasil diterbitkan.",
+      });
       handleCloseCreateModal();
       await fetchAnnouncements(true);
     } catch (err: any) {
-      setFormError(err?.message || "Gagal membuat pengumuman. Mohon periksa kembali formulir.");
+      setFormError(
+        err?.message || "Gagal membuat pengumuman. Mohon periksa kembali formulir."
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Filter pengumuman
   const filteredAnnouncements = announcements.filter((item) => {
     if (selectedCategory === "ALL") return true;
     return item.category === selectedCategory;
   });
 
-  const getCategoryIcon = (cat: AnnouncementCategory): keyof typeof Ionicons.glyphMap => {
-    switch (cat) {
-      case AnnouncementCategory.DARURAT:
-        return "alert-circle-outline";
-      case AnnouncementCategory.KEGIATAN:
-        return "calendar-outline";
-      case AnnouncementCategory.KELAS:
-        return "book-outline";
-      case AnnouncementCategory.SEKOLAH:
-      default:
-        return "megaphone-outline";
-    }
-  };
+  const pinnedCount = announcements.filter((a) => a.is_pinned).length;
+  const urgentCount = announcements.filter(
+    (a) => a.category === AnnouncementCategory.DARURAT
+  ).length;
 
-  const getCategoryTone = (
+  const getCategoryBadgeVariant = (
     cat: AnnouncementCategory
   ): "danger" | "warning" | "info" | "neutral" => {
     switch (cat) {
@@ -212,11 +265,9 @@ export function StaffAnnouncementsScreen() {
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingHorizontal: isTablet
-              ? layout.tabletPaddingX
-              : layout.mobilePaddingX,
-            paddingTop: isTablet ? 8 : 4,
-            gap: layout.sectionGap,
+            paddingHorizontal: responsiveHorizontalPadding,
+            paddingTop: isTablet ? 16 : 8,
+            gap: layout.bentoGap,
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
@@ -235,25 +286,97 @@ export function StaffAnnouncementsScreen() {
           />
         }
       >
-        <TopUtilityBar
-          noHorizontalPadding
-          title="Pengumuman"
-          subtitle="Publikasi maklumat penting bagi warga sekolah"
-          profileName={user?.name || "Staf"}
-          unreadCount={unreadNotificationCount}
-          onPressNotifications={() => router.push("/notifications")}
-          onPressProfile={() => router.push("/(staff)/profil" as any)}
-        />
-        {/* DarkActionCard CTA Buat Pengumuman */}
-        <DarkActionCard
-          eyebrow="Publikasi"
-          title="Buat Pengumuman Baru"
-          description="Siarkan informasi kegiatan, libur, atau maklumat darurat kepada seluruh wali murid dan siswa binaan."
-          ctaLabel="Tulis Pengumuman"
-          compact
-          onPress={handleOpenCreateModal}
-          style={styles.actionCardMargin}
-        />
+        {/* Header Responsif + Tombol Primer Buat Pengumuman */}
+        {isTablet ? (
+          <View style={styles.headerTopRow}>
+            <View style={styles.headerTitleCol}>
+              <Text style={styles.headerTitle} numberOfLines={1}>
+                Pengumuman
+              </Text>
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                Publikasi maklumat resmi bagi warga sekolah
+              </Text>
+            </View>
+
+            <View style={styles.headerUtilityGroup}>
+              <SpringPressable
+                onPress={handleOpenCreateModal}
+                style={styles.quickCreatePill}
+                accessibilityRole="button"
+                accessibilityLabel="Buat pengumuman baru"
+              >
+                <Ionicons name="add" size={16} color={bento.obsidianForeground} />
+                <Text style={styles.quickCreateText}>Buat Pengumuman</Text>
+              </SpringPressable>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.headerMobileStack}>
+            <View style={styles.headerMobileUtilityBar}>
+              <SpringPressable
+                onPress={handleOpenCreateModal}
+                style={styles.quickCreatePill}
+                accessibilityRole="button"
+                accessibilityLabel="Buat pengumuman baru"
+              >
+                <Ionicons name="add" size={16} color={bento.obsidianForeground} />
+                <Text style={styles.quickCreateText}>Buat Pengumuman</Text>
+              </SpringPressable>
+            </View>
+
+            <View style={styles.headerMobileTitleBlock}>
+              <Text style={styles.headerTitle} numberOfLines={1}>
+                Pengumuman
+              </Text>
+              <Text style={styles.headerSubtitle} numberOfLines={1}>
+                Publikasi maklumat resmi bagi warga sekolah
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {Boolean(feedbackBanner) && (
+          <View accessibilityLiveRegion="polite" style={styles.feedbackBannerWrap}>
+            <Alert
+              variant={feedbackBanner!.variant}
+              title={feedbackBanner!.title}
+              description={feedbackBanner!.description}
+              style={styles.feedbackAlert}
+            />
+            <SpringPressable
+              onPress={() => setFeedbackBanner(null)}
+              style={styles.feedbackCloseBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup pesan umpan balik"
+            >
+              <Ionicons name="close" size={18} color={shadcn.mutedForeground} />
+            </SpringPressable>
+          </View>
+        )}
+
+        {/* Ringkasan Hitungan */}
+        <StaggerItem index={0}>
+          <View style={styles.summaryStrip}>
+            <View style={[styles.summaryCell, styles.summaryCellIce]}>
+              <Text style={styles.summaryValue}>{announcements.length}</Text>
+              <Text style={styles.summaryLabel} numberOfLines={1}>
+                Terbit
+              </Text>
+            </View>
+            <View style={[styles.summaryCell, styles.summaryCellButter]}>
+              <Text style={styles.summaryValue}>{pinnedCount}</Text>
+              <Text style={styles.summaryLabel} numberOfLines={1}>
+                Disematkan
+              </Text>
+            </View>
+            <View style={[styles.summaryCell, styles.summaryCellNeutral]}>
+              <Text style={styles.summaryValue}>{urgentCount}</Text>
+              <Text style={styles.summaryLabel} numberOfLines={1}>
+                Darurat
+              </Text>
+            </View>
+          </View>
+        </StaggerItem>
 
         {/* Filter Chip Kategori */}
         <View
@@ -323,11 +446,7 @@ export function StaffAnnouncementsScreen() {
                 label="Darurat"
                 selected={selectedCategory === AnnouncementCategory.DARURAT}
                 onPress={() => setSelectedCategory(AnnouncementCategory.DARURAT)}
-                count={
-                  announcements.filter(
-                    (a) => a.category === AnnouncementCategory.DARURAT
-                  ).length
-                }
+                count={urgentCount}
                 style={styles.filterChip}
                 accessibilityLabel="Filter pengumuman kategori darurat"
               />
@@ -350,32 +469,73 @@ export function StaffAnnouncementsScreen() {
             type="empty"
             title="Belum Ada Pengumuman"
             message="Belum ada pengumuman yang diterbitkan untuk kategori ini."
+            actionLabel="Buat Pengumuman"
+            onAction={handleOpenCreateModal}
           />
         ) : (
-          <Card style={styles.announcementsContainer}>
-            {filteredAnnouncements.map((item, index) => {
-              const formattedDate = formatTanggalId(item.created_at, { shortMonth: true });
-              const subtext = `${item.created_by_name || "Staf Sekolah"}${
-                item.class_name ? ` • Kelas ${item.class_name}` : ""
-              } • ${item.content}`;
+          <StaggerItem index={1}>
+            <FadeSlideView
+              transitionKey={selectedCategory}
+              offsetY={8}
+              style={isTablet ? styles.gridTwoCol : styles.stackList}
+            >
+              {filteredAnnouncements.map((item) => {
+                const formattedDate = formatWibPublishDate(item.created_at);
+                const audienceLabel = getAudienceLabel(item);
 
-              return (
-                <View key={item.id}>
-                  {index > 0 && <Separator />}
-                  <DarkIconRow
-                    icon={getCategoryIcon(item.category)}
-                    title={item.title}
-                    subtitle={subtext}
-                    rightPrimary={item.category}
-                    rightSecondary={formattedDate}
-                    rightSecondaryTone={getCategoryTone(item.category)}
+                return (
+                  <Card
+                    key={item.id}
                     onPress={() => setSelectedAnnouncement(item)}
                     accessibilityLabel={`Baca detail pengumuman ${item.title}`}
-                  />
-                </View>
-              );
-            })}
-          </Card>
+                    style={[
+                      styles.announcementCard,
+                      item.category === AnnouncementCategory.DARURAT &&
+                        styles.announcementCardUrgent,
+                      isTablet && styles.cardHalfWidth,
+                    ]}
+                  >
+                    <View style={styles.cardMetaTop}>
+                      <View style={styles.badgePairRow}>
+                        <Badge
+                          label={item.category}
+                          variant={getCategoryBadgeVariant(item.category)}
+                        />
+                        <Badge label={audienceLabel} variant="outline" />
+                      </View>
+                      {item.is_pinned && (
+                        <View style={styles.pinBadge}>
+                          <Ionicons
+                            name="pin"
+                            size={12}
+                            color={bento.butterText}
+                          />
+                          <Text style={styles.pinBadgeText}>Disematkan</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    <Text style={styles.announcementTitle} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+
+                    <Text style={styles.announcementExcerpt} numberOfLines={3}>
+                      {item.content}
+                    </Text>
+
+                    <View style={styles.cardFooterRow}>
+                      <Text style={styles.footerMetaText} numberOfLines={1}>
+                        {item.created_by_name || "Staf Sekolah"}
+                      </Text>
+                      <Text style={styles.footerDateText} numberOfLines={1}>
+                        {formattedDate}
+                      </Text>
+                    </View>
+                  </Card>
+                );
+              })}
+            </FadeSlideView>
+          </StaggerItem>
         )}
 
         {/* Sheet Detail Pengumuman */}
@@ -386,18 +546,25 @@ export function StaffAnnouncementsScreen() {
         >
           {selectedAnnouncement && (
             <View style={styles.sheetDetailBody}>
-              <View style={styles.sheetDetailMetaRow}>
-                <Text style={styles.sheetDetailCategory}>
-                  {selectedAnnouncement.category}
-                  {selectedAnnouncement.class_name ? ` • Kelas ${selectedAnnouncement.class_name}` : ""}
-                </Text>
-                <Text style={styles.sheetDetailDate}>
-                  {formatTanggalId(selectedAnnouncement.created_at, { includeDay: true })}
-                </Text>
+              <View style={styles.badgePairRow}>
+                <Badge
+                  label={selectedAnnouncement.category}
+                  variant={getCategoryBadgeVariant(selectedAnnouncement.category)}
+                />
+                <Badge
+                  label={getAudienceLabel(selectedAnnouncement)}
+                  variant="outline"
+                />
               </View>
 
               <Text style={styles.sheetDetailTitle}>
                 {selectedAnnouncement.title}
+              </Text>
+
+              <Text style={styles.sheetDetailDate}>
+                {formatWibPublishDate(selectedAnnouncement.created_at, {
+                  includeDay: true,
+                })}
               </Text>
 
               <Separator style={styles.sheetDivider} />
@@ -407,9 +574,14 @@ export function StaffAnnouncementsScreen() {
               </Text>
 
               <View style={styles.sheetDetailFooter}>
-                <Ionicons name="person-circle-outline" size={16} color={shadcn.mutedForeground} />
+                <Ionicons
+                  name="person-circle-outline"
+                  size={16}
+                  color={shadcn.mutedForeground}
+                />
                 <Text style={styles.sheetDetailAuthor}>
-                  Diterbitkan oleh: {selectedAnnouncement.created_by_name || "Staf Sekolah"}
+                  Diterbitkan oleh:{" "}
+                  {selectedAnnouncement.created_by_name || "Staf Sekolah"}
                 </Text>
               </View>
 
@@ -429,6 +601,7 @@ export function StaffAnnouncementsScreen() {
           visible={modalVisible}
           onClose={handleCloseCreateModal}
           title="Terbitkan Pengumuman Baru"
+          variant="floating"
         >
           <View style={styles.sheetBody}>
             {Boolean(formError) && (
@@ -464,14 +637,13 @@ export function StaffAnnouncementsScreen() {
               {availableCategories.map((cat) => {
                 const isSelected = category === cat;
                 return (
-                  <TouchableOpacity
+                  <SpringPressable
                     key={cat}
                     style={[
                       styles.choiceChip,
                       isSelected ? styles.choiceChipSelected : styles.choiceChipUnselected,
                     ]}
                     onPress={() => setCategory(cat)}
-                    activeOpacity={0.7}
                     accessibilityRole="button"
                     accessibilityLabel={`Pilih kategori ${cat}`}
                   >
@@ -479,12 +651,46 @@ export function StaffAnnouncementsScreen() {
                       numberOfLines={1}
                       style={[
                         styles.choiceChipText,
-                        isSelected ? styles.choiceChipTextSelected : styles.choiceChipTextUnselected,
+                        isSelected
+                          ? styles.choiceChipTextSelected
+                          : styles.choiceChipTextUnselected,
                       ]}
                     >
                       {cat}
                     </Text>
-                  </TouchableOpacity>
+                  </SpringPressable>
+                );
+              })}
+            </View>
+
+            {/* Target Audiens */}
+            <Label>Target Audiens</Label>
+            <View style={styles.optionsWrap}>
+              {TARGET_ROLE_OPTIONS.map((opt) => {
+                const isSelected = targetRole === opt.value;
+                return (
+                  <SpringPressable
+                    key={opt.value}
+                    style={[
+                      styles.choiceChip,
+                      isSelected ? styles.choiceChipSelected : styles.choiceChipUnselected,
+                    ]}
+                    onPress={() => setTargetRole(opt.value)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Target audiens ${opt.label}`}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.choiceChipText,
+                        isSelected
+                          ? styles.choiceChipTextSelected
+                          : styles.choiceChipTextUnselected,
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </SpringPressable>
                 );
               })}
             </View>
@@ -502,14 +708,15 @@ export function StaffAnnouncementsScreen() {
                   {availableClasses.map((cls) => {
                     const isSelected = targetClassId === cls.id;
                     return (
-                      <TouchableOpacity
+                      <SpringPressable
                         key={cls.id}
                         style={[
                           styles.choiceChip,
-                          isSelected ? styles.choiceChipSelected : styles.choiceChipUnselected,
+                          isSelected
+                            ? styles.choiceChipSelected
+                            : styles.choiceChipUnselected,
                         ]}
                         onPress={() => setTargetClassId(isSelected ? null : cls.id)}
-                        activeOpacity={0.7}
                         accessibilityRole="button"
                         accessibilityLabel={`Target rombel ${cls.name}`}
                       >
@@ -524,7 +731,7 @@ export function StaffAnnouncementsScreen() {
                         >
                           {cls.name}
                         </Text>
-                      </TouchableOpacity>
+                      </SpringPressable>
                     );
                   })}
                 </ScrollView>
@@ -571,8 +778,115 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
   },
-  actionCardMargin: {
-    marginBottom: spacing.xs,
+  feedbackBannerWrap: {
+    position: "relative",
+  },
+  feedbackAlert: {
+    marginBottom: 0,
+    paddingRight: touchTarget.minWidth + 4,
+  },
+  feedbackCloseBtn: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: touchTarget.minWidth,
+    height: touchTarget.minHeight,
+    minWidth: touchTarget.minWidth,
+    minHeight: touchTarget.minHeight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    paddingVertical: 4,
+  },
+  headerTitleCol: {
+    flexShrink: 1,
+    minWidth: 180,
+  },
+  headerTitle: {
+    fontSize: typography.size.xl,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.tight,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    marginTop: 2,
+  },
+  headerUtilityGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  headerMobileStack: {
+    gap: 10,
+    paddingVertical: 4,
+  },
+  headerMobileUtilityBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  headerMobileTitleBlock: {
+    gap: 2,
+  },
+  quickCreatePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
+  },
+  quickCreateText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianForeground,
+  },
+  summaryStrip: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  summaryCell: {
+    flex: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    borderRadius: radius.xl,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: 2,
+  },
+  summaryCellIce: {
+    backgroundColor: bento.iceBlue,
+  },
+  summaryCellButter: {
+    backgroundColor: bento.butter,
+  },
+  summaryCellNeutral: {
+    backgroundColor: bento.pillSurface,
+  },
+  summaryValue: {
+    fontSize: typography.size.lg,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  summaryLabel: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    color: bento.pastelMutedText,
   },
   filterSection: {
     width: "100%",
@@ -587,41 +901,109 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   filterChip: {
-    minWidth: 108,
+    minWidth: 104,
   },
-  announcementsContainer: {
+  stackList: {
+    gap: spacing.md,
+  },
+  gridTwoCol: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: layout.bentoGap,
+  },
+  cardHalfWidth: {
+    flexBasis: "46%",
+    flexGrow: 1,
+    minWidth: 260,
+  },
+  announcementCard: {
     backgroundColor: shadcn.card,
     borderRadius: radius.xxl,
     borderWidth: 1,
     borderColor: shadcn.border,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    padding: layout.cardPadding,
+    minWidth: 0,
+    overflow: "hidden",
+    gap: spacing.sm,
+  },
+  announcementCardUrgent: {
+    borderColor: shadcn.status.danger.border,
+  },
+  cardMetaTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  badgePairRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  pinBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+    backgroundColor: bento.butter,
+  },
+  pinBadgeText: {
+    fontFamily: typography.family.semibold,
+    fontSize: 11,
+    color: bento.butterText,
+  },
+  announcementTitle: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.base,
+    color: shadcn.foreground,
+    lineHeight: 22,
+  },
+  announcementExcerpt: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.sm,
+    color: bento.pastelMutedText,
+    lineHeight: 20,
+  },
+  cardFooterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: shadcn.border,
+  },
+  footerMetaText: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  footerDateText: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.mutedForeground,
   },
   sheetDetailBody: {
     paddingTop: spacing.xs,
     gap: spacing.sm,
   },
-  sheetDetailMetaRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  sheetDetailCategory: {
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
-    color: shadcn.status.info.text,
-  },
-  sheetDetailDate: {
-    fontFamily: typography.family.regular,
-    fontSize: 11,
-    color: shadcn.mutedForeground,
-  },
   sheetDetailTitle: {
     fontFamily: typography.family.bold,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
     color: shadcn.foreground,
+  },
+  sheetDetailDate: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.mutedForeground,
   },
   sheetDivider: {
     marginVertical: spacing.xs,
@@ -640,7 +1022,7 @@ const styles = StyleSheet.create({
   },
   sheetDetailAuthor: {
     fontFamily: typography.family.regular,
-    fontSize: 11,
+    fontSize: typography.size.xs,
     color: shadcn.mutedForeground,
   },
   sheetCloseBtn: {
@@ -663,7 +1045,7 @@ const styles = StyleSheet.create({
   choiceChip: {
     height: touchTarget.minHeight,
     minHeight: touchTarget.minHeight,
-    minWidth: 96,
+    minWidth: 92,
     paddingHorizontal: 14,
     borderRadius: radius.full,
     borderWidth: 1,
@@ -671,8 +1053,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   choiceChipSelected: {
-    backgroundColor: shadcn.primary,
-    borderColor: shadcn.primary,
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
   },
   choiceChipUnselected: {
     backgroundColor: shadcn.background,
@@ -681,11 +1063,10 @@ const styles = StyleSheet.create({
   choiceChipText: {
     fontFamily: typography.family.medium,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
   },
   choiceChipTextSelected: {
     fontFamily: typography.family.semibold,
-    color: shadcn.primaryForeground,
+    color: bento.obsidianForeground,
   },
   choiceChipTextUnselected: {
     fontFamily: typography.family.medium,
@@ -709,12 +1090,12 @@ const styles = StyleSheet.create({
   },
   switchTextCol: {
     flex: 1,
+    minWidth: 0,
     marginRight: spacing.md,
   },
   switchTitle: {
     fontFamily: typography.family.medium,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.medium,
     color: shadcn.foreground,
   },
   switchDescription: {

@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -17,9 +16,12 @@ import {
   Button,
   Input,
   Label,
+  Badge,
   Separator,
   Alert,
-  DarkIconRow,
+  SpringPressable,
+  StaggerItem,
+  headingAria,
 } from "../src/components/ui";
 import { useAuth } from "../src/store/auth";
 import {
@@ -72,12 +74,38 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
     description: "Input presensi massal, review izin, dan buat pengumuman.",
   },
   {
+    role: Role.TEACHER,
+    name: "Pak Bambang Sudarsono, S.Pd.",
+    roleTitle: "Guru Mapel PJOK (Kelas 4A & 2B)",
+    roleBadge: "Guru Mapel",
+    email: "guru.bambang@neoschola.demo",
+    description: "Presensi per jam pelajaran PJOK lintas kelas 4A dan 2B.",
+  },
+  {
     role: Role.ADMIN,
     name: "Pak Hendra Setiawan",
     roleTitle: "Admin Tata Usaha",
     roleBadge: "Admin TU",
     email: "admin.tu@neoschola.demo",
     description: "Verifikasi pembayaran SPP dan kelola tagihan sekolah.",
+  },
+];
+
+const EDITORIAL_POINTS = [
+  {
+    icon: "calendar-outline" as const,
+    title: "Presensi & Izin Terpadu",
+    desc: "Kehadiran harian dan persetujuan izin tercatat rapi dalam satu tempat.",
+  },
+  {
+    icon: "wallet-outline" as const,
+    title: "Tagihan & Kuitansi Jelas",
+    desc: "Verifikasi pembayaran SPP dan penerbitan nomor kuitansi tanpa kertas.",
+  },
+  {
+    icon: "chatbubbles-outline" as const,
+    title: "Komunikasi Wali & Guru",
+    desc: "Pesan langsung dan pengumuman resmi sekolah dengan jam layanan terstruktur.",
   },
 ];
 
@@ -133,20 +161,204 @@ export default function LoginScreen() {
     handleLogin(demoEmail, DEFAULT_DEMO_PASSWORD);
   };
 
+  const webNoOutline = Platform.select({
+    web: { outlineStyle: "none" } as any,
+    default: undefined,
+  });
+
+  const renderFormAndDemo = () => (
+    <View style={styles.rightFormColumn}>
+      {!isTablet && (
+        <StaggerItem index={0}>
+          <View style={styles.brandHeaderMobile}>
+            <View style={styles.monogramBoxDark}>
+              <Text style={styles.monogramTextLight}>NS</Text>
+            </View>
+            <Text
+              {...headingAria(1)}
+              style={styles.brandTitle}
+            >
+              {variantConfig.appName}
+            </Text>
+            <Text style={styles.brandSubtitle}>{variantConfig.subtitle}</Text>
+          </View>
+        </StaggerItem>
+      )}
+
+      {/* Form Masuk Utama */}
+      <StaggerItem index={isTablet ? 0 : 1}>
+        <View style={styles.formCard}>
+          <View style={styles.formHeader}>
+            <Text
+              {...headingAria(2)}
+              style={styles.formTitle}
+            >
+              Masuk ke Akun Anda
+            </Text>
+            <Text style={styles.formDescription}>
+              Gunakan email terdaftar dan kata sandi untuk melanjutkan.
+            </Text>
+          </View>
+
+          {Boolean(errorMessage) && (
+            <Alert
+              variant="destructive"
+              description={errorMessage!}
+              style={styles.alertSpacing}
+            />
+          )}
+
+          <View style={styles.fieldGroup}>
+            <Label required>Alamat Email</Label>
+            <Input
+              placeholder="nama@contoh.id"
+              value={email}
+              onChangeText={(text) => {
+                setEmail(text);
+                if (errorMessage) setErrorMessage(null);
+              }}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              inputStyle={webNoOutline}
+              leftAddon={
+                <Ionicons
+                  name="mail-outline"
+                  size={18}
+                  color={shadcn.mutedForeground}
+                />
+              }
+              accessibilityLabel="Kolom input alamat email"
+            />
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Label required>Kata Sandi</Label>
+            <Input
+              placeholder="Masukkan kata sandi"
+              value={password}
+              onChangeText={(text) => {
+                setPassword(text);
+                if (errorMessage) setErrorMessage(null);
+              }}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              returnKeyType="done"
+              onSubmitEditing={() => handleLogin()}
+              inputStyle={webNoOutline}
+              leftAddon={
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={18}
+                  color={shadcn.mutedForeground}
+                />
+              }
+              rightAddon={
+                <SpringPressable
+                  style={styles.showPasswordBtn}
+                  onPress={() => setShowPassword((prev) => !prev)}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showPassword
+                      ? "Sembunyikan kata sandi"
+                      : "Tampilkan kata sandi"
+                  }
+                >
+                  <Ionicons
+                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    size={18}
+                    color={shadcn.mutedForeground}
+                  />
+                </SpringPressable>
+              }
+              accessibilityLabel="Kolom input kata sandi"
+            />
+          </View>
+
+          <Button
+            title="Masuk Sekarang"
+            onPress={() => handleLogin()}
+            loading={isLoading}
+            variant="default"
+            size="lg"
+            style={styles.loginBtn}
+            accessibilityLabel="Tombol Masuk Sekarang"
+          />
+        </View>
+      </StaggerItem>
+
+      {/* Akun Demo 1-Tap */}
+      {IS_DEMO_MODE && visibleDemoAccounts.length > 0 && (
+        <StaggerItem index={isTablet ? 1 : 2} style={styles.demoSection}>
+          <View style={styles.separatorRow}>
+            <Separator style={styles.separatorFlex} />
+            <Text style={styles.separatorText}>Akses Cepat Akun Demo (1-Tap)</Text>
+            <Separator style={styles.separatorFlex} />
+          </View>
+
+          <View style={styles.demoListCard}>
+            {visibleDemoAccounts.map((account, index) => (
+              <React.Fragment key={account.email}>
+                {index > 0 && <Separator />}
+                <SpringPressable
+                  onPress={() => handleQuickLogin(account.email)}
+                  style={styles.demoRow}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Masuk cepat sebagai ${account.name}, ${account.roleTitle}`}
+                >
+                  <View style={styles.demoIconBox}>
+                    <Ionicons
+                      name={
+                        account.role === Role.ADMIN
+                          ? "shield-checkmark-outline"
+                          : account.role === Role.TEACHER
+                          ? "school-outline"
+                          : "person-outline"
+                      }
+                      size={18}
+                      color={bento.obsidianForeground}
+                    />
+                  </View>
+
+                  <View style={styles.demoTextCol}>
+                    <View style={styles.demoNameRow}>
+                      <Text style={styles.demoName} numberOfLines={1}>
+                        {account.name}
+                      </Text>
+                      <Badge label={account.roleBadge} variant="outline" />
+                    </View>
+                    <Text style={styles.demoDesc} numberOfLines={1}>
+                      {account.description}
+                    </Text>
+                  </View>
+
+                  <View style={styles.demoActionPill}>
+                    <Text style={styles.demoActionText}>Masuk</Text>
+                  </View>
+                </SpringPressable>
+              </React.Fragment>
+            ))}
+          </View>
+        </StaggerItem>
+      )}
+    </View>
+  );
+
   return (
-    <Screen scroll={true} headerShown={false} style={styles.screen}>
+    <Screen scroll={false} headerShown={false} style={styles.screen}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.keyboardContainer}
       >
         <ScrollView
+          role="main"
           contentContainerStyle={[
             styles.scrollContent,
             {
               paddingHorizontal: isTablet
                 ? layout.tabletPaddingX
                 : layout.mobilePaddingX,
-              paddingVertical: 32,
+              paddingVertical: isTablet ? 40 : 28,
             },
           ]}
           showsVerticalScrollIndicator={false}
@@ -155,138 +367,61 @@ export default function LoginScreen() {
           bounces={true}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.loginCardWrapper}>
-            {/* Header Monogram Krem & Identitas Sekolah */}
-            <View style={styles.brandHeader}>
-              <View style={styles.monogramBox}>
-                <Text style={styles.monogramText}>NS</Text>
-              </View>
-              <Text style={styles.brandTitle}>{variantConfig.appName}</Text>
-              <Text style={styles.brandSubtitle}>{variantConfig.subtitle}</Text>
-            </View>
+          {isTablet ? (
+            <View style={styles.splitContainer}>
+              {/* Panel Editorial Kiri: Obsidian */}
+              <StaggerItem index={0} style={styles.editorialPanel}>
+                <View style={styles.editorialTop}>
+                  <View style={styles.editorialBrandRow}>
+                    <View style={styles.monogramBoxCream}>
+                      <Text style={styles.monogramTextDark}>NS</Text>
+                    </View>
+                    <View style={styles.editorialBrandTextCol}>
+                      <Text
+                        {...headingAria(1)}
+                        style={styles.editorialBrandTitle}
+                      >
+                        {variantConfig.appName}
+                      </Text>
+                      <Text style={styles.editorialBrandSubtitle}>
+                        {variantConfig.subtitle}
+                      </Text>
+                    </View>
+                  </View>
 
-            {/* Form Masuk Utama */}
-            <View style={styles.formCard}>
-              <View style={styles.formHeader}>
-                <Text style={styles.formTitle}>Masuk ke Akun Anda</Text>
-                <Text style={styles.formDescription}>
-                  Gunakan email terdaftar dan kata sandi Anda untuk melanjutkan.
-                </Text>
-              </View>
-
-              {Boolean(errorMessage) && (
-                <Alert
-                  variant="destructive"
-                  description={errorMessage!}
-                  style={styles.alertSpacing}
-                />
-              )}
-
-              <View style={styles.fieldGroup}>
-                <Label required>Alamat Email</Label>
-                <Input
-                  placeholder="nama@contoh.id"
-                  value={email}
-                  onChangeText={(text) => {
-                    setEmail(text);
-                    if (errorMessage) setErrorMessage(null);
-                  }}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  leftAddon={
-                    <Ionicons
-                      name="mail-outline"
-                      size={18}
-                      color={shadcn.mutedForeground}
-                    />
-                  }
-                  accessibilityLabel="Kolom input alamat email"
-                />
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Label required>Kata Sandi</Label>
-                <Input
-                  placeholder="Masukkan kata sandi"
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    if (errorMessage) setErrorMessage(null);
-                  }}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  leftAddon={
-                    <Ionicons
-                      name="lock-closed-outline"
-                      size={18}
-                      color={shadcn.mutedForeground}
-                    />
-                  }
-                  rightAddon={
-                    <TouchableOpacity
-                      style={styles.showPasswordBtn}
-                      onPress={() => setShowPassword((prev) => !prev)}
-                      activeOpacity={0.7}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        showPassword
-                          ? "Sembunyikan kata sandi"
-                          : "Tampilkan kata sandi"
-                      }
-                    >
-                      <Ionicons
-                        name={showPassword ? "eye-off-outline" : "eye-outline"}
-                        size={18}
-                        color={shadcn.mutedForeground}
-                      />
-                    </TouchableOpacity>
-                  }
-                  accessibilityLabel="Kolom input kata sandi"
-                />
-              </View>
-
-              <Button
-                title="Masuk Sekarang"
-                onPress={() => handleLogin()}
-                loading={isLoading}
-                variant="default"
-                size="lg"
-                style={styles.loginBtn}
-                accessibilityLabel="Tombol Masuk Sekarang"
-              />
-            </View>
-
-            {/* Pemisah Masuk Cepat Akun Demo */}
-            {IS_DEMO_MODE && visibleDemoAccounts.length > 0 && (
-              <>
-                <View style={styles.separatorRow}>
-                  <Separator style={styles.separatorFlex} />
-                  <Text style={styles.separatorText}>Masuk Cepat Akun Demo</Text>
-                  <Separator style={styles.separatorFlex} />
+                  <Text style={styles.editorialHeadline}>
+                    Administrasi sekolah dan kabar anak dalam satu ruang tenang.
+                  </Text>
+                  <Text style={styles.editorialLead}>
+                    Dirancang agar guru, tata usaha, dan wali murid fokus pada keputusan penting harian tanpa formulir berlapis.
+                  </Text>
                 </View>
 
-                {/* Daftar Akun Demo memakai DarkIconRow dipisah Separator */}
-                <View style={styles.demoListCard}>
-                  {visibleDemoAccounts.map((account, index) => (
-                    <React.Fragment key={account.email}>
-                      {index > 0 && <Separator />}
-                      <DarkIconRow
-                        icon="person-outline"
-                        title={account.name}
-                        subtitle={`${account.roleBadge} • ${account.description}`}
-                        rightPrimary="Masuk"
-                        rightSecondary={account.email}
-                        rightSecondaryTone="neutral"
-                        onPress={() => handleQuickLogin(account.email)}
-                        accessibilityLabel={`Masuk cepat sebagai ${account.name}, ${account.roleTitle}`}
-                      />
-                    </React.Fragment>
+                <View style={styles.editorialPointsList}>
+                  {EDITORIAL_POINTS.map((pt) => (
+                    <View key={pt.title} style={styles.editorialPointRow}>
+                      <View style={styles.editorialPointIcon}>
+                        <Ionicons
+                          name={pt.icon}
+                          size={18}
+                          color={bento.obsidianForeground}
+                        />
+                      </View>
+                      <View style={styles.editorialPointText}>
+                        <Text style={styles.editorialPointTitle}>{pt.title}</Text>
+                        <Text style={styles.editorialPointDesc}>{pt.desc}</Text>
+                      </View>
+                    </View>
                   ))}
                 </View>
-              </>
-            )}
-          </View>
+              </StaggerItem>
+
+              {/* Panel Kanan: Form & Quick Demo */}
+              <View style={styles.rightSplitCol}>{renderFormAndDemo()}</View>
+            </View>
+          ) : (
+            <View style={styles.mobileWrapper}>{renderFormAndDemo()}</View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
@@ -301,36 +436,146 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: layout.scrollBottomPad,
+    flexGrow: 1,
+    justifyContent: "center",
     alignItems: "center",
+    paddingBottom: layout.scrollBottomPad,
   },
-  loginCardWrapper: {
+  mobileWrapper: {
     width: "100%",
-    maxWidth: 480,
+    maxWidth: 460,
+  },
+  splitContainer: {
+    width: "100%",
+    maxWidth: 1020,
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 28,
+  },
+  editorialPanel: {
+    flex: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    backgroundColor: bento.obsidian,
+    borderRadius: radius.xxl,
+    padding: 32,
+    justifyContent: "space-between",
+    gap: 28,
+  },
+  editorialTop: {
+    gap: 16,
+  },
+  editorialBrandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  monogramBoxCream: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.xl,
+    backgroundColor: bento.creamBadge,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  monogramTextDark: {
+    color: bento.obsidian,
+    fontSize: typography.size.lg,
+    fontFamily: typography.family.bold,
+    letterSpacing: typography.tracking.snug,
+  },
+  editorialBrandTextCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  editorialBrandTitle: {
+    fontSize: typography.size.lg,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+  },
+  editorialBrandSubtitle: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.obsidianMuted,
+    marginTop: 2,
+  },
+  editorialHeadline: {
+    fontSize: 26,
+    lineHeight: 34,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+    letterSpacing: typography.tracking.tight,
+    marginTop: spacing.xs,
+  },
+  editorialLead: {
+    fontSize: typography.size.sm,
+    lineHeight: 22,
+    fontFamily: typography.family.regular,
+    color: bento.obsidianMuted,
+  },
+  editorialPointsList: {
+    gap: 14,
+  },
+  editorialPointRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+  },
+  editorialPointIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.lg,
+    backgroundColor: bento.obsidianHover,
+    borderWidth: 1,
+    borderColor: bento.obsidianBorder,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  editorialPointText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  editorialPointTitle: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianForeground,
+  },
+  editorialPointDesc: {
+    fontSize: typography.size.xs,
+    lineHeight: 18,
+    fontFamily: typography.family.regular,
+    color: bento.obsidianMuted,
+  },
+  rightSplitCol: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: "center",
+  },
+  rightFormColumn: {
     gap: 20,
   },
-  brandHeader: {
+  brandHeaderMobile: {
     alignItems: "center",
+    marginBottom: spacing.xs,
   },
-  monogramBox: {
+  monogramBoxDark: {
     width: 52,
     height: 52,
     borderRadius: radius.xxl,
-    backgroundColor: bento.creamBadge,
+    backgroundColor: bento.obsidian,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.sm,
   },
-  monogramText: {
-    color: bento.obsidian,
+  monogramTextLight: {
+    color: bento.obsidianForeground,
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     letterSpacing: typography.tracking.snug,
   },
   brandTitle: {
     fontSize: typography.size.xxl,
-    fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     color: shadcn.foreground,
     letterSpacing: typography.tracking.tight,
@@ -347,13 +592,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: shadcn.border,
     padding: spacing.xl,
+    minWidth: 0,
+    overflow: "hidden",
   },
   formHeader: {
     marginBottom: spacing.lg,
   },
   formTitle: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     color: shadcn.foreground,
     letterSpacing: typography.tracking.snug,
@@ -379,6 +625,11 @@ const styles = StyleSheet.create({
   loginBtn: {
     width: "100%",
     marginTop: spacing.sm,
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
+  },
+  demoSection: {
+    gap: 14,
   },
   separatorRow: {
     flexDirection: "row",
@@ -390,7 +641,6 @@ const styles = StyleSheet.create({
   },
   separatorText: {
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
     fontFamily: typography.family.medium,
     color: bento.pastelMutedText,
     marginHorizontal: spacing.sm,
@@ -400,8 +650,60 @@ const styles = StyleSheet.create({
     borderRadius: radius.xxl,
     borderWidth: 1,
     borderColor: shadcn.border,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    minWidth: 0,
     overflow: "hidden",
+  },
+  demoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    minHeight: 60,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  demoIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.lg,
+    backgroundColor: bento.obsidian,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  demoTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  demoNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  demoName: {
+    flexShrink: 1,
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.sm,
+    color: shadcn.foreground,
+  },
+  demoDesc: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  demoActionPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+  },
+  demoActionText: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.xs,
+    color: shadcn.foreground,
   },
 });

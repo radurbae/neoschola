@@ -53,10 +53,6 @@ html {
   scroll-behavior: smooth;
 }
 
-html.has-smooth-scroll {
-  scroll-behavior: auto;
-}
-
 body {
   min-height: 100vh;
   display: flex;
@@ -1707,7 +1703,7 @@ section[id] {
 
 @media (min-width: 1024px) {
   .demo-accounts-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 

@@ -18,6 +18,59 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     const user = c.get("user");
     const studentId = c.req.query("student_id");
     const classIdQuery = c.req.query("class_id");
+    const mine = c.req.query("mine");
+
+    if (mine === "1" && (user.role === Role.TEACHER || user.role === Role.ADMIN)) {
+      const orderByClause = `
+        ORDER BY CASE s.day_of_week
+          WHEN 'SENIN' THEN 1
+          WHEN 'SELASA' THEN 2
+          WHEN 'RABU' THEN 3
+          WHEN 'KAMIS' THEN 4
+          WHEN 'JUMAT' THEN 5
+          WHEN 'SABTU' THEN 6
+        END, s.start_time ASC
+      `;
+
+      if (user.role === Role.TEACHER) {
+        const sql = classIdQuery
+          ? `SELECT s.id, s.class_id, c.name as class_name, s.day_of_week, s.start_time, s.end_time,
+                    s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
+             FROM schedules s
+             JOIN classes c ON s.class_id = c.id
+             WHERE s.teacher_id = ?
+               AND s.class_id = ?
+             ${orderByClause}`
+          : `SELECT s.id, s.class_id, c.name as class_name, s.day_of_week, s.start_time, s.end_time,
+                    s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
+             FROM schedules s
+             JOIN classes c ON s.class_id = c.id
+             WHERE s.teacher_id = ?
+             ${orderByClause}`;
+
+        const schedules = classIdQuery
+          ? db.query(sql).all(user.id, classIdQuery)
+          : db.query(sql).all(user.id);
+
+        return c.json({ schedules });
+      }
+
+      const sql = classIdQuery
+        ? `SELECT s.id, s.class_id, c.name as class_name, s.day_of_week, s.start_time, s.end_time,
+                  s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
+           FROM schedules s
+           JOIN classes c ON s.class_id = c.id
+           WHERE s.class_id = ?
+           ${orderByClause}`
+        : `SELECT s.id, s.class_id, c.name as class_name, s.day_of_week, s.start_time, s.end_time,
+                  s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
+           FROM schedules s
+           JOIN classes c ON s.class_id = c.id
+           ${orderByClause}`;
+
+      const schedules = classIdQuery ? db.query(sql).all(classIdQuery) : db.query(sql).all();
+      return c.json({ schedules });
+    }
 
     let resolvedClassId: string | null = null;
 
@@ -89,17 +142,19 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
 
     const schedules = db
       .query(
-        `SELECT id, class_id, day_of_week, start_time, end_time, subject, teacher_name, room, created_at
-         FROM schedules
-         WHERE class_id = ?
-         ORDER BY CASE day_of_week
+        `SELECT s.id, s.class_id, c.name as class_name, s.day_of_week, s.start_time, s.end_time,
+                s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
+         FROM schedules s
+         LEFT JOIN classes c ON s.class_id = c.id
+         WHERE s.class_id = ?
+         ORDER BY CASE s.day_of_week
            WHEN 'SENIN' THEN 1
            WHEN 'SELASA' THEN 2
            WHEN 'RABU' THEN 3
            WHEN 'KAMIS' THEN 4
            WHEN 'JUMAT' THEN 5
            WHEN 'SABTU' THEN 6
-         END, start_time ASC`
+         END, s.start_time ASC`
       )
       .all(resolvedClassId);
 
@@ -274,6 +329,53 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     return c.json({ assignment }, 201);
   };
 
+  // 3b. Assignments (DELETE)
+  const deleteAssignmentHandler = async (c: any) => {
+    const user = c.get("user");
+    const id = c.req.param("id");
+
+    const assignment = db
+      .query("SELECT id, class_id, assigned_by FROM assignments WHERE id = ?")
+      .get(id) as { id: string; class_id: string; assigned_by: string } | null;
+
+    if (!assignment) {
+      return c.json(
+        {
+          error: {
+            code: "NOT_FOUND",
+            message: "Tugas tidak ditemukan.",
+          },
+        },
+        404
+      );
+    }
+
+    if (user.role === Role.TEACHER) {
+      const cls = db
+        .query("SELECT homeroom_teacher_id FROM classes WHERE id = ?")
+        .get(assignment.class_id) as { homeroom_teacher_id: string | null } | null;
+
+      const isHomeroom = cls?.homeroom_teacher_id === user.id;
+      const isCreator = assignment.assigned_by === user.id;
+
+      if (!isHomeroom && !isCreator) {
+        return c.json(
+          {
+            error: {
+              code: "FORBIDDEN",
+              message: "Anda tidak memiliki izin untuk menghapus tugas ini.",
+            },
+          },
+          403
+        );
+      }
+    }
+
+    db.prepare("DELETE FROM assignments WHERE id = ?").run(id);
+
+    return c.json({ deleted: true, id }, 200);
+  };
+
   // 4. Grades (GET)
   const getGradesHandler = async (c: any) => {
     const user = c.get("user");
@@ -304,16 +406,35 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
       );
     }
 
-    const grades = db
-      .query(
-        `SELECT gn.id, gn.student_id, gn.subject, gn.semester, gn.academic_year,
-                gn.score, gn.notes, gn.teacher_id, gn.created_at, u.name as teacher_name
-         FROM grade_notes gn
-         LEFT JOIN users u ON gn.teacher_id = u.id
-         WHERE gn.student_id = ?
-         ORDER BY gn.created_at DESC`
-      )
-      .all(studentId);
+    const assessmentType = c.req.query("assessment_type");
+    const validType =
+      assessmentType === "UH" || assessmentType === "UTS" || assessmentType === "UAS"
+        ? assessmentType
+        : null;
+
+    const grades = validType
+      ? db
+          .query(
+            `SELECT gn.id, gn.student_id, gn.subject, gn.assessment_type, gn.assessment_title,
+                    gn.semester, gn.academic_year, gn.score, gn.notes, gn.teacher_id,
+                    gn.created_at, u.name as teacher_name
+             FROM grade_notes gn
+             LEFT JOIN users u ON gn.teacher_id = u.id
+             WHERE gn.student_id = ? AND gn.assessment_type = ?
+             ORDER BY gn.created_at DESC`
+          )
+          .all(studentId, validType)
+      : db
+          .query(
+            `SELECT gn.id, gn.student_id, gn.subject, gn.assessment_type, gn.assessment_title,
+                    gn.semester, gn.academic_year, gn.score, gn.notes, gn.teacher_id,
+                    gn.created_at, u.name as teacher_name
+             FROM grade_notes gn
+             LEFT JOIN users u ON gn.teacher_id = u.id
+             WHERE gn.student_id = ?
+             ORDER BY gn.created_at DESC`
+          )
+          .all(studentId);
 
     return c.json({ grades });
   };
@@ -336,7 +457,16 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
       );
     }
 
-    const { student_id, subject, semester, academic_year, score, notes } = parsed.data;
+    const {
+      student_id,
+      subject,
+      assessment_type,
+      assessment_title,
+      semester,
+      academic_year,
+      score,
+      notes,
+    } = parsed.data;
 
     const access = assertStudentAccess(db, user, student_id);
     if (!access.allowed) {
@@ -354,12 +484,14 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     const id = `grd_${crypto.randomUUID().slice(0, 10)}`;
 
     db.prepare(`
-      INSERT INTO grade_notes (id, student_id, subject, semester, academic_year, score, notes, teacher_id, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+      INSERT INTO grade_notes (id, student_id, subject, assessment_type, assessment_title, semester, academic_year, score, notes, teacher_id, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
     `).run(
       id,
       student_id,
       subject,
+      assessment_type || "UH",
+      assessment_title?.trim() || null,
       semester,
       academic_year,
       score,
@@ -369,8 +501,9 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
 
     const grade_note = db
       .query(
-        `SELECT gn.id, gn.student_id, gn.subject, gn.semester, gn.academic_year,
-                gn.score, gn.notes, gn.teacher_id, gn.created_at, u.name as teacher_name
+        `SELECT gn.id, gn.student_id, gn.subject, gn.assessment_type, gn.assessment_title,
+                gn.semester, gn.academic_year, gn.score, gn.notes, gn.teacher_id,
+                gn.created_at, u.name as teacher_name
          FROM grade_notes gn
          LEFT JOIN users u ON gn.teacher_id = u.id
          WHERE gn.id = ?`
@@ -386,10 +519,18 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
       .query("SELECT full_name FROM students WHERE id = ?")
       .get(student_id) as { full_name: string } | null;
 
+    const examTag = assessment_type || "UH";
+    const examLabel =
+      examTag === "UTS"
+        ? "UTS"
+        : examTag === "UAS"
+        ? "UAS"
+        : "Ujian Harian (UH)";
+
     const notifs: CreateNotificationParams[] = guardians.map((g) => ({
       userId: g.guardian_id,
-      title: `Catatan Nilai Baru: ${subject}`,
-      body: `Nilai ${subject} untuk ${student?.full_name || "Siswa"} telah dicatat: ${score}.`,
+      title: `Nilai ${examTag} Baru: ${subject}`,
+      body: `Nilai ${examLabel} ${subject} untuk ${student?.full_name || "Siswa"} telah dicatat: ${score}.`,
       type: NotificationType.AKADEMIK,
       referenceId: id,
     }));
@@ -419,6 +560,19 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     requireAuth(db),
     requireRole(Role.TEACHER, Role.ADMIN),
     postAssignmentHandler
+  );
+
+  router.delete(
+    "/assignments/:id",
+    requireAuth(db),
+    requireRole(Role.TEACHER, Role.ADMIN),
+    deleteAssignmentHandler
+  );
+  router.delete(
+    "/api/academic/assignments/:id",
+    requireAuth(db),
+    requireRole(Role.TEACHER, Role.ADMIN),
+    deleteAssignmentHandler
   );
 
   router.get("/grades", requireAuth(db), getGradesHandler);

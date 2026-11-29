@@ -20,7 +20,20 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
     const user = c.get("user");
 
     const whereClauses: string[] = [];
-    const params: any[] = [user.id]; // for unread_count query
+    const params: any[] = [];
+
+    const isReadOnlyAdmin = user.role === Role.ADMIN;
+    const unreadCountSQL = isReadOnlyAdmin
+      ? "0 AS unread_count"
+      : `(
+          SELECT COUNT(*)
+          FROM messages m
+          WHERE m.thread_id = t.id AND m.sender_id != ? AND m.is_read = 0
+        ) AS unread_count`;
+
+    if (!isReadOnlyAdmin) {
+      params.push(user.id);
+    }
 
     if (user.role === Role.GUARDIAN) {
       whereClauses.push("t.guardian_id = ?");
@@ -46,11 +59,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         t.subject,
         t.last_message_at,
         t.created_at,
-        (
-          SELECT COUNT(*)
-          FROM messages m
-          WHERE m.thread_id = t.id AND m.sender_id != ? AND m.is_read = 0
-        ) AS unread_count,
+        ${unreadCountSQL},
         (
           SELECT m.content
           FROM messages m
@@ -77,6 +86,20 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
   // 2. POST /api/threads
   router.post("/", requireAuth(db), async (c) => {
     const user = c.get("user");
+
+    if (user.role === Role.ADMIN) {
+      return c.json(
+        {
+          error: {
+            code: "FORBIDDEN",
+            message:
+              "Admin TU hanya dapat memantau percakapan (mode hanya baca) dan tidak dapat memulai percakapan.",
+          },
+        },
+        403
+      );
+    }
+
     let body: unknown;
     try {
       body = await c.req.json();
@@ -333,6 +356,19 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
     const user = c.get("user");
     const id = c.req.param("id") as string;
 
+    if (user.role === Role.ADMIN) {
+      return c.json(
+        {
+          error: {
+            code: "FORBIDDEN",
+            message:
+              "Admin TU hanya dapat memantau percakapan (mode hanya baca) dan tidak dapat membalas pesan.",
+          },
+        },
+        403
+      );
+    }
+
     const thread = db
       .query("SELECT * FROM message_threads WHERE id = ?")
       .get(id) as any;
@@ -351,8 +387,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
 
     if (
       thread.guardian_id !== user.id &&
-      thread.teacher_id !== user.id &&
-      user.role !== Role.ADMIN
+      thread.teacher_id !== user.id
     ) {
       return c.json(
         {
@@ -453,6 +488,19 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
     const user = c.get("user");
     const id = c.req.param("id") as string;
 
+    if (user.role === Role.ADMIN) {
+      return c.json(
+        {
+          error: {
+            code: "FORBIDDEN",
+            message:
+              "Admin TU berada pada mode hanya baca dan tidak mengubah status baca percakapan.",
+          },
+        },
+        403
+      );
+    }
+
     const thread = db
       .query("SELECT * FROM message_threads WHERE id = ?")
       .get(id) as any;
@@ -471,8 +519,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
 
     if (
       thread.guardian_id !== user.id &&
-      thread.teacher_id !== user.id &&
-      user.role !== Role.ADMIN
+      thread.teacher_id !== user.id
     ) {
       return c.json(
         {

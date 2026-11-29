@@ -1,12 +1,11 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ScrollView,
   RefreshControl,
-  Alert as NativeAlert,
+  Linking,
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,28 +16,35 @@ import {
   Assignment,
   GradeNote,
   Student,
+  AssessmentType,
+  ASSESSMENT_TYPE_LABELS,
+  buildSubjectReportSummary,
   formatRupiah,
-  formatTanggalId,
 } from "@neoschola/shared";
 import { useRouter } from "expo-router";
 import {
-  TopUtilityBar,
   PastelStatCard,
-  DarkIconRow,
   Card,
   Chip,
+  Badge,
   Button,
   Input,
   Label,
   StateView,
   Sheet,
+  Alert,
   Tabs,
   Separator,
   SpringPressable,
+  FadeSlideView,
+  StaggerItem,
 } from "../../components/ui";
+import { ReportCardPreviewSheet } from "../../components/ReportCardPreviewSheet";
+import type { ReportCardPdfData } from "../../lib/reportCardPdf";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
 import {
+  bento,
   breakpoints,
   layout,
   radius,
@@ -51,6 +57,87 @@ import {
 type InvoiceFilter = "WAITING" | "UNPAID" | "PAID" | "ALL";
 type TeacherAcademicMode = "ASSIGNMENTS" | "GRADES";
 
+function getWibNow(): Date {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  return new Date(utcMs + 7 * 3600000);
+}
+
+function getWibDateOffsetStr(daysOffset: number): string {
+  const wib = getWibNow();
+  wib.setDate(wib.getDate() + daysOffset);
+  const y = wib.getFullYear();
+  const m = String(wib.getMonth() + 1).padStart(2, "0");
+  const d = String(wib.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getWibNextMonthTenthStr(): string {
+  const wib = getWibNow();
+  const nextMonth = new Date(wib.getFullYear(), wib.getMonth() + 1, 10);
+  const y = nextMonth.getFullYear();
+  const m = String(nextMonth.getMonth() + 1).padStart(2, "0");
+  const d = String(nextMonth.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function parseWibDate(raw?: string | null): Date | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(trimmed)
+    ? `${trimmed.replace(" ", "T")}Z`
+    : /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+    ? `${trimmed}T00:00:00+07:00`
+    : trimmed;
+  const d = new Date(normalized);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function formatWibDate(raw?: string | null, opts?: { withTime?: boolean }): string {
+  const date = parseWibDate(raw);
+  if (!date) return raw || "-";
+  const datePart = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+  if (!opts?.withTime) return datePart;
+  const timePart = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+  return `${datePart}, ${timePart} WIB`;
+}
+
+function getDueUrgencyMeta(dueDateStr: string): {
+  label: string;
+  tone: "danger" | "warning" | "info" | "neutral";
+  progressRatio: number;
+} {
+  const todayStr = getWibDateOffsetStr(0);
+  const dueOnly = dueDateStr.slice(0, 10);
+  const todayMs = Date.parse(`${todayStr}T00:00:00+07:00`);
+  const dueMs = Date.parse(`${dueOnly}T00:00:00+07:00`);
+  if (isNaN(todayMs) || isNaN(dueMs)) {
+    return { label: "Aktif", tone: "info", progressRatio: 0.5 };
+  }
+  const diffDays = Math.round((dueMs - todayMs) / 86400000);
+  if (diffDays < 0) {
+    return { label: "Lewat tenggat", tone: "danger", progressRatio: 1 };
+  }
+  if (diffDays === 0) {
+    return { label: "Tenggat hari ini", tone: "warning", progressRatio: 0.9 };
+  }
+  if (diffDays <= 3) {
+    return { label: `Sisa ${diffDays} hari`, tone: "warning", progressRatio: 0.7 };
+  }
+  return { label: `${diffDays} hari lagi`, tone: "info", progressRatio: 0.35 };
+}
+
 export function StaffFinanceOrAcademicScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -59,23 +146,40 @@ export function StaffFinanceOrAcademicScreen() {
     ? layout.tabletPaddingX
     : layout.mobilePaddingX;
 
-  const { user, classes, unreadNotificationCount } = useAuth();
+  const { user, classes } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
 
   const [students, setStudents] = useState<Student[]>([]);
 
+  // State Admin Keuangan
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [invoiceFilter, setInvoiceFilter] = useState<InvoiceFilter>("WAITING");
   const [invoicesLoading, setInvoicesLoading] = useState<boolean>(true);
   const [invoicesRefreshing, setInvoicesRefreshing] = useState<boolean>(false);
   const [invoicesError, setInvoicesError] = useState<string | null>(null);
 
+  const [proofSheetInvoice, setProofSheetInvoice] = useState<Invoice | null>(null);
+  const [proofActionError, setProofActionError] = useState<string | null>(null);
+  const [rejectInvoiceTarget, setRejectInvoiceTarget] = useState<Invoice | null>(null);
+  const [rejectInvoiceNotes, setRejectInvoiceNotes] = useState<string>("");
+  const [rejectInvoiceError, setRejectInvoiceError] = useState<string | null>(null);
   const [verifiedReceipt, setVerifiedReceipt] = useState<{
     receiptNo: string;
     studentName: string;
     amount: number;
   } | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [feedbackBanner, setFeedbackBanner] = useState<{
+    variant: "info" | "destructive" | "warning";
+    title: string;
+    description: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!feedbackBanner || feedbackBanner.variant !== "info") return;
+    const timer = setTimeout(() => setFeedbackBanner(null), 5000);
+    return () => clearTimeout(timer);
+  }, [feedbackBanner]);
 
   const [invoiceModalVisible, setInvoiceModalVisible] = useState<boolean>(false);
   const [selectedStudentForInvoice, setSelectedStudentForInvoice] = useState<string>("");
@@ -86,11 +190,28 @@ export function StaffFinanceOrAcademicScreen() {
   const [invoiceFormError, setInvoiceFormError] = useState<string | null>(null);
   const [creatingInvoice, setCreatingInvoice] = useState<boolean>(false);
 
+  // State Guru Akademik
+  const classOptions = useMemo(() => {
+    const base =
+      classes && classes.length > 0
+        ? classes.map((c) => ({ id: c.id, name: c.name }))
+        : [{ id: "cls_4a", name: "Kelas 4A" }];
+    return [{ id: "ALL", name: "Semua Kelas" }, ...base];
+  }, [classes]);
+
+  const [selectedClassFilter, setSelectedClassFilter] = useState<string>("ALL");
   const [teacherMode, setTeacherMode] = useState<TeacherAcademicMode>("ASSIGNMENTS");
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [assignmentsLoading, setAssignmentsLoading] = useState<boolean>(true);
   const [assignmentsRefreshing, setAssignmentsRefreshing] = useState<boolean>(false);
   const [assignmentsError, setAssignmentsError] = useState<string | null>(null);
+  const [selectedAssignment, setSelectedAssignment] = useState<Assignment | null>(null);
+  const [deleteAssignmentTarget, setDeleteAssignmentTarget] =
+    useState<Assignment | null>(null);
+  const [deletingAssignment, setDeletingAssignment] = useState<boolean>(false);
+  const [deleteAssignmentError, setDeleteAssignmentError] = useState<string | null>(
+    null
+  );
 
   const [assignmentModalVisible, setAssignmentModalVisible] = useState<boolean>(false);
   const [assignmentTitle, setAssignmentTitle] = useState<string>("");
@@ -103,8 +224,14 @@ export function StaffFinanceOrAcademicScreen() {
 
   const [selectedStudentForGrade, setSelectedStudentForGrade] = useState<string>("");
   const [grades, setGrades] = useState<GradeNote[]>([]);
+  const [gradeTypeFilter, setGradeTypeFilter] = useState<"ALL" | AssessmentType>("ALL");
+  const [reportSheetOpen, setReportSheetOpen] = useState<boolean>(false);
   const [gradesLoading, setGradesLoading] = useState<boolean>(false);
   const [gradeModalVisible, setGradeModalVisible] = useState<boolean>(false);
+  const [gradeAssessmentType, setGradeAssessmentType] = useState<AssessmentType>(
+    AssessmentType.UH
+  );
+  const [gradeAssessmentTitle, setGradeAssessmentTitle] = useState<string>("");
   const [gradeSubject, setGradeSubject] = useState<string>("");
   const [gradeSemester, setGradeSemester] = useState<number>(1);
   const [gradeAcademicYear, setGradeAcademicYear] = useState<string>("2026/2027");
@@ -119,11 +246,18 @@ export function StaffFinanceOrAcademicScreen() {
       const st = res.students || [];
       setStudents(st);
       if (st.length > 0) {
-        if (!selectedStudentForInvoice) setSelectedStudentForInvoice(st[0].id);
-        if (!selectedStudentForGrade) setSelectedStudentForGrade(st[0].id);
+        setSelectedStudentForInvoice((prev) => prev || st[0].id);
+        setSelectedStudentForGrade((prev) => prev || st[0].id);
       }
-    } catch {}
-  }, [selectedStudentForInvoice, selectedStudentForGrade]);
+    } catch (err: any) {
+      setFeedbackBanner({
+        variant: "destructive",
+        title: "Kendala Memuat Siswa",
+        description:
+          err?.message || "Gagal memuat daftar siswa. Silakan coba kembali.",
+      });
+    }
+  }, []);
 
   const loadInvoices = useCallback(async (isRefresh = false) => {
     if (isRefresh) setInvoicesRefreshing(true);
@@ -163,8 +297,14 @@ export function StaffFinanceOrAcademicScreen() {
     try {
       const res = await api.getGrades({ student_id: studentId });
       setGrades(res.grades || []);
-    } catch {
+    } catch (err: any) {
       setGrades([]);
+      setFeedbackBanner({
+        variant: "destructive",
+        title: "Kendala Memuat Nilai",
+        description:
+          err?.message || "Gagal memuat daftar nilai siswa. Silakan coba kembali.",
+      });
     } finally {
       setGradesLoading(false);
     }
@@ -179,6 +319,24 @@ export function StaffFinanceOrAcademicScreen() {
     }
   }, [isAdmin, loadStudents, loadInvoices, loadAssignments]);
 
+  const classFilteredStudents = useMemo(() => {
+    if (selectedClassFilter === "ALL") return students;
+    return students.filter((s) => s.class_id === selectedClassFilter);
+  }, [students, selectedClassFilter]);
+
+  useEffect(() => {
+    if (isAdmin) return;
+    if (classFilteredStudents.length === 0) {
+      if (selectedStudentForGrade) setSelectedStudentForGrade("");
+      setGrades([]);
+      return;
+    }
+    const stillValid = classFilteredStudents.some((s) => s.id === selectedStudentForGrade);
+    if (!stillValid) {
+      setSelectedStudentForGrade(classFilteredStudents[0].id);
+    }
+  }, [isAdmin, classFilteredStudents, selectedStudentForGrade]);
+
   useEffect(() => {
     if (!isAdmin && selectedStudentForGrade) {
       loadGradesForStudent(selectedStudentForGrade);
@@ -188,6 +346,7 @@ export function StaffFinanceOrAcademicScreen() {
   // Handler Admin Keuangan
   const handleVerifyPaid = async (inv: Invoice) => {
     setActionLoadingId(inv.id);
+    setProofActionError(null);
     try {
       const res = await api.verifyInvoice(inv.id, {
         status: "PAID",
@@ -195,6 +354,7 @@ export function StaffFinanceOrAcademicScreen() {
       });
 
       const receiptNo = res.invoice?.receipt_no || `KWT-${Date.now().toString().slice(-6)}`;
+      setProofSheetInvoice(null);
       setVerifiedReceipt({
         receiptNo,
         studentName: inv.student_name || "Peserta Didik",
@@ -203,50 +363,64 @@ export function StaffFinanceOrAcademicScreen() {
 
       await loadInvoices(true);
     } catch (err: any) {
-      NativeAlert.alert("Kendala", err?.message || "Gagal memverifikasi pembayaran.");
+      const msg = err?.message || "Gagal memverifikasi pembayaran.";
+      if (proofSheetInvoice) {
+        setProofActionError(msg);
+      } else {
+        setFeedbackBanner({
+          variant: "destructive",
+          title: "Kendala",
+          description: msg,
+        });
+      }
     } finally {
       setActionLoadingId(null);
     }
   };
 
-  const handleRejectPayment = async (inv: Invoice) => {
-    NativeAlert.alert(
-      "Tolak Pembayaran",
-      `Apakah Anda yakin ingin menolak bukti bayar untuk ${inv.title}?`,
-      [
-        { text: "Batal", style: "cancel" },
-        {
-          text: "Tolak",
-          style: "destructive",
-          onPress: async () => {
-            setActionLoadingId(inv.id);
-            try {
-              await api.verifyInvoice(inv.id, {
-                status: "REJECTED",
-                notes: "Bukti pembayaran tidak sesuai atau tidak dapat diverifikasi.",
-              });
-              NativeAlert.alert("Ditolak", "Status pembayaran telah ditolak.");
-              await loadInvoices(true);
-            } catch (err: any) {
-              NativeAlert.alert("Kendala", err?.message || "Gagal menolak pembayaran.");
-            } finally {
-              setActionLoadingId(null);
-            }
-          },
-        },
-      ]
+  const executeRejectPayment = async () => {
+    if (!rejectInvoiceTarget) return;
+    const inv = rejectInvoiceTarget;
+    setActionLoadingId(inv.id);
+    setRejectInvoiceError(null);
+    try {
+      await api.verifyInvoice(inv.id, {
+        status: "REJECTED",
+        notes:
+          rejectInvoiceNotes.trim() ||
+          "Bukti pembayaran tidak sesuai atau tidak dapat diverifikasi.",
+      });
+      setRejectInvoiceTarget(null);
+      setRejectInvoiceNotes("");
+      setProofSheetInvoice(null);
+      setFeedbackBanner({
+        variant: "info",
+        title: "Ditolak",
+        description: "Status pembayaran telah ditolak.",
+      });
+      await loadInvoices(true);
+    } catch (err: any) {
+      setRejectInvoiceError(err?.message || "Gagal menolak pembayaran.");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleRejectPayment = (inv: Invoice) => {
+    setProofSheetInvoice(null);
+    setProofActionError(null);
+    setRejectInvoiceError(null);
+    setRejectInvoiceTarget(inv);
+    setRejectInvoiceNotes(
+      "Bukti pembayaran tidak sesuai atau kurang jelas. Mohon unggah ulang."
     );
   };
 
   const handleOpenCreateInvoice = () => {
-    const today = new Date();
-    const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 10);
-    const defaultDueDate = nextMonth.toISOString().split("T")[0];
-
     setInvoiceTitle("SPP Sekolah");
     setInvoiceDescription("Iuran Penyelenggaraan Pendidikan");
     setInvoiceAmountStr("250000");
-    setInvoiceDueDate(defaultDueDate);
+    setInvoiceDueDate(getWibNextMonthTenthStr());
     setInvoiceFormError(null);
     setInvoiceModalVisible(true);
   };
@@ -282,7 +456,11 @@ export function StaffFinanceOrAcademicScreen() {
         due_date: invoiceDueDate.trim(),
       });
 
-      NativeAlert.alert("Berhasil", "Tagihan baru berhasil diterbitkan.");
+      setFeedbackBanner({
+        variant: "info",
+        title: "Berhasil",
+        description: "Tagihan baru berhasil diterbitkan.",
+      });
       setInvoiceModalVisible(false);
       await loadInvoices(true);
     } catch (err: any) {
@@ -294,16 +472,18 @@ export function StaffFinanceOrAcademicScreen() {
 
   // Handler Guru Akademik
   const handleOpenCreateAssignment = () => {
-    const defaultClass = classes && classes.length > 0 ? classes[0].id : "cls_4a";
-    const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0];
+    const defaultClass =
+      selectedClassFilter !== "ALL"
+        ? selectedClassFilter
+        : classes && classes.length > 0
+        ? classes[0].id
+        : "cls_4a";
 
     setAssignmentClassId(defaultClass);
     setAssignmentTitle("");
     setAssignmentSubject("Matematika");
     setAssignmentDescription("");
-    setAssignmentDueDate(nextWeek);
+    setAssignmentDueDate(getWibDateOffsetStr(7));
     setAssignmentFormError(null);
     setAssignmentModalVisible(true);
   };
@@ -334,7 +514,11 @@ export function StaffFinanceOrAcademicScreen() {
         due_date: assignmentDueDate.trim(),
       });
 
-      NativeAlert.alert("Berhasil", "Tugas baru berhasil dibagikan.");
+      setFeedbackBanner({
+        variant: "info",
+        title: "Berhasil",
+        description: "Tugas baru berhasil dibagikan.",
+      });
       setAssignmentModalVisible(false);
       await loadAssignments(true);
     } catch (err: any) {
@@ -344,8 +528,39 @@ export function StaffFinanceOrAcademicScreen() {
     }
   };
 
-  const handleOpenCreateGrade = () => {
-    setGradeSubject("Matematika");
+  const handleOpenDeleteAssignment = (assignment: Assignment) => {
+    setSelectedAssignment(null);
+    setDeleteAssignmentError(null);
+    setDeleteAssignmentTarget(assignment);
+  };
+
+  const handleCloseDeleteAssignment = () => {
+    if (deletingAssignment) return;
+    setDeleteAssignmentTarget(null);
+    setDeleteAssignmentError(null);
+  };
+
+  const handleConfirmDeleteAssignment = async () => {
+    if (!deleteAssignmentTarget) return;
+    setDeletingAssignment(true);
+    setDeleteAssignmentError(null);
+
+    try {
+      await api.deleteAssignment(deleteAssignmentTarget.id);
+      setDeleteAssignmentTarget(null);
+      setSelectedAssignment(null);
+      await loadAssignments(true);
+    } catch (err: any) {
+      setDeleteAssignmentError(err?.message || "Gagal menghapus tugas.");
+    } finally {
+      setDeletingAssignment(false);
+    }
+  };
+
+  const handleOpenCreateGrade = (prefillSubject?: string) => {
+    setGradeAssessmentType(AssessmentType.UH);
+    setGradeAssessmentTitle("");
+    setGradeSubject(prefillSubject || "Matematika");
     setGradeSemester(1);
     setGradeAcademicYear("2026/2027");
     setGradeScoreStr("85");
@@ -376,13 +591,19 @@ export function StaffFinanceOrAcademicScreen() {
       await api.createGrade({
         student_id: selectedStudentForGrade,
         subject: gradeSubject.trim(),
+        assessment_type: gradeAssessmentType,
+        assessment_title: gradeAssessmentTitle.trim() || undefined,
         semester: gradeSemester,
         academic_year: gradeAcademicYear.trim(),
         score: scoreNum,
         notes: gradeNotes.trim() || undefined,
       });
 
-      NativeAlert.alert("Berhasil", "Nilai siswa berhasil disimpan.");
+      setFeedbackBanner({
+        variant: "info",
+        title: "Berhasil",
+        description: `Nilai ${ASSESSMENT_TYPE_LABELS[gradeAssessmentType]} berhasil disimpan.`,
+      });
       setGradeModalVisible(false);
       await loadGradesForStudent(selectedStudentForGrade);
     } catch (err: any) {
@@ -392,20 +613,87 @@ export function StaffFinanceOrAcademicScreen() {
     }
   };
 
-  // Tampilan Admin (Keuangan)
+  const renderResponsiveHeader = (opts: {
+    title: string;
+    subtitle: string;
+    ctaLabel: string;
+    ctaA11y: string;
+    onPressCta: () => void;
+  }) => {
+    if (isTablet) {
+      return (
+        <View style={styles.headerTopRow}>
+          <View style={styles.headerTitleCol}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {opts.title}
+            </Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>
+              {opts.subtitle}
+            </Text>
+          </View>
+
+          <View style={styles.headerUtilityGroup}>
+            <SpringPressable
+              onPress={opts.onPressCta}
+              style={styles.quickCreatePill}
+              accessibilityRole="button"
+              accessibilityLabel={opts.ctaA11y}
+            >
+              <Ionicons name="add" size={16} color={bento.obsidianForeground} />
+              <Text style={styles.quickCreateText}>{opts.ctaLabel}</Text>
+            </SpringPressable>
+          </View>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.headerMobileStack}>
+        <View style={styles.headerMobileUtilityBar}>
+          <SpringPressable
+            onPress={opts.onPressCta}
+            style={styles.quickCreatePill}
+            accessibilityRole="button"
+            accessibilityLabel={opts.ctaA11y}
+          >
+            <Ionicons name="add" size={16} color={bento.obsidianForeground} />
+            <Text style={styles.quickCreateText}>{opts.ctaLabel}</Text>
+          </SpringPressable>
+        </View>
+
+        <View style={styles.headerMobileTitleBlock}>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {opts.title}
+          </Text>
+          <Text style={styles.headerSubtitle} numberOfLines={1}>
+            {opts.subtitle}
+          </Text>
+        </View>
+      </View>
+    );
+  };
+
   if (isAdmin) {
     const waitingInvoices = invoices.filter(
       (inv) => inv.status === InvoiceStatus.WAITING_VERIFICATION
     );
     const unpaidInvoices = invoices.filter(
-      (inv) => inv.status === InvoiceStatus.UNPAID || inv.status === InvoiceStatus.OVERDUE
+      (inv) =>
+        inv.status === InvoiceStatus.UNPAID ||
+        inv.status === InvoiceStatus.OVERDUE ||
+        inv.status === InvoiceStatus.REJECTED
     );
     const paidInvoices = invoices.filter((inv) => inv.status === InvoiceStatus.PAID);
+    const totalCollected = paidInvoices.reduce((acc, inv) => acc + (inv.amount || 0), 0);
 
     const filteredInvoices = invoices.filter((inv) => {
       if (invoiceFilter === "WAITING") return inv.status === InvoiceStatus.WAITING_VERIFICATION;
       if (invoiceFilter === "UNPAID")
-        return inv.status === InvoiceStatus.UNPAID || inv.status === InvoiceStatus.OVERDUE;
+        return (
+          inv.status === InvoiceStatus.UNPAID ||
+          inv.status === InvoiceStatus.OVERDUE ||
+          inv.status === InvoiceStatus.REJECTED
+        );
       if (invoiceFilter === "PAID") return inv.status === InvoiceStatus.PAID;
       return true;
     });
@@ -416,11 +704,9 @@ export function StaffFinanceOrAcademicScreen() {
           contentContainerStyle={[
             styles.scrollContent,
             {
-              paddingHorizontal: isTablet
-                ? layout.tabletPaddingX
-                : layout.mobilePaddingX,
-              paddingTop: isTablet ? 8 : 4,
-              gap: layout.sectionGap,
+              paddingHorizontal: responsiveHorizontalPadding,
+              paddingTop: isTablet ? 16 : 8,
+              gap: layout.bentoGap,
               paddingBottom: isTablet
                 ? layout.scrollBottomPad
                 : layout.mobileDockClearance,
@@ -439,48 +725,108 @@ export function StaffFinanceOrAcademicScreen() {
             />
           }
         >
-          <TopUtilityBar
-            noHorizontalPadding
-            title="Keuangan Sekolah"
-            subtitle="Verifikasi pembayaran dan kelola tagihan siswa"
-            profileName={user?.name || "Staf"}
-            unreadCount={unreadNotificationCount}
-            onPressNotifications={() => router.push("/notifications")}
-            onPressProfile={() => router.push("/(staff)/profil" as any)}
-          />
-          {/* 2 PastelStatCard mode Admin sejajar sama tinggi */}
-          <View style={styles.statsRow}>
-            <PastelStatCard
-              tone="butter"
-              value={String(waitingInvoices.length)}
-              label="Menunggu Verifikasi"
-              icon="hourglass-outline"
-              trendText="Perlu verifikasi"
-              onPress={() => setInvoiceFilter("WAITING")}
-              style={styles.statCardItem}
-            />
-            <PastelStatCard
-              tone="mint"
-              value={String(paidInvoices.length)}
-              label="Pembayaran Lunas"
-              icon="checkmark-circle-outline"
-              trendText="Tervalidasi"
-              onPress={() => setInvoiceFilter("PAID")}
-              style={styles.statCardItem}
-            />
-          </View>
+          {renderResponsiveHeader({
+            title: "Keuangan Sekolah",
+            subtitle: "Verifikasi bukti bayar dan kelola tagihan SPP",
+            ctaLabel: "Buat Tagihan",
+            ctaA11y: "Buat tagihan SPP baru",
+            onPressCta: handleOpenCreateInvoice,
+          })}
 
-          {/* Tombol Buat Tagihan Baru */}
-          <Button
-            title="Buat Tagihan Baru"
-            onPress={handleOpenCreateInvoice}
-            variant="default"
-            accessibilityLabel="Buka formulir pembuatan tagihan baru"
-            leftIcon={<Ionicons name="wallet-outline" size={18} color={shadcn.primaryForeground} />}
-            style={styles.actionBtnTop}
-          />
+          {Boolean(feedbackBanner) && (
+            <View accessibilityLiveRegion="polite" style={styles.feedbackBannerWrap}>
+              <Alert
+                variant={feedbackBanner!.variant}
+                title={feedbackBanner!.title}
+                description={feedbackBanner!.description}
+                style={styles.feedbackAlert}
+              />
+              <SpringPressable
+                onPress={() => setFeedbackBanner(null)}
+                style={styles.feedbackCloseBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Tutup pesan umpan balik"
+              >
+                <Ionicons name="close" size={18} color={shadcn.mutedForeground} />
+              </SpringPressable>
+            </View>
+          )}
 
-          {/* Filter Chips */}
+          {/* Strip 3 Metrik Operasional */}
+          <StaggerItem index={0}>
+            {isTablet ? (
+              <View style={styles.statsRowTablet}>
+                <PastelStatCard
+                  tone="butter"
+                  value={String(waitingInvoices.length)}
+                  label="Perlu Verifikasi"
+                  icon="hourglass-outline"
+                  trendText="Prioritas"
+                  onPress={() => setInvoiceFilter("WAITING")}
+                  style={styles.statCardItemTablet}
+                />
+                <PastelStatCard
+                  tone="iceBlue"
+                  value={String(unpaidInvoices.length)}
+                  label="Belum Lunas"
+                  icon="time-outline"
+                  trendText="Menunggu bayar"
+                  onPress={() => setInvoiceFilter("UNPAID")}
+                  style={styles.statCardItemTablet}
+                />
+                <PastelStatCard
+                  tone="mint"
+                  value={formatRupiah(totalCollected)}
+                  label="Terkumpul"
+                  icon="checkmark-circle-outline"
+                  trendText={`${paidInvoices.length} lunas`}
+                  onPress={() => setInvoiceFilter("PAID")}
+                  style={styles.statCardItemTablet}
+                />
+              </View>
+            ) : (
+              <View style={styles.mobileStripSection}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  snapToInterval={194}
+                  decelerationRate="fast"
+                  snapToAlignment="start"
+                  contentContainerStyle={styles.mobileStripContent}
+                >
+                  <PastelStatCard
+                    tone="butter"
+                    value={String(waitingInvoices.length)}
+                    label="Perlu Verifikasi"
+                    icon="hourglass-outline"
+                    trendText="Prioritas"
+                    onPress={() => setInvoiceFilter("WAITING")}
+                    style={styles.statCardItemMobile}
+                  />
+                  <PastelStatCard
+                    tone="iceBlue"
+                    value={String(unpaidInvoices.length)}
+                    label="Belum Lunas"
+                    icon="time-outline"
+                    trendText="Menunggu bayar"
+                    onPress={() => setInvoiceFilter("UNPAID")}
+                    style={styles.statCardItemMobile}
+                  />
+                  <PastelStatCard
+                    tone="mint"
+                    value={formatRupiah(totalCollected)}
+                    label="Terkumpul"
+                    icon="checkmark-circle-outline"
+                    trendText={`${paidInvoices.length} lunas`}
+                    onPress={() => setInvoiceFilter("PAID")}
+                    style={styles.statCardItemMobile}
+                  />
+                </ScrollView>
+              </View>
+            )}
+          </StaggerItem>
+
+          {/* Filter Chips Prioritas */}
           <View
             style={[
               styles.filterSection,
@@ -500,12 +846,12 @@ export function StaffFinanceOrAcademicScreen() {
               ]}
             >
               <Chip
-                label="Verifikasi"
+                label="Perlu Verifikasi"
                 selected={invoiceFilter === "WAITING"}
                 onPress={() => setInvoiceFilter("WAITING")}
                 count={waitingInvoices.length}
                 style={styles.filterChip}
-                accessibilityLabel={`Filter tagihan menunggu verifikasi, ${waitingInvoices.length} item`}
+                accessibilityLabel={`Filter tagihan perlu verifikasi, ${waitingInvoices.length} item`}
               />
               <Chip
                 label="Belum Lunas"
@@ -524,7 +870,7 @@ export function StaffFinanceOrAcademicScreen() {
                 accessibilityLabel={`Filter tagihan lunas, ${paidInvoices.length} item`}
               />
               <Chip
-                label="Semua"
+                label="Semua Tagihan"
                 selected={invoiceFilter === "ALL"}
                 onPress={() => setInvoiceFilter("ALL")}
                 count={invoices.length}
@@ -534,7 +880,7 @@ export function StaffFinanceOrAcademicScreen() {
             </ScrollView>
           </View>
 
-          {/* State Loading / Error / Empty */}
+          {/* Daftar Tagihan */}
           {invoicesLoading && !invoicesRefreshing ? (
             <StateView type="loading" message="Memuat daftar tagihan sekolah..." />
           ) : invoicesError ? (
@@ -548,166 +894,347 @@ export function StaffFinanceOrAcademicScreen() {
           ) : filteredInvoices.length === 0 ? (
             <StateView
               type="empty"
-              title="Tidak Ada Tagihan"
-              message={`Belum ada tagihan dengan filter ${
+              title={
                 invoiceFilter === "WAITING"
-                  ? "Menunggu Verifikasi"
-                  : invoiceFilter === "UNPAID"
-                  ? "Belum Lunas"
-                  : invoiceFilter === "PAID"
-                  ? "Lunas"
-                  : "Semua"
-              }.`}
+                  ? "Antrean Verifikasi Bersih"
+                  : "Tidak Ada Tagihan"
+              }
+              message={
+                invoiceFilter === "WAITING"
+                  ? "Semua bukti pembayaran yang masuk sudah diperiksa."
+                  : "Belum ada tagihan pada kategori filter ini."
+              }
             />
           ) : (
-            <View style={styles.invoicesList}>
-              {filteredInvoices.map((inv) => {
-                const isWaiting = inv.status === InvoiceStatus.WAITING_VERIFICATION;
-                const isPaid = inv.status === InvoiceStatus.PAID;
-                const isActionBusy = actionLoadingId === inv.id;
+            <StaggerItem index={1}>
+              <FadeSlideView
+                transitionKey={invoiceFilter}
+                offsetY={8}
+                style={isTablet ? styles.gridTwoCol : styles.stackList}
+              >
+                {filteredInvoices.map((inv) => {
+                  const isWaiting = inv.status === InvoiceStatus.WAITING_VERIFICATION;
+                  const isPaid = inv.status === InvoiceStatus.PAID;
+                  const isActionBusy = actionLoadingId === inv.id;
 
-                const getStatusText = () => {
-                  switch (inv.status) {
-                    case InvoiceStatus.PAID:
-                      return "Lunas";
-                    case InvoiceStatus.WAITING_VERIFICATION:
-                      return "Verifikasi";
-                    case InvoiceStatus.OVERDUE:
-                      return "Terlambat";
-                    case InvoiceStatus.REJECTED:
-                      return "Ditolak";
-                    case InvoiceStatus.UNPAID:
-                    default:
-                      return "Belum Lunas";
-                  }
-                };
+                  const badgeMeta: {
+                    label: string;
+                    variant: "success" | "warning" | "danger" | "neutral";
+                  } =
+                    inv.status === InvoiceStatus.PAID
+                      ? { label: "Lunas", variant: "success" }
+                      : inv.status === InvoiceStatus.WAITING_VERIFICATION
+                      ? { label: "Verifikasi", variant: "warning" }
+                      : inv.status === InvoiceStatus.OVERDUE
+                      ? { label: "Terlambat", variant: "danger" }
+                      : inv.status === InvoiceStatus.REJECTED
+                      ? { label: "Ditolak", variant: "danger" }
+                      : { label: "Belum Lunas", variant: "neutral" };
 
-                const getStatusTone = (): "success" | "danger" | "warning" | "info" | "neutral" => {
-                  switch (inv.status) {
-                    case InvoiceStatus.PAID:
-                      return "success";
-                    case InvoiceStatus.WAITING_VERIFICATION:
-                      return "warning";
-                    case InvoiceStatus.OVERDUE:
-                    case InvoiceStatus.REJECTED:
-                      return "danger";
-                    case InvoiceStatus.UNPAID:
-                    default:
-                      return "neutral";
-                  }
-                };
+                  return (
+                    <Card
+                      key={inv.id}
+                      style={[
+                        styles.invoiceCard,
+                        isTablet && styles.cardHalfWidth,
+                      ]}
+                    >
+                      <View style={styles.invoiceTopRow}>
+                        <View style={styles.invoiceStudentCol}>
+                          <Text style={styles.invoiceTitle} numberOfLines={1}>
+                            {inv.title}
+                          </Text>
+                          <Text style={styles.invoiceSubtitle} numberOfLines={1}>
+                            {inv.student_name || "Siswa"}
+                            {inv.class_name ? ` · Kelas ${inv.class_name}` : ""}
+                          </Text>
+                        </View>
+                        <Badge label={badgeMeta.label} variant={badgeMeta.variant} />
+                      </View>
 
-                const subtext = `${inv.student_name || "Siswa"}${
-                  inv.class_name ? ` • Kelas ${inv.class_name}` : ""
-                } • Tempo: ${formatTanggalId(inv.due_date, { shortMonth: true })}`;
+                      <View style={styles.invoiceAmountRow}>
+                        <Text style={styles.invoiceAmountText}>
+                          {formatRupiah(inv.amount)}
+                        </Text>
+                        <Text style={styles.invoiceDueText} numberOfLines={1}>
+                          Tempo {formatWibDate(inv.due_date)}
+                        </Text>
+                      </View>
 
-                return (
-                  <Card key={inv.id} style={styles.invoiceCard}>
-                    <DarkIconRow
-                      icon="wallet-outline"
-                      title={inv.title}
-                      subtitle={subtext}
-                      rightPrimary={formatRupiah(inv.amount)}
-                      rightSecondary={getStatusText()}
-                      rightSecondaryTone={getStatusTone()}
-                    />
+                      {isWaiting && (
+                        <View style={styles.verificationBox}>
+                          <Separator style={styles.verifySeparator} />
+                          <View style={styles.proofSummaryRow}>
+                            <View style={styles.proofSummaryTextCol}>
+                              <Text style={styles.proofMethodText} numberOfLines={1}>
+                                {inv.payment_method || "Transfer Bank"}
+                                {inv.payment_ref ? ` · ${inv.payment_ref}` : ""}
+                              </Text>
+                              {Boolean(inv.proof_note) && (
+                                <Text style={styles.proofNoteSnippet} numberOfLines={1}>
+                                  "{inv.proof_note}"
+                                </Text>
+                              )}
+                            </View>
 
-                    {/* Informasi Bukti Pembayaran Khusus WAITING_VERIFICATION */}
-                    {isWaiting && (
-                      <View style={styles.verificationBox}>
-                        <Separator style={styles.verifySeparator} />
-                        <View style={styles.verificationTitleRow}>
+                            <SpringPressable
+                              onPress={() => setProofSheetInvoice(inv)}
+                              style={styles.viewProofBtn}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Lihat bukti bayar ${inv.title}`}
+                            >
+                              <Ionicons
+                                name="receipt-outline"
+                                size={15}
+                                color={bento.iceBlueText}
+                              />
+                              <Text style={styles.viewProofText}>Lihat Bukti</Text>
+                            </SpringPressable>
+                          </View>
+
+                          <View style={styles.verifyActionsRow}>
+                            <Button
+                              title="Tolak"
+                              variant="outline"
+                              size="sm"
+                              onPress={() => handleRejectPayment(inv)}
+                              disabled={isActionBusy}
+                              leftIcon={
+                                <Ionicons
+                                  name="close-circle-outline"
+                                  size={16}
+                                  color={shadcn.status.danger.text}
+                                />
+                              }
+                              accessibilityLabel={`Tolak bukti pembayaran ${inv.title}`}
+                              style={styles.rejectBtn}
+                              textStyle={styles.rejectBtnText}
+                            />
+
+                            <Button
+                              title={isActionBusy ? "Memproses..." : "Setujui"}
+                              variant="default"
+                              size="sm"
+                              onPress={() => handleVerifyPaid(inv)}
+                              disabled={isActionBusy}
+                              leftIcon={
+                                <Ionicons
+                                  name="checkmark-circle-outline"
+                                  size={16}
+                                  color={shadcn.primaryForeground}
+                                />
+                              }
+                              accessibilityLabel={`Setujui dan verifikasi lunas ${inv.title}`}
+                              style={styles.approveBtn}
+                            />
+                          </View>
+                        </View>
+                      )}
+
+                      {isPaid && Boolean(inv.receipt_no) && (
+                        <View style={styles.receiptBox}>
                           <Ionicons
-                            name="receipt-outline"
+                            name="checkmark-circle"
                             size={16}
-                            color={shadcn.status.warning.text}
+                            color={shadcn.status.success.text}
                           />
-                          <Text style={styles.verificationBoxTitle}>
-                            Rincian Pembayaran Masuk
+                          <Text style={styles.receiptNoText}>
+                            No. Kuitansi: {inv.receipt_no}
                           </Text>
                         </View>
-                        <Text style={styles.proofField}>
-                          Metode Bayar:{" "}
-                          <Text style={styles.proofValue}>
-                            {inv.payment_method || "Transfer Bank / Dompet Digital"}
-                          </Text>
-                        </Text>
-                        {Boolean(inv.payment_ref) && (
-                          <Text style={styles.proofField}>
-                            No. Referensi:{" "}
-                            <Text style={styles.proofValue}>{inv.payment_ref}</Text>
-                          </Text>
-                        )}
-                        {Boolean(inv.proof_note) && (
-                          <Text style={styles.proofField}>
-                            Catatan Wali:{" "}
-                            <Text style={styles.proofValue}>"{inv.proof_note}"</Text>
-                          </Text>
-                        )}
-
-                        {/* Tombol Aksi Verifikasi & Tolak */}
-                        <View style={styles.verifyActionsRow}>
-                          <Button
-                            title="Tolak"
-                            variant="outline"
-                            size="sm"
-                            onPress={() => handleRejectPayment(inv)}
-                            disabled={isActionBusy}
-                            leftIcon={
-                              <Ionicons
-                                name="close"
-                                size={16}
-                                color={shadcn.destructive}
-                              />
-                            }
-                            accessibilityLabel={`Tolak bukti pembayaran ${inv.title}`}
-                            style={styles.rejectBtn}
-                          />
-
-                          <Button
-                            title={isActionBusy ? "Memproses..." : "Verifikasi Lunas"}
-                            variant="default"
-                            size="sm"
-                            onPress={() => handleVerifyPaid(inv)}
-                            disabled={isActionBusy}
-                            leftIcon={
-                              <Ionicons
-                                name="checkmark"
-                                size={16}
-                                color={shadcn.primaryForeground}
-                              />
-                            }
-                            accessibilityLabel={`Verifikasi lunas tagihan ${inv.title}`}
-                            style={styles.approveBtn}
-                          />
-                        </View>
-                      </View>
-                    )}
-
-                    {/* Info Kuitansi Jika Lunas */}
-                    {isPaid && Boolean(inv.receipt_no) && (
-                      <View style={styles.receiptBox}>
-                        <Ionicons
-                          name="checkmark-circle"
-                          size={16}
-                          color={shadcn.status.success.text}
-                        />
-                        <Text style={styles.receiptNoText}>
-                          No. Kuitansi: {inv.receipt_no}
-                        </Text>
-                      </View>
-                    )}
-                  </Card>
-                );
-              })}
-            </View>
+                      )}
+                    </Card>
+                  );
+                })}
+              </FadeSlideView>
+            </StaggerItem>
           )}
+
+          {/* Sheet Detail Bukti Bayar */}
+          <Sheet
+            visible={Boolean(proofSheetInvoice)}
+            onClose={() => {
+              setProofSheetInvoice(null);
+              setProofActionError(null);
+            }}
+            title="Rincian Bukti Pembayaran"
+          >
+            {proofSheetInvoice && (
+              <View style={styles.sheetBody}>
+                {Boolean(proofActionError) && (
+                  <Alert
+                    variant="destructive"
+                    title="Kendala"
+                    description={proofActionError!}
+                    style={styles.feedbackAlert}
+                  />
+                )}
+                <View style={styles.proofSheetSummary}>
+                  <Text style={styles.proofSheetTitle}>
+                    {proofSheetInvoice.title}
+                  </Text>
+                  <Text style={styles.proofSheetSub}>
+                    {proofSheetInvoice.student_name || "Siswa"}
+                    {proofSheetInvoice.class_name
+                      ? ` · Kelas ${proofSheetInvoice.class_name}`
+                      : ""}
+                  </Text>
+                  <Separator style={styles.receiptDivider} />
+                  <Text style={styles.receiptLabel}>Nominal Tagihan</Text>
+                  <Text style={styles.receiptValueHighlight}>
+                    {formatRupiah(proofSheetInvoice.amount)}
+                  </Text>
+                </View>
+
+                <View style={styles.proofMetaList}>
+                  <View style={styles.proofMetaRow}>
+                    <Text style={styles.proofMetaKey}>Metode Bayar</Text>
+                    <Text style={styles.proofMetaVal}>
+                      {proofSheetInvoice.payment_method || "Transfer Bank"}
+                    </Text>
+                  </View>
+                  {Boolean(proofSheetInvoice.payment_ref) && (
+                    <View style={styles.proofMetaRow}>
+                      <Text style={styles.proofMetaKey}>No. Referensi</Text>
+                      <Text style={styles.proofMetaVal}>
+                        {proofSheetInvoice.payment_ref}
+                      </Text>
+                    </View>
+                  )}
+                  {Boolean(proofSheetInvoice.proof_note) && (
+                    <View style={styles.proofMetaRow}>
+                      <Text style={styles.proofMetaKey}>Catatan Wali</Text>
+                      <Text style={styles.proofMetaVal}>
+                        "{proofSheetInvoice.proof_note}"
+                      </Text>
+                    </View>
+                  )}
+                  {Boolean(proofSheetInvoice.payment_proof_url) && (
+                    <SpringPressable
+                      onPress={() =>
+                        Linking.openURL(proofSheetInvoice.payment_proof_url!).catch(
+                          () => {
+                            setProofActionError(
+                              "Tautan berkas bukti bayar tidak dapat dibuka pada perangkat ini."
+                            );
+                          }
+                        )
+                      }
+                      style={styles.openProofLinkBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel="Buka berkas bukti bayar"
+                    >
+                      <Ionicons
+                        name="document-attach-outline"
+                        size={16}
+                        color={bento.iceBlueText}
+                      />
+                      <Text style={styles.openProofLinkText}>
+                        Buka Berkas Lampiran Bukti
+                      </Text>
+                    </SpringPressable>
+                  )}
+                </View>
+
+                <View style={styles.verifyActionsRow}>
+                  <Button
+                    title="Tolak"
+                    variant="outline"
+                    onPress={() => handleRejectPayment(proofSheetInvoice)}
+                    disabled={actionLoadingId === proofSheetInvoice.id}
+                    style={styles.rejectBtn}
+                    textStyle={styles.rejectBtnText}
+                  />
+                  <Button
+                    title={
+                      actionLoadingId === proofSheetInvoice.id
+                        ? "Memproses..."
+                        : "Setujui Lunas"
+                    }
+                    variant="default"
+                    loading={actionLoadingId === proofSheetInvoice.id}
+                    onPress={() => handleVerifyPaid(proofSheetInvoice)}
+                    style={styles.approveBtn}
+                  />
+                </View>
+              </View>
+            )}
+          </Sheet>
+
+          {/* Sheet Konfirmasi Tolak Pembayaran */}
+          <Sheet
+            visible={Boolean(rejectInvoiceTarget)}
+            onClose={() => {
+              setRejectInvoiceTarget(null);
+              setRejectInvoiceNotes("");
+              setRejectInvoiceError(null);
+            }}
+            title="Tolak Bukti Pembayaran"
+            variant="floating"
+          >
+            {rejectInvoiceTarget && (
+              <View style={styles.sheetBody}>
+                {Boolean(rejectInvoiceError) && (
+                  <Alert
+                    variant="destructive"
+                    title="Kendala"
+                    description={rejectInvoiceError!}
+                    style={styles.feedbackAlert}
+                  />
+                )}
+                <View style={styles.proofSheetSummary}>
+                  <Text style={styles.proofSheetTitle}>
+                    {rejectInvoiceTarget.title}
+                  </Text>
+                  <Text style={styles.proofSheetSub}>
+                    {rejectInvoiceTarget.student_name || "Siswa"} ·{" "}
+                    {formatRupiah(rejectInvoiceTarget.amount)}
+                  </Text>
+                </View>
+
+                <Label>Catatan Penolakan untuk Wali Murid</Label>
+                <Input
+                  value={rejectInvoiceNotes}
+                  onChangeText={setRejectInvoiceNotes}
+                  placeholder="Tuliskan alasan penolakan bukti bayar..."
+                  multiline
+                  numberOfLines={3}
+                  accessibilityLabel="Catatan penolakan pembayaran"
+                />
+
+                <View style={styles.verifyActionsRow}>
+                  <Button
+                    title="Batal"
+                    variant="outline"
+                    onPress={() => {
+                      setRejectInvoiceTarget(null);
+                      setRejectInvoiceNotes("");
+                    }}
+                    disabled={actionLoadingId === rejectInvoiceTarget.id}
+                    style={styles.rejectBtn}
+                  />
+                  <Button
+                    title={
+                      actionLoadingId === rejectInvoiceTarget.id
+                        ? "Memproses..."
+                        : "Konfirmasi Tolak"
+                    }
+                    variant="destructive"
+                    loading={actionLoadingId === rejectInvoiceTarget.id}
+                    onPress={executeRejectPayment}
+                    style={styles.confirmRejectBtn}
+                  />
+                </View>
+              </View>
+            )}
+          </Sheet>
 
           {/* Sheet Buat Tagihan Baru */}
           <Sheet
             visible={invoiceModalVisible}
             onClose={() => setInvoiceModalVisible(false)}
             title="Buat Tagihan Baru"
+            variant="floating"
           >
             <View style={styles.sheetBody}>
               {Boolean(invoiceFormError) && (
@@ -772,7 +1299,7 @@ export function StaffFinanceOrAcademicScreen() {
               <Input
                 value={invoiceDueDate}
                 onChangeText={setInvoiceDueDate}
-                placeholder="2026-11-10"
+                placeholder="2026-12-10"
                 accessibilityLabel="Input tanggal jatuh tempo"
               />
 
@@ -804,11 +1331,11 @@ export function StaffFinanceOrAcademicScreen() {
             {verifiedReceipt && (
               <View style={styles.receiptSheetBody}>
                 <View style={styles.receiptIconCircle}>
-                  <Ionicons name="checkmark-done" size={28} color={shadcn.foreground} />
+                  <Ionicons name="checkmark-done" size={28} color={shadcn.status.success.text} />
                 </View>
                 <Text style={styles.receiptSheetTitle}>Verifikasi Pembayaran Berhasil</Text>
                 <Text style={styles.receiptSheetSub}>
-                  Bukti pembayaran telah disahkan dan kuitansi resmi telah dicatat ke sistem.
+                  Bukti pembayaran telah disahkan dan kuitansi resmi dicatat ke sistem.
                 </Text>
 
                 <View style={styles.receiptDetailCard}>
@@ -840,18 +1367,51 @@ export function StaffFinanceOrAcademicScreen() {
     );
   }
 
-  // Tampilan Guru (Akademik)
+  const filteredAssignments =
+    selectedClassFilter === "ALL"
+      ? assignments
+      : assignments.filter((a) => a.class_id === selectedClassFilter);
+
+  const subjectReportRows = buildSubjectReportSummary(grades);
+  const avgGradeScore =
+    subjectReportRows.length > 0
+      ? Math.round(
+          subjectReportRows.reduce((acc, r) => acc + r.finalScore, 0) /
+            subjectReportRows.length
+        )
+      : null;
+
+  const filteredExamGrades =
+    gradeTypeFilter === "ALL"
+      ? grades
+      : grades.filter((g) => (g.assessment_type || "UH") === gradeTypeFilter);
+
+  const activeGradeStudent =
+    students.find((s) => s.id === selectedStudentForGrade) || null;
+  const teacherReportPdfData: ReportCardPdfData | null =
+    activeGradeStudent && subjectReportRows.length > 0
+      ? {
+          studentName: activeGradeStudent.full_name,
+          nis: activeGradeStudent.nis,
+          className: activeGradeStudent.class_name || "Kelas",
+          homeroomTeacher:
+            activeGradeStudent.homeroom_teacher_name || user?.name || "Wali Kelas",
+          semester: grades[0]?.semester || 1,
+          academicYear: grades[0]?.academic_year || "2026/2027",
+          rows: subjectReportRows,
+          overallAverage: avgGradeScore ?? 0,
+        }
+      : null;
+
   return (
     <View style={styles.container}>
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingHorizontal: isTablet
-              ? layout.tabletPaddingX
-              : layout.mobilePaddingX,
-            paddingTop: isTablet ? 8 : 4,
-            gap: layout.sectionGap,
+            paddingHorizontal: responsiveHorizontalPadding,
+            paddingTop: isTablet ? 16 : 8,
+            gap: layout.bentoGap,
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
@@ -873,168 +1433,519 @@ export function StaffFinanceOrAcademicScreen() {
           />
         }
       >
-        <TopUtilityBar
-          noHorizontalPadding
-          title="Akademik Siswa"
-          subtitle="Kelola tugas PR kelas serta catatan nilai evaluasi"
-          profileName={user?.name || "Staf"}
-          unreadCount={unreadNotificationCount}
-          onPressNotifications={() => router.push("/notifications")}
-          onPressProfile={() => router.push("/(staff)/profil" as any)}
-        />
-        {/* Tabs Segmented Mode: Tugas / Nilai */}
-        <Tabs
-          value={teacherMode}
-          onValueChange={(val) => setTeacherMode(val as TeacherAcademicMode)}
-          items={[
-            { value: "ASSIGNMENTS", label: "Tugas Kelas" },
-            { value: "GRADES", label: "Nilai Siswa" },
-          ]}
-          style={styles.tabsRail}
-        />
+        {renderResponsiveHeader({
+          title: "Akademik Siswa",
+          subtitle: "Kelola tugas PR kelas dan evaluasi nilai siswa",
+          ctaLabel: teacherMode === "ASSIGNMENTS" ? "Buat Tugas" : "Input Nilai",
+          ctaA11y:
+            teacherMode === "ASSIGNMENTS"
+              ? "Buat tugas kelas baru"
+              : "Input nilai siswa baru",
+          onPressCta:
+            teacherMode === "ASSIGNMENTS"
+              ? handleOpenCreateAssignment
+              : () => handleOpenCreateGrade(),
+        })}
 
-        {/* TAB 1: TUGAS KELAS */}
-        {teacherMode === "ASSIGNMENTS" && (
-          <View>
-            <Button
-              title="Buat Tugas Baru"
-              onPress={handleOpenCreateAssignment}
-              variant="default"
-              accessibilityLabel="Buka formulir pembuatan tugas baru"
-              leftIcon={<Ionicons name="add-circle-outline" size={18} color={shadcn.primaryForeground} />}
-              style={styles.actionBtnTop}
+        {Boolean(feedbackBanner) && (
+          <View accessibilityLiveRegion="polite" style={styles.feedbackBannerWrap}>
+            <Alert
+              variant={feedbackBanner!.variant}
+              title={feedbackBanner!.title}
+              description={feedbackBanner!.description}
+              style={styles.feedbackAlert}
             />
-
-            {assignmentsLoading && !assignmentsRefreshing ? (
-              <StateView type="loading" message="Memuat daftar tugas kelas..." />
-            ) : assignmentsError ? (
-              <StateView
-                type="error"
-                title="Gagal Memuat Tugas"
-                message={assignmentsError}
-                actionLabel="Coba Lagi"
-                onAction={() => loadAssignments()}
-              />
-            ) : assignments.length === 0 ? (
-              <StateView
-                type="empty"
-                title="Belum Ada Tugas"
-                message="Belum ada tugas atau PR aktif yang dibuat untuk kelas."
-              />
-            ) : (
-              <Card style={styles.groupedCard}>
-                {assignments.map((item, index) => {
-                  const subtext = `${item.subject} • Tenggat: ${formatTanggalId(
-                    item.due_date,
-                    { shortMonth: true }
-                  )} • ${item.description}`;
-
-                  return (
-                    <View key={item.id}>
-                      {index > 0 && <Separator />}
-                      <DarkIconRow
-                        icon="book-outline"
-                        title={item.title}
-                        subtitle={subtext}
-                        rightPrimary={item.subject}
-                        rightSecondary="Tugas"
-                        rightSecondaryTone="info"
-                      />
-                    </View>
-                  );
-                })}
-              </Card>
-            )}
-          </View>
-        )}
-
-        {/* TAB 2: NILAI & CATATAN SISWA */}
-        {teacherMode === "GRADES" && (
-          <View>
-            <Label>Pilih Siswa Binaan</Label>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={[styles.filterScrollView, styles.studentChipsScrollContainer]}
-              contentContainerStyle={styles.studentChipsScroll}
+            <SpringPressable
+              onPress={() => setFeedbackBanner(null)}
+              style={styles.feedbackCloseBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup pesan umpan balik"
             >
-              {students.map((st) => {
-                const isSelected = selectedStudentForGrade === st.id;
-                return (
-                  <SpringPressable
-                    key={st.id}
-                    style={[
-                      styles.choiceChip,
-                      isSelected ? styles.choiceChipSelected : styles.choiceChipUnselected,
-                    ]}
-                    onPress={() => setSelectedStudentForGrade(st.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Pilih siswa ${st.full_name}`}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.choiceChipText,
-                        isSelected
-                          ? styles.choiceChipTextSelected
-                          : styles.choiceChipTextUnselected,
-                      ]}
-                    >
-                      {st.full_name} ({st.class_name || "Siswa"})
-                    </Text>
-                  </SpringPressable>
-                );
-              })}
-            </ScrollView>
-
-            <Button
-              title="Tambah Nilai & Catatan"
-              onPress={handleOpenCreateGrade}
-              variant="default"
-              accessibilityLabel="Buka formulir input nilai dan catatan siswa"
-              leftIcon={<Ionicons name="ribbon-outline" size={18} color={shadcn.primaryForeground} />}
-              style={styles.actionBtnTop}
-            />
-
-            {gradesLoading ? (
-              <StateView type="loading" message="Memuat catatan nilai siswa..." />
-            ) : grades.length === 0 ? (
-              <StateView
-                type="empty"
-                title="Belum Ada Nilai"
-                message="Siswa yang dipilih belum memiliki rekaman nilai atau catatan evaluasi."
-              />
-            ) : (
-              <Card style={styles.groupedCard}>
-                {grades.map((gr, index) => {
-                  const subtext = `Semester ${gr.semester} • TA ${gr.academic_year}${
-                    gr.notes ? ` • ${gr.notes}` : ""
-                  }`;
-
-                  return (
-                    <View key={gr.id}>
-                      {index > 0 && <Separator />}
-                      <DarkIconRow
-                        icon="ribbon-outline"
-                        title={gr.subject}
-                        subtitle={subtext}
-                        rightPrimary={String(gr.score)}
-                        rightSecondary="Skor"
-                        rightSecondaryTone="success"
-                      />
-                    </View>
-                  );
-                })}
-              </Card>
-            )}
+              <Ionicons name="close" size={18} color={shadcn.mutedForeground} />
+            </SpringPressable>
           </View>
         )}
+
+        {/* Pemilih Kelas Ringkas */}
+        <View
+          style={[
+            styles.filterSection,
+            { marginHorizontal: -responsiveHorizontalPadding },
+          ]}
+        >
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterScrollView}
+            contentContainerStyle={[
+              styles.filterChipsRow,
+              { paddingHorizontal: responsiveHorizontalPadding },
+            ]}
+          >
+            {classOptions.map((cls) => {
+              const isSelected = selectedClassFilter === cls.id;
+              return (
+                <SpringPressable
+                  key={cls.id}
+                  style={[
+                    styles.choiceChip,
+                    isSelected ? styles.choiceChipSelected : styles.choiceChipUnselected,
+                  ]}
+                  onPress={() => setSelectedClassFilter(cls.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Filter rombel ${cls.name}`}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.choiceChipText,
+                      isSelected
+                        ? styles.choiceChipTextSelected
+                        : styles.choiceChipTextUnselected,
+                    ]}
+                  >
+                    {cls.name}
+                  </Text>
+                </SpringPressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        {/* Segmented Tabs: Tugas & PR / Nilai */}
+        <StaggerItem index={0}>
+          <Tabs
+            value={teacherMode}
+            onValueChange={(val) => setTeacherMode(val as TeacherAcademicMode)}
+            items={[
+              {
+                value: "ASSIGNMENTS",
+                label: "Tugas & PR",
+                count: filteredAssignments.length,
+              },
+              {
+                value: "GRADES",
+                label: "Nilai",
+                count: grades.length,
+              },
+            ]}
+          />
+        </StaggerItem>
+
+        <StaggerItem index={1}>
+          <FadeSlideView transitionKey={teacherMode} offsetY={8}>
+            {/* TAB 1: TUGAS & PR */}
+            {teacherMode === "ASSIGNMENTS" && (
+              <View style={styles.tabContentCol}>
+                {assignmentsLoading && !assignmentsRefreshing ? (
+                  <StateView type="loading" message="Memuat daftar tugas kelas..." />
+                ) : assignmentsError ? (
+                  <StateView
+                    type="error"
+                    title="Gagal Memuat Tugas"
+                    message={assignmentsError}
+                    actionLabel="Coba Lagi"
+                    onAction={() => loadAssignments()}
+                  />
+                ) : filteredAssignments.length === 0 ? (
+                  <StateView
+                    type="empty"
+                    title="Belum Ada Tugas"
+                    message="Belum ada tugas atau PR aktif untuk rombel terpilih."
+                    actionLabel="Buat Tugas Baru"
+                    onAction={handleOpenCreateAssignment}
+                  />
+                ) : (
+                  <View style={isTablet ? styles.gridTwoCol : styles.stackList}>
+                    {filteredAssignments.map((item) => {
+                      const urgency = getDueUrgencyMeta(item.due_date);
+                      const className =
+                        classOptions.find((c) => c.id === item.class_id)?.name ||
+                        item.class_id;
+
+                      return (
+                        <Card
+                          key={item.id}
+                          style={[
+                            styles.assignmentCard,
+                            isTablet && styles.cardHalfWidth,
+                          ]}
+                        >
+                          <View style={styles.assignmentTopRow}>
+                            <Badge label={item.subject} variant="info" />
+                            <Badge label={urgency.label} variant={urgency.tone} />
+                          </View>
+
+                          <Text style={styles.assignmentTitle} numberOfLines={2}>
+                            {item.title}
+                          </Text>
+
+                          <Text style={styles.assignmentDesc} numberOfLines={2}>
+                            {item.description}
+                          </Text>
+
+                          {/* Indikator Progres / Tenggat */}
+                          <View style={styles.progressWrap}>
+                            <View style={styles.progressTrack}>
+                              <View
+                                style={[
+                                  styles.progressFill,
+                                  {
+                                    width: `${Math.round(urgency.progressRatio * 100)}%`,
+                                    backgroundColor:
+                                      urgency.tone === "danger"
+                                        ? shadcn.destructive
+                                        : urgency.tone === "warning"
+                                        ? bento.butterText
+                                        : bento.iceBlueActive,
+                                  },
+                                ]}
+                              />
+                            </View>
+                            <View style={styles.progressMetaRow}>
+                              <Text style={styles.assignmentMetaText} numberOfLines={1}>
+                                {className} · Tenggat {formatWibDate(item.due_date)}
+                              </Text>
+                            </View>
+                          </View>
+
+                          <Separator style={styles.actionsSeparator} />
+
+                          <View style={styles.assignmentCtaRow}>
+                            <Button
+                              title="Lihat Detail"
+                              variant="outline"
+                              size="sm"
+                              onPress={() => setSelectedAssignment(item)}
+                              accessibilityLabel={`Lihat detail tugas ${item.title}`}
+                              style={styles.assignmentCtaBtn}
+                            />
+                            <Button
+                              title="Hapus"
+                              variant="outline"
+                              size="sm"
+                              onPress={() => handleOpenDeleteAssignment(item)}
+                              accessibilityLabel={`Hapus tugas ${item.title}`}
+                              style={[styles.assignmentCtaBtn, styles.assignmentDeleteBtn]}
+                              textStyle={styles.assignmentDeleteBtnText}
+                            />
+                          </View>
+                        </Card>
+                      );
+                    })}
+                  </View>
+                )}
+              </View>
+            )}
+
+            {/* TAB 2: NILAI & CATATAN SISWA */}
+            {teacherMode === "GRADES" && (
+              <View style={styles.tabContentCol}>
+                <Label>Pilih Siswa Binaan</Label>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.filterScrollView}
+                  contentContainerStyle={styles.studentChipsScroll}
+                >
+                  {classFilteredStudents.map((st) => {
+                    const isSelected = selectedStudentForGrade === st.id;
+                    return (
+                      <SpringPressable
+                        key={st.id}
+                        style={[
+                          styles.choiceChip,
+                          isSelected ? styles.choiceChipSelected : styles.choiceChipUnselected,
+                        ]}
+                        onPress={() => setSelectedStudentForGrade(st.id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Pilih siswa ${st.full_name}`}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.choiceChipText,
+                            isSelected
+                              ? styles.choiceChipTextSelected
+                              : styles.choiceChipTextUnselected,
+                          ]}
+                        >
+                          {st.full_name} ({st.class_name || "Siswa"})
+                        </Text>
+                      </SpringPressable>
+                    );
+                  })}
+                </ScrollView>
+
+                {avgGradeScore !== null && (
+                  <View style={styles.gradeSummaryStrip}>
+                    <View style={styles.gradeSummaryCol}>
+                      <Text style={styles.gradeSummaryLabel}>Rata-rata Akhir</Text>
+                      <Text style={styles.gradeSummaryValue}>{avgGradeScore}</Text>
+                    </View>
+                    <View style={styles.gradeSummaryCol}>
+                      <Text style={styles.gradeSummaryLabel}>Total Ujian</Text>
+                      <Text style={styles.gradeSummaryValue}>
+                        {grades.length} nilai · {subjectReportRows.length} mapel
+                      </Text>
+                    </View>
+                    {teacherReportPdfData && (
+                      <SpringPressable
+                        onPress={() => setReportSheetOpen(true)}
+                        style={styles.reportPdfPill}
+                        accessibilityRole="button"
+                        accessibilityLabel="Buka pratinjau dan cetak Rapor PDF siswa"
+                      >
+                        <Ionicons
+                          name="document-text-outline"
+                          size={15}
+                          color={bento.obsidianForeground}
+                        />
+                        <Text style={styles.reportPdfPillText}>Rapor PDF</Text>
+                      </SpringPressable>
+                    )}
+                  </View>
+                )}
+
+                {/* Filter Jenis Ujian: Semua | UH | UTS | UAS */}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.filterScrollView}
+                  contentContainerStyle={styles.studentChipsScroll}
+                >
+                  {(
+                    [
+                      { key: "ALL", label: "Semua Ujian", count: grades.length },
+                      {
+                        key: AssessmentType.UH,
+                        label: "Ujian Harian (UH)",
+                        count: grades.filter((g) => (g.assessment_type || "UH") === "UH")
+                          .length,
+                      },
+                      {
+                        key: AssessmentType.UTS,
+                        label: "UTS",
+                        count: grades.filter((g) => g.assessment_type === "UTS").length,
+                      },
+                      {
+                        key: AssessmentType.UAS,
+                        label: "UAS",
+                        count: grades.filter((g) => g.assessment_type === "UAS").length,
+                      },
+                    ] as const
+                  ).map((opt) => (
+                    <Chip
+                      key={opt.key}
+                      label={opt.label}
+                      count={opt.count}
+                      selected={gradeTypeFilter === opt.key}
+                      onPress={() => setGradeTypeFilter(opt.key)}
+                      accessibilityLabel={`Filter ${opt.label}, ${opt.count} nilai`}
+                    />
+                  ))}
+                </ScrollView>
+
+                {gradesLoading ? (
+                  <StateView type="loading" message="Memuat nilai ujian siswa..." />
+                ) : filteredExamGrades.length === 0 ? (
+                  <StateView
+                    type="empty"
+                    title="Belum Ada Nilai Ujian"
+                    message={
+                      gradeTypeFilter === "ALL"
+                        ? "Siswa yang dipilih belum memiliki rekaman nilai ujian (UH, UTS, UAS)."
+                        : `Belum ada nilai ${ASSESSMENT_TYPE_LABELS[gradeTypeFilter]} untuk siswa ini.`
+                    }
+                    actionLabel="Input Nilai Ujian"
+                    onAction={() => handleOpenCreateGrade()}
+                  />
+                ) : (
+                  <FadeSlideView
+                    transitionKey={`${selectedStudentForGrade}-${gradeTypeFilter}`}
+                    offsetY={6}
+                  >
+                    <View style={isTablet ? styles.gridTwoCol : styles.stackList}>
+                      {filteredExamGrades.map((gr) => {
+                        const isHigh = gr.score >= 75;
+                        const examType = gr.assessment_type || AssessmentType.UH;
+                        return (
+                          <Card
+                            key={gr.id}
+                            style={[
+                              styles.gradeCard,
+                              isTablet && styles.cardHalfWidth,
+                            ]}
+                          >
+                            <View style={styles.gradeCardTopRow}>
+                              <View style={styles.gradeSubjectCol}>
+                                <View style={styles.examBadgeTitleRow}>
+                                  <Badge
+                                    label={examType}
+                                    variant={
+                                      examType === "UAS"
+                                        ? "default"
+                                        : examType === "UTS"
+                                        ? "warning"
+                                        : "info"
+                                    }
+                                  />
+                                  <Text style={styles.gradeSubjectTitle} numberOfLines={1}>
+                                    {gr.subject}
+                                  </Text>
+                                </View>
+                                <Text style={styles.gradeMetaSub} numberOfLines={1}>
+                                  {gr.assessment_title
+                                    ? `${gr.assessment_title} · `
+                                    : ""}
+                                  Sem {gr.semester} · TA {gr.academic_year}
+                                </Text>
+                              </View>
+                              <View
+                                style={[
+                                  styles.scorePill,
+                                  {
+                                    backgroundColor: isHigh
+                                      ? bento.mint
+                                      : bento.butter,
+                                  },
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.scorePillText,
+                                    {
+                                      color: isHigh
+                                        ? bento.mintText
+                                        : bento.butterText,
+                                    },
+                                  ]}
+                                >
+                                  {gr.score}
+                                </Text>
+                              </View>
+                            </View>
+                            {Boolean(gr.notes) && (
+                              <Text style={styles.gradeNotesText} numberOfLines={2}>
+                                {gr.notes}
+                              </Text>
+                            )}
+                          </Card>
+                        );
+                      })}
+                    </View>
+                  </FadeSlideView>
+                )}
+              </View>
+            )}
+          </FadeSlideView>
+        </StaggerItem>
+
+        {/* Sheet Detail / Kelola Tugas */}
+        <Sheet
+          visible={Boolean(selectedAssignment)}
+          onClose={() => setSelectedAssignment(null)}
+          title="Rincian Tugas Kelas"
+        >
+          {selectedAssignment && (
+            <View style={styles.sheetBody}>
+              <View style={styles.assignmentTopRow}>
+                <Badge label={selectedAssignment.subject} variant="info" />
+                <Badge
+                  label={getDueUrgencyMeta(selectedAssignment.due_date).label}
+                  variant={getDueUrgencyMeta(selectedAssignment.due_date).tone}
+                />
+              </View>
+              <Text style={styles.detailSheetTitle}>{selectedAssignment.title}</Text>
+              <Text style={styles.detailSheetMeta}>
+                Tenggat: {formatWibDate(selectedAssignment.due_date)}
+              </Text>
+              <Separator style={styles.receiptDivider} />
+              <Text style={styles.detailSheetDesc}>{selectedAssignment.description}</Text>
+
+              <View style={styles.detailSheetActionsRow}>
+                <Button
+                  title="Hapus"
+                  variant="outline"
+                  onPress={() => handleOpenDeleteAssignment(selectedAssignment)}
+                  accessibilityLabel={`Hapus tugas ${selectedAssignment.title}`}
+                  style={[styles.assignmentCtaBtn, styles.assignmentDeleteBtn]}
+                  textStyle={styles.assignmentDeleteBtnText}
+                />
+                <Button
+                  title="Tutup"
+                  variant="outline"
+                  onPress={() => setSelectedAssignment(null)}
+                  style={styles.assignmentCtaBtn}
+                />
+              </View>
+            </View>
+          )}
+        </Sheet>
+
+        {/* Sheet Konfirmasi Hapus Tugas */}
+        <Sheet
+          visible={Boolean(deleteAssignmentTarget)}
+          onClose={handleCloseDeleteAssignment}
+          title="Hapus Tugas?"
+          variant="floating"
+        >
+          {deleteAssignmentTarget && (
+            <View style={styles.sheetBody}>
+              {Boolean(deleteAssignmentError) && (
+                <View style={styles.formErrorBox}>
+                  <Ionicons
+                    name="alert-circle"
+                    size={18}
+                    color={shadcn.status.danger.text}
+                  />
+                  <Text style={styles.formErrorText}>{deleteAssignmentError}</Text>
+                </View>
+              )}
+
+              <View style={styles.deleteSummaryBox}>
+                <Text style={styles.deleteSummaryTitle}>
+                  {deleteAssignmentTarget.title}
+                </Text>
+                <Text style={styles.deleteSummaryMeta}>
+                  Mapel: {deleteAssignmentTarget.subject}
+                </Text>
+                <Text style={styles.deleteSummaryMeta}>
+                  Tenggat: {formatWibDate(deleteAssignmentTarget.due_date)}
+                </Text>
+              </View>
+
+              <Text style={styles.deleteConfirmHint}>
+                Tugas yang sudah dihapus tidak dapat dikembalikan dan akan hilang dari daftar siswa.
+              </Text>
+
+              <View style={styles.verifyActionsRow}>
+                <Button
+                  title="Batal"
+                  variant="outline"
+                  onPress={handleCloseDeleteAssignment}
+                  disabled={deletingAssignment}
+                  style={styles.assignmentCtaBtn}
+                />
+                <Button
+                  title={deletingAssignment ? "Menghapus..." : "Hapus Tugas"}
+                  variant="destructive"
+                  loading={deletingAssignment}
+                  onPress={handleConfirmDeleteAssignment}
+                  accessibilityLabel={`Konfirmasi hapus tugas ${deleteAssignmentTarget.title}`}
+                  style={styles.confirmRejectBtn}
+                />
+              </View>
+            </View>
+          )}
+        </Sheet>
 
         {/* Sheet Buat Tugas (Teacher) */}
         <Sheet
           visible={assignmentModalVisible}
           onClose={() => setAssignmentModalVisible(false)}
           title="Buat Tugas Baru"
+          variant="floating"
         >
           <View style={styles.sheetBody}>
             {Boolean(assignmentFormError) && (
@@ -1043,6 +1954,42 @@ export function StaffFinanceOrAcademicScreen() {
                 <Text style={styles.formErrorText}>{assignmentFormError}</Text>
               </View>
             )}
+
+            <Label required>Rombel / Kelas</Label>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.studentChipsScroll}
+            >
+              {classOptions
+                .filter((c) => c.id !== "ALL")
+                .map((cls) => {
+                  const isSelected = assignmentClassId === cls.id;
+                  return (
+                    <SpringPressable
+                      key={cls.id}
+                      style={[
+                        styles.choiceChip,
+                        isSelected ? styles.choiceChipSelected : styles.choiceChipUnselected,
+                      ]}
+                      onPress={() => setAssignmentClassId(cls.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Pilih kelas ${cls.name}`}
+                    >
+                      <Text
+                        style={[
+                          styles.choiceChipText,
+                          isSelected
+                            ? styles.choiceChipTextSelected
+                            : styles.choiceChipTextUnselected,
+                        ]}
+                      >
+                        {cls.name}
+                      </Text>
+                    </SpringPressable>
+                  );
+                })}
+            </ScrollView>
 
             <Label required>Mata Pelajaran</Label>
             <Input
@@ -1064,7 +2011,7 @@ export function StaffFinanceOrAcademicScreen() {
             <Input
               value={assignmentDueDate}
               onChangeText={setAssignmentDueDate}
-              placeholder="2026-11-05"
+              placeholder="2026-12-06"
               accessibilityLabel="Input batas waktu pengumpulan"
             />
 
@@ -1089,13 +2036,31 @@ export function StaffFinanceOrAcademicScreen() {
           </View>
         </Sheet>
 
-        {/* Sheet Tambah Nilai (Teacher) */}
+        {/* Floating Card Tambah Nilai Ujian (Teacher) */}
         <Sheet
           visible={gradeModalVisible}
           onClose={() => setGradeModalVisible(false)}
-          title="Tambah Nilai & Catatan Siswa"
+          title="Input Nilai Ujian Siswa"
+          variant="floating"
         >
           <View style={styles.sheetBody}>
+            {(() => {
+              const targetSt = students.find((s) => s.id === selectedStudentForGrade);
+              if (!targetSt) return null;
+              return (
+                <View style={styles.gradeTargetBanner}>
+                  <Ionicons
+                    name="person-outline"
+                    size={16}
+                    color={bento.iceBlueText}
+                  />
+                  <Text style={styles.gradeTargetBannerText} numberOfLines={1}>
+                    Siswa: {targetSt.full_name}
+                    {targetSt.class_name ? ` (Kelas ${targetSt.class_name})` : ""}
+                  </Text>
+                </View>
+              );
+            })()}
             {Boolean(gradeFormError) && (
               <View style={styles.formErrorBox}>
                 <Ionicons name="alert-circle" size={18} color={shadcn.status.danger.text} />
@@ -1103,12 +2068,37 @@ export function StaffFinanceOrAcademicScreen() {
               </View>
             )}
 
+            <Label required>Jenis Ujian</Label>
+            <Tabs
+              value={gradeAssessmentType}
+              onValueChange={(val) => setGradeAssessmentType(val as AssessmentType)}
+              items={[
+                { value: AssessmentType.UH, label: "Ujian Harian" },
+                { value: AssessmentType.UTS, label: "UTS" },
+                { value: AssessmentType.UAS, label: "UAS" },
+              ]}
+            />
+
             <Label required>Mata Pelajaran</Label>
             <Input
               value={gradeSubject}
               onChangeText={setGradeSubject}
               placeholder="Contoh: Matematika"
               accessibilityLabel="Input mata pelajaran nilai"
+            />
+
+            <Label>Judul / Keterangan Ujian (Opsional)</Label>
+            <Input
+              value={gradeAssessmentTitle}
+              onChangeText={setGradeAssessmentTitle}
+              placeholder={
+                gradeAssessmentType === AssessmentType.UH
+                  ? "Contoh: UH Bab 2: Pecahan"
+                  : gradeAssessmentType === AssessmentType.UTS
+                  ? "Contoh: UTS Semester 1"
+                  : "Contoh: UAS Semester 1"
+              }
+              accessibilityLabel="Input judul ujian"
             />
 
             <Label required>Nilai Skor (0 - 100)</Label>
@@ -1152,15 +2142,21 @@ export function StaffFinanceOrAcademicScreen() {
             />
 
             <Button
-              title={creatingGrade ? "Menyimpan..." : "Simpan Nilai & Catatan"}
+              title={creatingGrade ? "Menyimpan..." : "Simpan Nilai Ujian"}
               onPress={handleCreateGrade}
               variant="default"
               loading={creatingGrade}
-              accessibilityLabel="Konfirmasi simpan nilai siswa"
+              accessibilityLabel="Konfirmasi simpan nilai ujian siswa"
               style={styles.sheetSubmitBtn}
             />
           </View>
         </Sheet>
+
+        <ReportCardPreviewSheet
+          visible={reportSheetOpen}
+          onClose={() => setReportSheetOpen(false)}
+          data={teacherReportPdfData}
+        />
       </ScrollView>
     </View>
   );
@@ -1174,18 +2170,106 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
   },
-  statsRow: {
+  feedbackBannerWrap: {
+    position: "relative",
+  },
+  feedbackAlert: {
+    marginBottom: 0,
+    paddingRight: touchTarget.minWidth + 4,
+  },
+  feedbackCloseBtn: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: touchTarget.minWidth,
+    height: touchTarget.minHeight,
+    minWidth: touchTarget.minWidth,
+    minHeight: touchTarget.minHeight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    paddingVertical: 4,
+  },
+  headerTitleCol: {
+    flexShrink: 1,
+    minWidth: 180,
+  },
+  headerTitle: {
+    fontSize: typography.size.xl,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.tight,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    marginTop: 2,
+  },
+  headerUtilityGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  headerMobileStack: {
+    gap: 10,
+    paddingVertical: 4,
+  },
+  headerMobileUtilityBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  headerMobileTitleBlock: {
+    gap: 2,
+  },
+  quickCreatePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
+  },
+  quickCreateText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianForeground,
+  },
+  statsRowTablet: {
     flexDirection: "row",
     alignItems: "stretch",
     gap: 14,
   },
-  statCardItem: {
+  statCardItemTablet: {
     flex: 1,
-    minHeight: 164,
+    minWidth: 0,
+    overflow: "hidden",
+    minHeight: 152,
   },
-  actionBtnTop: {
-    marginBottom: spacing.md,
-    minHeight: touchTarget.minHeight,
+  mobileStripSection: {
+    marginHorizontal: -layout.mobilePaddingX,
+  },
+  mobileStripContent: {
+    paddingHorizontal: layout.mobilePaddingX,
+    gap: 12,
+  },
+  statCardItemMobile: {
+    width: 182,
+    minWidth: 0,
+    overflow: "hidden",
+    minHeight: 152,
   },
   filterSection: {
     width: "100%",
@@ -1200,13 +2284,254 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   filterChip: {
-    minWidth: 112,
+    minWidth: 108,
   },
-  tabsRail: {
-    marginBottom: spacing.md,
+  stackList: {
+    gap: spacing.md,
   },
-  studentChipsScrollContainer: {
-    marginBottom: spacing.md,
+  gridTwoCol: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: layout.bentoGap,
+  },
+  cardHalfWidth: {
+    flexBasis: "46%",
+    flexGrow: 1,
+    minWidth: 260,
+  },
+  invoiceCard: {
+    backgroundColor: shadcn.card,
+    borderRadius: radius.xxl,
+    padding: layout.cardPadding,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    minWidth: 0,
+    overflow: "hidden",
+    gap: spacing.sm,
+  },
+  invoiceTopRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  invoiceStudentCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  invoiceTitle: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.base,
+    color: shadcn.foreground,
+  },
+  invoiceSubtitle: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: bento.pastelMutedText,
+    marginTop: 2,
+  },
+  invoiceAmountRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  invoiceAmountText: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.lg,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  invoiceDueText: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.mutedForeground,
+  },
+  verificationBox: {
+    gap: spacing.sm,
+  },
+  verifySeparator: {
+    marginVertical: 2,
+  },
+  proofSummaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  proofSummaryTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  proofMethodText: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.xs,
+    color: shadcn.foreground,
+  },
+  proofNoteSnippet: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+    fontStyle: "italic",
+  },
+  viewProofBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: bento.iceBlue,
+  },
+  viewProofText: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.xs,
+    color: bento.iceBlueText,
+  },
+  verifyActionsRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  rejectBtn: {
+    flex: 1,
+    minHeight: touchTarget.minHeight,
+    borderColor: shadcn.status.danger.border,
+  },
+  rejectBtnText: {
+    color: shadcn.status.danger.text,
+    fontFamily: typography.family.semibold,
+  },
+  approveBtn: {
+    flex: 1.3,
+    minHeight: touchTarget.minHeight,
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
+  },
+  confirmRejectBtn: {
+    flex: 1.3,
+    minHeight: touchTarget.minHeight,
+  },
+  receiptBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: shadcn.border,
+  },
+  receiptNoText: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.status.success.text,
+    fontVariant: ["tabular-nums"],
+  },
+  tabContentCol: {
+    gap: spacing.md,
+  },
+  assignmentCard: {
+    backgroundColor: shadcn.card,
+    borderRadius: radius.xxl,
+    padding: layout.cardPadding,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    minWidth: 0,
+    overflow: "hidden",
+    gap: spacing.sm,
+  },
+  assignmentTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  assignmentTitle: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.base,
+    color: shadcn.foreground,
+  },
+  assignmentDesc: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: bento.pastelMutedText,
+    lineHeight: 18,
+  },
+  progressWrap: {
+    gap: 6,
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: radius.full,
+  },
+  progressMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  assignmentMetaText: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  actionsSeparator: {
+    marginVertical: 2,
+  },
+  assignmentCtaRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  assignmentCtaBtn: {
+    flex: 1,
+    minHeight: touchTarget.minHeight,
+  },
+  assignmentDeleteBtn: {
+    borderColor: shadcn.status.danger.border,
+  },
+  assignmentDeleteBtnText: {
+    color: shadcn.status.danger.text,
+    fontFamily: typography.family.semibold,
+  },
+  detailSheetActionsRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  deleteSummaryBox: {
+    backgroundColor: shadcn.status.danger.bg,
+    borderWidth: 1,
+    borderColor: shadcn.status.danger.border,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    gap: 4,
+  },
+  deleteSummaryTitle: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.sm,
+    color: shadcn.foreground,
+  },
+  deleteSummaryMeta: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  deleteConfirmHint: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+    lineHeight: 18,
+  },
+  assignmentCtaPrimaryBtn: {
+    flex: 1,
+    minHeight: touchTarget.minHeight,
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
   },
   studentChipsScroll: {
     flexDirection: "row",
@@ -1217,7 +2542,7 @@ const styles = StyleSheet.create({
   choiceChip: {
     height: touchTarget.minHeight,
     minHeight: touchTarget.minHeight,
-    minWidth: 96,
+    minWidth: 92,
     paddingHorizontal: 14,
     borderRadius: radius.full,
     borderWidth: 1,
@@ -1225,8 +2550,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   choiceChipSelected: {
-    backgroundColor: shadcn.primary,
-    borderColor: shadcn.primary,
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
   },
   choiceChipUnselected: {
     backgroundColor: shadcn.background,
@@ -1235,92 +2560,189 @@ const styles = StyleSheet.create({
   choiceChipText: {
     fontFamily: typography.family.medium,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.medium,
   },
   choiceChipTextSelected: {
     fontFamily: typography.family.semibold,
-    color: shadcn.primaryForeground,
+    color: bento.obsidianForeground,
   },
   choiceChipTextUnselected: {
     fontFamily: typography.family.medium,
     color: shadcn.foreground,
   },
-  invoicesList: {
-    gap: spacing.md,
-  },
-  invoiceCard: {
-    backgroundColor: shadcn.card,
+  gradeSummaryStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    backgroundColor: bento.iceBlue,
     borderRadius: radius.xl,
     padding: spacing.md,
-    borderWidth: 1,
-    borderColor: shadcn.border,
   },
-  verificationBox: {
-    marginTop: spacing.xs,
+  reportPdfPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
   },
-  verifySeparator: {
-    marginBottom: spacing.sm,
+  reportPdfPillText: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.xs,
+    color: bento.obsidianForeground,
   },
-  verificationTitleRow: {
+  examBadgeTitleRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    marginBottom: spacing.xs,
   },
-  verificationBoxTitle: {
-    fontFamily: typography.family.semibold,
+  gradeSummaryCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  gradeSummaryLabel: {
+    fontFamily: typography.family.medium,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
-    color: shadcn.status.warning.text,
-    flexShrink: 1,
+    color: bento.iceBlueText,
   },
-  proofField: {
+  gradeSummaryValue: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.lg,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+    marginTop: 2,
+  },
+  gradeCard: {
+    backgroundColor: shadcn.card,
+    borderRadius: radius.xxl,
+    padding: layout.cardPadding,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    minWidth: 0,
+    overflow: "hidden",
+    gap: spacing.xs,
+  },
+  gradeCardTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  gradeSubjectCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  gradeSubjectTitle: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.base,
+    color: shadcn.foreground,
+  },
+  gradeMetaSub: {
     fontFamily: typography.family.regular,
     fontSize: typography.size.xs,
     color: shadcn.mutedForeground,
-    marginBottom: 2,
+    marginTop: 2,
   },
-  proofValue: {
-    fontFamily: typography.family.medium,
-    color: shadcn.foreground,
-    fontWeight: typography.weight.medium,
+  scorePill: {
+    minWidth: 48,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  verifyActionsRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.sm,
+  scorePillText: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.base,
+    fontVariant: ["tabular-nums"],
   },
-  rejectBtn: {
-    flex: 1,
-    minHeight: touchTarget.minHeight,
+  gradeNotesText: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: bento.pastelMutedText,
+    lineHeight: 18,
+    marginTop: 2,
   },
-  approveBtn: {
-    flex: 1,
-    minHeight: touchTarget.minHeight,
-  },
-  receiptBox: {
+  gradeTargetBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-    marginTop: spacing.sm,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: shadcn.border,
+    backgroundColor: bento.iceBlue,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  receiptNoText: {
+  gradeTargetBannerText: {
+    flex: 1,
+    minWidth: 0,
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.xs,
+    color: bento.iceBlueText,
+  },
+  detailSheetTitle: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.lg,
+    color: shadcn.foreground,
+  },
+  detailSheetMeta: {
     fontFamily: typography.family.medium,
     fontSize: typography.size.xs,
-    color: shadcn.status.success.text,
-    fontWeight: typography.weight.medium,
-    fontVariant: ["tabular-nums"],
+    color: shadcn.mutedForeground,
   },
-  groupedCard: {
-    backgroundColor: shadcn.card,
-    borderRadius: radius.xxl,
-    paddingHorizontal: spacing.md,
+  detailSheetDesc: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.sm,
+    color: shadcn.foreground,
+    lineHeight: 22,
+  },
+  proofSheetSummary: {
+    backgroundColor: bento.butter,
+    borderRadius: radius.xl,
+    padding: spacing.md,
+    gap: 4,
+  },
+  proofSheetTitle: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.base,
+    color: shadcn.foreground,
+  },
+  proofSheetSub: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: bento.pastelMutedText,
+  },
+  proofMetaList: {
+    gap: spacing.sm,
     paddingVertical: spacing.xs,
-    borderWidth: 1,
-    borderColor: shadcn.border,
+  },
+  proofMetaRow: {
+    gap: 2,
+  },
+  proofMetaKey: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  proofMetaVal: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.sm,
+    color: shadcn.foreground,
+  },
+  openProofLinkBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: bento.iceBlue,
+  },
+  openProofLinkText: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.xs,
+    color: bento.iceBlueText,
   },
   inputDoubleRow: {
     flexDirection: "row",
@@ -1328,6 +2750,7 @@ const styles = StyleSheet.create({
   },
   inputDoubleCol: {
     flex: 1,
+    minWidth: 0,
   },
   sheetBody: {
     paddingTop: spacing.xs,
@@ -1369,7 +2792,6 @@ const styles = StyleSheet.create({
   receiptSheetTitle: {
     fontFamily: typography.family.bold,
     fontSize: typography.size.base,
-    fontWeight: typography.weight.bold,
     color: shadcn.foreground,
     textAlign: "center",
     marginBottom: spacing.xs,
@@ -1383,21 +2805,20 @@ const styles = StyleSheet.create({
   },
   receiptDetailCard: {
     width: "100%",
-    backgroundColor: shadcn.secondary,
-    borderRadius: radius.lg,
+    backgroundColor: bento.iceBlue,
+    borderRadius: radius.xl,
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
   receiptLabel: {
     fontFamily: typography.family.regular,
     fontSize: 11,
-    color: shadcn.mutedForeground,
+    color: bento.pastelMutedText,
     marginBottom: 2,
   },
   receiptValueHighlight: {
     fontFamily: typography.family.bold,
     fontSize: typography.size.base,
-    fontWeight: typography.weight.bold,
     color: shadcn.foreground,
     fontVariant: ["tabular-nums"],
   },
@@ -1407,7 +2828,6 @@ const styles = StyleSheet.create({
   receiptValue: {
     fontFamily: typography.family.semibold,
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
     color: shadcn.foreground,
     marginBottom: spacing.xs,
     fontVariant: ["tabular-nums"],
