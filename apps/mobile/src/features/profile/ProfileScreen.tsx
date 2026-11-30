@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -19,6 +20,7 @@ import {
   Sheet,
   SpringPressable,
   StaggerItem,
+  headingAria,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import {
@@ -74,6 +76,7 @@ export function ProfileScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
+  const isWideDesktop = width >= 1040;
   const {
     user,
     students,
@@ -193,7 +196,11 @@ export function ProfileScreen() {
   const isGuardian = user?.role === Role.GUARDIAN;
 
   return (
-    <Screen scroll={false} headerShown={false} style={styles.screen}>
+    <Screen
+      scroll={false}
+      headerShown={false}
+      style={[styles.screen, isTablet && styles.screenDesktop]}
+    >
       <ScrollView
         style={styles.scrollBody}
         contentContainerStyle={[
@@ -213,23 +220,30 @@ export function ProfileScreen() {
         decelerationRate="normal"
         bounces={true}
       >
+        <View style={[styles.contentWrapper, isTablet && styles.contentWrapperTablet]}>
         {/* Header Tenang */}
         <View style={styles.headerTopRow}>
           <View style={styles.headerLeftGroup}>
-            <SpringPressable
-              style={styles.backButton}
-              onPress={handleBack}
-              accessibilityRole="button"
-              accessibilityLabel="Kembali ke layar sebelumnya"
-            >
-              <Ionicons
-                name="arrow-back"
-                size={20}
-                color={shadcn.foreground}
-              />
-            </SpringPressable>
+            {!isTablet && (
+              <SpringPressable
+                style={styles.backButton}
+                onPress={handleBack}
+                accessibilityRole="button"
+                accessibilityLabel="Kembali ke layar sebelumnya"
+              >
+                <Ionicons
+                  name="arrow-back"
+                  size={20}
+                  color={shadcn.foreground}
+                />
+              </SpringPressable>
+            )}
             <View style={styles.headerTitleCol}>
-              <Text style={styles.headerTitle} numberOfLines={1}>
+              <Text
+                {...headingAria(1)}
+                style={styles.headerTitle}
+                numberOfLines={1}
+              >
                 Profil
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
@@ -240,8 +254,19 @@ export function ProfileScreen() {
         </View>
 
         <StaggerItem index={0}>
-          <View style={styles.profileCardIceBlue}>
-            <View style={styles.profileHeaderRow}>
+          <View
+            style={[
+              styles.profileCard,
+              isTablet && styles.profileCardTablet,
+              isTablet && styles.desktopCardShadow,
+            ]}
+          >
+            <View
+              style={[
+                styles.profileIdentitySide,
+                isTablet && styles.profileIdentitySideTablet,
+              ]}
+            >
               <Avatar name={user?.name || "Pengguna"} size="lg" />
               <View style={styles.profileInfoCol}>
                 <Text style={styles.profileName} numberOfLines={1}>
@@ -256,33 +281,62 @@ export function ProfileScreen() {
               </View>
             </View>
 
-            <Separator style={styles.cardSeparator} />
+            {isTablet ? (
+              <View style={styles.profileDividerVertical} />
+            ) : (
+              <Separator style={styles.profileDividerHorizontal} />
+            )}
 
-            <View style={styles.profileMetaRow}>
+            <View
+              style={[
+                styles.profileMetaGroup,
+                isTablet && styles.profileMetaGroupTablet,
+              ]}
+            >
               <View style={styles.profileMetaItem}>
-                <Text style={styles.metaLabel}>Sekolah</Text>
-                <Text style={styles.metaValue} numberOfLines={1}>
-                  SDN Nusantara Harapan (Demo)
-                </Text>
+                <View style={styles.metaIconBox}>
+                  <Ionicons
+                    name="business-outline"
+                    size={16}
+                    color={shadcn.mutedForeground}
+                  />
+                </View>
+                <View style={styles.metaTextCol}>
+                  <Text style={styles.metaLabel}>Sekolah</Text>
+                  <Text style={styles.metaValue} numberOfLines={1}>
+                    SDN Nusantara Harapan (Demo)
+                  </Text>
+                </View>
               </View>
               <View style={styles.profileMetaItem}>
-                <Text style={styles.metaLabel}>Telepon</Text>
-                <Text style={styles.metaValue} numberOfLines={1}>
-                  {user?.phone || "-"}
-                </Text>
+                <View style={styles.metaIconBox}>
+                  <Ionicons
+                    name="call-outline"
+                    size={16}
+                    color={shadcn.mutedForeground}
+                  />
+                </View>
+                <View style={styles.metaTextCol}>
+                  <Text style={styles.metaLabel}>Telepon</Text>
+                  <Text style={styles.metaValue} numberOfLines={1}>
+                    {user?.phone || "-"}
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
         </StaggerItem>
 
         <StaggerItem index={1}>
-          <View style={isTablet ? styles.twoColTablet : styles.oneColStack}>
+          <View style={isWideDesktop ? styles.twoColTablet : styles.oneColStack}>
             {/* Kolom Kiri: Anak Terhubung (Wali) atau Peran & Tautan Cepat (Staf) */}
-            <View style={[styles.sectionContainer, isTablet && styles.colFlex]}>
+            <View style={[styles.sectionColumn, isWideDesktop && styles.colLeft]}>
               {isGuardian ? (
-                <>
+                <View style={styles.sectionBlock}>
                   <View style={styles.sectionHeaderRow}>
-                    <Text style={styles.sectionHeading}>Anak Terhubung</Text>
+                    <Text {...headingAria(2)} style={styles.sectionHeading}>
+                      Anak Terhubung
+                    </Text>
                     <Text style={styles.sectionSubheading}>
                       {students.length > 1
                         ? "Ketuk untuk memilih anak aktif"
@@ -303,7 +357,12 @@ export function ProfileScreen() {
                     </View>
                   )}
 
-                  <View style={styles.listCard}>
+                  <View
+                    style={[
+                      styles.listCard,
+                      isTablet && styles.desktopCardShadow,
+                    ]}
+                  >
                     {students.length === 0 ? (
                       <View style={styles.emptyInlineRow}>
                         <Text style={styles.emptyInlineText}>
@@ -335,13 +394,13 @@ export function ProfileScreen() {
                               <View style={styles.childSelectInfo}>
                                 <Text
                                   style={styles.childSelectName}
-                                  numberOfLines={1}
+                                  numberOfLines={2}
                                 >
                                   {student.full_name}
                                 </Text>
                                 <Text
                                   style={styles.childSelectMeta}
-                                  numberOfLines={1}
+                                  numberOfLines={2}
                                 >
                                   {student.class_name || "Peserta Didik"} · NIS{" "}
                                   {student.nis} · Lahir{" "}
@@ -368,11 +427,11 @@ export function ProfileScreen() {
                       })
                     )}
                   </View>
-                </>
+                </View>
               ) : (
-                <>
+                <View style={styles.sectionBlock}>
                   <View style={styles.sectionHeaderRow}>
-                    <Text style={styles.sectionHeading}>
+                    <Text {...headingAria(2)} style={styles.sectionHeading}>
                       Peran & Tautan Cepat
                     </Text>
                     <Text style={styles.sectionSubheading}>
@@ -380,7 +439,12 @@ export function ProfileScreen() {
                     </Text>
                   </View>
 
-                  <View style={styles.listCard}>
+                  <View
+                    style={[
+                      styles.listCard,
+                      isTablet && styles.desktopCardShadow,
+                    ]}
+                  >
                     {staffQuickRoutes.map((item, idx) => (
                       <React.Fragment key={item.route}>
                         {idx > 0 && <Separator />}
@@ -394,119 +458,138 @@ export function ProfileScreen() {
                       </React.Fragment>
                     ))}
                   </View>
-                </>
+                </View>
               )}
             </View>
 
             {/* Kolom Kanan: Kelompok Aksi Terstruktur + Kontak Sekolah */}
-            <View style={[styles.sectionContainer, isTablet && styles.colFlex]}>
-              <View style={styles.sectionHeaderRow}>
-                <Text style={styles.sectionHeading}>Aksi & Pengaturan</Text>
-                <Text style={styles.sectionSubheading}>
-                  Notifikasi, informasi aplikasi, dan sesi akun
-                </Text>
-              </View>
+            <View style={[styles.sectionColumn, isWideDesktop && styles.colRight]}>
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text {...headingAria(2)} style={styles.sectionHeading}>
+                    Aksi & Pengaturan
+                  </Text>
+                  <Text style={styles.sectionSubheading}>
+                    Notifikasi, informasi aplikasi, dan sesi akun
+                  </Text>
+                </View>
 
-              <View style={styles.listCard}>
-                <DarkIconRow
-                  icon="notifications-outline"
-                  title="Notifikasi"
-                  subtitle={
-                    unreadNotificationCount > 0
-                      ? `${unreadNotificationCount} kabar belum dibaca`
-                      : "Semua notifikasi sudah dibaca"
-                  }
-                  rightPrimary={
-                    unreadNotificationCount > 0
-                      ? `${unreadNotificationCount}`
-                      : "Buka"
-                  }
-                  rightSecondary={
-                    unreadNotificationCount > 0 ? "Baru" : "Terbaca"
-                  }
-                  rightSecondaryTone={
-                    unreadNotificationCount > 0 ? "info" : "neutral"
-                  }
-                  onPress={() => router.push("/notifications")}
-                  accessibilityLabel="Buka halaman notifikasi"
-                />
-                <Separator />
-                <DarkIconRow
-                  icon="information-circle-outline"
-                  title="Informasi Aplikasi"
-                  subtitle={`${variantConfig.appName} · SDN Nusantara Harapan (Demo)`}
-                  rightPrimary="Lihat"
-                  onPress={() => setAppInfoSheetVisible(true)}
-                  accessibilityLabel="Lihat informasi aplikasi"
-                />
-                <Separator />
-                <SpringPressable
-                  onPress={() => setLogoutSheetVisible(true)}
-                  style={styles.logoutActionRow}
-                  accessibilityRole="button"
-                  accessibilityLabel="Keluar dari akun"
+                <View
+                  style={[
+                    styles.listCard,
+                    isTablet && styles.desktopCardShadow,
+                  ]}
                 >
-                  <View style={styles.logoutIconBox}>
+                  <DarkIconRow
+                    icon="notifications-outline"
+                    title="Notifikasi"
+                    subtitle={
+                      unreadNotificationCount > 0
+                        ? `${unreadNotificationCount} kabar belum dibaca`
+                        : "Semua notifikasi sudah dibaca"
+                    }
+                    rightPrimary={
+                      unreadNotificationCount > 0
+                        ? `${unreadNotificationCount}`
+                        : "Buka"
+                    }
+                    rightSecondary={
+                      unreadNotificationCount > 0 ? "Baru" : "Terbaca"
+                    }
+                    rightSecondaryTone={
+                      unreadNotificationCount > 0 ? "info" : "neutral"
+                    }
+                    onPress={() => router.push("/notifications")}
+                    accessibilityLabel="Buka halaman notifikasi"
+                  />
+                  <Separator />
+                  <DarkIconRow
+                    icon="information-circle-outline"
+                    title="Informasi Aplikasi"
+                    subtitle={`${variantConfig.appName} · SDN Nusantara Harapan (Demo)`}
+                    rightPrimary="Lihat"
+                    onPress={() => setAppInfoSheetVisible(true)}
+                    accessibilityLabel="Lihat informasi aplikasi"
+                  />
+                  <Separator />
+                  <SpringPressable
+                    onPress={() => setLogoutSheetVisible(true)}
+                    style={styles.logoutActionRow}
+                    accessibilityRole="button"
+                    accessibilityLabel="Keluar dari akun"
+                  >
+                    <View style={styles.logoutIconBox}>
+                      <Ionicons
+                        name="log-out-outline"
+                        size={19}
+                        color={shadcn.status.danger.text}
+                      />
+                    </View>
+                    <View style={styles.logoutTextCol}>
+                      <Text style={styles.logoutRowTitle}>Keluar</Text>
+                      <Text style={styles.logoutRowSubtitle}>
+                        Akhiri sesi akun saat ini di perangkat ini
+                      </Text>
+                    </View>
                     <Ionicons
-                      name="log-out-outline"
-                      size={19}
+                      name="chevron-forward"
+                      size={16}
                       color={shadcn.status.danger.text}
                     />
-                  </View>
-                  <View style={styles.logoutTextCol}>
-                    <Text style={styles.logoutRowTitle}>Keluar</Text>
-                    <Text style={styles.logoutRowSubtitle}>
-                      Akhiri sesi akun saat ini di perangkat ini
-                    </Text>
-                  </View>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={16}
-                    color={shadcn.status.danger.text}
-                  />
-                </SpringPressable>
+                  </SpringPressable>
+                </View>
               </View>
 
               {/* Kontak Resmi Sekolah */}
-              <View style={styles.sectionHeaderRowSpaced}>
-                <Text style={styles.sectionHeading}>Kontak Resmi Sekolah</Text>
-                <Text style={styles.sectionSubheading}>
-                  Jam layanan Senin - Jumat, 07.00 - 15.00 WIB
-                </Text>
-              </View>
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text {...headingAria(2)} style={styles.sectionHeading}>
+                    Kontak Resmi Sekolah
+                  </Text>
+                  <Text style={styles.sectionSubheading}>
+                    Jam layanan Senin - Jumat, 07.00 - 15.00 WIB
+                  </Text>
+                </View>
 
-              <View style={styles.listCard}>
-                <DarkIconRow
-                  icon="call-outline"
-                  title="Tata Usaha & Administrasi"
-                  subtitle="Layanan surat & administrasi sekolah"
-                  rightPrimary="(021) 765-4321"
-                  rightSecondary="Aktif"
-                  accessibilityLabel="Telepon Tata Usaha: (021) 765-4321"
-                />
-                <Separator />
-                <DarkIconRow
-                  icon="medkit-outline"
-                  title="UKS (Unit Kesehatan Sekolah)"
-                  subtitle="Layanan kesehatan peserta didik"
-                  rightPrimary="0812-3456-7890"
-                  rightSecondary="Darurat"
-                  rightSecondaryTone="danger"
-                  accessibilityLabel="Telepon UKS: 0812-3456-7890"
-                />
-                <Separator />
-                <DarkIconRow
-                  icon="shield-checkmark-outline"
-                  title="Pos Satpam & Keamanan"
-                  subtitle="Keamanan gerbang dan penjemputan"
-                  rightPrimary="0813-9876-5432"
-                  rightSecondary="24 Jam"
-                  accessibilityLabel="Telepon Satpam: 0813-9876-5432"
-                />
+                <View
+                  style={[
+                    styles.listCard,
+                    isTablet && styles.desktopCardShadow,
+                  ]}
+                >
+                  <DarkIconRow
+                    icon="call-outline"
+                    title="Tata Usaha & Administrasi"
+                    subtitle="Layanan surat & administrasi sekolah"
+                    rightPrimary="(021) 765-4321"
+                    rightSecondary="Aktif"
+                    accessibilityLabel="Telepon Tata Usaha: (021) 765-4321"
+                  />
+                  <Separator />
+                  <DarkIconRow
+                    icon="medkit-outline"
+                    title="UKS (Unit Kesehatan Sekolah)"
+                    subtitle="Layanan kesehatan peserta didik"
+                    rightPrimary="0812-3456-7890"
+                    rightSecondary="Darurat"
+                    rightSecondaryTone="danger"
+                    accessibilityLabel="Telepon UKS: 0812-3456-7890"
+                  />
+                  <Separator />
+                  <DarkIconRow
+                    icon="shield-checkmark-outline"
+                    title="Pos Satpam & Keamanan"
+                    subtitle="Keamanan gerbang dan penjemputan"
+                    rightPrimary="0813-9876-5432"
+                    rightSecondary="24 Jam"
+                    accessibilityLabel="Telepon Satpam: 0813-9876-5432"
+                  />
+                </View>
               </View>
             </View>
           </View>
         </StaggerItem>
+        </View>
       </ScrollView>
 
       {/* Sheet Informasi Aplikasi */}
@@ -594,12 +677,22 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: bento.surface,
   },
+  screenDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollBody: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
+  },
+  contentWrapper: {
+    width: "100%",
     gap: layout.bentoGap,
+  },
+  contentWrapperTablet: {
+    maxWidth: 960,
+    alignSelf: "center",
   },
   headerTopRow: {
     flexDirection: "row",
@@ -641,16 +734,27 @@ const styles = StyleSheet.create({
     color: bento.pastelMutedText,
     marginTop: 2,
   },
-  profileCardIceBlue: {
-    backgroundColor: bento.iceBlue,
+  profileCard: {
+    backgroundColor: bento.surface,
+    borderWidth: 1,
+    borderColor: shadcn.border,
     borderRadius: radius.xxl,
-    padding: layout.heroPadding,
+    padding: spacing.xl,
     overflow: "hidden",
   },
-  profileHeaderRow: {
+  profileCardTablet: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xl,
+  },
+  profileIdentitySide: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
+  },
+  profileIdentitySideTablet: {
+    flex: 1.15,
+    minWidth: 0,
   },
   profileInfoCol: {
     flex: 1,
@@ -665,31 +769,51 @@ const styles = StyleSheet.create({
   profileEmail: {
     fontSize: typography.size.xs,
     fontFamily: typography.family.regular,
-    color: bento.pastelMutedText,
+    color: shadcn.mutedForeground,
     marginTop: 2,
   },
   roleBadgeRow: {
     marginTop: spacing.xs,
     alignSelf: "flex-start",
   },
-  cardSeparator: {
-    marginVertical: spacing.md,
-    backgroundColor: bento.iceBlueBar,
+  profileDividerHorizontal: {
+    marginVertical: spacing.lg,
   },
-  profileMetaRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  profileDividerVertical: {
+    width: 1,
+    alignSelf: "stretch",
+    backgroundColor: shadcn.border,
+  },
+  profileMetaGroup: {
     gap: spacing.md,
   },
+  profileMetaGroupTablet: {
+    flex: 0.9,
+    minWidth: 0,
+  },
   profileMetaItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    minWidth: 0,
+  },
+  metaIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.lg,
+    backgroundColor: shadcn.secondary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  metaTextCol: {
     flex: 1,
     minWidth: 0,
   },
   metaLabel: {
     fontSize: typography.size.xs,
     fontFamily: typography.family.regular,
-    color: bento.pastelMutedText,
-    marginBottom: 2,
+    color: shadcn.mutedForeground,
+    marginBottom: 1,
   },
   metaValue: {
     fontSize: typography.size.sm,
@@ -700,24 +824,27 @@ const styles = StyleSheet.create({
   twoColTablet: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 20,
+    gap: spacing.lg,
   },
   oneColStack: {
-    gap: layout.bentoGap,
+    gap: spacing.lg,
   },
-  colFlex: {
-    flex: 1,
+  colLeft: {
+    flex: 1.15,
     minWidth: 0,
   },
-  sectionContainer: {
+  colRight: {
+    flex: 0.9,
+    minWidth: 0,
+  },
+  sectionColumn: {
+    gap: spacing.lg,
+  },
+  sectionBlock: {
     gap: spacing.sm,
   },
   sectionHeaderRow: {
     gap: 2,
-  },
-  sectionHeaderRowSpaced: {
-    gap: 2,
-    marginTop: spacing.sm,
   },
   sectionHeading: {
     fontSize: typography.size.base,
@@ -755,11 +882,19 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     minWidth: 0,
   },
+  desktopCardShadow: {
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow:
+            "0 1px 2px rgba(20, 20, 30, 0.05), 0 4px 12px rgba(20, 20, 30, 0.04)",
+        } as any)
+      : {}),
+  },
   childSelectRow: {
     flexDirection: "row",
     alignItems: "center",
-    minHeight: touchTarget.minHeight + 14,
-    paddingVertical: spacing.sm,
+    minHeight: touchTarget.minHeight + 16,
+    paddingVertical: spacing.md,
     gap: spacing.md,
   },
   childSelectInfo: {
@@ -788,7 +923,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   activeChildBadgeText: {
-    fontSize: 11,
+    fontSize: typography.size.xs,
     fontFamily: typography.family.bold,
     color: bento.obsidianForeground,
   },

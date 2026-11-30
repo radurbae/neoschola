@@ -673,6 +673,57 @@ export function StaffFinanceOrAcademicScreen() {
     );
   };
 
+  const renderDesktopMetricCard = (opts: {
+    tone: "butter" | "iceBlue" | "mint";
+    value: string;
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    trendText: string;
+    onPress: () => void;
+  }) => {
+    const bg =
+      opts.tone === "butter"
+        ? bento.butter
+        : opts.tone === "iceBlue"
+        ? bento.iceBlue
+        : bento.mint;
+    const trendColor =
+      opts.tone === "butter"
+        ? bento.butterText
+        : opts.tone === "iceBlue"
+        ? bento.iceBlueText
+        : bento.mintText;
+
+    return (
+      <SpringPressable
+        onPress={opts.onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${opts.label}: ${opts.value}`}
+        style={[styles.desktopMetricCard, { backgroundColor: bg }]}
+      >
+        <View style={styles.desktopMetricTextBlock}>
+          <Text style={styles.desktopMetricValue} numberOfLines={1}>
+            {opts.value}
+          </Text>
+          <Text style={styles.desktopMetricLabel} numberOfLines={1}>
+            {opts.label}
+          </Text>
+        </View>
+        <View style={styles.desktopMetricBottomRow}>
+          <View style={styles.desktopMetricIconBox}>
+            <Ionicons name={opts.icon} size={16} color={shadcn.foreground} />
+          </View>
+          <Text
+            style={[styles.desktopMetricTrend, { color: trendColor }]}
+            numberOfLines={1}
+          >
+            {opts.trendText}
+          </Text>
+        </View>
+      </SpringPressable>
+    );
+  };
+
   if (isAdmin) {
     const waitingInvoices = invoices.filter(
       (inv) => inv.status === InvoiceStatus.WAITING_VERIFICATION
@@ -699,7 +750,7 @@ export function StaffFinanceOrAcademicScreen() {
     });
 
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, isTablet && styles.containerDesktop]}>
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -711,6 +762,7 @@ export function StaffFinanceOrAcademicScreen() {
                 ? layout.scrollBottomPad
                 : layout.mobileDockClearance,
             },
+            isTablet && styles.scrollContentDesktop,
           ]}
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={16}
@@ -756,33 +808,30 @@ export function StaffFinanceOrAcademicScreen() {
           <StaggerItem index={0}>
             {isTablet ? (
               <View style={styles.statsRowTablet}>
-                <PastelStatCard
-                  tone="butter"
-                  value={String(waitingInvoices.length)}
-                  label="Perlu Verifikasi"
-                  icon="hourglass-outline"
-                  trendText="Prioritas"
-                  onPress={() => setInvoiceFilter("WAITING")}
-                  style={styles.statCardItemTablet}
-                />
-                <PastelStatCard
-                  tone="iceBlue"
-                  value={String(unpaidInvoices.length)}
-                  label="Belum Lunas"
-                  icon="time-outline"
-                  trendText="Menunggu bayar"
-                  onPress={() => setInvoiceFilter("UNPAID")}
-                  style={styles.statCardItemTablet}
-                />
-                <PastelStatCard
-                  tone="mint"
-                  value={formatRupiah(totalCollected)}
-                  label="Terkumpul"
-                  icon="checkmark-circle-outline"
-                  trendText={`${paidInvoices.length} lunas`}
-                  onPress={() => setInvoiceFilter("PAID")}
-                  style={styles.statCardItemTablet}
-                />
+                {renderDesktopMetricCard({
+                  tone: "butter",
+                  value: String(waitingInvoices.length),
+                  label: "Perlu Verifikasi",
+                  icon: "hourglass-outline",
+                  trendText: "Prioritas",
+                  onPress: () => setInvoiceFilter("WAITING"),
+                })}
+                {renderDesktopMetricCard({
+                  tone: "iceBlue",
+                  value: String(unpaidInvoices.length),
+                  label: "Belum Lunas",
+                  icon: "time-outline",
+                  trendText: "Menunggu bayar",
+                  onPress: () => setInvoiceFilter("UNPAID"),
+                })}
+                {renderDesktopMetricCard({
+                  tone: "mint",
+                  value: formatRupiah(totalCollected),
+                  label: "Terkumpul",
+                  icon: "checkmark-circle-outline",
+                  trendText: `${paidInvoices.length} lunas`,
+                  onPress: () => setInvoiceFilter("PAID"),
+                })}
               </View>
             ) : (
               <View style={styles.mobileStripSection}>
@@ -830,7 +879,7 @@ export function StaffFinanceOrAcademicScreen() {
           <View
             style={[
               styles.filterSection,
-              { marginHorizontal: -responsiveHorizontalPadding },
+              !isTablet && { marginHorizontal: -responsiveHorizontalPadding },
             ]}
           >
             <ScrollView
@@ -842,7 +891,7 @@ export function StaffFinanceOrAcademicScreen() {
               style={styles.filterScrollView}
               contentContainerStyle={[
                 styles.filterChipsRow,
-                { paddingHorizontal: responsiveHorizontalPadding },
+                !isTablet && { paddingHorizontal: responsiveHorizontalPadding },
               ]}
             >
               <Chip
@@ -1404,7 +1453,7 @@ export function StaffFinanceOrAcademicScreen() {
       : null;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isTablet && styles.containerDesktop]}>
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
@@ -1416,6 +1465,7 @@ export function StaffFinanceOrAcademicScreen() {
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
           },
+          isTablet && styles.scrollContentDesktop,
         ]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -1470,7 +1520,7 @@ export function StaffFinanceOrAcademicScreen() {
         <View
           style={[
             styles.filterSection,
-            { marginHorizontal: -responsiveHorizontalPadding },
+            !isTablet && { marginHorizontal: -responsiveHorizontalPadding },
           ]}
         >
           <ScrollView
@@ -1479,7 +1529,7 @@ export function StaffFinanceOrAcademicScreen() {
             style={styles.filterScrollView}
             contentContainerStyle={[
               styles.filterChipsRow,
-              { paddingHorizontal: responsiveHorizontalPadding },
+              !isTablet && { paddingHorizontal: responsiveHorizontalPadding },
             ]}
           >
             {classOptions.map((cls) => {
@@ -2167,8 +2217,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: shadcn.background,
   },
+  containerDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollContent: {
     flexGrow: 1,
+  },
+  scrollContentDesktop: {
+    width: "100%",
+    maxWidth: 1000,
+    alignSelf: "center",
   },
   feedbackBannerWrap: {
     position: "relative",
@@ -2192,13 +2250,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingVertical: 4,
   },
   headerTitleCol: {
-    flexShrink: 1,
-    minWidth: 180,
+    flex: 1,
+    minWidth: 0,
   },
   headerTitle: {
     fontSize: typography.size.xl,
@@ -2216,7 +2273,7 @@ const styles = StyleSheet.create({
   headerUtilityGroup: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
+    flexShrink: 0,
     gap: spacing.sm,
   },
   headerMobileStack: {
@@ -2252,11 +2309,56 @@ const styles = StyleSheet.create({
     alignItems: "stretch",
     gap: 14,
   },
-  statCardItemTablet: {
+  desktopMetricCard: {
     flex: 1,
     minWidth: 0,
     overflow: "hidden",
-    minHeight: 152,
+    minHeight: 112,
+    borderRadius: radius.xl,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    justifyContent: "space-between",
+  },
+  desktopMetricTextBlock: {
+    minWidth: 0,
+  },
+  desktopMetricValue: {
+    fontSize: typography.size.lg,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  desktopMetricLabel: {
+    fontSize: 13,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+    marginTop: 2,
+  },
+  desktopMetricBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 10,
+    minWidth: 0,
+  },
+  desktopMetricIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    backgroundColor: bento.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  desktopMetricTrend: {
+    fontSize: typography.size.xs,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
+    fontVariant: ["tabular-nums"],
+    flexShrink: 1,
+    marginLeft: spacing.sm,
+    textAlign: "right",
   },
   mobileStripSection: {
     marginHorizontal: -layout.mobilePaddingX,

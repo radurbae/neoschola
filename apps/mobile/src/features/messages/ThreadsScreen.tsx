@@ -26,6 +26,7 @@ import {
   StateView,
   SpringPressable,
   StaggerItem,
+  headingAria,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
@@ -227,7 +228,7 @@ export function ThreadsScreen() {
       });
 
       setNewThreadModalVisible(false);
-      router.push(`/chat/${res.thread.id}`);
+      router.push(`/(tabs)/chat/${res.thread.id}` as any);
       fetchThreads(false);
     } catch (err: any) {
       setFormError(
@@ -256,9 +257,13 @@ export function ThreadsScreen() {
   );
 
   return (
-    <Screen scroll={false} headerShown={false} style={styles.screen}>
+    <Screen
+      scroll={false}
+      headerShown={false}
+      style={[styles.screen, isTablet && styles.screenDesktop]}
+    >
       <ScrollView
-        style={styles.container}
+        style={[styles.container, isTablet && styles.containerDesktop]}
         contentContainerStyle={[
           styles.scrollContent,
           {
@@ -267,7 +272,6 @@ export function ThreadsScreen() {
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
-            gap: layout.bentoGap,
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -283,12 +287,17 @@ export function ThreadsScreen() {
           />
         }
       >
+        <View style={[styles.scrollInner, isTablet && styles.desktopInner]}>
         {/* Header Tenang + CTA Primer + Pesan Guru */}
         <View style={styles.headerContainer}>
           {isTablet ? (
             <View style={styles.headerTopRow}>
               <View style={styles.headerTitleCol}>
-                <Text style={styles.headerTitle} numberOfLines={1}>
+                <Text
+                  {...headingAria(1)}
+                  style={styles.headerTitle}
+                  numberOfLines={1}
+                >
                   Pesan
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
@@ -305,7 +314,11 @@ export function ThreadsScreen() {
                 {renderNewMessageButton()}
               </View>
               <View style={styles.headerMobileTitleBlock}>
-                <Text style={styles.headerTitle} numberOfLines={1}>
+                <Text
+                  {...headingAria(1)}
+                  style={styles.headerTitle}
+                  numberOfLines={1}
+                >
                   Pesan
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
@@ -432,7 +445,9 @@ export function ThreadsScreen() {
                         styles.threadRow,
                         hasUnread && styles.threadRowUnread,
                       ]}
-                      onPress={() => router.push(`/chat/${thread.id}`)}
+                      onPress={() =>
+                        router.push(`/(tabs)/chat/${thread.id}` as any)
+                      }
                       accessibilityRole="button"
                       accessibilityLabel={`Percakapan dengan ${teacherName}, wali ${studentName}, topik ${thread.subject}. ${
                         hasUnread
@@ -488,6 +503,7 @@ export function ThreadsScreen() {
             </Card>
           </StaggerItem>
         )}
+        </View>
       </ScrollView>
 
       {/* Sheet Form Buat Pesan Baru */}
@@ -621,12 +637,26 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: bento.surface,
   },
+  screenDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   container: {
     flex: 1,
     backgroundColor: bento.surface,
   },
+  containerDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollContent: {
     flexGrow: 1,
+  },
+  scrollInner: {
+    gap: layout.bentoGap,
+  },
+  desktopInner: {
+    width: "100%",
+    maxWidth: 920,
+    alignSelf: "center",
   },
   headerContainer: {
     paddingVertical: 4,

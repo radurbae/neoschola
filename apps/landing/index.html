@@ -7,7 +7,7 @@
   <meta name="description" content="Portal tata kelola sekolah terpadu untuk Wali Murid, Wali Kelas, dan Admin TU. Presensi harian terintegrasi, pengajuan izin berbukti, pengumuman sekolah, serta pencatatan SPP transparan.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -30,7 +30,7 @@
         </nav>
 
         <div class="header-actions">
-          <a href="#coba-demo" class="btn btn-light btn-header-cta btn-open-demo">Buka Demo</a>
+          <a href="#coba-demo" class="btn btn-primary btn-header-cta btn-open-demo">Buka Demo</a>
           <button type="button" class="btn-hamburger" id="btn-hamburger" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Buka menu navigasi">
             <span class="hamburger-icon" aria-hidden="true">
               <span class="hamburger-line"></span>
@@ -51,14 +51,14 @@
         <a href="#coba-demo" class="nav-mobile-link">Coba Demo</a>
         <a href="#kontak" class="nav-mobile-link">Kontak</a>
       </nav>
-      <a href="#coba-demo" class="btn btn-light btn-open-demo btn-mobile-full">Buka Demo Interaktif</a>
+      <a href="#coba-demo" class="btn btn-primary btn-open-demo btn-mobile-full">Buka Demo Interaktif</a>
     </div>
   </header>
 
   <main id="main-content" tabindex="-1">
-    <section class="slab-section hero-slab-section" id="hero">
+    <section class="hero-section" id="hero">
       <div class="container">
-        <div class="slab-card slab-hero">
+        <div class="hero-split">
           <div class="hero-copy">
             <h1 class="hero-title">Satu portal rapi untuk presensi, izin, dan SPP sekolah.</h1>
             <p class="hero-desc">
@@ -69,9 +69,24 @@
               <a href="#kontak" class="btn btn-secondary">Jadwalkan Demo via WhatsApp</a>
             </div>
             <ul class="hero-facts" aria-label="Karakteristik platform">
-              <li>Berbasis Web &amp; Aplikasi Mobile</li>
-              <li>Tanpa instalasi aplikasi</li>
-              <li>Akses terisolasi per peran</li>
+              <li>
+                <span class="hero-fact-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                </span>
+                <span>Berbasis Web &amp; Aplikasi Mobile</span>
+              </li>
+              <li>
+                <span class="hero-fact-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                </span>
+                <span>Tanpa instalasi rumit</span>
+              </li>
+              <li>
+                <span class="hero-fact-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                </span>
+                <span>Akses terisolasi per peran</span>
+              </li>
             </ul>
           </div>
 
@@ -80,16 +95,16 @@
               <div class="app-rail-badge">NS</div>
               <div class="app-rail-icons">
                 <span class="rail-dot is-active">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
                 </span>
                 <span class="rail-dot">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                 </span>
                 <span class="rail-dot">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
                 </span>
                 <span class="rail-dot">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 </span>
               </div>
             </div>
@@ -119,7 +134,12 @@
               <div class="preview-bento">
                 <div class="preview-pastel-card card-mint" id="hero-card-presensi">
                   <div class="preview-card-header">
-                    <span class="preview-card-label">Presensi Hari Ini</span>
+                    <span class="preview-card-label">
+                      <span class="preview-card-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                      </span>
+                      Presensi
+                    </span>
                     <span class="preview-card-status" id="hero-presensi-status">Hadir Tepat Waktu</span>
                   </div>
                   <div class="preview-card-val" id="hero-presensi-detail">Presensi masuk pukul 06.48 WIB</div>
@@ -128,7 +148,12 @@
 
                 <div class="preview-pastel-card card-lavender" id="hero-card-tugas">
                   <div class="preview-card-header">
-                    <span class="preview-card-label">Tugas Terkini</span>
+                    <span class="preview-card-label">
+                      <span class="preview-card-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                      </span>
+                      Tugas
+                    </span>
                     <span class="preview-card-status" id="hero-tugas-status">PR Matematika</span>
                   </div>
                   <div class="preview-card-val" id="hero-tugas-detail">Batas pengumpulan besok pukul 12.00</div>
@@ -137,7 +162,12 @@
 
                 <div class="preview-pastel-card card-mint" id="hero-card-spp">
                   <div class="preview-card-header">
-                    <span class="preview-card-label">Status Biaya SPP</span>
+                    <span class="preview-card-label">
+                      <span class="preview-card-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18l-3-2-2 2-3-2-3 2-2-2-3 2V3z"/><path d="M8 9h8M8 13h6"/></svg>
+                      </span>
+                      Biaya SPP
+                    </span>
                     <span class="preview-card-status" id="hero-spp-status">Lunas</span>
                   </div>
                   <div class="preview-card-val" id="hero-spp-detail">SPP November 2026</div>
@@ -187,19 +217,24 @@
       </div>
     </section>
 
-    <section class="dark-section" id="masalah" data-reveal>
+    <section class="page-section" id="masalah" data-reveal>
       <div class="container">
         <div class="section-header section-header-centered">
-          <span class="section-tag section-tag-dark">Tantangan Harian Sekolah</span>
-          <h2 class="section-title section-title-dark">Mengapa mengelola administrasi sekolah di grup chat kian melelahkan?</h2>
-          <p class="section-desc section-desc-dark">
+          <span class="section-tag">Tantangan Harian Sekolah</span>
+          <h2 class="section-title">Mengapa mengelola administrasi sekolah di grup chat kian melelahkan?</h2>
+          <p class="section-desc">
             Saat komunikasi sekolah bercampur dalam satu linimasa percakapan instan, informasi penting mudah terlewat dan rekapitulasi data menyita waktu staf setiap hari.
           </p>
         </div>
 
         <div class="problem-grid">
-          <div class="problem-card-dark">
-            <span class="problem-card-badge badge-dark-danger">Grup Chat Konvensional</span>
+          <div class="problem-card-paper">
+            <div class="problem-card-head">
+              <span class="problem-card-badge badge-danger-sticker">Grup Chat Konvensional</span>
+              <span class="problem-card-illustration" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9 8l6 6M15 8l-6 6"/></svg>
+              </span>
+            </div>
             <h3 class="problem-card-title">Pesan bertumpuk tanpa arsip terstruktur</h3>
             <ul class="problem-list">
               <li class="problem-item">
@@ -237,8 +272,13 @@
             </ul>
           </div>
 
-          <div class="problem-card-light">
-            <span class="problem-card-badge badge-light-info">Portal NeoSchola</span>
+          <div class="problem-card-teal">
+            <div class="problem-card-head">
+              <span class="problem-card-badge badge-teal-sticker">Portal NeoSchola</span>
+              <span class="problem-card-illustration" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7l9 5 9-5-9-5z"/><path d="M5 10.5v5.5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5.5"/></svg>
+              </span>
+            </div>
             <h3 class="problem-card-title">Portal rapi dengan arsip terverifikasi</h3>
             <ul class="problem-list">
               <li class="problem-item">
@@ -279,320 +319,383 @@
       </div>
     </section>
 
-    <section class="slab-section" id="alur-peran" data-reveal>
+    <section class="page-section" id="alur-peran" data-reveal>
       <div class="container">
-        <div class="slab-card">
-          <div class="section-header-split">
-            <div class="section-header-copy">
-              <span class="section-tag">Alur Kerja Tiga Peran</span>
-              <h2 class="section-title">Ruang kerja terpisah untuk tiap peran di sekolah.</h2>
-              <p class="section-desc">
-                Pilih peran di bawah untuk meninjau tampilan tugas utama dan modul yang diakses oleh Wali Murid, Wali Kelas, serta Admin Tata Usaha.
+        <div class="section-header-split">
+          <div class="section-header-copy">
+            <span class="section-tag">Alur Kerja Tiga Peran</span>
+            <h2 class="section-title">Ruang kerja terpisah untuk tiap peran di sekolah.</h2>
+            <p class="section-desc">
+              Pilih peran di bawah untuk meninjau tampilan tugas utama dan modul yang diakses oleh Wali Murid, Wali Kelas, serta Admin Tata Usaha.
+            </p>
+          </div>
+
+          <div class="role-tabs-wrap">
+            <div class="role-tabs" role="tablist" aria-label="Pilih Peran Pengguna">
+              <button type="button" class="role-tab is-active" id="tab-wali-murid" role="tab" aria-selected="true" aria-controls="panel-wali-murid">
+                Wali Murid
+              </button>
+              <button type="button" class="role-tab" id="tab-wali-kelas" role="tab" aria-selected="false" aria-controls="panel-wali-kelas" tabindex="-1">
+                Wali Kelas
+              </button>
+              <button type="button" class="role-tab" id="tab-admin-tu" role="tab" aria-selected="false" aria-controls="panel-admin-tu" tabindex="-1">
+                Admin TU
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="role-panel is-active" id="panel-wali-murid" role="tabpanel" aria-labelledby="tab-wali-murid">
+          <div class="role-spotlight">
+            <div class="role-spotlight-copy">
+              <h3 class="spotlight-title">Satu pintu informasi khusus anak di bawah perwalian</h3>
+              <p class="spotlight-desc">
+                Wali murid berpindah antar-anak dalam satu akun tanpa perlu masuk ulang, memantau presensi harian, mengajukan izin sakit berlampiran, hingga menyimpan kuitansi SPP bernomor resmi.
               </p>
+              <ul class="cap-tags" aria-label="Modul Wali Murid">
+                <li class="cap-tag">Pengalih anak asuh</li>
+                <li class="cap-tag">Presensi harian</li>
+                <li class="cap-tag">Izin sakit &amp; surat</li>
+                <li class="cap-tag">Jadwal &amp; tugas</li>
+                <li class="cap-tag">Kuitansi SPP digital</li>
+                <li class="cap-tag">Pesan jam dinas</li>
+              </ul>
             </div>
 
-            <div class="role-tabs-wrap">
-              <div class="role-tabs" role="tablist" aria-label="Pilih Peran Pengguna">
-                <button type="button" class="role-tab is-active" id="tab-wali-murid" role="tab" aria-selected="true" aria-controls="panel-wali-murid">
-                  Wali Murid
-                </button>
-                <button type="button" class="role-tab" id="tab-wali-kelas" role="tab" aria-selected="false" aria-controls="panel-wali-kelas" tabindex="-1">
-                  Wali Kelas
-                </button>
-                <button type="button" class="role-tab" id="tab-admin-tu" role="tab" aria-selected="false" aria-controls="panel-admin-tu" tabindex="-1">
-                  Admin TU
-                </button>
+            <div class="role-mock-card">
+              <div class="mock-head">
+                <span class="mock-title">Ringkasan Perwalian: Budi Santoso</span>
+                <span class="mock-badge">Simulasi Alur</span>
               </div>
-            </div>
-          </div>
-
-          <div class="role-panel is-active" id="panel-wali-murid" role="tabpanel" aria-labelledby="tab-wali-murid">
-            <div class="role-spotlight">
-              <div class="role-spotlight-copy">
-                <h3 class="spotlight-title">Satu pintu informasi khusus anak di bawah perwalian</h3>
-                <p class="spotlight-desc">
-                  Wali murid berpindah antar-anak dalam satu akun tanpa perlu masuk ulang, memantau presensi harian, mengajukan izin sakit berlampiran, hingga menyimpan kuitansi SPP bernomor resmi.
-                </p>
-                <ul class="cap-tags" aria-label="Modul Wali Murid">
-                  <li class="cap-tag">Pengalih anak asuh</li>
-                  <li class="cap-tag">Presensi harian</li>
-                  <li class="cap-tag">Izin sakit &amp; surat</li>
-                  <li class="cap-tag">Jadwal &amp; tugas</li>
-                  <li class="cap-tag">Kuitansi SPP digital</li>
-                  <li class="cap-tag">Pesan jam dinas</li>
-                </ul>
-              </div>
-
-              <div class="role-mock-card">
-                <div class="mock-head">
-                  <span class="mock-title">Ringkasan Perwalian: Budi Santoso</span>
-                  <span class="mock-badge">Simulasi Alur</span>
-                </div>
-                <div class="mock-rows">
-                  <div class="mock-row">
-                    <div>
-                      <div class="mock-row-title">Pengajuan Izin Sakit (Nadia Putri)</div>
-                      <div class="mock-row-sub">Surat keterangan diunggah wali murid</div>
-                    </div>
-                    <span class="mock-status status-mint">Disetujui</span>
+              <div class="mock-rows">
+                <div class="mock-row">
+                  <div>
+                    <div class="mock-row-title">Pengajuan Izin Sakit (Nadia Putri)</div>
+                    <div class="mock-row-sub">Surat keterangan diunggah wali murid</div>
                   </div>
-                  <div class="mock-row">
-                    <div>
-                      <div class="mock-row-title">Edaran Pembagian Rapor Semester</div>
-                      <div class="mock-row-sub">Menunggu konfirmasi baca wali murid</div>
-                    </div>
-                    <span class="mock-status status-butter">Konfirmasi Baca</span>
+                  <span class="mock-status status-mint">Disetujui</span>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <div class="mock-row-title">Edaran Pembagian Rapor Semester</div>
+                    <div class="mock-row-sub">Menunggu konfirmasi baca wali murid</div>
                   </div>
-                  <div class="mock-row">
-                    <div>
-                      <div class="mock-row-title">Tagihan SPP November 2026 (Raka)</div>
-                      <div class="mock-row-sub">Kuitansi digital NS-202611-042</div>
-                    </div>
-                    <span class="mock-status status-ice">Lunas</span>
+                  <span class="mock-status status-butter">Konfirmasi Baca</span>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <div class="mock-row-title">Tagihan SPP November 2026 (Raka)</div>
+                    <div class="mock-row-sub">Kuitansi digital NS-202611-042</div>
                   </div>
+                  <span class="mock-status status-ice">Lunas</span>
                 </div>
-              </div>
-            </div>
-
-            <div class="role-bento-grid role-bento-grid-five">
-              <div class="bento-card bento-card-featured bento-mint">
-                <div class="bento-card-top">
-                  <div class="bento-category">Presensi &amp; Kedisiplinan</div>
-                  <h4 class="bento-title">Pantau Kehadiran Harian</h4>
-                  <p class="bento-desc">Lihat status hadir, sakit, atau izin anak pada hari berjalan beserta riwayat presensi langsung dari portal.</p>
-                </div>
-                <span class="bento-pill-indicator">Rekap Kehadiran Harian</span>
-              </div>
-
-              <div class="bento-card bento-ice">
-                <div class="bento-card-top">
-                  <div class="bento-category">Perizinan Siswa</div>
-                  <h4 class="bento-title">Ajukan Izin dan Sakit</h4>
-                  <p class="bento-desc">Formulir izin terstruktur dengan alasan dan tautan lampiran yang langsung masuk ke antrean wali kelas.</p>
-                </div>
-                <span class="bento-pill-indicator">Status Izin Tercatat</span>
-              </div>
-
-              <div class="bento-card bento-lavender">
-                <div class="bento-card-top">
-                  <div class="bento-category">Informasi Akademik</div>
-                  <h4 class="bento-title">Jadwal, Tugas, &amp; Nilai</h4>
-                  <p class="bento-desc">Lihat jadwal pelajaran mingguan, tenggat tugas sekolah, dan catatan kemajuan belajar dari guru.</p>
-                </div>
-                <span class="bento-pill-indicator">Arsip Nilai Siswa</span>
-              </div>
-
-              <div class="bento-card bento-butter">
-                <div class="bento-card-top">
-                  <div class="bento-category">Administrasi Keuangan</div>
-                  <h4 class="bento-title">Unggah Bukti &amp; Kuitansi SPP</h4>
-                  <p class="bento-desc">Kirim referensi setoran bank, pantau status verifikasi TU, dan lihat kuitansi digital bernomor resmi kapan saja.</p>
-                </div>
-                <span class="bento-pill-indicator">Kuitansi Digital Bernomor</span>
-              </div>
-
-              <div class="bento-card bento-ice">
-                <div class="bento-card-top">
-                  <div class="bento-category">Komunikasi Resmi</div>
-                  <h4 class="bento-title">Pengumuman &amp; Chat Terjadwal</h4>
-                  <p class="bento-desc">Baca edaran sekolah dengan tombol konfirmasi dan hubungi wali kelas pada jam layanan yang ditentukan.</p>
-                </div>
-                <span class="bento-pill-indicator">Jam Layanan Teratur</span>
               </div>
             </div>
           </div>
 
-          <div class="role-panel" id="panel-wali-kelas" role="tabpanel" aria-labelledby="tab-wali-kelas" hidden>
-            <div class="role-spotlight">
-              <div class="role-spotlight-copy">
-                <h3 class="spotlight-title">Input absensi satu kelas selesai dalam hitungan detik</h3>
-                <p class="spotlight-desc">
-                  Wali kelas menandai kehadiran seluruh murid dengan preset hadir massal, memproses permohonan izin masuk dalam satu daftar, serta menjaga privasi nomor pribadi lewat ruang pesan jam dinas.
-                </p>
-                <ul class="cap-tags" aria-label="Modul Wali Kelas">
-                  <li class="cap-tag">Preset hadir massal</li>
-                  <li class="cap-tag">Persetujuan izin</li>
-                  <li class="cap-tag">Publikasi tugas</li>
-                  <li class="cap-tag">Input buku nilai</li>
-                  <li class="cap-tag">Pengumuman kelas</li>
-                  <li class="cap-tag">Konsultasi jam dinas</li>
-                </ul>
-              </div>
-
-              <div class="role-mock-card">
-                <div class="mock-head">
-                  <span class="mock-title">Lembar Kerja Kelas 4A: Ani Wijayanti</span>
-                  <span class="mock-badge">Simulasi Alur</span>
+          <div class="role-modules-grid role-modules-grid-five">
+            <div class="module-card module-card-featured">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Presensi &amp; Kedisiplinan</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
+                  </span>
                 </div>
-                <div class="mock-rows">
-                  <div class="mock-row">
-                    <div>
-                      <div class="mock-row-title">Presensi Harian Kelas 4A</div>
-                      <div class="mock-row-sub">Preset semua hadir, sesuaikan siswa berhalangan</div>
-                    </div>
-                    <span class="mock-status status-mint">Tersimpan</span>
-                  </div>
-                  <div class="mock-row">
-                    <div>
-                      <div class="mock-row-title">Permohonan Izin: Dimas Mahendra</div>
-                      <div class="mock-row-sub">Lampiran surat izin orang tua terlampir</div>
-                    </div>
-                    <span class="mock-status status-butter">Perlu Tinjau</span>
-                  </div>
-                  <div class="mock-row">
-                    <div>
-                      <div class="mock-row-title">Tugas PR Matematika Bab 4</div>
-                      <div class="mock-row-sub">Terdistribusi ke akun wali murid kelas 4A</div>
-                    </div>
-                    <span class="mock-status status-lavender">Dipublikasikan</span>
-                  </div>
-                </div>
+                <h4 class="module-title">Pantau Kehadiran Harian</h4>
+                <p class="module-desc">Lihat status hadir, sakit, atau izin anak pada hari berjalan beserta riwayat presensi langsung dari portal.</p>
               </div>
+              <span class="module-indicator">Rekap Kehadiran Harian</span>
             </div>
 
-            <div class="role-bento-grid role-bento-grid-four">
-              <div class="bento-card bento-card-featured bento-mint">
-                <div class="bento-card-top">
-                  <div class="bento-category">Absensi Cepat</div>
-                  <h4 class="bento-title">Presensi Massal Satu Kelas</h4>
-                  <p class="bento-desc">Tandai status hadir, izin, sakit, atau alpa seluruh murid dalam satu lembar kerja ringkas.</p>
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Perizinan Siswa</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M9 11h3"/></svg>
+                  </span>
                 </div>
-                <span class="bento-pill-indicator">Hemat Waktu Mengajar</span>
+                <h4 class="module-title">Ajukan Izin dan Sakit</h4>
+                <p class="module-desc">Formulir izin terstruktur dengan alasan dan tautan lampiran yang langsung masuk ke antrean wali kelas.</p>
               </div>
+              <span class="module-indicator">Status Izin Tercatat</span>
+            </div>
 
-              <div class="bento-card bento-butter">
-                <div class="bento-card-top">
-                  <div class="bento-category">Verifikasi Izin</div>
-                  <h4 class="bento-title">Persetujuan Surat Masuk</h4>
-                  <p class="bento-desc">Periksa permohonan izin dari orang tua dan berikan status persetujuan atau penolakan dengan catatan resmi.</p>
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Informasi Akademik</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                  </span>
                 </div>
-                <span class="bento-pill-indicator">Keputusan Izin Tercatat</span>
+                <h4 class="module-title">Jadwal, Tugas, &amp; Nilai</h4>
+                <p class="module-desc">Lihat jadwal pelajaran mingguan, tenggat tugas sekolah, dan catatan kemajuan belajar dari guru.</p>
               </div>
+              <span class="module-indicator">Arsip Nilai Siswa</span>
+            </div>
 
-              <div class="bento-card bento-lavender">
-                <div class="bento-card-top">
-                  <div class="bento-category">Manajemen Pembelajaran</div>
-                  <h4 class="bento-title">Kelola Tugas dan Nilai</h4>
-                  <p class="bento-desc">Publikasikan instruksi tugas rumah, tetapkan batas waktu pengumpulan, dan input penilaian hasil belajar.</p>
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Administrasi Keuangan</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18l-3-2-2 2-3-2-3 2-2-2-3 2V3z"/><path d="M8 9h8M8 13h6"/></svg>
+                  </span>
                 </div>
-                <span class="bento-pill-indicator">Buku Nilai Digital</span>
+                <h4 class="module-title">Unggah Bukti &amp; Kuitansi SPP</h4>
+                <p class="module-desc">Kirim referensi setoran bank, pantau status verifikasi TU, dan lihat kuitansi digital bernomor resmi kapan saja.</p>
               </div>
+              <span class="module-indicator">Kuitansi Digital Bernomor</span>
+            </div>
 
-              <div class="bento-card bento-card-wide bento-ice">
-                <div class="bento-card-top">
-                  <div class="bento-category">Pusat Pesan</div>
-                  <h4 class="bento-title">Saluran Konsultasi Murid</h4>
-                  <p class="bento-desc">Terima pertanyaan dari wali murid hanya pada jam dinas aktif tanpa membagikan nomor telepon pribadi.</p>
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Komunikasi Resmi</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </span>
                 </div>
-                <span class="bento-pill-indicator">Privasi Guru Terjaga</span>
+                <h4 class="module-title">Pengumuman &amp; Chat Terjadwal</h4>
+                <p class="module-desc">Baca edaran sekolah dengan tombol konfirmasi dan hubungi wali kelas pada jam layanan yang ditentukan.</p>
+              </div>
+              <span class="module-indicator">Jam Layanan Teratur</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="role-panel" id="panel-wali-kelas" role="tabpanel" aria-labelledby="tab-wali-kelas" hidden>
+          <div class="role-spotlight">
+            <div class="role-spotlight-copy">
+              <h3 class="spotlight-title">Input absensi satu kelas selesai dalam hitungan detik</h3>
+              <p class="spotlight-desc">
+                Wali kelas menandai kehadiran seluruh murid dengan preset hadir massal, memproses permohonan izin masuk dalam satu daftar, serta menjaga privasi nomor pribadi lewat ruang pesan jam dinas.
+              </p>
+              <ul class="cap-tags" aria-label="Modul Wali Kelas">
+                <li class="cap-tag">Preset hadir massal</li>
+                <li class="cap-tag">Persetujuan izin</li>
+                <li class="cap-tag">Publikasi tugas</li>
+                <li class="cap-tag">Input buku nilai</li>
+                <li class="cap-tag">Pengumuman kelas</li>
+                <li class="cap-tag">Konsultasi jam dinas</li>
+              </ul>
+            </div>
+
+            <div class="role-mock-card">
+              <div class="mock-head">
+                <span class="mock-title">Lembar Kerja Kelas 4A: Ani Wijayanti</span>
+                <span class="mock-badge">Simulasi Alur</span>
+              </div>
+              <div class="mock-rows">
+                <div class="mock-row">
+                  <div>
+                    <div class="mock-row-title">Presensi Harian Kelas 4A</div>
+                    <div class="mock-row-sub">Preset semua hadir, sesuaikan siswa berhalangan</div>
+                  </div>
+                  <span class="mock-status status-mint">Tersimpan</span>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <div class="mock-row-title">Permohonan Izin: Dimas Mahendra</div>
+                    <div class="mock-row-sub">Lampiran surat izin orang tua terlampir</div>
+                  </div>
+                  <span class="mock-status status-butter">Perlu Tinjau</span>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <div class="mock-row-title">Tugas PR Matematika Bab 4</div>
+                    <div class="mock-row-sub">Terdistribusi ke akun wali murid kelas 4A</div>
+                  </div>
+                  <span class="mock-status status-lavender">Dipublikasikan</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="role-panel" id="panel-admin-tu" role="tabpanel" aria-labelledby="tab-admin-tu" hidden>
-            <div class="role-spotlight">
-              <div class="role-spotlight-copy">
-                <h3 class="spotlight-title">Rekonsiliasi SPP dan warta sekolah tanpa tumpukan tangkapan layar</h3>
-                <p class="spotlight-desc">
-                  Staf Tata Usaha menerbitkan tagihan SPP per siswa, mencocokkan referensi transfer masuk, menerbitkan kuitansi bernomor seri, serta memantau keterbacaan surat edaran sekolah lintas kelas.
-                </p>
-                <ul class="cap-tags" aria-label="Modul Admin Tata Usaha">
-                  <li class="cap-tag">Terbit tagihan SPP</li>
-                  <li class="cap-tag">Verifikasi setoran</li>
-                  <li class="cap-tag">Kuitansi bernomor</li>
-                  <li class="cap-tag">Siaran edaran resmi</li>
-                  <li class="cap-tag">Pantau konfirmasi baca</li>
-                  <li class="cap-tag">Rekap lintas kelas</li>
-                </ul>
-              </div>
-
-              <div class="role-mock-card">
-                <div class="mock-head">
-                  <span class="mock-title">Meja Tata Usaha: Hendra Setiawan</span>
-                  <span class="mock-badge">Simulasi Alur</span>
+          <div class="role-modules-grid">
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Absensi Cepat</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M16 11l2 2 4-4"/></svg>
+                  </span>
                 </div>
-                <div class="mock-rows">
-                  <div class="mock-row">
-                    <div>
-                      <div class="mock-row-title">Konfirmasi Transfer: Nadia Putri (2B)</div>
-                      <div class="mock-row-sub">Referensi transfer masuk 22 Nov 2026</div>
-                    </div>
-                    <span class="mock-status status-butter">Menunggu Verifikasi</span>
+                <h4 class="module-title">Presensi Massal Satu Kelas</h4>
+                <p class="module-desc">Tandai status hadir, izin, sakit, atau alpa seluruh murid dalam satu lembar kerja ringkas.</p>
+              </div>
+              <span class="module-indicator">Hemat Waktu Mengajar</span>
+            </div>
+
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Verifikasi Izin</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  </span>
+                </div>
+                <h4 class="module-title">Persetujuan Surat Masuk</h4>
+                <p class="module-desc">Periksa permohonan izin dari orang tua dan berikan status persetujuan atau penolakan dengan catatan resmi.</p>
+              </div>
+              <span class="module-indicator">Keputusan Izin Tercatat</span>
+            </div>
+
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Manajemen Pembelajaran</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </span>
+                </div>
+                <h4 class="module-title">Kelola Tugas dan Nilai</h4>
+                <p class="module-desc">Publikasikan instruksi tugas rumah, tetapkan batas waktu pengumpulan, dan input penilaian hasil belajar.</p>
+              </div>
+              <span class="module-indicator">Buku Nilai Digital</span>
+            </div>
+
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Pusat Pesan</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  </span>
+                </div>
+                <h4 class="module-title">Saluran Konsultasi Murid</h4>
+                <p class="module-desc">Terima pertanyaan dari wali murid hanya pada jam dinas aktif tanpa membagikan nomor telepon pribadi.</p>
+              </div>
+              <span class="module-indicator">Privasi Guru Terjaga</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="role-panel" id="panel-admin-tu" role="tabpanel" aria-labelledby="tab-admin-tu" hidden>
+          <div class="role-spotlight">
+            <div class="role-spotlight-copy">
+              <h3 class="spotlight-title">Rekonsiliasi SPP dan warta sekolah tanpa tumpukan tangkapan layar</h3>
+              <p class="spotlight-desc">
+                Staf Tata Usaha menerbitkan tagihan SPP per siswa, mencocokkan referensi transfer masuk, menerbitkan kuitansi bernomor seri, serta memantau keterbacaan surat edaran sekolah lintas kelas.
+              </p>
+              <ul class="cap-tags" aria-label="Modul Admin Tata Usaha">
+                <li class="cap-tag">Terbit tagihan SPP</li>
+                <li class="cap-tag">Verifikasi setoran</li>
+                <li class="cap-tag">Kuitansi bernomor</li>
+                <li class="cap-tag">Siaran edaran resmi</li>
+                <li class="cap-tag">Pantau konfirmasi baca</li>
+                <li class="cap-tag">Rekap lintas kelas</li>
+              </ul>
+            </div>
+
+            <div class="role-mock-card">
+              <div class="mock-head">
+                <span class="mock-title">Meja Tata Usaha: Hendra Setiawan</span>
+                <span class="mock-badge">Simulasi Alur</span>
+              </div>
+              <div class="mock-rows">
+                <div class="mock-row">
+                  <div>
+                    <div class="mock-row-title">Konfirmasi Transfer: Nadia Putri (2B)</div>
+                    <div class="mock-row-sub">Referensi transfer masuk 22 Nov 2026</div>
                   </div>
-                  <div class="mock-row">
-                    <div>
-                      <div class="mock-row-title">Kuitansi NS-202611-042 (Raka Pratama)</div>
-                      <div class="mock-row-sub">Terbit otomatis setelah disahkan TU</div>
-                    </div>
-                    <span class="mock-status status-mint">Sah &amp; Terarsip</span>
+                  <span class="mock-status status-butter">Menunggu Verifikasi</span>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <div class="mock-row-title">Kuitansi NS-202611-042 (Raka Pratama)</div>
+                    <div class="mock-row-sub">Terbit otomatis setelah disahkan TU</div>
                   </div>
-                  <div class="mock-row">
-                    <div>
-                      <div class="mock-row-title">Edaran Jadwal Penilaian Akhir</div>
-                      <div class="mock-row-sub">Terpantau status konfirmasi baca per wali</div>
-                    </div>
-                    <span class="mock-status status-ice">Siaran Sekolah</span>
+                  <span class="mock-status status-mint">Sah &amp; Terarsip</span>
+                </div>
+                <div class="mock-row">
+                  <div>
+                    <div class="mock-row-title">Edaran Jadwal Penilaian Akhir</div>
+                    <div class="mock-row-sub">Terpantau status konfirmasi baca per wali</div>
                   </div>
+                  <span class="mock-status status-ice">Siaran Sekolah</span>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div class="role-bento-grid role-bento-grid-four">
-              <div class="bento-card bento-card-featured bento-butter">
-                <div class="bento-card-top">
-                  <div class="bento-category">Penagihan Rutin</div>
-                  <h4 class="bento-title">Penerbitan Tagihan SPP</h4>
-                  <p class="bento-desc">Terbitkan tagihan SPP per siswa dengan rincian pos iuran, tenggat bayar, dan nomor tagihan yang jelas.</p>
+          <div class="role-modules-grid">
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Penagihan Rutin</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                  </span>
                 </div>
-                <span class="bento-pill-indicator">Nomor Tagihan Unik</span>
+                <h4 class="module-title">Penerbitan Tagihan SPP</h4>
+                <p class="module-desc">Terbitkan tagihan SPP per siswa dengan rincian pos iuran, tenggat bayar, dan nomor tagihan yang jelas.</p>
               </div>
+              <span class="module-indicator">Nomor Tagihan Unik</span>
+            </div>
 
-              <div class="bento-card bento-mint">
-                <div class="bento-card-top">
-                  <div class="bento-category">Rekonsiliasi Kas</div>
-                  <h4 class="bento-title">Verifikasi Bukti Pembayaran</h4>
-                  <p class="bento-desc">Cocokkan bukti transfer bank yang masuk dengan mutasi rekening dan sahkan penerimaan dana sekolah.</p>
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Rekonsiliasi Kas</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h16v18l-3-2-2 2-3-2-3 2-2-2-3 2V3z"/><path d="M9 12l2 2 4-4"/></svg>
+                  </span>
                 </div>
-                <span class="bento-pill-indicator">Kuitansi Nomor Seri Sah</span>
+                <h4 class="module-title">Verifikasi Bukti Pembayaran</h4>
+                <p class="module-desc">Cocokkan bukti transfer bank yang masuk dengan mutasi rekening dan sahkan penerimaan dana sekolah.</p>
               </div>
+              <span class="module-indicator">Kuitansi Nomor Seri Sah</span>
+            </div>
 
-              <div class="bento-card bento-ice">
-                <div class="bento-card-top">
-                  <div class="bento-category">Warta Sekolah</div>
-                  <h4 class="bento-title">Siaran Pengumuman Resmi</h4>
-                  <p class="bento-desc">Kirim surat edaran libur, jadwal ujian, atau agenda rapat komite ke seluruh wali murid secara serentak.</p>
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Warta Sekolah</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  </span>
                 </div>
-                <span class="bento-pill-indicator">Konfirmasi Keterbacaan</span>
+                <h4 class="module-title">Siaran Pengumuman Resmi</h4>
+                <p class="module-desc">Kirim surat edaran libur, jadwal ujian, atau agenda rapat komite ke seluruh wali murid secara serentak.</p>
               </div>
+              <span class="module-indicator">Konfirmasi Keterbacaan</span>
+            </div>
 
-              <div class="bento-card bento-card-wide bento-lavender">
-                <div class="bento-card-top">
-                  <div class="bento-category">Pemantauan Sekolah</div>
-                  <h4 class="bento-title">Pantau Presensi &amp; Izin Lintas Kelas</h4>
-                  <p class="bento-desc">Pantau daftar siswa, kehadiran harian, dan status pengajuan izin seluruh kelas dari satu dasbor.</p>
+            <div class="module-card">
+              <div>
+                <div class="module-card-head">
+                  <div class="module-category">Pemantauan Sekolah</div>
+                  <span class="module-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16l4-4 4 4 5-6"/></svg>
+                  </span>
                 </div>
-                <span class="bento-pill-indicator">Visibilitas Lintas Kelas</span>
+                <h4 class="module-title">Pantau Presensi &amp; Izin Lintas Kelas</h4>
+                <p class="module-desc">Pantau daftar siswa, kehadiran harian, dan status pengajuan izin seluruh kelas dari satu dasbor.</p>
               </div>
+              <span class="module-indicator">Visibilitas Lintas Kelas</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="dark-section" id="skema-pilot" data-reveal>
+    <section class="page-section" id="skema-pilot" data-reveal>
       <div class="container">
         <div class="section-header section-header-centered">
-          <span class="section-tag section-tag-dark">Program Kemitraan Sekolah</span>
-          <h2 class="section-title section-title-dark">Mulai dari pilot gratis. Biaya transparan tanpa jebakan.</h2>
-          <p class="section-desc section-desc-dark">
+          <span class="section-tag">Program Kemitraan Sekolah</span>
+          <h2 class="section-title">Mulai dari pilot gratis. Biaya transparan tanpa jebakan.</h2>
+          <p class="section-desc">
             Sekolah menguji alur kerja nyata di satu hingga dua kelas percontohan terlebih dahulu sebelum memutuskan penerapan penuh.
           </p>
         </div>
 
         <div class="pricing-grid">
-          <div class="pricing-card-dark">
+          <div class="pricing-card-light">
             <div>
-              <div class="pricing-label pricing-label-dark">Khusus 1-3 sekolah perintis</div>
+              <div class="pricing-label pricing-label-light">Khusus 1-3 sekolah perintis</div>
               <h3 class="pricing-title">Pilot Uji Coba 1 Bulan</h3>
               <div class="pricing-price-row">
                 <span class="pricing-amount tabular-nums">Rp 0</span>
@@ -608,12 +711,12 @@
                 <li>Tanpa perpanjangan otomatis berbayar setelah 30 hari</li>
               </ul>
             </div>
-            <a href="#kontak" class="btn btn-dark-outline">Ajukan Pilot Gratis</a>
+            <a href="#kontak" class="btn btn-primary">Ajukan Pilot Gratis</a>
           </div>
 
-          <div class="pricing-card-light">
+          <div class="pricing-card-dark">
             <div>
-              <div class="pricing-label pricing-label-light">Tarif perintis dikunci 1 tahun</div>
+              <div class="pricing-label pricing-label-dark">Tarif perintis dikunci 1 tahun</div>
               <h3 class="pricing-title">Langganan Pasca-Pilot</h3>
               <div class="pricing-price-row">
                 <span class="pricing-amount tabular-nums">Rp 4.000</span>
@@ -629,7 +732,7 @@
                 <li>Diskon 10% untuk pembayaran di muka per semester (6 bulan)</li>
               </ul>
             </div>
-            <a href="#kontak" class="btn btn-primary">Diskusikan Kebutuhan Sekolah</a>
+            <a href="#kontak" class="btn btn-navy-cta">Diskusikan Kebutuhan Sekolah</a>
           </div>
         </div>
 
@@ -641,240 +744,238 @@
             </p>
           </div>
           <div class="governance-links">
-            <a href="privasi.html" class="btn btn-dark-outline">Kebijakan Privasi</a>
-            <a href="ketentuan.html" class="btn btn-dark-outline">Syarat &amp; Ketentuan</a>
+            <a href="privasi.html" class="btn btn-secondary">Kebijakan Privasi</a>
+            <a href="ketentuan.html" class="btn btn-secondary">Syarat &amp; Ketentuan</a>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="slab-section" id="coba-demo" data-reveal>
+    <section class="page-section" id="coba-demo" data-reveal>
       <div class="container">
-        <div class="slab-card">
-          <div class="section-header">
-            <span class="section-tag">Uji Coba Langsung</span>
-            <h2 class="section-title">Eksplorasi portal dengan akun uji coba nyata</h2>
+        <div class="section-header">
+          <span class="section-tag">Uji Coba Langsung</span>
+          <h2 class="section-title">Eksplorasi portal dengan akun uji coba nyata</h2>
+          <p class="section-desc">
+            Salin kredensial di bawah dan masuk ke aplikasi demo untuk mencoba alur kerja ketiga peran tanpa proses pendaftaran.
+          </p>
+        </div>
+
+        <div class="notice-banner">
+          <div class="notice-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          </div>
+          <p>
+            <strong>Informasi Data Sintetis:</strong> Seluruh nama siswa, nomor induk, nama kelas, dan rincian transaksi di bawah adalah data tiruan untuk simulasi SDN Nusantara Harapan. Basis data demo di-reset secara berkala.
+          </p>
+        </div>
+
+        <div class="demo-accounts-grid">
+          <div class="account-card">
+            <div>
+              <span class="account-badge-role card-mint">Wali Murid</span>
+              <h3 class="account-title">Budi Santoso</h3>
+              <p class="account-subtitle">Wali dari Raka Pratama (4A) &amp; Nadia Putri (2B)</p>
+
+              <div class="account-field">
+                <div class="account-field-label">Alamat Email</div>
+                <div class="account-field-val tabular-nums">wali.budi@neoschola.demo</div>
+              </div>
+              <div class="account-field">
+                <div class="account-field-label">Kata Sandi</div>
+                <div class="account-field-val tabular-nums">neoschola123</div>
+              </div>
+            </div>
+
+            <div class="account-actions">
+              <button type="button" class="btn-copy" data-copy-text="wali.budi@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
+              <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
+            </div>
+          </div>
+
+          <div class="account-card">
+            <div>
+              <span class="account-badge-role card-mint">Wali Murid</span>
+              <h3 class="account-title">Siti Rahmawati</h3>
+              <p class="account-subtitle">Wali dari Dimas Mahendra (Kelas 4A)</p>
+
+              <div class="account-field">
+                <div class="account-field-label">Alamat Email</div>
+                <div class="account-field-val tabular-nums">wali.siti@neoschola.demo</div>
+              </div>
+              <div class="account-field">
+                <div class="account-field-label">Kata Sandi</div>
+                <div class="account-field-val tabular-nums">neoschola123</div>
+              </div>
+            </div>
+
+            <div class="account-actions">
+              <button type="button" class="btn-copy" data-copy-text="wali.siti@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
+              <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
+            </div>
+          </div>
+
+          <div class="account-card">
+            <div>
+              <span class="account-badge-role card-lavender">Wali Kelas</span>
+              <h3 class="account-title">Ani Wijayanti, S.Pd.</h3>
+              <p class="account-subtitle">Wali Kelas 4A</p>
+
+              <div class="account-field">
+                <div class="account-field-label">Alamat Email</div>
+                <div class="account-field-val tabular-nums">guru.ani@neoschola.demo</div>
+              </div>
+              <div class="account-field">
+                <div class="account-field-label">Kata Sandi</div>
+                <div class="account-field-val tabular-nums">neoschola123</div>
+              </div>
+            </div>
+
+            <div class="account-actions">
+              <button type="button" class="btn-copy" data-copy-text="guru.ani@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
+              <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
+            </div>
+          </div>
+
+          <div class="account-card">
+            <div>
+              <span class="account-badge-role card-lavender">Guru Mapel</span>
+              <h3 class="account-title">Pak Bambang Sudarsono, S.Pd.</h3>
+              <p class="account-subtitle">Guru Mapel PJOK (Kelas 4A &amp; 2B)</p>
+
+              <div class="account-field">
+                <div class="account-field-label">Alamat Email</div>
+                <div class="account-field-val tabular-nums">guru.bambang@neoschola.demo</div>
+              </div>
+              <div class="account-field">
+                <div class="account-field-label">Kata Sandi</div>
+                <div class="account-field-val tabular-nums">neoschola123</div>
+              </div>
+            </div>
+
+            <div class="account-actions">
+              <button type="button" class="btn-copy" data-copy-text="guru.bambang@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
+              <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
+            </div>
+          </div>
+
+          <div class="account-card">
+            <div>
+              <span class="account-badge-role card-butter">Admin TU</span>
+              <h3 class="account-title">Hendra Setiawan</h3>
+              <p class="account-subtitle">Admin Tata Usaha &amp; Keuangan</p>
+
+              <div class="account-field">
+                <div class="account-field-label">Alamat Email</div>
+                <div class="account-field-val tabular-nums">admin.tu@neoschola.demo</div>
+              </div>
+              <div class="account-field">
+                <div class="account-field-label">Kata Sandi</div>
+                <div class="account-field-val tabular-nums">neoschola123</div>
+              </div>
+            </div>
+
+            <div class="account-actions">
+              <button type="button" class="btn-copy" data-copy-text="admin.tu@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
+              <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-bottom-bar">
+          <div class="demo-bottom-copy">
+            <div class="demo-bottom-title">Sudah menyalin salah satu kredensial di atas?</div>
+            <p class="demo-bottom-desc">Masuk ke aplikasi demo untuk mencoba seluruh alur presensi, perizinan, dan SPP.</p>
+          </div>
+          <a href="https://app.neoschola.floc.site" class="btn btn-light btn-open-demo">Buka Aplikasi Demo</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-section page-section-last" id="kontak" data-reveal>
+      <div class="container">
+        <div class="lead-grid">
+          <div class="lead-info">
+            <span class="section-tag">Konsultasi &amp; Kemitraan</span>
+            <h2 class="section-title">Jadwalkan demo 15 menit untuk sekolah Anda</h2>
             <p class="section-desc">
-              Salin kredensial di bawah dan masuk ke aplikasi demo untuk mencoba alur kerja ketiga peran tanpa proses pendaftaran.
+              Kami siap mendampingi proses pengenalan dan migrasi data awal sekolah Anda dengan panduan langsung bagi guru maupun staf tata usaha.
             </p>
-          </div>
 
-          <div class="notice-banner">
-            <div class="notice-icon" aria-hidden="true">i</div>
-            <p>
-              <strong>Informasi Data Sintetis:</strong> Seluruh nama siswa, nomor induk, nama kelas, dan rincian transaksi di bawah adalah data tiruan untuk simulasi SDN Nusantara Harapan. Basis data demo di-reset secara berkala.
-            </p>
-          </div>
-
-          <div class="demo-accounts-grid">
-            <div class="account-card">
-              <div>
-                <span class="account-badge-role card-mint">Wali Murid</span>
-                <h3 class="account-title">Budi Santoso</h3>
-                <p class="account-subtitle">Wali dari Raka Pratama (4A) &amp; Nadia Putri (2B)</p>
-
-                <div class="account-field">
-                  <div class="account-field-label">Alamat Email:</div>
-                  <div class="account-field-val tabular-nums">wali.budi@neoschola.demo</div>
-                </div>
-                <div class="account-field">
-                  <div class="account-field-label">Kata Sandi:</div>
-                  <div class="account-field-val tabular-nums">neoschola123</div>
-                </div>
-              </div>
-
-              <div class="account-actions">
-                <button type="button" class="btn-copy" data-copy-text="wali.budi@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
-                <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
-              </div>
-            </div>
-
-            <div class="account-card">
-              <div>
-                <span class="account-badge-role card-mint">Wali Murid</span>
-                <h3 class="account-title">Siti Rahmawati</h3>
-                <p class="account-subtitle">Wali dari Dimas Mahendra (Kelas 4A)</p>
-
-                <div class="account-field">
-                  <div class="account-field-label">Alamat Email:</div>
-                  <div class="account-field-val tabular-nums">wali.siti@neoschola.demo</div>
-                </div>
-                <div class="account-field">
-                  <div class="account-field-label">Kata Sandi:</div>
-                  <div class="account-field-val tabular-nums">neoschola123</div>
-                </div>
-              </div>
-
-              <div class="account-actions">
-                <button type="button" class="btn-copy" data-copy-text="wali.siti@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
-                <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
-              </div>
-            </div>
-
-            <div class="account-card">
-              <div>
-                <span class="account-badge-role card-lavender">Wali Kelas</span>
-                <h3 class="account-title">Ani Wijayanti, S.Pd.</h3>
-                <p class="account-subtitle">Wali Kelas 4A</p>
-
-                <div class="account-field">
-                  <div class="account-field-label">Alamat Email:</div>
-                  <div class="account-field-val tabular-nums">guru.ani@neoschola.demo</div>
-                </div>
-                <div class="account-field">
-                  <div class="account-field-label">Kata Sandi:</div>
-                  <div class="account-field-val tabular-nums">neoschola123</div>
-                </div>
-              </div>
-
-              <div class="account-actions">
-                <button type="button" class="btn-copy" data-copy-text="guru.ani@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
-                <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
-              </div>
-            </div>
-
-            <div class="account-card">
-              <div>
-                <span class="account-badge-role card-lavender">Guru Mapel</span>
-                <h3 class="account-title">Pak Bambang Sudarsono, S.Pd.</h3>
-                <p class="account-subtitle">Guru Mapel PJOK (Kelas 4A &amp; 2B)</p>
-
-                <div class="account-field">
-                  <div class="account-field-label">Alamat Email:</div>
-                  <div class="account-field-val tabular-nums">guru.bambang@neoschola.demo</div>
-                </div>
-                <div class="account-field">
-                  <div class="account-field-label">Kata Sandi:</div>
-                  <div class="account-field-val tabular-nums">neoschola123</div>
-                </div>
-              </div>
-
-              <div class="account-actions">
-                <button type="button" class="btn-copy" data-copy-text="guru.bambang@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
-                <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
-              </div>
-            </div>
-
-            <div class="account-card">
-              <div>
-                <span class="account-badge-role card-butter">Admin TU</span>
-                <h3 class="account-title">Hendra Setiawan</h3>
-                <p class="account-subtitle">Admin Tata Usaha &amp; Keuangan</p>
-
-                <div class="account-field">
-                  <div class="account-field-label">Alamat Email:</div>
-                  <div class="account-field-val tabular-nums">admin.tu@neoschola.demo</div>
-                </div>
-                <div class="account-field">
-                  <div class="account-field-label">Kata Sandi:</div>
-                  <div class="account-field-val tabular-nums">neoschola123</div>
-                </div>
-              </div>
-
-              <div class="account-actions">
-                <button type="button" class="btn-copy" data-copy-text="admin.tu@neoschola.demo" data-default-label="Salin Email">Salin Email</button>
-                <button type="button" class="btn-copy" data-copy-text="neoschola123" data-default-label="Salin Sandi">Salin Sandi</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="demo-bottom-bar">
-            <div class="demo-bottom-copy">
-              <div class="demo-bottom-title">Sudah menyalin salah satu kredensial di atas?</div>
-              <p class="demo-bottom-desc">Masuk ke aplikasi demo untuk mencoba seluruh alur presensi, perizinan, dan SPP.</p>
-            </div>
-            <a href="https://app.neoschola.floc.site" class="btn btn-light btn-open-demo">Buka Aplikasi Demo</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="slab-section" id="kontak" data-reveal>
-      <div class="container">
-        <div class="slab-card">
-          <div class="lead-grid">
-            <div class="lead-info">
-              <span class="section-tag">Konsultasi &amp; Kemitraan</span>
-              <h2 class="section-title">Jadwalkan demo 15 menit untuk sekolah Anda</h2>
-              <p class="section-desc">
-                Kami siap mendampingi proses pengenalan dan migrasi data awal sekolah Anda dengan panduan langsung bagi guru maupun staf tata usaha.
+            <div class="lead-direct-card">
+              <h3 class="lead-direct-title">Konsultasi WhatsApp Cepat</h3>
+              <p class="lead-direct-desc">
+                Ingin berdiskusi langsung mengenai kesiapan kelas percontohan atau alur pembayaran SPP sekolah Anda? Hubungi narahubung resmi kami.
               </p>
-
-              <div class="lead-direct-card">
-                <h3 class="lead-direct-title">Konsultasi WhatsApp Cepat</h3>
-                <p class="lead-direct-desc">
-                  Ingin berdiskusi langsung mengenai kesiapan kelas percontohan atau alur pembayaran SPP sekolah Anda? Hubungi narahubung resmi kami.
-                </p>
-                <a href="https://wa.me/6285791702218?text=Halo%20Tim%20NeoSchola,%20saya%20ingin%20berkonsultasi%20mengenai%20portal%20sekolah." id="btn-wa-consult" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-                  Kirim Pesan ke WhatsApp
-                </a>
-                <div class="lead-contact-meta">
-                  <div>WhatsApp: <span class="tabular-nums">+62-857-9170-2218</span></div>
-                  <div>Email: <a id="link-contact-email" href="mailto:floccreativeid@gmail.com">floccreativeid@gmail.com</a></div>
-                </div>
+              <a href="https://wa.me/6285791702218?text=Halo%20Tim%20NeoSchola,%20saya%20ingin%20berkonsultasi%20mengenai%20portal%20sekolah." id="btn-wa-consult" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                Kirim Pesan ke WhatsApp
+              </a>
+              <div class="lead-contact-meta">
+                <div>WhatsApp: <span class="tabular-nums">+62-857-9170-2218</span></div>
+                <div>Email: <a id="link-contact-email" href="mailto:floccreativeid@gmail.com">floccreativeid@gmail.com</a></div>
               </div>
             </div>
+          </div>
 
-            <div class="lead-form-wrap">
-              <h3 class="lead-form-title">Formulir Permintaan Demo</h3>
-              <p class="lead-form-subtitle">Isi formulir ringkas di bawah untuk menyusun pesan pendaftaran ke tim kami.</p>
+          <div class="lead-form-wrap">
+            <h3 class="lead-form-title">Formulir Permintaan Demo</h3>
+            <p class="lead-form-subtitle">Isi formulir ringkas di bawah untuk menyusun pesan pendaftaran ke tim kami.</p>
 
-              <form id="lead-form" novalidate>
-                <div class="form-group">
-                  <label for="lead-school-name" class="form-label">
-                    Nama Sekolah <span class="form-required">*</span>
-                  </label>
-                  <input type="text" id="lead-school-name" class="form-input" placeholder="Masukkan nama sekolah Anda" aria-invalid="false" required>
-                  <div class="form-error-msg" id="error-school-name" role="alert">Nama sekolah wajib diisi.</div>
-                </div>
+            <form id="lead-form" novalidate>
+              <div class="form-group">
+                <label for="lead-school-name" class="form-label">
+                  Nama Sekolah <span class="form-required">*</span>
+                </label>
+                <input type="text" id="lead-school-name" class="form-input" placeholder="Masukkan nama sekolah Anda" aria-invalid="false" required>
+                <div class="form-error-msg" id="error-school-name" role="alert">Nama sekolah wajib diisi.</div>
+              </div>
 
-                <div class="form-group">
-                  <label for="lead-school-level" class="form-label">Jenjang Pendidikan</label>
-                  <select id="lead-school-level" class="form-select">
-                    <option value="SD / MI">SD / MI</option>
-                    <option value="SMP / MTs">SMP / MTs</option>
-                    <option value="SMA / SMK / MA">SMA / SMK / MA</option>
-                    <option value="Lainnya">Lainnya</option>
-                  </select>
-                </div>
+              <div class="form-group">
+                <label for="lead-school-level" class="form-label">Jenjang Pendidikan</label>
+                <select id="lead-school-level" class="form-select">
+                  <option value="SD / MI">SD / MI</option>
+                  <option value="SMP / MTs">SMP / MTs</option>
+                  <option value="SMA / SMK / MA">SMA / SMK / MA</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
 
-                <div class="form-group">
-                  <label for="lead-student-count" class="form-label">Perkiraan Jumlah Siswa</label>
-                  <input type="text" id="lead-student-count" class="form-input" placeholder="Perkiraan jumlah siswa aktif" aria-describedby="help-student-count">
-                  <div class="form-help" id="help-student-count">Membantu kami menyiapkan alokasi server dan sesi pengenalan yang tepat.</div>
-                </div>
+              <div class="form-group">
+                <label for="lead-student-count" class="form-label">Perkiraan Jumlah Siswa</label>
+                <input type="text" id="lead-student-count" class="form-input" placeholder="Perkiraan jumlah siswa aktif" aria-describedby="help-student-count">
+                <div class="form-help" id="help-student-count">Membantu kami menyiapkan alokasi server dan sesi pengenalan yang tepat.</div>
+              </div>
 
-                <div class="form-group">
-                  <label for="lead-contact-name" class="form-label">
-                    Nama &amp; Jabatan Kontak <span class="form-required">*</span>
-                  </label>
-                  <input type="text" id="lead-contact-name" class="form-input" placeholder="Nama lengkap dan jabatan (mis. Kepala Sekolah / Staf TU)" aria-invalid="false" required>
-                  <div class="form-error-msg" id="error-contact-name" role="alert">Nama dan jabatan kontak wajib diisi.</div>
-                </div>
+              <div class="form-group">
+                <label for="lead-contact-name" class="form-label">
+                  Nama &amp; Jabatan Kontak <span class="form-required">*</span>
+                </label>
+                <input type="text" id="lead-contact-name" class="form-input" placeholder="Nama lengkap dan jabatan (mis. Kepala Sekolah / Staf TU)" aria-invalid="false" required>
+                <div class="form-error-msg" id="error-contact-name" role="alert">Nama dan jabatan kontak wajib diisi.</div>
+              </div>
 
-                <div class="form-group">
-                  <label for="lead-notes" class="form-label">Catatan Kebutuhan Khusus (Opsional)</label>
-                  <textarea id="lead-notes" class="form-textarea" placeholder="Tuliskan kendala administrasi utama yang ingin diselesaikan di sekolah Anda..."></textarea>
-                </div>
+              <div class="form-group">
+                <label for="lead-notes" class="form-label">Catatan Kebutuhan Khusus (Opsional)</label>
+                <textarea id="lead-notes" class="form-textarea" placeholder="Tuliskan kendala administrasi utama yang ingin diselesaikan di sekolah Anda..."></textarea>
+              </div>
 
-                <button type="submit" class="btn btn-primary btn-submit">
-                  Kirim Jadwal ke WhatsApp
+              <button type="submit" class="btn btn-primary btn-submit">
+                Kirim Jadwal ke WhatsApp
+              </button>
+            </form>
+
+            <div class="lead-confirmation" id="lead-confirmation" hidden>
+              <h4 class="confirmation-title">Pesan Pendaftaran Berhasil Disusun!</h4>
+              <p class="confirmation-desc">
+                Jika jendela WhatsApp tidak terbuka secara otomatis pada peramban Anda, silakan gunakan tombol langsung di bawah atau salin teks pesan pendaftaran.
+              </p>
+              <div class="confirmation-actions">
+                <a href="https://wa.me/6285791702218?text=Halo%20Tim%20NeoSchola,%20saya%20ingin%20menjadwalkan%20demo%20portal%20sekolah." id="btn-wa-direct" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                  Lanjut ke WhatsApp
+                </a>
+                <button type="button" class="btn-copy" id="btn-copy-wa-message" data-copy-text="" data-default-label="Salin Pesan Pendaftaran">
+                  Salin Pesan Pendaftaran
                 </button>
-              </form>
-
-              <div class="lead-confirmation" id="lead-confirmation" hidden>
-                <h4 class="confirmation-title">Pesan Pendaftaran Berhasil Disusun!</h4>
-                <p class="confirmation-desc">
-                  Jika jendela WhatsApp tidak terbuka secara otomatis pada peramban Anda, silakan gunakan tombol langsung di bawah atau salin teks pesan pendaftaran.
-                </p>
-                <div class="confirmation-actions">
-                  <a href="https://wa.me/6285791702218?text=Halo%20Tim%20NeoSchola,%20saya%20ingin%20menjadwalkan%20demo%20portal%20sekolah." id="btn-wa-direct" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-                    Lanjut ke WhatsApp
-                  </a>
-                  <button type="button" class="btn btn-copy" id="btn-copy-wa-message" data-copy-text="" data-default-label="Salin Pesan Pendaftaran">
-                    Salin Pesan Pendaftaran
-                  </button>
-                </div>
               </div>
             </div>
           </div>

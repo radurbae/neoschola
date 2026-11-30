@@ -16,7 +16,7 @@ export default function StaffTabsLayout() {
   const lastNonChatHrefRef = useRef<string>("/(staff)");
 
   useEffect(() => {
-    if (!pathname.includes("/pesan")) {
+    if (!pathname.includes("/pesan") && !pathname.includes("/chat/")) {
       if (pathname.includes("/presensi")) {
         lastNonChatHrefRef.current = "/(staff)/presensi";
       } else if (pathname.includes("/izin")) {
@@ -31,6 +31,7 @@ export default function StaffTabsLayout() {
     }
   }, [pathname]);
 
+  const isInsideChatRoom = pathname.includes("/chat/");
   const isChatMenu = pathname.includes("/pesan");
 
   useEffect(() => {
@@ -69,11 +70,12 @@ export default function StaffTabsLayout() {
   }, [user, pathname]);
 
   const getActiveKey = () => {
-    if (pathname.includes("/pesan")) return "pesan";
+    if (pathname.includes("/pesan") || pathname.includes("/chat/")) return "pesan";
     if (pathname.includes("/presensi")) return "presensi";
     if (pathname.includes("/izin")) return "izin";
     if (pathname.includes("/pengumuman")) return "pengumuman";
     if (pathname.includes("/keuangan")) return "keuangan";
+    if (pathname.includes("/profil")) return "profil";
     return "index";
   };
 
@@ -121,6 +123,26 @@ export default function StaffTabsLayout() {
     },
   ];
 
+  const secondaryNavItems: ShellNavItem[] = [
+    {
+      key: "pesan",
+      label: "Pesan Wali",
+      accessibilityLabel: "Menu Pesan Wali Murid",
+      icon: "chatbubbles-outline",
+      activeIcon: "chatbubbles",
+      href: "/(staff)/pesan",
+      badgeCount: unreadMessagesCount > 0 ? unreadMessagesCount : undefined,
+    },
+    {
+      key: "profil",
+      label: "Profil",
+      accessibilityLabel: "Menu Profil Akun",
+      icon: "person-outline",
+      activeIcon: "person",
+      href: "/(staff)/profil",
+    },
+  ];
+
   const handleLogout = async () => {
     await logout();
     router.replace("/login");
@@ -129,27 +151,32 @@ export default function StaffTabsLayout() {
   return (
     <ResponsiveShell
       navItems={navItems}
+      secondaryNavItems={secondaryNavItems}
       activeKey={getActiveKey()}
-      hideNav={isChatMenu}
-      floatingAction={{
-        icon: "chatbubbles-outline",
-        activeIcon: "close",
-        isActive: isChatMenu,
-        badgeCount:
-          !isChatMenu && unreadMessagesCount > 0
-            ? unreadMessagesCount
-            : undefined,
-        accessibilityLabel: isChatMenu
-          ? "Tutup menu pesan"
-          : "Buka Pesan Wali Murid",
-        onPress: () => {
-          if (isChatMenu) {
-            router.replace(lastNonChatHrefRef.current as any);
-          } else {
-            router.push("/(staff)/pesan" as any);
-          }
-        },
-      }}
+      hideNav={isInsideChatRoom}
+      floatingAction={
+        isInsideChatRoom
+          ? undefined
+          : {
+              icon: "chatbubbles-outline",
+              activeIcon: "close",
+              isActive: isChatMenu,
+              badgeCount:
+                !isChatMenu && unreadMessagesCount > 0
+                  ? unreadMessagesCount
+                  : undefined,
+              accessibilityLabel: isChatMenu
+                ? "Tutup menu pesan"
+                : "Buka Pesan Wali Murid",
+              onPress: () => {
+                if (isChatMenu) {
+                  router.replace(lastNonChatHrefRef.current as any);
+                } else {
+                  router.push("/(staff)/pesan" as any);
+                }
+              },
+            }
+      }
       onSelect={(href) => router.push(href as any)}
       onLogout={handleLogout}
     >
@@ -173,6 +200,14 @@ export default function StaffTabsLayout() {
           options={{
             href: null,
             title: "Pesan Wali Murid",
+            tabBarItemStyle: { display: "none" },
+          }}
+        />
+        <Tabs.Screen
+          name="chat/[id]"
+          options={{
+            href: null,
+            title: "Ruang Percakapan",
             tabBarItemStyle: { display: "none" },
           }}
         />

@@ -445,11 +445,16 @@ export default function AttendanceScreen() {
   );
 
   return (
-    <Screen scroll={false} headerShown={false} style={styles.screen}>
+    <Screen
+      scroll={false}
+      headerShown={false}
+      style={[styles.screen, isTablet && styles.screenDesktop]}
+    >
       <ScrollView
-        style={styles.scrollBody}
+        style={[styles.scrollBody, isTablet && styles.scrollBodyDesktop]}
         contentContainerStyle={[
           styles.scrollContent,
+          isTablet && styles.scrollContentTablet,
           {
             paddingHorizontal: isTablet
               ? layout.tabletPaddingX
@@ -631,6 +636,7 @@ export default function AttendanceScreen() {
                       <View
                         style={[
                           styles.metricTile,
+                          isTablet && styles.metricTileTablet,
                           { backgroundColor: bento.mint },
                         ]}
                       >
@@ -667,6 +673,7 @@ export default function AttendanceScreen() {
                       <View
                         style={[
                           styles.metricTile,
+                          isTablet && styles.metricTileTablet,
                           { backgroundColor: bento.butter },
                         ]}
                       >
@@ -705,6 +712,7 @@ export default function AttendanceScreen() {
                       <View
                         style={[
                           styles.metricTile,
+                          isTablet && styles.metricTileTablet,
                           { backgroundColor: bento.iceBlue },
                         ]}
                       >
@@ -741,6 +749,7 @@ export default function AttendanceScreen() {
                       <View
                         style={[
                           styles.metricTile,
+                          isTablet && styles.metricTileTablet,
                           {
                             backgroundColor:
                               summary.alpa > 0
@@ -1279,12 +1288,23 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: bento.surface,
   },
+  screenDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollBody: {
     flex: 1,
+  },
+  scrollBodyDesktop: {
+    backgroundColor: bento.warmCanvas,
   },
   scrollContent: {
     flexGrow: 1,
     gap: layout.bentoGap,
+  },
+  scrollContentTablet: {
+    width: "100%",
+    maxWidth: 960,
+    alignSelf: "center",
   },
   headerContainer: {
     paddingVertical: 4,
@@ -1306,7 +1326,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: 16,
   },
   headerTitleCol: {
     flex: 1,
@@ -1328,6 +1348,7 @@ const styles = StyleSheet.create({
   headerUtilityGroup: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: spacing.sm,
   },
   childHeaderPill: {
@@ -1551,6 +1572,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     overflow: "hidden",
     gap: 4,
+  },
+  metricTileTablet: {
+    minHeight: 92,
+    padding: 14,
   },
   metricTopRow: {
     flexDirection: "row",

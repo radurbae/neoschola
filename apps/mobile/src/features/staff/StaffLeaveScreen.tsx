@@ -222,7 +222,7 @@ export function StaffLeaveScreen() {
     pendingCount > 0 ? `${pendingCount} perlu putusan` : "Antrean bersih";
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isTablet && styles.containerDesktop]}>
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
@@ -234,6 +234,7 @@ export function StaffLeaveScreen() {
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
           },
+          isTablet && styles.scrollContentDesktop,
         ]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -354,10 +355,14 @@ export function StaffLeaveScreen() {
 
         {/* Ringkasan Antrean Tenang */}
         <StaggerItem index={0}>
-          <View style={styles.summaryStrip}>
+          <View style={[styles.summaryStrip, isTablet && styles.summaryStripTablet]}>
             <SpringPressable
               onPress={() => setFilter("PENDING")}
-              style={[styles.summaryCell, styles.summaryCellWarning]}
+              style={[
+                styles.summaryCell,
+                isTablet && styles.summaryCellTablet,
+                styles.summaryCellWarning,
+              ]}
               accessibilityRole="button"
               accessibilityLabel={`Antrean menunggu ${pendingCount}`}
             >
@@ -369,7 +374,11 @@ export function StaffLeaveScreen() {
 
             <SpringPressable
               onPress={() => setFilter("APPROVED")}
-              style={[styles.summaryCell, styles.summaryCellSuccess]}
+              style={[
+                styles.summaryCell,
+                isTablet && styles.summaryCellTablet,
+                styles.summaryCellSuccess,
+              ]}
               accessibilityRole="button"
               accessibilityLabel={`Izin disetujui ${approvedCount}`}
             >
@@ -381,7 +390,11 @@ export function StaffLeaveScreen() {
 
             <SpringPressable
               onPress={() => setFilter("REJECTED")}
-              style={[styles.summaryCell, styles.summaryCellNeutral]}
+              style={[
+                styles.summaryCell,
+                isTablet && styles.summaryCellTablet,
+                styles.summaryCellNeutral,
+              ]}
               accessibilityRole="button"
               accessibilityLabel={`Izin ditolak ${rejectedCount}`}
             >
@@ -397,7 +410,7 @@ export function StaffLeaveScreen() {
         <View
           style={[
             styles.filterSection,
-            { marginHorizontal: -responsiveHorizontalPadding },
+            !isTablet && { marginHorizontal: -responsiveHorizontalPadding },
           ]}
         >
           <ScrollView
@@ -409,7 +422,7 @@ export function StaffLeaveScreen() {
             style={styles.filterScrollView}
             contentContainerStyle={[
               styles.filterRow,
-              { paddingHorizontal: responsiveHorizontalPadding },
+              !isTablet && { paddingHorizontal: responsiveHorizontalPadding },
             ]}
           >
             <Chip
@@ -634,7 +647,12 @@ export function StaffLeaveScreen() {
                     {isPending && (
                       <>
                         <Separator style={styles.actionsSeparator} />
-                        <View style={styles.actionsRow}>
+                        <View
+                          style={[
+                            styles.actionsRow,
+                            isTablet && styles.actionsRowDesktop,
+                          ]}
+                        >
                           <Button
                             title="Tolak"
                             variant="outline"
@@ -761,8 +779,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: shadcn.background,
   },
+  containerDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollContent: {
     flexGrow: 1,
+  },
+  scrollContentDesktop: {
+    width: "100%",
+    maxWidth: 920,
+    alignSelf: "center",
   },
   feedbackBannerWrap: {
     position: "relative",
@@ -786,13 +812,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingVertical: 4,
   },
   headerTitleCol: {
-    flexShrink: 1,
-    minWidth: 180,
+    flex: 1,
+    minWidth: 0,
   },
   headerTitle: {
     fontSize: typography.size.xl,
@@ -810,7 +835,7 @@ const styles = StyleSheet.create({
   headerUtilityGroup: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
+    flexShrink: 0,
     gap: spacing.sm,
   },
   headerMobileStack: {
@@ -853,6 +878,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: spacing.sm,
   },
+  summaryStripTablet: {
+    gap: 14,
+  },
   summaryCell: {
     flex: 1,
     minWidth: 0,
@@ -862,6 +890,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: 2,
+  },
+  summaryCellTablet: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   summaryCellWarning: {
     backgroundColor: bento.butter,
@@ -919,7 +951,7 @@ const styles = StyleSheet.create({
   requestCardSettled: {
     borderRadius: radius.xxl,
     padding: spacing.lg,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: bento.warmTray,
     borderWidth: 1,
     borderColor: shadcn.border,
     minWidth: 0,
@@ -962,6 +994,7 @@ const styles = StyleSheet.create({
   badgesCol: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 0,
     gap: spacing.xs,
   },
   datePillRow: {
@@ -1034,6 +1067,10 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: "row",
     gap: spacing.sm,
+  },
+  actionsRowDesktop: {
+    width: "100%",
+    maxWidth: 340,
   },
   rejectBtn: {
     flex: 1,

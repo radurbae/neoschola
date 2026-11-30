@@ -5,6 +5,7 @@ import {
   StyleSheet,
   RefreshControl,
   ScrollView,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -269,7 +270,7 @@ export default function HomeScreen() {
       icon: (ann.category === "DARURAT"
         ? "alert-circle-outline"
         : "megaphone-outline") as keyof typeof Ionicons.glyphMap,
-      onPress: () => router.push("/pengumuman"),
+      onPress: () => router.push("/(tabs)/pengumuman"),
     })),
     ...activeAssignments.slice(0, 2).map((assign) => ({
       id: `assign-${assign.id}`,
@@ -363,11 +364,16 @@ export default function HomeScreen() {
   };
 
   return (
-    <Screen scroll={false} headerShown={false} style={styles.screen}>
+    <Screen
+      scroll={false}
+      headerShown={false}
+      style={[styles.screen, isTablet && styles.screenDesktop]}
+    >
       <ScrollView
         style={styles.scrollBody}
         contentContainerStyle={[
           styles.scrollContent,
+          isTablet && styles.scrollContentTablet,
           {
             paddingHorizontal: isTablet
               ? layout.tabletPaddingX
@@ -445,19 +451,6 @@ export default function HomeScreen() {
                 )}
 
                 <SpringPressable
-                  onPress={() => router.push("/pengumuman")}
-                  style={styles.utilityIconButton}
-                  accessibilityRole="button"
-                  accessibilityLabel="Pengumuman sekolah"
-                >
-                  <Ionicons
-                    name="megaphone-outline"
-                    size={20}
-                    color={shadcn.foreground}
-                  />
-                </SpringPressable>
-
-                <SpringPressable
                   onPress={() => router.push("/notifications")}
                   style={styles.utilityIconButton}
                   accessibilityRole="button"
@@ -471,25 +464,6 @@ export default function HomeScreen() {
                   {unreadNotificationCount > 0 && (
                     <View style={styles.notificationDot} />
                   )}
-                </SpringPressable>
-
-                <SpringPressable
-                  onPress={() =>
-                    router.push(getProfileRouteForRole(user?.role) as any)
-                  }
-                  style={styles.profilePill}
-                  accessibilityRole="button"
-                  accessibilityLabel="Profil pengguna"
-                >
-                  <Avatar name={user?.name || "Wali Murid"} size="sm" />
-                  <Text style={styles.profilePillName} numberOfLines={1}>
-                    {firstName}
-                  </Text>
-                  <Ionicons
-                    name="chevron-down"
-                    size={15}
-                    color={bento.pastelMutedText}
-                  />
                 </SpringPressable>
               </View>
             </View>
@@ -536,7 +510,7 @@ export default function HomeScreen() {
 
                 <View style={styles.headerMobileRightIcons}>
                   <SpringPressable
-                    onPress={() => router.push("/pengumuman")}
+                    onPress={() => router.push("/(tabs)/pengumuman")}
                     style={styles.utilityIconButton}
                     accessibilityRole="button"
                     accessibilityLabel="Pengumuman sekolah"
@@ -615,7 +589,11 @@ export default function HomeScreen() {
             onAction={() => fetchDashboard()}
           />
         ) : (
-          <>
+          <FadeSlideView
+            transitionKey={activeStudentId || "default"}
+            offsetY={6}
+            style={styles.activeStudentContent}
+          >
             {highlightAnnouncement && (
               <UrgentAnnouncementBanner
                 title={highlightAnnouncement.title}
@@ -625,7 +603,7 @@ export default function HomeScreen() {
                 dateLabel={formatTanggalId(highlightAnnouncement.created_at, {
                   shortMonth: true,
                 })}
-                onPress={() => router.push("/pengumuman")}
+                onPress={() => router.push("/(tabs)/pengumuman")}
                 onDismiss={() =>
                   setDismissedIds(
                     dismissAnnouncementId(highlightAnnouncement.id, user?.id)
@@ -723,29 +701,31 @@ export default function HomeScreen() {
                     )}
                   </View>
 
-                  <View style={styles.surfaceCard}>
-                    {todoItems.length === 0 ? (
-                      <View style={styles.calmDoneRow}>
-                        <View style={styles.calmDoneIcon}>
-                          <Ionicons
-                            name="checkmark-circle"
-                            size={20}
-                            color={bento.mintText}
-                          />
+                  {isTablet ? (
+                    <View style={styles.desktopTray}>
+                      {todoItems.length === 0 ? (
+                        <View style={styles.desktopInnerCard}>
+                          <View style={styles.calmDoneRow}>
+                            <View style={styles.calmDoneIcon}>
+                              <Ionicons
+                                name="checkmark-circle"
+                                size={20}
+                                color={bento.mintText}
+                              />
+                            </View>
+                            <Text style={styles.calmDoneText}>
+                              Semua agenda dan tagihan hari ini sudah beres.
+                            </Text>
+                          </View>
                         </View>
-                        <Text style={styles.calmDoneText}>
-                          Semua agenda dan tagihan hari ini sudah beres.
-                        </Text>
-                      </View>
-                    ) : (
-                      todoItems.map((item, idx) => {
-                        const toneColor = getTodoColors(item.tone);
-                        return (
-                          <React.Fragment key={item.id}>
-                            {idx > 0 && <Separator />}
+                      ) : (
+                        todoItems.map((item) => {
+                          const toneColor = getTodoColors(item.tone);
+                          return (
                             <SpringPressable
+                              key={item.id}
                               onPress={item.onPress}
-                              style={styles.todoRow}
+                              style={[styles.todoRow, styles.desktopInnerCard]}
                               accessibilityRole="button"
                               accessibilityLabel={item.title}
                             >
@@ -796,11 +776,90 @@ export default function HomeScreen() {
                                 color={shadcn.mutedForeground}
                               />
                             </SpringPressable>
-                          </React.Fragment>
-                        );
-                      })
-                    )}
-                  </View>
+                          );
+                        })
+                      )}
+                    </View>
+                  ) : (
+                    <View style={styles.surfaceCard}>
+                      {todoItems.length === 0 ? (
+                        <View style={styles.calmDoneRow}>
+                          <View style={styles.calmDoneIcon}>
+                            <Ionicons
+                              name="checkmark-circle"
+                              size={20}
+                              color={bento.mintText}
+                            />
+                          </View>
+                          <Text style={styles.calmDoneText}>
+                            Semua agenda dan tagihan hari ini sudah beres.
+                          </Text>
+                        </View>
+                      ) : (
+                        todoItems.map((item, idx) => {
+                          const toneColor = getTodoColors(item.tone);
+                          return (
+                            <React.Fragment key={item.id}>
+                              {idx > 0 && <Separator />}
+                              <SpringPressable
+                                onPress={item.onPress}
+                                style={styles.todoRow}
+                                accessibilityRole="button"
+                                accessibilityLabel={item.title}
+                              >
+                                <View
+                                  style={[
+                                    styles.todoIconBox,
+                                    { backgroundColor: toneColor.bg },
+                                  ]}
+                                >
+                                  <Ionicons
+                                    name={item.icon}
+                                    size={18}
+                                    color={toneColor.text}
+                                  />
+                                </View>
+                                <View style={styles.todoTextCol}>
+                                  <Text
+                                    style={styles.todoTitle}
+                                    numberOfLines={1}
+                                  >
+                                    {item.title}
+                                  </Text>
+                                  <Text
+                                    style={styles.todoSubtitle}
+                                    numberOfLines={1}
+                                  >
+                                    {item.subtitle}
+                                  </Text>
+                                </View>
+                                <View
+                                  style={[
+                                    styles.todoTagPill,
+                                    { backgroundColor: toneColor.bg },
+                                  ]}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.todoTagText,
+                                      { color: toneColor.text },
+                                    ]}
+                                  >
+                                    {item.badge}
+                                  </Text>
+                                </View>
+                                <Ionicons
+                                  name="chevron-forward"
+                                  size={16}
+                                  color={shadcn.mutedForeground}
+                                />
+                              </SpringPressable>
+                            </React.Fragment>
+                          );
+                        })
+                      )}
+                    </View>
+                  )}
                 </StaggerItem>
 
                 <StaggerItem index={1} style={styles.sectionBlock}>
@@ -810,7 +869,12 @@ export default function HomeScreen() {
                     </Text>
                   </View>
 
-                  <View style={styles.surfaceCard}>
+                  <View
+                    style={[
+                      styles.surfaceCard,
+                      isTablet && styles.desktopCardShadow,
+                    ]}
+                  >
                     {/* Baris 1: Kehadiran */}
                     <SpringPressable
                       onPress={() => router.push("/(tabs)/presensi")}
@@ -949,7 +1013,56 @@ export default function HomeScreen() {
                     periods={PERIODS}
                     activePeriod={activePeriod}
                     onPeriodChange={(key) => setActivePeriod(key)}
+                    style={isTablet ? styles.desktopCardShadow : undefined}
                   />
+
+                  {isTablet && points.length > 0 && (
+                    <View
+                      style={[styles.streakCard, styles.desktopCardShadow]}
+                      accessibilityLabel={`Streak kehadiran ${heroLabel}`}
+                    >
+                      <View style={styles.streakHeaderRow}>
+                        <Text style={styles.streakTitle}>Streak Kehadiran</Text>
+                        <Text style={styles.streakPeriodLabel}>
+                          {periodKey === "7H"
+                            ? "7 hari terakhir"
+                            : periodKey === "30H"
+                            ? "30 hari terakhir"
+                            : "Semester ini"}
+                        </Text>
+                      </View>
+                      <View style={styles.streakSquaresRow}>
+                        {points.map((pt, idx) => {
+                          const boxColor =
+                            pt.value >= 80
+                              ? bento.iceBlueActive
+                              : pt.value > 0
+                              ? bento.iceBlueBar
+                              : shadcn.border;
+                          return (
+                            <View
+                              key={`${pt.label}-${idx}`}
+                              style={styles.streakItem}
+                              accessibilityLabel={`${pt.label}: ${pt.value}%`}
+                            >
+                              <View
+                                style={[
+                                  styles.streakSquare,
+                                  { backgroundColor: boxColor },
+                                ]}
+                              />
+                              <Text
+                                style={styles.streakPointLabel}
+                                numberOfLines={1}
+                              >
+                                {pt.label}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  )}
                 </StaggerItem>
 
                 <StaggerItem index={3} style={styles.sectionBlock}>
@@ -967,37 +1080,108 @@ export default function HomeScreen() {
                     </SpringPressable>
                   </View>
 
-                  <View style={styles.activityListCard}>
-                    <FadeSlideView transitionKey={activeStudent.id} offsetY={6}>
-                      {!dashboardData?.schedules_today ||
-                      dashboardData.schedules_today.length === 0 ? (
-                        <View style={styles.emptyInlineRow}>
-                          <Text style={styles.emptyInlineText}>
-                            Tidak ada jadwal kegiatan belajar di kelas hari ini.
-                          </Text>
-                        </View>
-                      ) : (
-                        dashboardData.schedules_today.map((schedule, idx) => (
-                          <React.Fragment key={schedule.id}>
-                            {idx > 0 && <Separator />}
-                            <DarkIconRow
-                              icon="time-outline"
-                              title={schedule.subject}
-                              subtitle={`${schedule.teacher_name} · Ruang ${schedule.room}`}
-                              rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
-                              rightSecondary="WIB"
-                              onPress={() => router.push("/(tabs)/akademik")}
-                              accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
-                            />
-                          </React.Fragment>
-                        ))
-                      )}
-                    </FadeSlideView>
-                  </View>
+                  {isTablet ? (
+                    <View style={styles.desktopTray}>
+                      <FadeSlideView
+                        transitionKey={activeStudent.id}
+                        offsetY={6}
+                        style={styles.desktopTrayList}
+                      >
+                        {!dashboardData?.schedules_today ||
+                        dashboardData.schedules_today.length === 0 ? (
+                          <View style={styles.desktopInnerCard}>
+                            <View style={styles.emptyInlineRow}>
+                              <Text style={styles.emptyInlineText}>
+                                Tidak ada jadwal kegiatan belajar di kelas hari
+                                ini.
+                              </Text>
+                            </View>
+                          </View>
+                        ) : (
+                          dashboardData.schedules_today.map((schedule) => {
+                            const rawRoom = (schedule.room || "").trim();
+                            const roomLabel = !rawRoom
+                              ? ""
+                              : /^ruang\b/i.test(rawRoom)
+                              ? rawRoom
+                              : `Ruang ${rawRoom}`;
+                            return (
+                              <View
+                                key={schedule.id}
+                                style={styles.desktopScheduleInnerCard}
+                              >
+                                <DarkIconRow
+                                  icon="time-outline"
+                                  title={schedule.subject}
+                                  subtitle={
+                                    roomLabel
+                                      ? `${schedule.teacher_name} · ${roomLabel}`
+                                      : schedule.teacher_name
+                                  }
+                                  rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
+                                  rightSecondary="WIB"
+                                  onPress={() =>
+                                    router.push("/(tabs)/akademik")
+                                  }
+                                  accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                                />
+                              </View>
+                            );
+                          })
+                        )}
+                      </FadeSlideView>
+                    </View>
+                  ) : (
+                    <View style={styles.activityListCard}>
+                      <FadeSlideView
+                        transitionKey={activeStudent.id}
+                        offsetY={6}
+                      >
+                        {!dashboardData?.schedules_today ||
+                        dashboardData.schedules_today.length === 0 ? (
+                          <View style={styles.emptyInlineRow}>
+                            <Text style={styles.emptyInlineText}>
+                              Tidak ada jadwal kegiatan belajar di kelas hari
+                              ini.
+                            </Text>
+                          </View>
+                        ) : (
+                          dashboardData.schedules_today.map((schedule, idx) => {
+                            const rawRoom = (schedule.room || "").trim();
+                            const roomLabel = !rawRoom
+                              ? ""
+                              : /^ruang\b/i.test(rawRoom)
+                              ? rawRoom
+                              : `Ruang ${rawRoom}`;
+                            return (
+                              <React.Fragment key={schedule.id}>
+                                {idx > 0 && <Separator />}
+                                <DarkIconRow
+                                  icon="time-outline"
+                                  title={schedule.subject}
+                                  subtitle={
+                                    roomLabel
+                                      ? `${schedule.teacher_name} · ${roomLabel}`
+                                      : schedule.teacher_name
+                                  }
+                                  rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
+                                  rightSecondary="WIB"
+                                  onPress={() =>
+                                    router.push("/(tabs)/akademik")
+                                  }
+                                  accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                                />
+                              </React.Fragment>
+                            );
+                          })
+                        )}
+                      </FadeSlideView>
+                    </View>
+                  )}
                 </StaggerItem>
               </View>
             </View>
-          </>
+          </FadeSlideView>
         )}
       </ScrollView>
 
@@ -1052,12 +1236,23 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: bento.surface,
   },
+  screenDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollBody: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
     gap: layout.bentoGap,
+  },
+  activeStudentContent: {
+    gap: layout.bentoGap,
+  },
+  scrollContentTablet: {
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
   },
   headerContainer: {
     paddingVertical: 4,
@@ -1434,6 +1629,80 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 8,
     overflow: "hidden",
+  },
+  desktopCardShadow: {},
+  desktopTray: {
+    backgroundColor: bento.warmTray,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: bento.warmTrayBorder,
+    padding: 12,
+    gap: 8,
+  },
+  desktopTrayList: {
+    gap: 8,
+  },
+  desktopInnerCard: {
+    backgroundColor: bento.surface,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    paddingHorizontal: 14,
+  },
+  desktopScheduleInnerCard: {
+    backgroundColor: bento.surface,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
+  },
+  streakCard: {
+    backgroundColor: bento.surface,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
+    gap: 10,
+  },
+  streakHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  streakTitle: {
+    fontSize: 12,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
+  streakPeriodLabel: {
+    fontSize: 12,
+    fontFamily: typography.family.medium,
+    color: shadcn.mutedForeground,
+  },
+  streakSquaresRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  streakItem: {
+    alignItems: "center",
+    gap: 4,
+    minWidth: 28,
+  },
+  streakSquare: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+  },
+  streakPointLabel: {
+    fontSize: 12,
+    fontFamily: typography.family.medium,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.mutedForeground,
   },
   emptyInlineRow: {
     padding: spacing.lg,

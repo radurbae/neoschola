@@ -479,11 +479,16 @@ export function FinanceScreen() {
       : paidInvoices.length > 0;
 
   return (
-    <Screen scroll={false} headerShown={false} style={styles.screen}>
+    <Screen
+      scroll={false}
+      headerShown={false}
+      style={[styles.screen, isTablet && styles.screenDesktop]}
+    >
       <ScrollView
-        style={styles.screenScroll}
+        style={[styles.screenScroll, isTablet && styles.screenScrollDesktop]}
         contentContainerStyle={[
           styles.screenScrollContent,
+          isTablet && styles.screenScrollContentTablet,
           {
             paddingHorizontal: responsiveHorizontalPadding,
             paddingTop: isTablet ? 16 : 8,
@@ -562,7 +567,12 @@ export function FinanceScreen() {
             >
               <StaggerItem index={0} style={styles.leftColumnStack}>
                 {mostUrgentInvoice ? (
-                  <View style={styles.obsidianHeroCard}>
+                  <View
+                    style={[
+                      styles.obsidianHeroCard,
+                      isTablet && styles.heroCardTablet,
+                    ]}
+                  >
                     <View style={styles.obsidianTopRow}>
                       <View style={styles.obsidianBadge}>
                         <Ionicons
@@ -611,6 +621,7 @@ export function FinanceScreen() {
                   <View
                     style={[
                       styles.calmPaidCard,
+                      isTablet && styles.heroCardTablet,
                       waitingInvoices.length > 0 && {
                         backgroundColor: bento.butter,
                       },
@@ -669,6 +680,7 @@ export function FinanceScreen() {
                     onPress={() => setSelectedFilter("MENUNGGU")}
                     style={[
                       styles.summaryTile,
+                      isTablet && styles.summaryTileTablet,
                       { backgroundColor: bento.butter },
                     ]}
                     accessibilityRole="button"
@@ -708,6 +720,7 @@ export function FinanceScreen() {
                     onPress={() => setSelectedFilter("LUNAS")}
                     style={[
                       styles.summaryTile,
+                      isTablet && styles.summaryTileTablet,
                       { backgroundColor: bento.mint },
                     ]}
                     accessibilityRole="button"
@@ -1225,12 +1238,23 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: bento.surface,
   },
+  screenDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   screenScroll: {
     flex: 1,
     backgroundColor: bento.surface,
   },
+  screenScrollDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   screenScrollContent: {
     flexGrow: 1,
+  },
+  screenScrollContentTablet: {
+    width: "100%",
+    maxWidth: 960,
+    alignSelf: "center",
   },
   headerContainer: {
     paddingVertical: 4,
@@ -1252,7 +1276,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: 16,
   },
   headerTitleCol: {
     flex: 1,
@@ -1274,6 +1298,7 @@ const styles = StyleSheet.create({
   headerUtilityGroup: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: spacing.sm,
   },
   childHeaderPill: {
@@ -1336,6 +1361,9 @@ const styles = StyleSheet.create({
   },
   leftColumnStack: {
     gap: layout.bentoGap,
+  },
+  heroCardTablet: {
+    padding: 20,
   },
   obsidianHeroCard: {
     backgroundColor: bento.obsidian,
@@ -1447,6 +1475,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     overflow: "hidden",
     gap: 4,
+  },
+  summaryTileTablet: {
+    minHeight: 96,
+    padding: 16,
   },
   summaryTileTop: {
     flexDirection: "row",

@@ -91,6 +91,6 @@ export function getProfileRouteForRole(
 
 export function getAnnouncementsRouteForRole(
   role?: Role
-): "/pengumuman" | "/(staff)/pengumuman" {
-  return role === Role.GUARDIAN ? "/pengumuman" : "/(staff)/pengumuman";
+): "/(tabs)/pengumuman" | "/(staff)/pengumuman" {
+  return role === Role.GUARDIAN ? "/(tabs)/pengumuman" : "/(staff)/pengumuman";
 }

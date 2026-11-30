@@ -22,6 +22,7 @@ import {
   SpringPressable,
   FadeSlideView,
   StaggerItem,
+  headingAria,
 } from "../../components/ui";
 import type { BadgeVariant } from "../../components/ui";
 import { useAuth } from "../../store/auth";
@@ -420,16 +421,19 @@ export function AnnouncementsScreen() {
   }, [regularAnnouncements, isTablet]);
 
   return (
-    <Screen scroll={false} headerShown={false} style={styles.screen}>
+    <Screen
+      scroll={false}
+      headerShown={false}
+      style={[styles.screen, isTablet && styles.screenDesktop]}
+    >
       <ScrollView
-        style={styles.listScrollView}
+        style={[styles.listScrollView, isTablet && styles.listScrollViewDesktop]}
         contentContainerStyle={[
           styles.listScrollContent,
           {
             paddingHorizontal: responsiveHorizontalPadding,
             paddingTop: isTablet ? 16 : 8,
             paddingBottom: layout.scrollBottomPad,
-            gap: layout.bentoGap,
           },
         ]}
         showsVerticalScrollIndicator={false}
@@ -445,24 +449,31 @@ export function AnnouncementsScreen() {
           />
         }
       >
+        <View style={[styles.scrollInner, isTablet && styles.desktopInner]}>
         {/* Header Tenang + Jumlah Belum Dibaca */}
         <View style={styles.headerBlock}>
           <View style={styles.headerTopRow}>
             <View style={styles.headerLeftGroup}>
-              <SpringPressable
-                style={styles.backButton}
-                onPress={handleBack}
-                accessibilityRole="button"
-                accessibilityLabel="Kembali ke layar sebelumnya"
-              >
-                <Ionicons
-                  name="arrow-back"
-                  size={20}
-                  color={shadcn.foreground}
-                />
-              </SpringPressable>
+              {!isTablet && (
+                <SpringPressable
+                  style={styles.backButton}
+                  onPress={handleBack}
+                  accessibilityRole="button"
+                  accessibilityLabel="Kembali ke layar sebelumnya"
+                >
+                  <Ionicons
+                    name="arrow-back"
+                    size={20}
+                    color={shadcn.foreground}
+                  />
+                </SpringPressable>
+              )}
               <View style={styles.headerTitleCol}>
-                <Text style={styles.headerTitle} numberOfLines={1}>
+                <Text
+                  {...headingAria(1)}
+                  style={styles.headerTitle}
+                  numberOfLines={1}
+                >
                   Pengumuman
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
@@ -486,7 +497,7 @@ export function AnnouncementsScreen() {
           <View
             style={[
               styles.filterSection,
-              { marginHorizontal: -responsiveHorizontalPadding },
+              !isTablet && { marginHorizontal: -responsiveHorizontalPadding },
             ]}
           >
             <ScrollView
@@ -498,7 +509,7 @@ export function AnnouncementsScreen() {
               style={styles.filterScrollView}
               contentContainerStyle={[
                 styles.filterScroll,
-                { paddingHorizontal: responsiveHorizontalPadding },
+                !isTablet && { paddingHorizontal: responsiveHorizontalPadding },
               ]}
             >
               <Chip
@@ -660,6 +671,7 @@ export function AnnouncementsScreen() {
             ))}
           </FadeSlideView>
         )}
+        </View>
       </ScrollView>
 
       {/* Sheet Rincian Pengumuman */}
@@ -778,12 +790,26 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: bento.surface,
   },
+  screenDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   listScrollView: {
     flex: 1,
     backgroundColor: bento.surface,
   },
+  listScrollViewDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   listScrollContent: {
     flexGrow: 1,
+  },
+  scrollInner: {
+    gap: layout.bentoGap,
+  },
+  desktopInner: {
+    width: "100%",
+    maxWidth: 960,
+    alignSelf: "center",
   },
   headerBlock: {
     gap: 10,

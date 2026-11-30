@@ -25,6 +25,7 @@ import {
   SpringPressable,
   StaggerItem,
   FadeSlideView,
+  headingAria,
 } from "../../components/ui";
 import * as api from "../../lib/api";
 import { useAuth } from "../../store/auth";
@@ -248,7 +249,7 @@ export function StaffMessagesScreen() {
         initial_message: initialMessage.trim(),
       });
       setComposeVisible(false);
-      router.push(`/chat/${res.thread.id}` as any);
+      router.push(`/(staff)/chat/${res.thread.id}` as any);
       fetchThreads(true);
     } catch (err: any) {
       setComposeError(
@@ -266,14 +267,13 @@ export function StaffMessagesScreen() {
   });
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isTablet && styles.containerDesktop]}>
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
           {
             paddingHorizontal: responsiveHorizontalPadding,
             paddingTop: isTablet ? 16 : 8,
-            gap: layout.bentoGap,
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
@@ -293,11 +293,16 @@ export function StaffMessagesScreen() {
           />
         }
       >
+        <View style={[styles.scrollInner, isTablet && styles.desktopInner]}>
         {/* Header Responsif */}
         {isTablet ? (
           <View style={styles.headerTopRow}>
             <View style={styles.headerTitleCol}>
-              <Text style={styles.headerTitle} numberOfLines={1}>
+              <Text
+                {...headingAria(1)}
+                style={styles.headerTitle}
+                numberOfLines={1}
+              >
                 Pesan Wali
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
@@ -342,7 +347,11 @@ export function StaffMessagesScreen() {
             </View>
 
             <View style={styles.headerMobileTitleBlock}>
-              <Text style={styles.headerTitle} numberOfLines={1}>
+              <Text
+                {...headingAria(1)}
+                style={styles.headerTitle}
+                numberOfLines={1}
+              >
                 Pesan Wali
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
@@ -477,7 +486,9 @@ export function StaffMessagesScreen() {
                     <React.Fragment key={thread.id}>
                       {index > 0 && <Separator />}
                       <SpringPressable
-                        onPress={() => router.push(`/chat/${thread.id}` as any)}
+                        onPress={() =>
+                          router.push(`/(staff)/chat/${thread.id}` as any)
+                        }
                         style={[
                           styles.threadRow,
                           unread && styles.threadRowUnread,
@@ -549,6 +560,7 @@ export function StaffMessagesScreen() {
             </FadeSlideView>
           </StaggerItem>
         )}
+        </View>
 
         {/* Sheet Mulai Percakapan Baru */}
         {!isAdmin && (
@@ -643,19 +655,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: shadcn.background,
   },
+  containerDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollContent: {
     flexGrow: 1,
+  },
+  scrollInner: {
+    gap: layout.bentoGap,
+  },
+  desktopInner: {
+    width: "100%",
+    maxWidth: 920,
+    alignSelf: "center",
   },
   headerTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingVertical: 4,
   },
   headerTitleCol: {
-    flexShrink: 1,
+    flex: 1,
     minWidth: 0,
   },
   headerTitle: {
@@ -674,7 +696,7 @@ const styles = StyleSheet.create({
   headerUtilityGroup: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
+    flexShrink: 0,
     gap: spacing.sm,
   },
   headerMobileStack: {
@@ -723,6 +745,7 @@ const styles = StyleSheet.create({
   filterRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: spacing.sm,
   },
   serviceHoursStrip: {
@@ -799,11 +822,13 @@ const styles = StyleSheet.create({
   threadContextRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: spacing.xs,
     minWidth: 0,
   },
   contextBadge: {
     backgroundColor: shadcn.background,
+    maxWidth: "100%",
   },
   threadSubjectText: {
     flex: 1,

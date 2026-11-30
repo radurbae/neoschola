@@ -260,7 +260,7 @@ export function StaffAnnouncementsScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isTablet && styles.containerDesktop]}>
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
@@ -272,6 +272,7 @@ export function StaffAnnouncementsScreen() {
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
           },
+          isTablet && styles.scrollContentDesktop,
         ]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -356,20 +357,38 @@ export function StaffAnnouncementsScreen() {
 
         {/* Ringkasan Hitungan */}
         <StaggerItem index={0}>
-          <View style={styles.summaryStrip}>
-            <View style={[styles.summaryCell, styles.summaryCellIce]}>
+          <View style={[styles.summaryStrip, isTablet && styles.summaryStripTablet]}>
+            <View
+              style={[
+                styles.summaryCell,
+                isTablet && styles.summaryCellTablet,
+                styles.summaryCellIce,
+              ]}
+            >
               <Text style={styles.summaryValue}>{announcements.length}</Text>
               <Text style={styles.summaryLabel} numberOfLines={1}>
                 Terbit
               </Text>
             </View>
-            <View style={[styles.summaryCell, styles.summaryCellButter]}>
+            <View
+              style={[
+                styles.summaryCell,
+                isTablet && styles.summaryCellTablet,
+                styles.summaryCellButter,
+              ]}
+            >
               <Text style={styles.summaryValue}>{pinnedCount}</Text>
               <Text style={styles.summaryLabel} numberOfLines={1}>
                 Disematkan
               </Text>
             </View>
-            <View style={[styles.summaryCell, styles.summaryCellNeutral]}>
+            <View
+              style={[
+                styles.summaryCell,
+                isTablet && styles.summaryCellTablet,
+                styles.summaryCellNeutral,
+              ]}
+            >
               <Text style={styles.summaryValue}>{urgentCount}</Text>
               <Text style={styles.summaryLabel} numberOfLines={1}>
                 Darurat
@@ -382,7 +401,7 @@ export function StaffAnnouncementsScreen() {
         <View
           style={[
             styles.filterSection,
-            { marginHorizontal: -responsiveHorizontalPadding },
+            !isTablet && { marginHorizontal: -responsiveHorizontalPadding },
           ]}
         >
           <ScrollView
@@ -394,7 +413,7 @@ export function StaffAnnouncementsScreen() {
             style={styles.filterScrollView}
             contentContainerStyle={[
               styles.filterScroll,
-              { paddingHorizontal: responsiveHorizontalPadding },
+              !isTablet && { paddingHorizontal: responsiveHorizontalPadding },
             ]}
           >
             <Chip
@@ -775,8 +794,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: shadcn.background,
   },
+  containerDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollContent: {
     flexGrow: 1,
+  },
+  scrollContentDesktop: {
+    width: "100%",
+    maxWidth: 920,
+    alignSelf: "center",
   },
   feedbackBannerWrap: {
     position: "relative",
@@ -800,13 +827,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingVertical: 4,
   },
   headerTitleCol: {
-    flexShrink: 1,
-    minWidth: 180,
+    flex: 1,
+    minWidth: 0,
   },
   headerTitle: {
     fontSize: typography.size.xl,
@@ -824,7 +850,7 @@ const styles = StyleSheet.create({
   headerUtilityGroup: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
+    flexShrink: 0,
     gap: spacing.sm,
   },
   headerMobileStack: {
@@ -859,6 +885,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: spacing.sm,
   },
+  summaryStripTablet: {
+    gap: 14,
+  },
   summaryCell: {
     flex: 1,
     minWidth: 0,
@@ -867,6 +896,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: 2,
+  },
+  summaryCellTablet: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   summaryCellIce: {
     backgroundColor: bento.iceBlue,
@@ -940,6 +973,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
+    minWidth: 0,
     gap: spacing.xs,
   },
   pinBadge: {

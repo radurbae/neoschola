@@ -21,6 +21,7 @@ import {
   bento,
   breakpoints,
   layout,
+  palette,
   radius,
   shadcn,
   spacing,
@@ -31,6 +32,7 @@ import { Avatar } from "./shadcn";
 import {
   FadeSlideView,
   MOTION,
+  RollingNumber,
   SpringPressable,
   useReducedMotion,
 } from "./motion";
@@ -64,6 +66,7 @@ export interface ShellFloatingAction {
 
 export interface ResponsiveShellProps {
   navItems: ShellNavItem[];
+  secondaryNavItems?: ShellNavItem[];
   activeKey: string;
   hideNav?: boolean;
   floatingAction?: ShellFloatingAction;
@@ -74,6 +77,7 @@ export interface ResponsiveShellProps {
 
 export function ResponsiveShell({
   navItems,
+  secondaryNavItems,
   activeKey,
   hideNav,
   floatingAction,
@@ -86,14 +90,11 @@ export function ResponsiveShell({
   const isTablet = width >= breakpoints.tablet;
   const reducedMotion = useReducedMotion();
 
-  const [railExpanded, setRailExpanded] = useState(false);
-  const railWidthAnim = useRef(new Animated.Value(72)).current;
-
-  const [railItemLayouts, setRailItemLayouts] = useState<
-    Record<string, { y: number; height: number }>
-  >({});
-  const railPillY = useRef(new Animated.Value(0)).current;
-  const railPillInitialized = useRef(false);
+  const [railExpanded, setRailExpanded] = useState(() => width >= 1040);
+  const hasManualRailToggle = useRef(false);
+  const railWidthAnim = useRef(
+    new Animated.Value(width >= 1040 ? 232 : 72)
+  ).current;
 
   const [dockItemLayouts, setDockItemLayouts] = useState<
     Record<string, { x: number; width: number }>
@@ -103,7 +104,12 @@ export function ResponsiveShell({
   const dockPillInitialized = useRef(false);
 
   useEffect(() => {
-    const targetWidth = railExpanded ? 208 : 72;
+    if (hasManualRailToggle.current) return;
+    setRailExpanded(width >= 1040);
+  }, [width]);
+
+  useEffect(() => {
+    const targetWidth = railExpanded ? 232 : 72;
     if (reducedMotion) {
       railWidthAnim.setValue(targetWidth);
       return;
@@ -131,38 +137,19 @@ export function ResponsiveShell({
         return;
       }
       e.preventDefault();
+      hasManualRailToggle.current = true;
       setRailExpanded((prev) => !prev);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isTablet]);
 
-  const activeRailIndex = navItems.findIndex((item) => item.key === activeKey);
-  const measuredRailActive = activeRailIndex >= 0 ? railItemLayouts[activeKey] : undefined;
-
-  useEffect(() => {
-    if (!isTablet || activeRailIndex < 0) return;
-    const targetY = measuredRailActive
-      ? measuredRailActive.y
-      : activeRailIndex * (44 + spacing.sm);
-    if (!railPillInitialized.current || reducedMotion) {
-      railPillY.setValue(targetY);
-      railPillInitialized.current = true;
-      return;
-    }
-    Animated.timing(railPillY, {
-      toValue: targetY,
-      duration: MOTION.duration.normal,
-      easing: MOTION.easeSmooth,
-      useNativeDriver: Platform.OS !== "web",
-    }).start();
-  }, [
-    activeRailIndex,
-    isTablet,
-    measuredRailActive,
-    railPillY,
-    reducedMotion,
-  ]);
+  const allRailItems = secondaryNavItems
+    ? [...navItems, ...secondaryNavItems]
+    : navItems;
+  const hasPesanInRail = allRailItems.some(
+    (item) => item.key === "pesan" || item.href.includes("pesan")
+  );
 
   const mobileNavItems = navItems.slice(0, 5);
   const activeDockIndex = mobileNavItems.findIndex((item) => item.key === activeKey);
@@ -199,191 +186,203 @@ export function ResponsiveShell({
   ]);
 
   if (isTablet) {
+    const renderRailItem = (item: ShellNavItem) => {
+      const isActive = item.key === activeKey;
+      const hasBadge =
+        typeof item.badgeCount === "number" && item.badgeCount > 0;
+      return (
+        <SpringPressable
+          key={item.key}
+          onPress={() => onSelect(item.href)}
+          style={[
+            styles.tabletNavButton,
+            railExpanded && styles.tabletNavButtonExpanded,
+            isActive && styles.tabletNavButtonActive,
+          ]}
+          accessibilityRole="button"
+          accessibilityState={{ selected: isActive }}
+          ariaCurrent={isActive ? "page" : undefined}
+          accessibilityLabel={item.accessibilityLabel || item.label}
+          tooltip={!railExpanded ? item.label : undefined}
+          webDataAttrs={{ "data-ns-nav-item": "true" }}
+        >
+          <View style={styles.tabletNavIconWrap}>
+            <Ionicons
+              name={isActive ? item.activeIcon : item.icon}
+              size={22}
+              color={isActive ? palette.tealDeep : shadcn.mutedForeground}
+            />
+            {!railExpanded && hasBadge && (
+              <View style={styles.tabletNavBadgeCollapsed}>
+                <Text style={styles.tabletNavBadgeText}>
+                  {item.badgeCount! > 99 ? "99+" : item.badgeCount}
+                </Text>
+              </View>
+            )}
+          </View>
+          {railExpanded && (
+            <Text
+              style={[
+                styles.tabletNavLabel,
+                isActive && styles.tabletNavLabelActive,
+              ]}
+              numberOfLines={1}
+            >
+              {item.label}
+            </Text>
+          )}
+          {railExpanded && hasBadge && (
+            <View style={styles.tabletNavBadgeExpanded}>
+              <Text style={styles.tabletNavBadgeText}>
+                {item.badgeCount! > 99 ? "99+" : item.badgeCount}
+              </Text>
+            </View>
+          )}
+        </SpringPressable>
+      );
+    };
+
     return (
       <View style={styles.tabletOuterFrame}>
-        {!hideNav && (
-          <Animated.View
-            role="navigation"
-            aria-label="Navigasi utama"
+        {Platform.OS === "web" &&
+          React.createElement(
+            "a",
+            { href: "#main-content", className: "ns-skip-link" },
+            "Lewati ke konten utama"
+          )}
+        <Animated.View
+          role="navigation"
+          aria-label="Navigasi utama"
+          style={[
+            styles.tabletRail,
+            { width: railWidthAnim },
+            railExpanded && styles.tabletRailExpanded,
+          ]}
+        >
+          <View
             style={[
-              styles.tabletRail,
-              { width: railWidthAnim },
-              railExpanded && styles.tabletRailExpanded,
+              styles.tabletBrandRow,
+              railExpanded && styles.tabletBrandRowExpanded,
             ]}
           >
-            <View
+            <View style={styles.tabletBadgeContainer}>
+              <Text style={styles.tabletBadgeText}>NS</Text>
+            </View>
+            {railExpanded && (
+              <Text style={styles.tabletBrandTitle} numberOfLines={1}>
+                NeoSchola
+              </Text>
+            )}
+          </View>
+
+          <ScrollView
+            style={styles.tabletNavScroll}
+            contentContainerStyle={[
+              styles.tabletNavList,
+              railExpanded && styles.tabletNavListExpanded,
+            ]}
+            showsVerticalScrollIndicator={false}
+          >
+            {railExpanded && (
+              <Text style={styles.tabletNavGroupLabel}>Menu Utama</Text>
+            )}
+            {navItems.map(renderRailItem)}
+
+            {Boolean(secondaryNavItems && secondaryNavItems.length > 0) && (
+              <>
+                <View
+                  style={[
+                    styles.tabletNavDivider,
+                    railExpanded && styles.tabletNavDividerExpanded,
+                  ]}
+                />
+                {railExpanded && (
+                  <Text style={styles.tabletNavGroupLabel}>Lainnya</Text>
+                )}
+                {secondaryNavItems!.map(renderRailItem)}
+              </>
+            )}
+          </ScrollView>
+
+          <View
+            style={[
+              styles.tabletRailFooter,
+              railExpanded && styles.tabletRailFooterExpanded,
+            ]}
+          >
+            <SpringPressable
+              onPress={() => {
+                hasManualRailToggle.current = true;
+                setRailExpanded((prev) => !prev);
+              }}
               style={[
-                styles.tabletBrandRow,
-                railExpanded && styles.tabletBrandRowExpanded,
+                styles.tabletNavButton,
+                styles.tabletFooterButton,
+                railExpanded && styles.tabletNavButtonExpanded,
               ]}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: railExpanded }}
+              accessibilityLabel={
+                railExpanded ? "Ringkas navigasi" : "Perluas navigasi"
+              }
+              tooltip={!railExpanded ? "Perluas navigasi" : undefined}
+              webDataAttrs={{ "data-ns-nav-item": "true" }}
             >
-              <View style={styles.tabletBadgeContainer}>
-                <Text style={styles.tabletBadgeText}>NS</Text>
-              </View>
+              <Ionicons
+                name={railExpanded ? "chevron-back" : "chevron-forward"}
+                size={20}
+                color={shadcn.mutedForeground}
+              />
               {railExpanded && (
-                <Text style={styles.tabletBrandTitle} numberOfLines={1}>
-                  NeoSchola
+                <>
+                  <Text style={styles.tabletNavLabel} numberOfLines={1}>
+                    Ringkas
+                  </Text>
+                  {Platform.OS === "web" && (
+                    <View style={styles.tabletKbdBadge}>
+                      <Text style={styles.tabletKbdText}>[</Text>
+                    </View>
+                  )}
+                </>
+              )}
+            </SpringPressable>
+
+            <SpringPressable
+              onPress={onLogout}
+              style={[
+                styles.tabletLogoutButton,
+                styles.tabletFooterButton,
+                railExpanded && styles.tabletNavButtonExpanded,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Keluar akun"
+              tooltip={!railExpanded ? "Keluar" : undefined}
+              webDataAttrs={{ "data-ns-nav-item": "true" }}
+            >
+              <Ionicons
+                name="log-out-outline"
+                size={22}
+                color={shadcn.mutedForeground}
+              />
+              {railExpanded && (
+                <Text style={styles.tabletNavLabel} numberOfLines={1}>
+                  Keluar
                 </Text>
               )}
-            </View>
+            </SpringPressable>
+          </View>
+        </Animated.View>
 
-            <View
-              style={[
-                styles.tabletNavList,
-                railExpanded && styles.tabletNavListExpanded,
-              ]}
-            >
-              {activeRailIndex >= 0 && (
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.tabletRailPill,
-                    {
-                      height: measuredRailActive?.height ?? 44,
-                      transform: [{ translateY: railPillY }],
-                    },
-                  ]}
-                >
-                  <View style={styles.tabletRailActiveAccent} />
-                </Animated.View>
-              )}
-
-              {navItems.map((item) => {
-                const isActive = item.key === activeKey;
-                const hasBadge =
-                  typeof item.badgeCount === "number" && item.badgeCount > 0;
-                return (
-                  <SpringPressable
-                    key={item.key}
-                    onPress={() => onSelect(item.href)}
-                    onLayout={(e) => {
-                      const { y, height } = e.nativeEvent.layout;
-                      setRailItemLayouts((prev) =>
-                        prev[item.key]?.y === y &&
-                        prev[item.key]?.height === height
-                          ? prev
-                          : { ...prev, [item.key]: { y, height } }
-                      );
-                    }}
-                    style={[
-                      styles.tabletNavButton,
-                      railExpanded && styles.tabletNavButtonExpanded,
-                      isActive &&
-                        !measuredRailActive &&
-                        activeRailIndex < 0 &&
-                        styles.tabletNavButtonActive,
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    accessibilityLabel={item.accessibilityLabel || item.label}
-                  >
-                    <View style={styles.tabletNavIconWrap}>
-                      <Ionicons
-                        name={isActive ? item.activeIcon : item.icon}
-                        size={22}
-                        color={
-                          isActive
-                            ? bento.obsidianForeground
-                            : bento.obsidianMuted
-                        }
-                      />
-                      {!railExpanded && hasBadge && (
-                        <View style={styles.tabletNavBadgeCollapsed}>
-                          <Text style={styles.tabletNavBadgeText}>
-                            {item.badgeCount! > 99 ? "99+" : item.badgeCount}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                    {railExpanded && (
-                      <Text
-                        style={[
-                          styles.tabletNavLabel,
-                          isActive && styles.tabletNavLabelActive,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {item.label}
-                      </Text>
-                    )}
-                    {railExpanded && hasBadge && (
-                      <View style={styles.tabletNavBadgeExpanded}>
-                        <Text style={styles.tabletNavBadgeText}>
-                          {item.badgeCount! > 99 ? "99+" : item.badgeCount}
-                        </Text>
-                      </View>
-                    )}
-                  </SpringPressable>
-                );
-              })}
-            </View>
-
-            <View
-              style={[
-                styles.tabletRailFooter,
-                railExpanded && styles.tabletRailFooterExpanded,
-              ]}
-            >
-              <SpringPressable
-                onPress={() => setRailExpanded((prev) => !prev)}
-                style={[
-                  styles.tabletNavButton,
-                  railExpanded && styles.tabletNavButtonExpanded,
-                ]}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: railExpanded }}
-                accessibilityLabel={
-                  railExpanded ? "Ringkas navigasi" : "Perluas navigasi"
-                }
-              >
-                <Ionicons
-                  name={railExpanded ? "chevron-back" : "chevron-forward"}
-                  size={20}
-                  color={bento.obsidianMuted}
-                />
-                {railExpanded && (
-                  <>
-                    <Text style={styles.tabletNavLabel} numberOfLines={1}>
-                      Ringkas
-                    </Text>
-                    {Platform.OS === "web" && (
-                      <View style={styles.tabletKbdBadge}>
-                        <Text style={styles.tabletKbdText}>[</Text>
-                      </View>
-                    )}
-                  </>
-                )}
-              </SpringPressable>
-
-              <SpringPressable
-                onPress={onLogout}
-                style={[
-                  styles.tabletLogoutButton,
-                  railExpanded && styles.tabletNavButtonExpanded,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Keluar akun"
-              >
-                <Ionicons
-                  name="log-out-outline"
-                  size={22}
-                  color={bento.obsidianMuted}
-                />
-                {railExpanded && (
-                  <Text style={styles.tabletNavLabel} numberOfLines={1}>
-                    Keluar
-                  </Text>
-                )}
-              </SpringPressable>
-            </View>
-          </Animated.View>
-        )}
-
-        <View role="main" style={styles.tabletContentArea}>
+        <View
+          role="main"
+          nativeID="main-content"
+          {...(Platform.OS === "web" ? ({ tabIndex: -1 } as any) : {})}
+          style={styles.tabletContentArea}
+        >
           <FadeSlideView transitionKey={activeKey} style={styles.fillArea}>
             {children}
           </FadeSlideView>
-          {Boolean(floatingAction) && (
+          {Boolean(floatingAction) && !hasPesanInRail && (
             <SpringPressable
               onPress={floatingAction!.onPress}
               style={[
@@ -404,8 +403,8 @@ export function ResponsiveShell({
                 size={24}
                 color={
                   floatingAction!.isActive
-                    ? bento.creamBadge
-                    : bento.obsidianForeground
+                    ? palette.tealDeep
+                    : shadcn.primaryForeground
                 }
               />
               {!floatingAction!.isActive &&
@@ -461,8 +460,8 @@ export function ResponsiveShell({
             size={24}
             color={
               floatingAction!.isActive
-                ? bento.creamBadge
-                : bento.obsidianForeground
+                ? palette.tealDeep
+                : shadcn.primaryForeground
             }
           />
           {!floatingAction!.isActive &&
@@ -523,9 +522,7 @@ export function ResponsiveShell({
                     name={isActive ? item.activeIcon : item.icon}
                     size={22}
                     color={
-                      isActive
-                        ? bento.obsidianForeground
-                        : bento.obsidianMuted
+                      isActive ? palette.tealDeep : shadcn.mutedForeground
                     }
                   />
                   {hasBadge && (
@@ -728,6 +725,19 @@ export function PastelStatCard({
     }
   };
 
+  const getToneBorder = () => {
+    switch (tone) {
+      case "iceBlue":
+        return bento.iceBlueBorder;
+      case "lavender":
+        return bento.lavenderBorder;
+      case "mint":
+        return bento.mintBorder;
+      case "butter":
+        return bento.butterBorder;
+    }
+  };
+
   const getTrendTextColor = () => {
     switch (tone) {
       case "iceBlue":
@@ -754,13 +764,11 @@ export function PastelStatCard({
             styles.statCardContainer,
             compact && styles.statCardContainerCompact,
             styles.statCardFillInner,
-            { backgroundColor: getToneBackground() },
+            { backgroundColor: getToneBackground(), borderColor: getToneBorder() },
           ]}
         >
           <View style={styles.statCardTextBlock}>
-            <Text style={styles.statCardValue} numberOfLines={1}>
-              {value}
-            </Text>
+            <RollingNumber value={value} style={styles.statCardValue} numberOfLines={1} />
             <Text style={styles.statCardLabel} numberOfLines={1}>
               {label}
             </Text>
@@ -776,6 +784,7 @@ export function PastelStatCard({
               style={[
                 styles.statCardIconBox,
                 compact && styles.statCardIconBoxCompact,
+                { borderColor: getToneBorder() },
               ]}
             >
               <Ionicons
@@ -807,14 +816,12 @@ export function PastelStatCard({
       style={[
         styles.statCardContainer,
         compact && styles.statCardContainerCompact,
-        { backgroundColor: getToneBackground() },
+        { backgroundColor: getToneBackground(), borderColor: getToneBorder() },
         style,
       ]}
     >
       <View style={styles.statCardTextBlock}>
-        <Text style={styles.statCardValue} numberOfLines={1}>
-          {value}
-        </Text>
+        <RollingNumber value={value} style={styles.statCardValue} numberOfLines={1} />
         <Text style={styles.statCardLabel} numberOfLines={1}>
           {label}
         </Text>
@@ -830,6 +837,7 @@ export function PastelStatCard({
           style={[
             styles.statCardIconBox,
             compact && styles.statCardIconBoxCompact,
+            { borderColor: getToneBorder() },
           ]}
         >
           <Ionicons
@@ -923,10 +931,9 @@ export function MiniTrendChart({
         return null;
       }
       anim.setValue(4);
-      return Animated.timing(anim, {
+      return Animated.spring(anim, {
         toValue: targetHeight,
-        duration: MOTION.duration.chart,
-        easing: MOTION.easeOutExpo,
+        ...MOTION.springGlide,
         useNativeDriver: false,
       });
     });
@@ -935,7 +942,7 @@ export function MiniTrendChart({
     const validAnims = animations.filter(
       (a): a is Animated.CompositeAnimation => a !== null
     );
-    const composite = Animated.stagger(28, validAnims);
+    const composite = Animated.stagger(25, validAnims);
     composite.start();
     return () => composite.stop();
   }, [points, activePeriod, maxValue, reducedMotion]);
@@ -953,16 +960,14 @@ export function MiniTrendChart({
       return;
     }
     Animated.parallel([
-      Animated.timing(thumbX, {
+      Animated.spring(thumbX, {
         toValue: activePeriodLayout.x,
-        duration: MOTION.duration.normal,
-        easing: MOTION.easeSmooth,
+        ...MOTION.springGlide,
         useNativeDriver: false,
       }),
-      Animated.timing(thumbW, {
+      Animated.spring(thumbW, {
         toValue: activePeriodLayout.width,
-        duration: MOTION.duration.normal,
-        easing: MOTION.easeSmooth,
+        ...MOTION.springGlide,
         useNativeDriver: false,
       }),
     ]).start();
@@ -982,7 +987,7 @@ export function MiniTrendChart({
     <View style={[styles.trendCard, style]}>
       <View style={styles.trendHeader}>
         <View style={styles.trendHeroGroup}>
-          <Text style={styles.trendHeroValue}>{heroValue}</Text>
+          <RollingNumber value={heroValue} style={styles.trendHeroValue} />
           <Text style={styles.trendHeroLabel}>{heroLabel}</Text>
         </View>
 
@@ -1030,7 +1035,7 @@ export function MiniTrendChart({
                       {
                         height: barAnim,
                         backgroundColor: isZero
-                          ? "#64748B"
+                          ? shadcn.input
                           : isSelected || (selectedBarIndex === null && isLast)
                           ? bento.iceBlueActive
                           : bento.iceBlueBar,
@@ -1505,19 +1510,45 @@ const styles = StyleSheet.create({
   tabletOuterFrame: {
     flex: 1,
     flexDirection: "row",
-    backgroundColor: bento.obsidian,
-    padding: 16,
-    gap: 12,
+    backgroundColor: bento.warmCanvas,
   },
   tabletRail: {
+    backgroundColor: bento.surface,
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 20,
     overflow: "hidden",
+    borderRightWidth: 2,
+    borderRightColor: shadcn.border,
   },
   tabletRailExpanded: {
     alignItems: "flex-start",
     paddingHorizontal: 12,
+  },
+  tabletNavScroll: {
+    flex: 1,
+    width: "100%",
+    marginTop: 20,
+    marginBottom: 12,
+  },
+  tabletNavGroupLabel: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: shadcn.mutedForeground,
+    paddingHorizontal: 12,
+    paddingTop: 4,
+    paddingBottom: 2,
+  },
+  tabletNavDivider: {
+    width: 28,
+    height: 2,
+    backgroundColor: shadcn.border,
+    marginVertical: 6,
+  },
+  tabletNavDividerExpanded: {
+    width: "100%",
   },
   tabletBrandRow: {
     flexDirection: "row",
@@ -1531,23 +1562,27 @@ const styles = StyleSheet.create({
   tabletBadgeContainer: {
     width: 44,
     height: 44,
-    borderRadius: radius.lg,
-    backgroundColor: bento.creamBadge,
+    borderRadius: radius.md,
+    backgroundColor: palette.teal,
+    borderWidth: 2,
+    borderColor: palette.tealDeep,
+    borderBottomWidth: 3,
+    borderBottomColor: palette.tealDeep,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
   },
   tabletBadgeText: {
     fontSize: typography.size.base,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
-    color: bento.obsidian,
+    fontWeight: typography.weight.heavy,
+    fontFamily: typography.family.display,
+    color: shadcn.primaryForeground,
   },
   tabletBrandTitle: {
     fontSize: typography.size.base,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
-    color: bento.obsidianForeground,
+    fontWeight: typography.weight.heavy,
+    fontFamily: typography.family.display,
+    color: shadcn.foreground,
     flexShrink: 1,
   },
   tabletNavList: {
@@ -1559,31 +1594,15 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "stretch",
   },
-  tabletRailPill: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    borderRadius: radius.md,
-    backgroundColor: bento.obsidianHover,
-    borderWidth: 1,
-    borderColor: bento.obsidianActiveBorder,
-    justifyContent: "center",
-  },
-  tabletRailActiveAccent: {
-    position: "absolute",
-    left: 0,
-    width: 3,
-    height: 20,
-    borderRadius: 9999,
-    backgroundColor: bento.iceBlueCta,
-  },
   tabletNavButton: {
+    position: "relative",
     width: 44,
     height: 44,
     minHeight: touchTarget.minHeight,
     minWidth: touchTarget.minWidth,
     borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
@@ -1596,9 +1615,14 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   tabletNavButtonActive: {
-    backgroundColor: bento.obsidianHover,
-    borderWidth: 1,
-    borderColor: bento.obsidianActiveBorder,
+    backgroundColor: palette.tealWash,
+    borderWidth: 2,
+    borderColor: palette.teal,
+  },
+  tabletFooterButton: {
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    backgroundColor: bento.surface,
   },
   tabletNavIconWrap: {
     position: "relative",
@@ -1610,12 +1634,12 @@ const styles = StyleSheet.create({
     fontSize: typography.size.sm,
     fontWeight: typography.weight.medium,
     fontFamily: typography.family.medium,
-    color: bento.obsidianMuted,
+    color: shadcn.mutedForeground,
   },
   tabletNavLabelActive: {
-    color: bento.obsidianForeground,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
+    color: palette.tealDeep,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
   },
   tabletNavBadgeCollapsed: {
     position: "absolute",
@@ -1625,7 +1649,7 @@ const styles = StyleSheet.create({
     height: 18,
     paddingHorizontal: 4,
     borderRadius: radius.full,
-    backgroundColor: bento.iceBlueCta,
+    backgroundColor: palette.teal,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1634,7 +1658,7 @@ const styles = StyleSheet.create({
     height: 20,
     paddingHorizontal: 6,
     borderRadius: radius.full,
-    backgroundColor: bento.iceBlueCta,
+    backgroundColor: palette.teal,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1644,25 +1668,25 @@ const styles = StyleSheet.create({
     fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
-    color: bento.obsidian,
+    color: shadcn.primaryForeground,
   },
   tabletKbdBadge: {
     minWidth: 22,
     height: 22,
     paddingHorizontal: 5,
     borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: bento.obsidianBorder,
-    backgroundColor: bento.obsidianHover,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    backgroundColor: bento.pillSurface,
     alignItems: "center",
     justifyContent: "center",
   },
   tabletKbdText: {
     fontSize: typography.size.xs,
     lineHeight: 16,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
-    color: bento.obsidianMuted,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: shadcn.mutedForeground,
   },
   mobileDockBadge: {
     position: "absolute",
@@ -1672,7 +1696,7 @@ const styles = StyleSheet.create({
     height: 18,
     paddingHorizontal: 4,
     borderRadius: radius.full,
-    backgroundColor: bento.iceBlueCta,
+    backgroundColor: palette.teal,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1696,9 +1720,10 @@ const styles = StyleSheet.create({
   },
   tabletContentArea: {
     flex: 1,
+    minWidth: 0,
     position: "relative",
-    backgroundColor: bento.surface,
-    borderRadius: radius.xxl,
+    backgroundColor: bento.warmCanvas,
+    borderRadius: 0,
     overflow: "hidden",
   },
 
@@ -1708,23 +1733,18 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: bento.obsidian,
-    borderWidth: 1,
-    borderColor: bento.obsidianBorder,
-    shadowColor: bento.obsidian,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 14,
-    elevation: 8,
-    ...(Platform.OS === "web"
-      ? ({
-          boxShadow: "0 8px 24px rgba(20, 20, 22, 0.28)",
-        } as any)
-      : {}),
+    backgroundColor: palette.teal,
+    borderWidth: 2,
+    borderColor: palette.tealDeep,
+    borderBottomWidth: 4,
+    borderBottomColor: palette.tealDeep,
   },
   floatingActionButtonActive: {
+    backgroundColor: palette.tealWash,
     borderWidth: 2,
-    borderColor: bento.creamBadge,
+    borderColor: palette.teal,
+    borderBottomWidth: 4,
+    borderBottomColor: palette.tealDeep,
   },
   floatingActionTablet: {
     position: "absolute",
@@ -1755,7 +1775,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
-    color: "#FFFFFF",
+    color: shadcn.primaryForeground,
   },
 
   mobileContainer: {
@@ -1771,27 +1791,26 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     zIndex: 30,
-    backgroundColor: bento.obsidian,
-    borderRadius: radius.xxl,
-    borderWidth: 1,
-    borderColor: bento.obsidianBorder,
+    backgroundColor: bento.surface,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: shadcn.input,
+    borderBottomWidth: 4,
+    borderBottomColor: shadcn.input,
     height: 64,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-around",
     paddingHorizontal: 12,
-    shadowColor: bento.obsidian,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.22,
-    shadowRadius: 20,
-    elevation: 12,
   },
   mobileDockPill: {
     position: "absolute",
     left: 0,
     height: 44,
-    borderRadius: radius.lg,
-    backgroundColor: bento.obsidianHover,
+    borderRadius: radius.md,
+    backgroundColor: palette.tealWash,
+    borderWidth: 2,
+    borderColor: palette.teal,
   },
   mobileDockButton: {
     width: 44,
@@ -1809,7 +1828,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   mobileActiveDotVisible: {
-    backgroundColor: bento.iceBlueCta,
+    backgroundColor: palette.teal,
   },
 
   // TopUtilityBar
@@ -1837,8 +1856,8 @@ const styles = StyleSheet.create({
   },
   topUtilityTitle: {
     fontSize: typography.size.xxl,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    fontWeight: typography.weight.heavy,
+    fontFamily: typography.family.display,
     letterSpacing: -0.5,
     color: shadcn.foreground,
   },
@@ -1858,8 +1877,10 @@ const styles = StyleSheet.create({
     height: 44,
     minHeight: touchTarget.minHeight,
     minWidth: touchTarget.minWidth,
-    borderRadius: radius.full,
-    backgroundColor: bento.pillSurface,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    backgroundColor: bento.surface,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
@@ -1870,14 +1891,16 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: shadcn.destructive,
     position: "absolute",
-    top: 10,
-    right: 10,
+    top: 8,
+    right: 8,
   },
   profilePill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: bento.pillSurface,
-    borderRadius: radius.full,
+    backgroundColor: bento.surface,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    borderRadius: radius.md,
     minHeight: touchTarget.minHeight,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1908,7 +1931,8 @@ const styles = StyleSheet.create({
     padding: 20,
     justifyContent: "space-between",
     borderRadius: radius.xl,
-    borderWidth: 0,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     overflow: "hidden",
   },
   statCardTextBlock: {
@@ -1916,8 +1940,8 @@ const styles = StyleSheet.create({
   },
   statCardValue: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    fontWeight: typography.weight.heavy,
+    fontFamily: typography.family.display,
     fontVariant: ["tabular-nums"],
     color: shadcn.foreground,
   },
@@ -1939,6 +1963,8 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 10,
     backgroundColor: bento.surface,
+    borderWidth: 1.5,
+    borderColor: shadcn.border,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -1981,9 +2007,12 @@ const styles = StyleSheet.create({
     minHeight: 232,
     padding: 24,
     justifyContent: "space-between",
-    backgroundColor: bento.iceBlue,
-    borderRadius: radius.xxl,
-    borderWidth: 0,
+    backgroundColor: bento.surface,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    borderBottomWidth: 4,
+    borderBottomColor: shadcn.border,
   },
   trendHeader: {
     flexDirection: "row",
@@ -1995,8 +2024,8 @@ const styles = StyleSheet.create({
   },
   trendHeroValue: {
     fontSize: 28,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    fontWeight: typography.weight.heavy,
+    fontFamily: typography.family.display,
     fontVariant: ["tabular-nums"],
     color: shadcn.foreground,
   },
@@ -2007,16 +2036,18 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   trendCalloutPill: {
-    backgroundColor: bento.obsidian,
-    borderRadius: radius.full,
+    backgroundColor: palette.tealWash,
+    borderWidth: 1.5,
+    borderColor: palette.teal,
+    borderRadius: radius.md,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
   trendCalloutText: {
-    color: bento.obsidianForeground,
+    color: palette.tealDeep,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
   },
   sparklineContainer: {
@@ -2074,7 +2105,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignSelf: "flex-start",
     backgroundColor: bento.pillSurface,
-    borderRadius: radius.full,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    borderRadius: radius.md,
     padding: 3,
     gap: 2,
     marginTop: 4,
@@ -2084,20 +2117,20 @@ const styles = StyleSheet.create({
     top: 3,
     bottom: 3,
     left: 0,
-    borderRadius: radius.full,
-    backgroundColor: bento.obsidian,
+    borderRadius: radius.sm,
+    backgroundColor: palette.teal,
   },
   periodButton: {
     minHeight: touchTarget.minHeight,
     minWidth: touchTarget.minWidth,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
+    borderRadius: radius.sm,
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1,
   },
   periodButtonActive: {
-    backgroundColor: bento.obsidian,
+    backgroundColor: palette.teal,
   },
   periodButtonActiveTransparent: {
     backgroundColor: "transparent",
@@ -2109,9 +2142,9 @@ const styles = StyleSheet.create({
     fontSize: typography.size.xs,
   },
   periodButtonTextActive: {
-    color: bento.obsidianForeground,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
+    color: shadcn.primaryForeground,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
   },
   periodButtonTextInactive: {
     color: bento.pastelMutedText,
@@ -2125,7 +2158,11 @@ const styles = StyleSheet.create({
     padding: 20,
     justifyContent: "space-between",
     backgroundColor: bento.obsidian,
-    borderRadius: radius.xxl,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: palette.teal,
+    borderBottomWidth: 4,
+    borderBottomColor: palette.tealDeep,
     overflow: "hidden",
     position: "relative",
   },
@@ -2171,9 +2208,9 @@ const styles = StyleSheet.create({
   },
   darkActionEyebrowContainer: {
     alignSelf: "flex-start",
-    borderWidth: 1,
-    borderColor: bento.obsidianForeground,
-    borderRadius: radius.full,
+    borderWidth: 1.5,
+    borderColor: bento.obsidianMuted,
+    borderRadius: radius.md,
     paddingHorizontal: 10,
     paddingVertical: 3,
     marginBottom: 10,
@@ -2184,14 +2221,14 @@ const styles = StyleSheet.create({
   darkActionEyebrowText: {
     fontSize: typography.size.xs,
     lineHeight: 16,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
     color: bento.obsidianForeground,
   },
   darkActionTitle: {
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    fontWeight: typography.weight.heavy,
+    fontFamily: typography.family.display,
     color: bento.obsidianForeground,
     letterSpacing: -0.3,
   },
@@ -2215,7 +2252,11 @@ const styles = StyleSheet.create({
   },
   darkActionCtaButton: {
     backgroundColor: bento.iceBlueCta,
-    borderRadius: radius.full,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: palette.tealBorder,
+    borderBottomWidth: 3,
+    borderBottomColor: palette.teal,
     minHeight: touchTarget.minHeight,
     paddingHorizontal: spacing.xl,
     justifyContent: "center",
@@ -2227,9 +2268,9 @@ const styles = StyleSheet.create({
   },
   darkActionCtaText: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
-    color: shadcn.foreground,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: palette.tealDeep,
   },
 
   // UrgentAnnouncementBanner
@@ -2243,12 +2284,17 @@ const styles = StyleSheet.create({
   },
   urgentBannerDark: {
     backgroundColor: bento.obsidian,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: bento.obsidianBorder,
+    borderBottomWidth: 4,
+    borderBottomColor: bento.obsidianBorder,
   },
   urgentBannerButter: {
     backgroundColor: bento.butter,
-    borderWidth: 0,
+    borderWidth: 2,
+    borderColor: bento.butterBorder,
+    borderBottomWidth: 4,
+    borderBottomColor: bento.butterBorder,
   },
   urgentBannerMainPress: {
     flex: 1,
@@ -2313,7 +2359,7 @@ const styles = StyleSheet.create({
   urgentBannerTitle: {
     fontSize: typography.size.sm,
     fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    fontFamily: typography.family.display,
   },
   urgentBannerTitleDark: {
     color: bento.obsidianForeground,
@@ -2375,7 +2421,7 @@ const styles = StyleSheet.create({
   iconRowBox: {
     width: 40,
     height: 40,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     backgroundColor: bento.obsidian,
     alignItems: "center",
     justifyContent: "center",

@@ -9,9 +9,10 @@ import {
   ViewStyle,
   TextStyle,
   Platform,
+  useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { shadcn, shadows, radius, spacing, typography, touchTarget } from "../../theme/tokens";
+import { breakpoints, palette, shadcn, radius, spacing, typography, touchTarget } from "../../theme/tokens";
 import { MOTION, SpringPressable, useReducedMotion } from "./motion";
 
 export interface CardHeaderProps {
@@ -243,6 +244,8 @@ export function Tabs({
   items,
   style,
 }: TabsProps) {
+  const { width } = useWindowDimensions();
+  const isTablet = width >= breakpoints.tablet;
   const reducedMotion = useReducedMotion();
   const layoutsRef = useRef<Record<string, { x: number; width: number }>>({});
   const slotRefs = useRef<Array<View | null>>([]);
@@ -258,16 +261,14 @@ export function Tabs({
       return;
     }
     Animated.parallel([
-      Animated.timing(thumbX, {
+      Animated.spring(thumbX, {
         toValue: target.x,
-        duration: 240,
-        easing: MOTION.easeSmooth,
+        ...MOTION.springGlide,
         useNativeDriver: false,
       }),
-      Animated.timing(thumbWidth, {
+      Animated.spring(thumbWidth, {
         toValue: target.width,
-        duration: 240,
-        easing: MOTION.easeSmooth,
+        ...MOTION.springGlide,
         useNativeDriver: false,
       }),
     ]).start();
@@ -328,7 +329,10 @@ export function Tabs({
   };
 
   return (
-    <View accessibilityRole="tablist" style={[styles.tabsRail, style]}>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.tabsRail, isTablet && styles.tabsRailDesktop, style]}
+    >
       {thumbVisible && (
         <Animated.View
           pointerEvents="none"
@@ -349,7 +353,10 @@ export function Tabs({
             ref={(el) => {
               slotRefs.current[index] = el;
             }}
-            style={styles.tabTriggerSlot}
+            style={[
+              styles.tabTriggerSlot,
+              !isTablet && styles.tabTriggerSlotMobile,
+            ]}
             onLayout={(e) => handleTabLayout(item.value, e)}
           >
             <SpringPressable
@@ -358,7 +365,7 @@ export function Tabs({
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={item.accessibilityLabel || item.label}
-              style={styles.tabTrigger}
+              style={[styles.tabTrigger, isTablet && styles.tabTriggerDesktop]}
             >
               <Text
                 style={[
@@ -511,9 +518,9 @@ const styles = StyleSheet.create({
   },
 
   avatarBase: {
-    backgroundColor: shadcn.secondary,
-    borderWidth: 1,
-    borderColor: shadcn.border,
+    backgroundColor: palette.tealWash,
+    borderWidth: 2,
+    borderColor: palette.tealBorder,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
@@ -531,9 +538,9 @@ const styles = StyleSheet.create({
     height: 48,
   },
   avatarTextBase: {
-    color: shadcn.primary,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
+    color: palette.tealDeep,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
   },
   avatarTextSm: {
     fontSize: 12,
@@ -548,7 +555,7 @@ const styles = StyleSheet.create({
   alertBase: {
     flexDirection: "row",
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 2,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -615,13 +622,20 @@ const styles = StyleSheet.create({
     position: "relative",
     flexDirection: "row",
     backgroundColor: shadcn.secondary,
+    borderWidth: 2,
+    borderColor: shadcn.border,
     padding: 4,
     borderRadius: radius.md,
     marginBottom: spacing.md,
   },
+  tabsRailDesktop: {
+    alignSelf: "flex-start",
+  },
   tabTriggerSlot: {
-    flex: 1,
     zIndex: 1,
+  },
+  tabTriggerSlotMobile: {
+    flex: 1,
   },
   tabTrigger: {
     flexDirection: "row",
@@ -633,38 +647,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "transparent",
   },
+  tabTriggerDesktop: {
+    paddingHorizontal: 18,
+  },
   tabActiveThumb: {
     position: "absolute",
     top: 4,
     bottom: 4,
     left: 0,
     borderRadius: radius.sm,
-    backgroundColor: shadcn.background,
-    borderWidth: 1,
-    borderColor: shadcn.border,
-    ...Platform.select({
-      ios: {
-        shadowColor: shadows.xs.shadowColor,
-        shadowOffset: shadows.xs.shadowOffset,
-        shadowOpacity: shadows.xs.shadowOpacity,
-        shadowRadius: shadows.xs.shadowRadius,
-      },
-      android: {
-        elevation: shadows.xs.elevation,
-      },
-      web: {
-        boxShadow: "0 1px 2px rgba(9, 9, 11, 0.04)",
-      },
-    }),
+    backgroundColor: palette.tealWash,
+    borderWidth: 2,
+    borderColor: palette.teal,
   },
   tabTriggerText: {
     fontSize: typography.size.sm,
     fontFamily: typography.family.medium,
   },
   tabTriggerTextActive: {
-    color: shadcn.foreground,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
+    color: palette.tealDeep,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
   },
   tabTriggerTextInactive: {
     color: shadcn.mutedForeground,

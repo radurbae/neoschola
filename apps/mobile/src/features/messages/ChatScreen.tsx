@@ -154,64 +154,70 @@ export function ChatScreen() {
 
   return (
     <Screen scroll={false} headerShown={false} safeAreaEdges={["top", "bottom"]}>
-      <View
-        style={[
-          styles.headerBar,
-          { paddingHorizontal: responsiveHorizontalPadding },
-        ]}
-      >
-        <SpringPressable
-          style={styles.backButton}
-          onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace(isStaff ? "/(staff)/pesan" : "/(tabs)/pesan");
-            }
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Kembali ke daftar pesan"
+      <View style={styles.headerBar}>
+        <View
+          style={[
+            styles.headerInner,
+            { paddingHorizontal: responsiveHorizontalPadding },
+            isTablet && styles.desktopMaxWidth,
+          ]}
         >
-          <Ionicons name="arrow-back" size={20} color={shadcn.foreground} />
-        </SpringPressable>
+          <SpringPressable
+            style={styles.backButton}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace(isStaff ? "/(staff)/pesan" : "/(tabs)/pesan");
+              }
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Kembali ke daftar pesan"
+          >
+            <Ionicons name="arrow-back" size={20} color={shadcn.foreground} />
+          </SpringPressable>
 
-        <Avatar
-          name={thread?.teacher_name || "Wali Kelas"}
-          size="sm"
-          style={styles.headerAvatar}
-        />
+          <Avatar
+            name={thread?.teacher_name || "Wali Kelas"}
+            size="sm"
+            style={styles.headerAvatar}
+          />
 
-        <View style={styles.headerTitleCol}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {thread?.subject || "Ruang Percakapan"}
-          </Text>
-          <Text style={styles.headerSubtitle} numberOfLines={1}>
-            {thread
-              ? isReadOnlyAdmin
-                ? `${thread.guardian_name || "Wali Murid"} & ${thread.teacher_name || "Guru"} - Siswa: ${thread.student_name || "Siswa"}`
-                : `${thread.teacher_name || "Wali Kelas"} - Siswa: ${
-                    thread.student_name || "Siswa"
-                  }`
-              : "Memuat informasi..."}
-          </Text>
+          <View style={styles.headerTitleCol}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {thread?.subject || "Ruang Percakapan"}
+            </Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>
+              {thread
+                ? isReadOnlyAdmin
+                  ? `${thread.guardian_name || "Wali Murid"} & ${thread.teacher_name || "Guru"} - Siswa: ${thread.student_name || "Siswa"}`
+                  : `${thread.teacher_name || "Wali Kelas"} - Siswa: ${
+                      thread.student_name || "Siswa"
+                    }`
+                : "Memuat informasi..."}
+            </Text>
+          </View>
         </View>
       </View>
 
-      <View
-        style={[
-          styles.serviceHoursStrip,
-          { paddingHorizontal: responsiveHorizontalPadding },
-        ]}
-      >
-        <Ionicons
-          name="time-outline"
-          size={14}
-          color={shadcn.mutedForeground}
-          style={styles.serviceHoursIcon}
-        />
-        <Text style={styles.serviceHoursText} numberOfLines={1}>
-          {serviceHours}
-        </Text>
+      <View style={styles.serviceHoursStrip}>
+        <View
+          style={[
+            styles.serviceHoursInner,
+            { paddingHorizontal: responsiveHorizontalPadding },
+            isTablet && styles.desktopMaxWidth,
+          ]}
+        >
+          <Ionicons
+            name="time-outline"
+            size={14}
+            color={shadcn.mutedForeground}
+            style={styles.serviceHoursIcon}
+          />
+          <Text style={styles.serviceHoursText} numberOfLines={1}>
+            {serviceHours}
+          </Text>
+        </View>
       </View>
 
       <KeyboardAvoidingView
@@ -234,18 +240,21 @@ export function ChatScreen() {
           <ScrollView
             ref={scrollViewRef}
             style={styles.messagesScroll}
-            contentContainerStyle={[
-              styles.messagesContent,
-              {
-                paddingHorizontal: responsiveHorizontalPadding,
-                paddingVertical: 20,
-              },
-            ]}
+            contentContainerStyle={styles.messagesContent}
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
             decelerationRate="normal"
             bounces={true}
           >
+            <View
+              style={[
+                {
+                  paddingHorizontal: responsiveHorizontalPadding,
+                  paddingVertical: 20,
+                },
+                isTablet && styles.desktopMaxWidth,
+              ]}
+            >
             {/* Notifikasi Monokrom Resmi Percakapan */}
             {thread && (
               <Alert
@@ -350,6 +359,7 @@ export function ChatScreen() {
                 );
               })
             )}
+            </View>
           </ScrollView>
         )}
 
@@ -360,6 +370,7 @@ export function ChatScreen() {
               style={[
                 styles.readOnlyAdminBar,
                 { paddingHorizontal: responsiveHorizontalPadding },
+                isTablet && styles.desktopMaxWidth,
               ]}
             >
               <Ionicons
@@ -375,7 +386,8 @@ export function ChatScreen() {
           </View>
         ) : (
           <View style={styles.composerSection}>
-            <ScrollView
+            <View style={isTablet ? styles.desktopMaxWidth : undefined}>
+              <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               style={styles.quickReplyStrip}
@@ -463,6 +475,7 @@ export function ChatScreen() {
                 style={styles.sendButton}
               />
             </View>
+            </View>
           </View>
         )}
       </KeyboardAvoidingView>
@@ -471,23 +484,32 @@ export function ChatScreen() {
 }
 
 const styles = StyleSheet.create({
+  desktopMaxWidth: {
+    width: "100%",
+    maxWidth: 920,
+    alignSelf: "center",
+  },
   headerBar: {
+    backgroundColor: shadcn.background,
+    borderBottomWidth: 1,
+    borderBottomColor: shadcn.border,
+  },
+  headerInner: {
     flexDirection: "row",
     alignItems: "center",
     minHeight: 56,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    backgroundColor: shadcn.background,
-    borderBottomWidth: 1,
-    borderBottomColor: shadcn.border,
   },
   serviceHoursStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: spacing.xs,
     backgroundColor: shadcn.muted,
     borderBottomWidth: 1,
     borderBottomColor: shadcn.border,
+  },
+  serviceHoursInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: spacing.xs,
   },
   serviceHoursIcon: {
     marginRight: spacing.xs,
@@ -536,7 +558,9 @@ const styles = StyleSheet.create({
   messagesScroll: {
     flex: 1,
   },
-  messagesContent: {},
+  messagesContent: {
+    flexGrow: 1,
+  },
   threadAlert: {
     marginBottom: spacing.lg,
   },

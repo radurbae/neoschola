@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
+  Animated,
+  LayoutChangeEvent,
   View,
   Text,
   StyleSheet,
   RefreshControl,
   ScrollView,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -34,6 +37,8 @@ import {
   SpringPressable,
   FadeSlideView,
   StaggerItem,
+  MOTION,
+  useReducedMotion,
 } from "../../components/ui";
 import { ReportCardPreviewSheet } from "../../components/ReportCardPreviewSheet";
 import type { ReportCardPdfData } from "../../lib/reportCardPdf";
@@ -52,6 +57,15 @@ import {
 
 type AcademicTab = "JADWAL" | "TUGAS" | "NILAI";
 type GradeViewFilter = "REKAP" | "UH" | "UTS" | "UAS";
+
+const DAY_TITLE_MAP: Record<DayOfWeek, string> = {
+  [DayOfWeek.SENIN]: "Senin",
+  [DayOfWeek.SELASA]: "Selasa",
+  [DayOfWeek.RABU]: "Rabu",
+  [DayOfWeek.KAMIS]: "Kamis",
+  [DayOfWeek.JUMAT]: "Jumat",
+  [DayOfWeek.SABTU]: "Sabtu",
+};
 
 export default function AcademicScreen() {
   const router = useRouter();
@@ -99,6 +113,63 @@ export default function AcademicScreen() {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const reducedMotion = useReducedMotion();
+  const dayLayoutsRef = useRef<Partial<Record<DayOfWeek, { x: number; width: number }>>>({});
+  const hasInitializedDayPillRef = useRef(false);
+  const dayPillX = useRef(new Animated.Value(0)).current;
+  const dayPillW = useRef(new Animated.Value(0)).current;
+  const [dayPillVisible, setDayPillVisible] = useState(false);
+
+  const moveDayPill = useCallback(
+    (target: { x: number; width: number }, immediate: boolean) => {
+      if (immediate) {
+        dayPillX.setValue(target.x);
+        dayPillW.setValue(target.width);
+        return;
+      }
+      Animated.parallel([
+        Animated.spring(dayPillX, {
+          toValue: target.x,
+          ...MOTION.springGlide,
+          useNativeDriver: false,
+        }),
+        Animated.spring(dayPillW, {
+          toValue: target.width,
+          ...MOTION.springGlide,
+          useNativeDriver: false,
+        }),
+      ]).start();
+    },
+    [dayPillX, dayPillW]
+  );
+
+  useEffect(() => {
+    if (!isTablet || activeTab !== "JADWAL") {
+      hasInitializedDayPillRef.current = false;
+      setDayPillVisible(false);
+    }
+  }, [isTablet, activeTab]);
+
+  useEffect(() => {
+    const target = dayLayoutsRef.current[selectedDay];
+    if (target && hasInitializedDayPillRef.current) {
+      moveDayPill(target, reducedMotion);
+    }
+  }, [selectedDay, reducedMotion, moveDayPill]);
+
+  const handleDayLayout = (day: DayOfWeek, event: LayoutChangeEvent) => {
+    const { x, width: btnWidth } = event.nativeEvent.layout;
+    dayLayoutsRef.current[day] = { x, width: btnWidth };
+    if (day === selectedDay) {
+      if (!hasInitializedDayPillRef.current) {
+        hasInitializedDayPillRef.current = true;
+        moveDayPill({ x, width: btnWidth }, true);
+        setDayPillVisible(true);
+      } else {
+        moveDayPill({ x, width: btnWidth }, reducedMotion);
+      }
+    }
+  };
 
   const fetchAcademicData = useCallback(
     async (isRefresh = false) => {
@@ -165,11 +236,16 @@ export default function AcademicScreen() {
   );
 
   return (
-    <Screen scroll={false} headerShown={false} style={styles.screen}>
+    <Screen
+      scroll={false}
+      headerShown={false}
+      style={[styles.screen, isTablet && styles.screenDesktop]}
+    >
       <ScrollView
         style={styles.scrollBody}
         contentContainerStyle={[
           styles.scrollContent,
+          isTablet && styles.scrollContentTablet,
           {
             paddingHorizontal: isTablet
               ? layout.tabletPaddingX
@@ -192,18 +268,21 @@ export default function AcademicScreen() {
           />
         }
       >
-        <View style={styles.headerBlock}>
-          <TopUtilityBar
-            noHorizontalPadding
-            title="Akademik"
-            subtitle={activeStudent ? activeStudent.full_name : undefined}
-          />
+        <View style={[styles.headerBlock, isTablet && styles.headerBlockTablet]}>
+          <View style={isTablet ? styles.headerTitleWrapTablet : undefined}>
+            <TopUtilityBar
+              noHorizontalPadding
+              title="Akademik"
+              subtitle={activeStudent ? activeStudent.full_name : undefined}
+            />
+          </View>
 
           {students.length > 0 && (
             <ChildSwitcher
               students={students}
               activeStudentId={activeStudentId}
               onSelectStudent={(id) => setActiveStudentId(id)}
+              style={isTablet ? styles.childSwitcherTablet : undefined}
             />
           )}
         </View>
@@ -325,55 +404,173 @@ export default function AcademicScreen() {
                 {/* TAB 1: JADWAL PELAJARAN */}
                 {activeTab === "JADWAL" && (
                   <View style={styles.tabContentContainer}>
-                    {/* Day filter selector menggunakan Chip horizontal */}
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      style={styles.daySelectorScroll}
-                      contentContainerStyle={styles.daySelectorRow}
-                    >
-                      {days.map((day) => (
-                        <Chip
-                          key={day}
-                          label={day}
-                          selected={selectedDay === day}
-                          onPress={() => setSelectedDay(day)}
-                          accessibilityLabel={`Pilih jadwal hari ${day}`}
-                        />
-                      ))}
-                    </ScrollView>
-
-                    <FadeSlideView transitionKey={selectedDay} offsetY={6} style={styles.listCard}>
-                      {filteredSchedules.length === 0 ? (
-                        <View style={styles.emptyInlineRow}>
-                          <Text style={styles.emptyInlineText}>
-                            Tidak ada jadwal kegiatan belajar mengajar tercatat di hari{" "}
-                            {selectedDay}.
-                          </Text>
-                        </View>
-                      ) : (
-                        filteredSchedules.map((schedule, idx) => (
-                          <React.Fragment key={schedule.id}>
-                            {idx > 0 && <Separator />}
-                            <DarkIconRow
-                              icon="book-outline"
-                              title={schedule.subject}
-                              subtitle={`Guru: ${schedule.teacher_name} • Ruang: ${schedule.room}`}
-                              rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
-                              rightSecondary="WIB"
-                              accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                    {isTablet ? (
+                      <>
+                        <View
+                          style={styles.weekStripContainer}
+                          accessibilityRole="tablist"
+                        >
+                          {dayPillVisible && (
+                            <Animated.View
+                              pointerEvents="none"
+                              style={[
+                                styles.weekStripActivePill,
+                                {
+                                  width: dayPillW,
+                                  transform: [{ translateX: dayPillX }],
+                                },
+                              ]}
                             />
-                          </React.Fragment>
-                        ))
-                      )}
-                    </FadeSlideView>
+                          )}
+                          {days.map((day) => {
+                            const isSelected = selectedDay === day;
+                            const dayLabel = DAY_TITLE_MAP[day] || day;
+                            return (
+                              <SpringPressable
+                                key={day}
+                                onPress={() => setSelectedDay(day)}
+                                onLayout={(e) => handleDayLayout(day, e)}
+                                style={[
+                                  styles.weekStripButton,
+                                  isSelected &&
+                                    !dayPillVisible &&
+                                    styles.weekStripButtonActive,
+                                ]}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: isSelected }}
+                                accessibilityLabel={`Pilih jadwal hari ${dayLabel}`}
+                              >
+                                <Text
+                                  style={[
+                                    styles.weekStripText,
+                                    isSelected && styles.weekStripTextActive,
+                                  ]}
+                                >
+                                  {dayLabel}
+                                </Text>
+                              </SpringPressable>
+                            );
+                          })}
+                        </View>
+
+                        <FadeSlideView
+                          transitionKey={selectedDay}
+                          offsetY={6}
+                          style={styles.scheduleTrayDesktop}
+                        >
+                          {filteredSchedules.length === 0 ? (
+                            <View style={styles.scheduleInnerCardDesktop}>
+                              <View style={styles.emptyInlineRow}>
+                                <Text style={styles.emptyInlineText}>
+                                  Tidak ada jadwal kegiatan belajar mengajar
+                                  tercatat di hari{" "}
+                                  {DAY_TITLE_MAP[selectedDay] || selectedDay}.
+                                </Text>
+                              </View>
+                            </View>
+                          ) : (
+                            filteredSchedules.map((schedule) => {
+                              const rawRoom = (schedule.room || "").trim();
+                              const roomValue = rawRoom
+                                .replace(/^ruang\s*[:\-]?\s*/i, "")
+                                .trim();
+                              const roomSubtitle = roomValue
+                                ? `Guru: ${schedule.teacher_name} • Ruang: ${roomValue}`
+                                : rawRoom
+                                ? `Guru: ${schedule.teacher_name} • ${rawRoom}`
+                                : `Guru: ${schedule.teacher_name}`;
+                              return (
+                                <View
+                                  key={schedule.id}
+                                  style={styles.scheduleInnerCardDesktop}
+                                >
+                                  <DarkIconRow
+                                    icon="book-outline"
+                                    title={schedule.subject}
+                                    subtitle={roomSubtitle}
+                                    rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
+                                    rightSecondary="WIB"
+                                    accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                                  />
+                                </View>
+                              );
+                            })
+                          )}
+                        </FadeSlideView>
+                      </>
+                    ) : (
+                      <>
+                        {/* Day filter selector menggunakan Chip horizontal */}
+                        <ScrollView
+                          horizontal
+                          showsHorizontalScrollIndicator={false}
+                          style={styles.daySelectorScroll}
+                          contentContainerStyle={styles.daySelectorRow}
+                        >
+                          {days.map((day) => (
+                            <Chip
+                              key={day}
+                              label={day}
+                              selected={selectedDay === day}
+                              onPress={() => setSelectedDay(day)}
+                              accessibilityLabel={`Pilih jadwal hari ${day}`}
+                            />
+                          ))}
+                        </ScrollView>
+
+                        <FadeSlideView
+                          transitionKey={selectedDay}
+                          offsetY={6}
+                          style={styles.listCard}
+                        >
+                          {filteredSchedules.length === 0 ? (
+                            <View style={styles.emptyInlineRow}>
+                              <Text style={styles.emptyInlineText}>
+                                Tidak ada jadwal kegiatan belajar mengajar
+                                tercatat di hari {selectedDay}.
+                              </Text>
+                            </View>
+                          ) : (
+                            filteredSchedules.map((schedule, idx) => {
+                              const rawRoom = (schedule.room || "").trim();
+                              const roomValue = rawRoom
+                                .replace(/^ruang\s*[:\-]?\s*/i, "")
+                                .trim();
+                              const roomSubtitle = roomValue
+                                ? `Guru: ${schedule.teacher_name} • Ruang: ${roomValue}`
+                                : rawRoom
+                                ? `Guru: ${schedule.teacher_name} • ${rawRoom}`
+                                : `Guru: ${schedule.teacher_name}`;
+                              return (
+                                <React.Fragment key={schedule.id}>
+                                  {idx > 0 && <Separator />}
+                                  <DarkIconRow
+                                    icon="book-outline"
+                                    title={schedule.subject}
+                                    subtitle={roomSubtitle}
+                                    rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
+                                    rightSecondary="WIB"
+                                    accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                                  />
+                                </React.Fragment>
+                              );
+                            })
+                          )}
+                        </FadeSlideView>
+                      </>
+                    )}
                   </View>
                 )}
 
                 {/* TAB 2: TUGAS & PR */}
                 {activeTab === "TUGAS" && (
                   <View style={styles.tabContentContainer}>
-                    <View style={styles.listCard}>
+                    <View
+                      style={[
+                        styles.listCard,
+                        isTablet && styles.desktopCardShadow,
+                      ]}
+                    >
                       {assignments.length === 0 ? (
                         <View style={styles.emptyInlineRow}>
                           <Text style={styles.emptyInlineText}>
@@ -416,7 +613,12 @@ export default function AcademicScreen() {
                 {activeTab === "NILAI" && (
                   <View style={styles.tabContentContainer}>
                     {grades.length === 0 ? (
-                      <View style={styles.listCard}>
+                      <View
+                        style={[
+                          styles.listCard,
+                          isTablet && styles.desktopCardShadow,
+                        ]}
+                      >
                         <View style={styles.emptyInlineRow}>
                           <Text style={styles.emptyInlineText}>
                             Nilai ujian (UH, UTS, UAS) dari guru mata pelajaran
@@ -677,7 +879,12 @@ export default function AcademicScreen() {
                               </Text>
                             </View>
 
-                            <View style={styles.listCard}>
+                            <View
+                              style={[
+                                styles.listCard,
+                                isTablet && styles.desktopCardShadow,
+                              ]}
+                            >
                               {gradeFilter === "REKAP" ? (
                                 reportRows.map((row, idx) => {
                                   const badge = getScoreBadge(row.finalScore);
@@ -897,8 +1104,27 @@ const styles = StyleSheet.create({
   screen: {
     backgroundColor: bento.surface,
   },
+  screenDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   headerBlock: {
     gap: 12,
+  },
+  headerBlockTablet: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 16,
+  },
+  headerTitleWrapTablet: {
+    flex: 1,
+    minWidth: 180,
+  },
+  childSwitcherTablet: {
+    flexShrink: 1,
+    minWidth: 0,
+    maxWidth: "100%",
   },
   scrollBody: {
     flex: 1,
@@ -906,6 +1132,11 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     gap: layout.sectionGap,
+  },
+  scrollContentTablet: {
+    width: "100%",
+    maxWidth: 960,
+    alignSelf: "center",
   },
   sectionHeaderRow: {
     marginBottom: spacing.xs,
@@ -925,7 +1156,8 @@ const styles = StyleSheet.create({
   statCardItemTablet: {
     flex: 1,
     minWidth: 0,
-    minHeight: 164,
+    minHeight: 108,
+    padding: 16,
     alignSelf: "stretch",
   },
   statCardsMobileSection: {
@@ -971,6 +1203,66 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     overflow: "hidden",
+  },
+  desktopCardShadow: {},
+  weekStripContainer: {
+    position: "relative",
+    alignSelf: "flex-start",
+    backgroundColor: bento.surface,
+    borderRadius: radius.xl,
+    padding: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+  },
+  weekStripActivePill: {
+    position: "absolute",
+    top: 6,
+    bottom: 6,
+    left: 0,
+    borderRadius: radius.md,
+    backgroundColor: shadcn.primary,
+  },
+  weekStripButton: {
+    zIndex: 1,
+    minHeight: 44,
+    minWidth: 76,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "transparent",
+  },
+  weekStripButtonActive: {
+    backgroundColor: shadcn.primary,
+  },
+  weekStripText: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.medium,
+    color: bento.pastelMutedText,
+  },
+  weekStripTextActive: {
+    fontFamily: typography.family.bold,
+    color: shadcn.primaryForeground,
+  },
+  scheduleTrayDesktop: {
+    width: "100%",
+    backgroundColor: bento.warmTray,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: bento.warmTrayBorder,
+    padding: 12,
+    gap: 8,
+  },
+  scheduleInnerCardDesktop: {
+    backgroundColor: bento.surface,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
   },
   emptyInlineRow: {
     padding: spacing.lg,

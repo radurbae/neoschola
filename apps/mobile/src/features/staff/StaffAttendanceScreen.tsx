@@ -1,5 +1,7 @@
-import React, { useState, useCallback, useMemo, useEffect } from "react";
+import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import {
+  Animated,
+  Platform,
   View,
   Text,
   StyleSheet,
@@ -33,6 +35,8 @@ import {
   SpringPressable,
   FadeSlideView,
   StaggerItem,
+  MOTION,
+  useReducedMotion,
   type BadgeVariant,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
@@ -385,6 +389,33 @@ export function StaffAttendanceScreen() {
   const [isConfirmSheetOpen, setIsConfirmSheetOpen] = useState<boolean>(false);
   const [notifyGuardians, setNotifyGuardians] = useState<boolean>(true);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState<boolean>(false);
+  const justSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveScaleAnim = useRef(new Animated.Value(1)).current;
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    return () => {
+      if (justSavedTimerRef.current) {
+        clearTimeout(justSavedTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!justSaved || reducedMotion) {
+      saveScaleAnim.setValue(1);
+      return;
+    }
+    saveScaleAnim.setValue(0.96);
+    const anim = Animated.spring(saveScaleAnim, {
+      toValue: 1,
+      ...MOTION.springGlide,
+      useNativeDriver: Platform.OS !== "web",
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [justSaved, reducedMotion, saveScaleAnim]);
 
   const scheduleFetchClassId = isAdmin ? selectedClassId : null;
 
@@ -563,6 +594,11 @@ export function StaffAttendanceScreen() {
   const submitBulkAttendance = async (sendNotification: boolean) => {
     if (items.length === 0 || !canSubmit) return;
 
+    if (justSavedTimerRef.current) {
+      clearTimeout(justSavedTimerRef.current);
+      justSavedTimerRef.current = null;
+    }
+    setJustSaved(false);
     setSaving(true);
     setSuccessBanner(null);
     setErrorMessage(null);
@@ -603,6 +639,14 @@ export function StaffAttendanceScreen() {
       await fetchAttendance(true, true);
       setSuccessBanner(message);
       setIsConfirmSheetOpen(false);
+      if (justSavedTimerRef.current) {
+        clearTimeout(justSavedTimerRef.current);
+      }
+      setJustSaved(true);
+      justSavedTimerRef.current = setTimeout(() => {
+        setJustSaved(false);
+        justSavedTimerRef.current = null;
+      }, 2200);
     } catch (err: any) {
       const errorMsg =
         err?.message || "Gagal menyimpan presensi kelas. Mohon coba beberapa saat lagi.";
@@ -644,7 +688,7 @@ export function StaffAttendanceScreen() {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isTablet && styles.containerDesktop]}>
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
@@ -653,11 +697,12 @@ export function StaffAttendanceScreen() {
               ? layout.tabletPaddingX
               : layout.mobilePaddingX,
             paddingTop: isTablet ? 8 : 4,
-            gap: layout.sectionGap,
+            gap: isTablet ? layout.bentoGap : layout.sectionGap,
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
           },
+          isTablet && styles.scrollContentDesktop,
         ]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -1242,11 +1287,18 @@ export function StaffAttendanceScreen() {
             </View>
 
             {/* Tombol Simpan Utama */}
-            <View style={styles.saveWrapper}>
+            <Animated.View
+              style={[
+                styles.saveWrapper,
+                { transform: [{ scale: saveScaleAnim }] },
+              ]}
+            >
               <Button
                 title={
                   saving
                     ? "Menyimpan..."
+                    : justSaved
+                    ? "Tersimpan"
                     : isAdmin
                     ? "Mode Rekap TU"
                     : !canSubmit
@@ -1260,11 +1312,26 @@ export function StaffAttendanceScreen() {
                 variant="default"
                 size="lg"
                 loading={saving}
-                leftIcon={<Ionicons name="save-outline" size={20} color={shadcn.primaryForeground} />}
+                leftIcon={
+                  justSaved ? (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={18}
+                      color={shadcn.primaryForeground}
+                    />
+                  ) : (
+                    <Ionicons
+                      name="save-outline"
+                      size={20}
+                      color={shadcn.primaryForeground}
+                    />
+                  )
+                }
                 accessibilityLabel="Simpan seluruh data presensi rombel"
-                style={styles.saveMainButton}
+                style={[styles.saveMainButton, justSaved && styles.saveMainButtonSaved]}
+                textStyle={justSaved ? styles.saveMainButtonTextSaved : undefined}
               />
-            </View>
+            </Animated.View>
           </StaggerItem>
         )}
       </ScrollView>
@@ -1407,8 +1474,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: shadcn.background,
   },
+  containerDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollContent: {
     flexGrow: 1,
+  },
+  scrollContentDesktop: {
+    width: "100%",
+    maxWidth: 1000,
+    alignSelf: "center",
   },
   statsRowTablet: {
     flexDirection: "row",
@@ -1423,7 +1498,10 @@ const styles = StyleSheet.create({
   statCardItemTablet: {
     flex: 1,
     minWidth: 0,
-    minHeight: 164,
+    minHeight: 112,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    overflow: "hidden",
     alignSelf: "stretch",
   },
   statCardItemMobile: {
@@ -1820,6 +1898,13 @@ const styles = StyleSheet.create({
   },
   saveMainButton: {
     minHeight: 48,
+  },
+  saveMainButtonSaved: {
+    backgroundColor: shadcn.primaryPressed,
+    borderColor: shadcn.primaryPressed,
+  },
+  saveMainButtonTextSaved: {
+    color: shadcn.primaryForeground,
   },
   sheetBody: {
     gap: spacing.md,

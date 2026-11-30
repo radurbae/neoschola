@@ -12,20 +12,25 @@ export default function TabsLayout() {
   const lastNonChatHrefRef = useRef<string>("/(tabs)");
 
   useEffect(() => {
-    if (!pathname.includes("pesan")) {
-      if (pathname.includes("presensi")) {
+    if (!pathname.includes("/pesan") && !pathname.includes("/chat/")) {
+      if (pathname.includes("/presensi")) {
         lastNonChatHrefRef.current = "/(tabs)/presensi";
-      } else if (pathname.includes("akademik")) {
+      } else if (pathname.includes("/akademik")) {
         lastNonChatHrefRef.current = "/(tabs)/akademik";
-      } else if (pathname.includes("keuangan")) {
+      } else if (pathname.includes("/keuangan")) {
         lastNonChatHrefRef.current = "/(tabs)/keuangan";
+      } else if (pathname.includes("/pengumuman")) {
+        lastNonChatHrefRef.current = "/(tabs)/pengumuman";
+      } else if (pathname.includes("/profil")) {
+        lastNonChatHrefRef.current = "/(tabs)/profil";
       } else {
         lastNonChatHrefRef.current = "/(tabs)";
       }
     }
   }, [pathname]);
 
-  const isChatMenu = pathname.includes("pesan");
+  const isInsideChatRoom = pathname.includes("/chat/");
+  const isChatMenu = pathname.includes("/pesan");
 
   useEffect(() => {
     if (!user) {
@@ -50,10 +55,12 @@ export default function TabsLayout() {
   }, [user, pathname]);
 
   const getActiveKey = (): string => {
-    if (pathname.includes("presensi")) return "presensi";
-    if (pathname.includes("akademik")) return "akademik";
-    if (pathname.includes("pesan")) return "pesan";
-    if (pathname.includes("keuangan")) return "keuangan";
+    if (pathname.includes("/presensi")) return "presensi";
+    if (pathname.includes("/akademik")) return "akademik";
+    if (pathname.includes("/pesan") || pathname.includes("/chat/")) return "pesan";
+    if (pathname.includes("/keuangan")) return "keuangan";
+    if (pathname.includes("/profil")) return "profil";
+    if (pathname.includes("/pengumuman")) return "pengumuman";
     return "index";
   };
 
@@ -92,6 +99,34 @@ export default function TabsLayout() {
     },
   ];
 
+  const secondaryNavItems: ShellNavItem[] = [
+    {
+      key: "pesan",
+      label: "Pesan",
+      accessibilityLabel: "Menu Pesan dengan Guru",
+      icon: "chatbubbles-outline",
+      activeIcon: "chatbubbles",
+      href: "/(tabs)/pesan",
+      badgeCount: unreadMessagesCount > 0 ? unreadMessagesCount : undefined,
+    },
+    {
+      key: "pengumuman",
+      label: "Pengumuman",
+      accessibilityLabel: "Menu Pengumuman Sekolah",
+      icon: "megaphone-outline",
+      activeIcon: "megaphone",
+      href: "/(tabs)/pengumuman",
+    },
+    {
+      key: "profil",
+      label: "Profil",
+      accessibilityLabel: "Menu Profil Akun",
+      icon: "person-outline",
+      activeIcon: "person",
+      href: "/(tabs)/profil",
+    },
+  ];
+
   const handleLogout = async () => {
     try {
       await logout();
@@ -104,27 +139,32 @@ export default function TabsLayout() {
   return (
     <ResponsiveShell
       navItems={navItems}
+      secondaryNavItems={secondaryNavItems}
       activeKey={getActiveKey()}
-      hideNav={isChatMenu}
-      floatingAction={{
-        icon: "chatbubbles-outline",
-        activeIcon: "close",
-        isActive: isChatMenu,
-        badgeCount:
-          !isChatMenu && unreadMessagesCount > 0
-            ? unreadMessagesCount
-            : undefined,
-        accessibilityLabel: isChatMenu
-          ? "Tutup menu pesan"
-          : "Buka Pesan dengan Guru",
-        onPress: () => {
-          if (isChatMenu) {
-            router.replace(lastNonChatHrefRef.current as any);
-          } else {
-            router.push("/(tabs)/pesan" as any);
-          }
-        },
-      }}
+      hideNav={isInsideChatRoom}
+      floatingAction={
+        isInsideChatRoom
+          ? undefined
+          : {
+              icon: "chatbubbles-outline",
+              activeIcon: "close",
+              isActive: isChatMenu,
+              badgeCount:
+                !isChatMenu && unreadMessagesCount > 0
+                  ? unreadMessagesCount
+                  : undefined,
+              accessibilityLabel: isChatMenu
+                ? "Tutup menu pesan"
+                : "Buka Pesan dengan Guru",
+              onPress: () => {
+                if (isChatMenu) {
+                  router.replace(lastNonChatHrefRef.current as any);
+                } else {
+                  router.push("/(tabs)/pesan" as any);
+                }
+              },
+            }
+      }
       onSelect={(href) => router.push(href as any)}
       onLogout={handleLogout}
     >
@@ -144,7 +184,19 @@ export default function TabsLayout() {
             href: null,
           }}
         />
+        <Tabs.Screen
+          name="chat/[id]"
+          options={{
+            href: null,
+          }}
+        />
         <Tabs.Screen name="keuangan" />
+        <Tabs.Screen
+          name="pengumuman"
+          options={{
+            href: null,
+          }}
+        />
         <Tabs.Screen
           name="profil"
           options={{

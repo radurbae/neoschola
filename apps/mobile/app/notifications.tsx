@@ -216,7 +216,9 @@ export default function NotificationsScreen() {
         return {
           label: "Buka Pesan",
           route: notification.reference_id
-            ? `/chat/${notification.reference_id}`
+            ? isStaff
+              ? `/(staff)/chat/${notification.reference_id}`
+              : `/(tabs)/chat/${notification.reference_id}`
             : isStaff
               ? "/(staff)/pesan"
               : "/(tabs)/pesan",
@@ -224,7 +226,7 @@ export default function NotificationsScreen() {
       case "PENGUMUMAN":
         return {
           label: "Lihat Pengumuman",
-          route: isStaff ? "/(staff)/pengumuman" : "/pengumuman",
+          route: isStaff ? "/(staff)/pengumuman" : "/(tabs)/pengumuman",
         };
       case "PRESENSI":
         return {

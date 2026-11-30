@@ -1,214 +1,178 @@
 # NeoSchola: Panduan Desain & Sistem Token UI/UX
 
-Panduan desain visual, interaksi, dan sistem token untuk aplikasi mobile dan web NeoSchola berbasis **NeoSchola Pastel Bento + Obsidian Frame** dengan mempertahankan disiplin komponen **ui.shadcn.com (Zinc Base / New York Style)**.
+Panduan desain visual, interaksi, dan sistem token untuk aplikasi mobile (`apps/mobile`) dan situs web landing (`apps/landing`) NeoSchola berbasis **NeoSchola Classroom Paper + Sticker UI** (adaptasi referensi playful storybook white-paper dengan palet original Classroom Teal, Warm Tangerine, dan Deep Navy).
 
 ## Deklarasi antislop 4.0.0
 
 ```yaml
 antislop: 4.0.0
 dials:
-  ENERGY: calm
-  RHYTHM: breathing
+  ENERGY: balanced
+  RHYTHM: varied
   MOTION: restrained
 ```
 
-> **Keputusan Desain**: Breakpoint multi-state `768px` & `1040px`, tanpa wheel hijacking di landing, animasi masuk opacity + translateY <= 8px tanpa zoom scale serentak, border kontrol interaktif `#8A8A93` terpisah dari hairline `#E4E4E7`, focus ring `#3B82F6` lintas permukaan terang & Obsidian.
+> **Catatan Dial**:
+> - `ENERGY: balanced` (Level 2: playful classroom storybook di atas kertas putih murni).
+> - `RHYTHM: varied` (Level 3 variatif berirama pada situs landing, modular terstruktur di aplikasi mobile/web).
+> - `MOTION: restrained` (Level 2: tactile sticker press dan pengungkapan halus <= 8px tanpa efek loop berlebihan).
+
+---
 
 ## 1. Prinsip Desain
 
-1. **NeoSchola Pastel Bento + Obsidian Frame**
-   Antarmuka memadukan bingkai Obsidian gelap yang kokoh dan berwibawa dengan kartu pastel lembut tanpa garis batas (borderless) di atas kanvas putih murni. Pendekatan ini menghadirkan pengalaman visual yang hangat, modern, elegan, dan menyenangkan bagi orang tua murid serta staf sekolah.
-2. **Shell Responsif Adaptif (Breakpoint 768px)**
-   - Layar Lebar / Tablet (lebar >= 768px): Dark Obsidian Left Rail (#141416) dengan lebar 64 sampai 72px yang memuat logo badge krem (#FAF3DF), daftar ikon navigasi vertikal di tengah, dan tombol keluar di bagian bawah, dipadukan dengan area kanvas putih (#FFFFFF) ber-radius 24pt.
-   - Layar Ponsel (lebar < 768px): Kanvas putih (#FFFFFF) penuh dengan Floating Dark Bottom Dock (#141416) melayang setinggi 60pt ber-radius 24pt yang memuat hingga 5 ikon navigasi utama dan indikator aktif Ice Blue.
-3. **Kartu Bento Pastel Tanpa Garis Batas (Borderless Bento)**
-   Menghindari garis batas yang kaku dan bayangan berat yang kotor. Kartu informasi menggunakan warna pastel lembut dengan radius 20 sampai 24pt (radius.xl dan radius.xxl) yang tersusun rapi dalam grid bento modular.
-4. **Ruang Napas Lega dan Tata Letak Terstruktur**
-   Setiap modul informasi memiliki jarak yang terukur sehingga informasi utama (seperti kehadiran, jadwal, pengumuman, dan tagihan) dapat dipindai secara intuitif tanpa menimbulkan kelelahan mata.
-5. **Aksesibilitas dan Keterbacaan Utama**
-   - Semua target sentuh (tap target) memiliki ukuran minimal 44pt x 44pt (minHeight: 44).
-   - Seluruh pasangan warna teks dan latar belakang lulus uji rasio kontras WCAG 2.1 AA (minimal 4.5:1).
-   - Angka keuangan, jam, dan persentase selalu menggunakan font angka bertabuler (tabular-nums).
-6. **Bahasa Indonesia Alami dan Ramah**
-   Seluruh salinan antarmuka menggunakan Bahasa Indonesia baku yang santun, hangat, komunikatif, dan bebas dari istilah teknis yang membingungkan.
+1. **Kanvas Paper White Murni Tanpa Gradien & Glassmorphism**
+   Kanvas utama menggunakan Paper White (`#FFFFFF`). Tidak menggunakan latar gradien buram, tanpa drop shadow blur kotor, dan tanpa efek glassmorphism. Kejernihan visual menyerupai kertas putih lembar tugas sekolah yang bersih, lapang, dan menyenangkan.
+2. **Permukaan Datar Gaya Stiker (Flat Sticker Aesthetic)**
+   Komponen interaktif dan kartu mengusung estetika stiker fisik dengan border solid 2px (`borderWidth: 2`) serta bibir tebal bawah taktil (`border-bottom-width: 4px`) pada kontrol interaktif. Sentuhan ini memberikan umpan balik fisik (tactile feedback) yang nyata saat ditekan.
+3. **Shell Responsif Adaptif (Breakpoint 768px & 1040px)**
+   - **Layar Lebar & Tablet (lebar >= 768px, desktop >= 1040px)**: White Paper Left Rail (lebar 72px ringkas, dapat diperluas ke 232px) dengan badge "NS" Classroom Teal ber-border solid, active pill berlatar Mist Teal (`#D8F5EE`) dengan border Classroom Teal (`#0B7864`), serta pemisah bersih dari area kerja.
+   - **Layar Ponsel (lebar < 768px)**: Kanvas Paper White penuh dengan Mobile Floating White Paper Sticker Dock ber-border solid (`borderWidth: 2`), bibir taktil bawah (`borderBottomWidth: 4`), serta indikator aktif Classroom Teal.
+4. **Visual Otentik & Ilustrasi Bergaris Tebal**
+   Menggunakan pratinjau antarmuka asli NeoSchola dipadukan dengan ikon pendidikan ber-outline tegas (`stroke-width: 2.4`). Tidak menggunakan maskot karakter fiktif (slot ilustrasi disiapkan opsional secara netral untuk masa depan).
+5. **Aksesibilitas dan Keterbacaan Standar WCAG 2.1 AA**
+   - Target sentuh minimal 44pt x 44pt (`minHeight: 44`, `minWidth: 44`) pada setiap kontrol interaktif.
+   - Semua pasangan warna teks dan elemen grafis memenuhi standar kontras WCAG 2.1 AA.
+   - Angka keuangan, jam, dan persentase wajib menggunakan angka bertabuler (`tabular-nums`).
+6. **Bahasa Indonesia Alami dan Baku**
+   Seluruh salinan antarmuka menggunakan Bahasa Indonesia baku yang santun, komunikatif, bersahabat, dan bebas dari jargon teknis asing maupun karakter tipografi em dash.
 
 ---
 
-## 2. Token Warna & Palet Pastel Bento
+## 2. Token Warna Original & Rasio Kontras WCAG 2.1 AA
 
-### A. Palet Obsidian Frame & Surface
+Seluruh token warna telah diverifikasi memenuhi standar aksesibilitas WCAG 2.1 AA (minimal 4.5:1 untuk teks normal, minimal 3.0:1 untuk teks besar >= 18pt/14pt bold dan komponen antarmuka grafis WCAG 1.4.11).
 
-| Token | Nilai Hex | Fungsi / Penggunaan | Rasio Kontras |
+### A. Palet Classroom Paper + Sticker Utama
+
+| Token | Nilai Hex | Fungsi / Penggunaan | Rasio Kontras Terverifikasi |
 |---|---|---|---|
-| `obsidian` | `#141416` | Bingkai rail navigasi samping dan floating bottom dock | Dasar Gelap |
-| `obsidianHover` | `#27272A` | Highlight status aktif atau ditekan pada bilah navigasi gelap | Nyaman |
-| `obsidianBorder` | `#2E2E32` | Garis aksen geometris pada kartu aksi gelap | Aksen Halus |
-| `obsidianActiveBorder` | `#63636B` | Garis aksen status terpilih/aktif pada kontur permukaan gelap | 3.1:1 terhadap `#141416` |
-| `obsidianMuted` | `#A1A1AA` | Ikon tidak aktif dan teks keterangan di atas bingkai obsidian | 7.2:1 terhadap `#141416` |
-| `obsidianForeground` | `#FAFAFA` | Teks utama, judul, dan ikon aktif di atas bingkai obsidian | 17.6:1 terhadap `#141416` |
-| `creamBadge` | `#FAF3DF` | Latar badge logo inisial sekolah pada rail samping | Kontras Tinggi |
-| `surface` | `#FFFFFF` | Kanvas utama layar dan wadah konten aplikasi | Dasar Putih |
-| `pillSurface` | `#F4F4F5` | Latar tombol bundar utilitas, switcher, dan badge netral | Netral Lembut |
+| `primary` (Classroom Teal) | `#0B7864` | Tombol CTA utama, status aktif nav, pill seleksi, indikator kehadiran | `5.41:1` pada `#FFFFFF` (Lulus AA) |
+| `classroomTealDisplay` | `#0F8B74` | Judul heading display besar (32px sampai 64px) di atas kanvas putih | `4.23:1` pada `#FFFFFF` (Lulus Large Text AA >= 3.0:1) |
+| `tealDeep` | `#096857` | Status tombol ditekan, bottom lip border kontrol, footer band gelap | `6.71:1` pada `#FFFFFF`, `5.82:1` pada `#D8F5EE` |
+| `mistTeal` | `#D8F5EE` | Latar soft wash kartu ringkasan, pill aktif nav rail, link footer terang | Latar Lembut Sejuk |
+| `chartBarInactive` | `#2B9A84` | Batang grafik data tren tidak aktif pada sparkline | `3.47:1` pada `#FFFFFF` (Lulus Komponen Grafis >= 3.0:1) |
+| `tangerineInk` | `#B94812` | Tombol sekunder outlined CTA, link interaktif pendamping, badge catatan | `5.25:1` pada `#FFFFFF`, `4.72:1` pada `#FFF0E8` (Lulus AA) |
+| `tangerineBright` | `#D95D24` | Garis border aksen stiker pendamping, highlight visual, icon accent | `3.79:1` pada `#FFFFFF` (Lulus Komponen Grafis >= 3.0:1) |
+| `tangerineSoft` | `#FFF0E8` | Latar soft wash modul tugas, tagihan, dan pengumuman hangat | Latar Lembut Hangat |
+| `deepNavy` | `#12263A` | Permukaan Level 3 kartu aksi hero, teks judul hero kontras tinggi | `15.40:1` pada `#FFFFFF`, `13.35:1` pada `#D8F5EE` |
+| `academicSoft` | `#EBF2FA` | Latar soft wash modul akademik, kalender sekolah, dan kartu nilai | `13.65:1` terhadap `#12263A` |
 
-### B. Palet Kartu Pastel Bento (Borderless, Radius 20-24pt)
+### B. Palet Netral Kertas & Batas Stiker
 
-| Token | Nilai Hex | Fungsi / Penggunaan | Rasio Kontras |
+| Token | Nilai Hex | Fungsi / Penggunaan | Rasio Kontras Terverifikasi |
 |---|---|---|---|
-| `iceBlue` | `#EAF3FE` | Latar kartu ringkasan kehadiran dan kartu grafik tren | Pastel Sejuk |
-| `iceBlueText` | `#1D4ED8` | Teks aksen dan persentase tren pada kartu Ice Blue | 6.3:1 terhadap `#EAF3FE` |
-| `iceBlueCta` | `#D6E8FF` | Latar tombol aksi pill pada kartu obsidian | 15.8:1 dengan teks `#09090B` |
-| `iceBlueBar` | `#3B82F6` | Batang grafik data pada sparkline MiniTrendChart (lulus kontras grafik >= 3:1) | 3.28:1 terhadap `#EAF3FE` |
-| `iceBlueActive` | `#1D4ED8` | Batang data aktif dan titik fokus tren terakhir | 5.98:1 terhadap `#EAF3FE` |
-| `lavender` | `#EDE7FA` | Latar kartu modul akademik, tugas, dan nilai | Pastel Lembut |
-| `lavenderText` | `#5B21B6` | Teks keterangan dan sorotan tren pada kartu Lavender | 8.5:1 terhadap `#EDE7FA` |
-| `mint` | `#E2F5E9` | Latar kartu status kehadiran prima dan pembayaran lunas | Pastel Segar |
-| `mintText` | `#166534` | Teks status sukses dan persentase kehadiran tepat waktu | 5.9:1 terhadap `#E2F5E9` |
-| `butter` | `#FCF4DC` | Latar kartu pengingat tagihan dan perizinan pending | Pastel Hangat |
-| `butterText` | `#92400E` | Teks peringatan dan catatan penting pada kartu Butter | 6.6:1 terhadap `#FCF4DC` |
-| `pastelMutedText` | `#3F3F46` | Teks label keterangan umum di atas semua kartu pastel | >= 8.5:1 di seluruh pastel |
-
-### C. Token Semantik shadcn/ui (Zinc Base)
-
-| Token | Nilai Hex | Fungsi / Penggunaan | Rasio Kontras |
-|---|---|---|---|
-| `background` | `#FFFFFF` | Latar belakang dasar permukaan kartu dan modal | Dasar |
-| `canvas` | `#FFFFFF` | Latar kanvas layar aplikasi (diselaraskan ke putih murni) | Dasar |
-| `foreground` | `#09090B` | Teks utama, judul, dan angka hero (Zinc-950) | 19.8:1 terhadap `#FFFFFF` |
-| `card` | `#FFFFFF` | Permukaan kartu standar | Kontras Tinggi |
-| `cardForeground` | `#09090B` | Teks utama kartu | 19.8:1 terhadap `#FFFFFF` |
-| `primary` | `#18181B` | Tombol utama, tab aktif, seleksi penting (Zinc-900) | 17.7:1 terhadap `#FFFFFF` |
-| `primaryPressed` | `#27272A` | Tombol utama saat ditekan (Zinc-800) | 15.3:1 terhadap `#FFFFFF` |
-| `primaryForeground` | `#FAFAFA` | Teks di atas tombol utama (Zinc-50) | 17.1:1 terhadap `#18181B` |
-| `secondary` | `#F4F4F5` | Tombol alternatif dan latar chip (Zinc-100) | Netral |
-| `secondaryPressed` | `#E4E4E7` | Tombol sekunder saat ditekan (Zinc-200) | Terlihat Nyata |
-| `secondaryForeground` | `#18181B` | Teks di atas tombol sekunder | 15.8:1 terhadap `#F4F4F5` |
-| `muted` | `#F4F4F5` | Latar elemen nonaktif atau selingan | Netral |
-| `mutedForeground` | `#52525B` | Teks pendukung, timestamp, placeholder (Zinc-600) | 7.1:1 terhadap `#FFFFFF` |
-| `destructive` | `#DC2626` | Tombol hapus dan penanda bahaya fatal (Red-600) | 4.6:1 terhadap `#FFFFFF` |
-| `destructiveForeground` | `#FAFAFA` | Teks di atas tombol bahaya | 4.5:1 terhadap `#DC2626` |
-| `border` | `#E4E4E7` | Garis batas komponen hairline dan pemisah | Presisi 1px |
-| `input` | `#8A8A93` | Garis batas kontrol interaktif dan input formulir | 3.42:1 terhadap `#FFFFFF`, 3.11:1 terhadap `#F4F4F5` |
-| `ring` | `#3B82F6` | Indikator fokus interaksi formulir & keyboard lintas latar | 3.68:1 (`#FFFFFF`), 5.00:1 (`#141416`) |
+| `paperWhite` | `#FFFFFF` | Kanvas dasar utama aplikasi, permukaan kartu stiker, dock latar | Dasar Putih Murni |
+| `paperSoft` | `#F6F9F8` | Latar area selingan halus, kanvas tray pengelompok modular | Netral Bersih |
+| `charcoal` | `#4B4B4B` | Teks isi reguler (body text), deskripsi modul, subtitle kartu | `8.72:1` pada `#FFFFFF` (Lulus AAA >= 7.0:1) |
+| `deepCharcoal` | `#2B2E34` | Judul seksi utama, label kartu tebal, teks navigasi utama | `13.50:1` pada `#FFFFFF` (Lulus AAA) |
+| `pencilGray` | `#6F6F6F` | Keterangan sekunder, metadata waktu, petunjuk pembantu (helper text) | `5.02:1` pada `#FFFFFF` (Lulus AA >= 4.5:1) |
+| `stickerBorder` | `#858E8B` | Garis tepi kontrol interaktif, input formulir, dan tombol stiker netral | `3.37:1` pada `#FFFFFF` (Lulus WCAG 1.4.11 >= 3.0:1) |
+| `cardBorder` | `#D6DFDC` | Garis batas struktural kartu stiker dan pembatas seksi noninteraktif | Hairline Struktural Lembut |
+| `danger` | `#C82828` | Tombol pembatalan, peringatan ketidakhadiran, status fatal | `5.54:1` pada `#FFFFFF` (Lulus AA) |
+| `dangerSoft` | `#FEECEC` | Latar soft wash pesan kesalahan dan peringatan darurat | Latar Lembut Bahaya |
+| `dangerInk` | `#A31D1D` | Teks pesan bahaya di atas latar `dangerSoft` | `6.70:1` pada `#FEECEC` (Lulus AA) |
+| `ring` | `#0B7864` | Indikator cincin fokus aksesibilitas keyboard formulir | `5.41:1` pada `#FFFFFF` |
 
 ---
 
-## 3. Geometri, Elevasi, Tipografi, dan Tata Letak
+## 3. Tipografi
 
-### Radius Sudut (Border Radius)
-Sistem radius diperluas untuk mendukung estetika Bento modern:
-- `sm: 6pt`: Lencana status (Badge), tag kecil, trigger tabs, batang sparkline MiniTrendChart.
-- `md: 8pt`: Kolom input formulir, container tabs, kotak peringatan (Alert).
-- `lg: 12pt`: Kartu konten hairline standar, wadah grup item, logo badge samping.
-- `xl: 20pt`: Kartu statistik pastel (PastelStatCard) borderless dan Card standar.
-- `xxl: 24pt`: Modul bento besar (MiniTrendChart, DarkActionCard), kanvas tablet, dan dock bawah.
-- `full: 9999pt`: Tombol pill CTA, avatar, tombol lingkaran utilitas, titik status.
+Sistem tipografi memadukan kehangatan ramah dari keluarga font sans geometris yang terbaca jernih di layar kecil hingga monitor desktop.
 
-### Elevasi Halus (Whisper Shadow)
-- **None**: Tanpa bayangan untuk kartu pastel borderless dan bingkai obsidian datar.
-- **XS (Whisper Shadow)**:
-  - iOS: `shadowColor: "#09090B"`, `shadowOffset: { width: 0, height: 1 }`, `shadowOpacity: 0.04`, `shadowRadius: 2`
-  - Android: `elevation: 1`
-  - Web: `boxShadow: "0 1px 2px rgba(9, 9, 11, 0.04)"`
-- **SM (Card & Sheet Shadow)**:
-  - iOS: `shadowColor: "#09090B"`, `shadowOffset: { width: 0, height: 1 }`, `shadowOpacity: 0.06`, `shadowRadius: 3`
-  - Android: `elevation: 2`
-  - Web: `boxShadow: "0 1px 3px rgba(9, 9, 11, 0.06)"`
+### A. Keluarga Font Resmi
+- **Display & Judul Hero**: Menggunakan font web `Nunito` (bobot 700 Bold, 800 ExtraBold, 900 Black). Fallback native mobile: `PlusJakartaSans_700Bold`. Karakteristik: sudut melengkung ramah, `letter-spacing: -0.02em`, `line-height: 1.18-1.2`.
+- **Body & Teks Antarmuka (UI)**: Menggunakan font web `Nunito Sans` (bobot 500 Medium, 600 SemiBold, 700 Bold, 800 ExtraBold). Fallback native mobile: `PlusJakartaSans_500Medium` dan `PlusJakartaSans_600SemiBold`.
+- **Label Navigasi & Tombol CTA**: Teks huruf kapital (uppercase) ukuran `14px-15px` berbobot tebal (Bold/ExtraBold) dengan `letter-spacing: 0.053em` untuk ketegasan keterbacaan stiker.
+- **Angka Finansial, Skor, dan Jam**: Wajib menyertakan properti `fontVariant: ["tabular-nums"]` (CSS `font-variant-numeric: tabular-nums`) agar seluruh deretan digit sejajar sempurna saat ditumpuk atau dibandingkan.
 
-### Tipografi Plus Jakarta Sans
-Seluruh antarmuka menggunakan keluarga font resmi **Plus Jakarta Sans** untuk kenyamanan membaca:
-- `typography.family.regular`: `PlusJakartaSans_400Regular` (bobot 400 untuk teks isi dan label sekunder).
-- `typography.family.medium`: `PlusJakartaSans_500Medium` (bobot 500 untuk label tombol dan deskripsi).
-- `typography.family.semibold`: `PlusJakartaSans_600SemiBold` (bobot 600 untuk judul kartu, tab aktif, dan teks sorotan).
-- `typography.family.bold`: `PlusJakartaSans_700Bold` (bobot 700 untuk angka metrik, judul layar, dan headline aksi).
-
-Tinggi baris (line height) disempurnakan agar lebih lega dan nyaman di mata:
-- `xs: 18pt`, `sm: 21pt`, `base: 24pt`, `lg: 27pt`, `xl: 29pt`, `xxl: 33pt`, `xxxl: 40pt`.
-
-Heading dan Angka Tabular:
-- Nilai hero statistik bento: `fontSize: 28pt`, `fontFamily: typography.family.bold`, `fontVariant: ["tabular-nums"]`.
-- Judul layar utilitas atas: `fontSize: 24pt`, `fontFamily: typography.family.bold`, `letterSpacing: -0.5`.
-- Judul kartu aksi: `fontSize: 20pt`, `fontFamily: typography.family.bold`, `letterSpacing: -0.3`.
-- Nilai kartu statistik: `fontSize: 18pt`, `fontFamily: typography.family.bold`, `fontVariant: ["tabular-nums"]`.
-- Judul seksi dan kartu standar: `fontSize: 16pt` atau `18pt`, `fontFamily: typography.family.semibold`.
-- Angka Finansial, Skor, dan Jam: Wajib menyertakan `fontVariant: ["tabular-nums"]` agar seluruh digit angka sejajar vertikal saat dibandingkan.
-
-### Token Tata Letak dan Ruang Napas (Layout Tokens)
-Untuk menjaga konsistensi jarak antar komponen di berbagai ukuran layar:
-- `layout.mobilePaddingX`: `20pt` (jarak horizontal tepi layar ponsel).
-- `layout.tabletPaddingX`: `32pt` (jarak horizontal tepi layar tablet).
-- `layout.tabletPaddingY`: `24pt` (jarak vertikal tepi kanvas tablet).
-- `layout.sectionGap`: `24pt` (jarak antar seksi konten).
-- `layout.bentoGap`: `18pt` (jarak antar modul bento).
-- `layout.cardPadding`: `20pt` (ruang dalam kartu standar).
-- `layout.heroPadding`: `24pt` (ruang dalam kartu hero dan aksi utama).
-- `layout.scrollBottomPad`: `48pt` (ruang napas bawah scroll agar tidak tertutup dock).
-
-### Transisi dan Gerak Halus (Motion System)
-- **SpringPressable**: Feedback sentuhan responsif dengan animasi pegas alami (`scale: 1 -> 0.975 -> 1`) dan opasitas `0.94` saat disentuh, tanpa jeda visual.
-- **FadeSlideView**: Transisi perpindahan halaman dan modul dengan kombinasi fade (`opacity: 0.2 -> 1`) dan slide halus vertikal (`translateY: 8 -> 0`) berdurasi `220ms` menggunakan kurva `Easing.out(Easing.cubic)`.
-- **Navigasi Layar**: Stack navigasi berpindah dengan animasi `fade` `220ms`, sementara layar detail seperti notifikasi, pengumuman, dan obrolan menggunakan transisi geser dari kanan (`slide_from_right`).
+### B. Skala Teks & Baris (Text Scale)
+- `displayHero`: `36px-48px` (desktop hingga `56px-64px`), bobot 800/900, `line-height: 1.18`.
+- `titleLg`: `24px-28px`, bobot 700/800, `line-height: 1.2`.
+- `titleMd`: `20px-22px`, bobot 700, `line-height: 1.25`.
+- `titleSm`: `16px-18px`, bobot 600/700, `line-height: 1.3`.
+- `body`: `15px-16px`, bobot 500/600, `line-height: 1.5`.
+- `caption`: `13px-14px`, bobot 500/600, `line-height: 1.4`.
+- `badgeLabel`: `12px-13px`, bobot 700, huruf kapital, `letter-spacing: 0.05em`.
 
 ---
 
-## 4. Katalog Komponen Bento Baru
+## 4. Geometri, Elevasi, dan Sistem Gerak
 
-1. **ResponsiveShell**
-   - Rangka aplikasi adaptif yang berpindah mulus berdasarkan lebar layar (`useWindowDimensions()`).
-   - Mode Tablet (lebar >= 768px): Dark Obsidian Left Rail (#141416) selebar 72px dengan padding vertikal 20pt, logo badge krem "NS" di atas, deretan ikon navigasi vertikal di tengah dengan pill sorotan saat aktif, serta tombol keluar akun di bagian bawah. Tablet outer frame memiliki padding 16pt dan gap 12pt. Kanvas konten putih (#FFFFFF) dilengkapi transisi halus `FadeSlideView` saat berpindah navigasi.
-   - Mode Ponsel (lebar < 768px): Kanvas konten putih penuh (#FFFFFF) dengan Floating Dark Bottom Dock (#141416) setinggi 64pt ber-radius 24pt, margin horizontal 20pt, margin bawah 14pt (atau 22pt di iOS), serta padding horizontal 12pt yang menampilkan hingga 5 ikon navigasi dan indikator titik aktif Ice Blue.
-2. **TopUtilityBar**
-   - Bilah utilitas atas layar yang bersih dan ringkas.
-   - Menggunakan padding responsif: padding horizontal 32pt di tablet dan 20pt di ponsel, padding atas 24pt di tablet dan 16pt di ponsel, padding bawah 14pt, dan gap 12pt.
-   - Sisi kiri: Judul tebal 24pt dengan letter-spacing -0.5, subjudul opsional, serta slot aksi kiri (misalnya tombol kembali).
-   - Sisi kanan: Tombol bundar 44x44pt warna Pill Surface dengan `SpringPressable` untuk notifikasi (dilengkapi dot merah penanda pesan baru) dan pengumuman, serta Profile Pill dengan avatar ringkas dan nama depan pengguna.
-3. **PastelStatCard**
-   - Kartu metrik bento borderless dengan radius 20pt, padding 20pt, minHeight 168pt, dan struktur fleksibel seimbang (`flex: 1`, `alignSelf: stretch`, `justifyContent: space-between`).
-   - Pilihan nuansa pastel: `iceBlue`, `lavender`, `mint`, dan `butter`.
-   - Menampilkan angka nilai besar 18pt tebal tabular, label keterangan abu-abu gelap (#3F3F46), kotak ikon putih 36x36pt di sudut kiri bawah, serta persentase atau teks tren dengan warna kontras AA di sisi kanan. Menggunakan `SpringPressable` saat dapat ditekan.
-4. **MiniTrendChart**
-   - Kartu tren interaktif bernuansa Soft Ice Blue (#EAF3FE) ber-radius 24pt dengan padding 24pt, minHeight 232pt, dan penataan seimbang (`justifyContent: space-between`).
-   - Menampilkan angka metrik utama 28pt tebal tabular, keterangan subjudul, serta lencana callout obsidian di sudut kanan atas.
-   - Grafik batang sparkline murni dibangun menggunakan React Native View setinggi 76pt dengan batang selebar 18pt dan radius 6pt warna Ice Blue Bar dan aksen khusus pada batang data terakhir.
-   - Baris pengalih periode waktu (Period Switcher) di bagian bawah dengan target sentuh aman minimal 44pt menggunakan `SpringPressable`.
-5. **DarkActionCard**
-   - Kartu aksi utama bernuansa Obsidian gelap (#141416) dengan radius 24pt, padding 24pt, minHeight 220pt, dan `justifyContent: space-between`.
-   - Dihiasi dua garis aksen geometris halus di sudut kanan bawah tanpa menghalangi interaksi sentuh.
-   - Memuat tag label opsi di atas judul, judul tebal putih 20pt, paragraf deskripsi yang jelas, serta tombol pill Ice Blue CTA `SpringPressable` yang mudah ditekan.
-6. **DarkIconRow**
-   - Baris daftar informasi dan transaksi dengan tinggi minimal 64pt, padding vertikal 12pt, dan padding horizontal 4pt menggunakan `SpringPressable`.
-   - Bagian kiri memuat kotak ikon gelap 40x40pt ber-radius 12pt dengan ikon putih.
-   - Bagian tengah memuat judul dan subjudul yang fleksibel terpotong rapi.
-   - Bagian kanan memuat teks angka utama tabular serta label status semantik dengan rasio kontras warna yang aman.
+### A. Radius Sudut (Border Radius)
+- `sm: 8px`: Lencana status (Badge), tag metadata kecil, batang sparkline mini.
+- `md/lg: 12px`: Tombol kontrol, kolom input formulir, segmented pill switcher, item baris navigasi rail.
+- `xl: 16px`: Kartu konten standar (Flat Sticker Cards), kartu ringkasan metrik.
+- `xxl: 20px`: Modul bento besar, kartu aksi utama (Deep Navy Action Card), modal dialog, floating bottom dock.
+- `full: 9999px`: Pill tag status, avatar profil, tombol bulat utilitas.
+
+### B. Garis Tepi & Taktil Bibir Bawah (Solid Border & Bottom Lip)
+- **Tanpa Drop Shadow Buram**: Seluruh bayangan kabur (diffuse blur) dihilangkan demi estetika kertas bersih.
+- **Border Solid Stiker Kontrol**: Border solid 2px (`borderWidth: 2`, warna `#858E8B` untuk netral atau `#096857` untuk teal).
+- **Tactile Bottom Lip**: Kontrol interaktif utama (tombol CTA, floating dock, kartu klikable) dilengkapi bibir bawah setebal 4px (`borderBottomWidth: 4`).
+- **Efek Tekan (Pressed State)**: Saat ditekan, tombol bergeser turun vertikal 2px (`transform: [{ translateY: 2 }]`) dengan pengurangan ketebalan bibir bawah menjadi 2px (`borderBottomWidth: 2`), menciptakan sensasi fisik menekan tombol stiker mainan.
+
+### C. Sistem Gerak Terkendali (Restrained Motion)
+- **Umpan Balik Taktil**: Penekanan tombol menggunakan transisi instan tanpa jeda visual (`scale: 0.98`, `translateY: 2`).
+- **Pengungkapan Halus (Subtle Reveal)**: Perpindahan modul atau tampilan baru masuk dengan transisi opasitas dan pergeseran vertikal maksimal 8px (`opacity: 0 -> 1`, `translateY: 8px -> 0px`) berdurasi 180-220ms.
+- **Bebas Animasi Loop**: Menghindari elemen berputar atau memantul terus-menerus yang mengalihkan konsentrasi pengguna.
 
 ---
 
-## 5. Primitif Komponen shadcn/ui yang Dipertahankan
+## 5. Komponen Kunci Classroom Paper + Sticker
 
-1. **Button**: Varian `default`, `secondary`, `outline`, `ghost`, `destructive`, `link`. Tap target minimal 44pt.
-2. **Card**: Pembungkus kartu berstruktur (`CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`).
-3. **Badge**: Lencana status semantik (`default`, `secondary`, `outline`, `destructive`, `success`, `warning`, `info`, `neutral`).
-4. **Input dan Label**: Formulir dengan border 1px, tap target 44pt, serta indikator fokus yang tegas.
-5. **Tabs**: Pengalih segmen dengan rail netral dan trigger kartu aktif berbayang halus.
-6. **Alert**: Kotak informasi peringatan dan pengumuman kontekstual.
-7. **Avatar**: Inisial pengguna berlatar netral dengan ukuran `sm`, `md`, `lg`.
-8. **Separator**: Garis pemisah hairline 1px untuk membatasi item tanpa menambah tumpukan kartu.
-9. **Sheet (ModalSheet)**: Lembar dialog interaktif dari bawah dengan latar belakang redup.
-10. **Skeleton**: Wadah animasi pemuatan data yang ringan dan halus.
-11. **ChildSwitcher**: Pengalih anak asuh yang ramah sentuhan.
-12. **StateView**: Tampilan status kosong (empty), sedang memuat (loading), atau gagal koneksi (error).
+1. **Primary CTA (Classroom Teal Button)**
+   - Latar Classroom Teal (`#0B7864`), border solid 2px dan bottom lip 4px Teal Deep (`#096857`).
+   - Teks warna Paper White (`#FFFFFF`) huruf kapital tebal berjarak huruf lega.
+   - Status ditekan: bergeser turun 2px dengan warna Teal Deep.
+2. **Outlined Secondary CTA (Warm Tangerine Button)**
+   - Latar Paper White (`#FFFFFF`) atau Tangerine Soft (`#FFF0E8`), border solid 2px dan bottom lip 4px Tangerine Ink (`#B94812`).
+   - Teks warna Tangerine Ink (`#B94812`) huruf kapital tebal.
+3. **White Paper Left Rail (Desktop & Tablet)**
+   - Latar Paper White (`#FFFFFF`), border samping solid 2px Card Structural Border (`#D6DFDC`).
+   - Lebar 72px (mode ringkas) atau 232px (mode luas).
+   - Bagian atas memuat badge inisial "NS" berlatar Classroom Teal dengan teks putih.
+   - Item menu aktif menggunakan latar Mist Teal (`#D8F5EE`), border Classroom Teal (`#0B7864`), dan ikon Classroom Teal.
+4. **Mobile Floating White Paper Sticker Dock**
+   - Latar Paper White (`#FFFFFF`), border solid 2px (`#858E8B`), bottom lip 4px (`#858E8B`), radius sudut 20px.
+   - Mengambang di atas batas bawah layar dengan jarak aman area sentuh.
+   - Menampilkan ikon bergaris tebal dengan penanda aktif titik atau pill Mist Teal.
+5. **Flat Sticker Cards**
+   - Kartu datar berlatar Paper White (`#FFFFFF`) atau palet soft wash (`#D8F5EE`, `#FFF0E8`, `#EBF2FA`).
+   - Border solid 2px Card Structural Border (`#D6DFDC`) dengan radius 16px.
+   - Menampilkan metrik tebal tabular, label arang gelap, dan kotak ikon bergaris tebal (`stroke-width: 2.4`).
+6. **Deep Navy Action Card**
+   - Modul aksi kontras tinggi berlatar Deep Navy (`#12263A`) dengan border solid 2px Deep Navy dan radius 20px.
+   - Teks judul putih tajam (`15.4:1`), deskripsi sejuk, serta tombol aksi pill berlatar Mist Teal (`#D8F5EE`) dengan teks Classroom Teal tebal.
+7. **Full-Bleed Teal Footer Band**
+   - Bagian penutup bawah situs landing atau lembar panduan berlatar penuh Teal Deep (`#096857`).
+   - Teks keterangan putih bersih dipadukan dengan tautan navigasi berlatar Mist Teal (`#D8F5EE`) kontras tinggi (`5.82:1`).
 
 ---
 
-## 6. Aturan Aksesibilitas dan Anti-Clutter
+## 6. Guardrail Teknis React Native Web
 
-1. **Larangan Penumpukan Kartu (No Card Nesting)**
-   Tidak menempatkan kartu di dalam kartu pastel lainnya. Gunakan pembagian grid bento horizontal atau vertikal yang sejajar, atau manfaatkan `Separator` dan `DarkIconRow` untuk daftar item.
-2. **Jaminan Target Sentuh Aman (Minimum 44pt)**
-   Setiap elemen interaktif (tombol, tab, pemilih periode, deretan navigasi) wajib memiliki dimensi fisik atau area sentuh efektif minimal 44pt x 44pt (menggunakan `minHeight: 44`, `minWidth: 44`, atau `hitSlop`).
-3. **Kepatuhan Kontras Warna WCAG 2.1 AA**
-   Seluruh teks di atas kanvas putih, kartu pastel, maupun bingkai obsidian gelap wajib memiliki rasio kontras minimal 4.5:1. Tidak ada warna abu-abu pudar yang sulit dibaca.
-4. **Bahasa Indonesia Baku dan Natural**
-   - Salam personal: "Selamat pagi, Ibu Siti"
-   - Tindakan spesifik: "Lihat Rincian", "Ajukan Izin", "Unduh Tagihan", "Konfirmasi Kehadiran"
-   - Format mata uang: `Rp 250.000` dengan font angka tabular
-   - Format tanggal Indonesia: `Senin, 24 November 2026`
+Untuk memastikan rendering responsif yang mulus pada peramban web desktop, tablet, dan ponsel native:
+
+1. **PastelStatCard pada React Native Web**
+   - Wajib menghilangkan properti `flexShrink: 0` pada elemen pembungkus (wrapper).
+   - Wajib menyertakan properti `minWidth: 0` dan `overflow: "hidden"` pada kontainer kartu agar teks panjang tidak meluap keluar atau mematahkan grid flexbox pada Safari dan Chromium.
+2. **StaffDashboardScreen pada Tablet & Desktop**
+   - Area kontainer utama wajib meregang penuh (`alignSelf: "stretch"`, `flex: 1`).
+   - Dilarang menyematkan tinggi statis (fixed height seperti `height: 800`) yang menyebabkan bilah gulir ganda (double scrollbar) atau pemotongan konten pada layar vertikal pendek.
+3. **Target Sentuh & Aksesibilitas Formulir**
+   - Seluruh input dan tombol mempertahankan area interaktif minimal 44pt x 44pt (`minHeight: 44`, `minWidth: 44`).
+   - Garis batas input formulir menggunakan `stickerBorder` (`#858E8B`) dengan rasio kontras `3.37:1` pada kanvas putih, memenuhi regulasi WCAG 1.4.11 untuk kontrol interaktif.
+   - Cincin fokus keyboard menggunakan Classroom Teal (`#0B7864`) dengan ketebalan 2px dan jarak offset 2px.
+
+---
+
+## 7. Format Penulisan & Bahasa Indonesia
+
+1. **Bebas Karakter Em Dash**
+   Seluruh dokumentasi dan teks antarmuka dilarang menggunakan karakter em dash. Gunakan tanda titik dua, koma, tanda kurung, atau struktur kalimat langsung Bahasa Indonesia yang lugas.
+2. **Pola Salinan Antarmuka Baku**
+   - Sapaan hangat personal: "Selamat pagi, Ibu Siti"
+   - Tindakan spesifik lugas: "Konfirmasi Kehadiran", "Unduh Laporan", "Kirim Pengumuman", "Buka Kalender"
+   - Format mata uang: `Rp 250.000` dengan font angka tabular.
+   - Format penanggalan Indonesia: `Senin, 30 November 2026`.

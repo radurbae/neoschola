@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1024, initial-scale=1">
+<title>NeoSchola Bento UI Motion Grid (Simulasi Data Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --acc:#2563EB;
+  --acc2:#1D4ED8;
+  --acc-soft:#60A5FA;
+  --tint:#DBEAFE;
+  --tint-soft:#EFF6FF;
+  --bg:#F7F7F5;
+  --tray:#EEEEEA;
+  --ink:#141416;
+  --mut:#52525B;
+  --mut-dark:#D4D4D8;
+  --ok:#15803D;
+  --ok-bg:#DCFCE7;
+  --warn:#92400E;
+  --warn-bg:#FEF3C7;
+}
+html,body{
+  width:100%;
+  height:100%;
+  min-width:1024px;
+  min-height:768px;
+  background:var(--bg);
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+body{
+  font-family:'Plus Jakarta Sans','Inter',system-ui,-apple-system,sans-serif;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum","cv11","ss01";
+  letter-spacing:-0.01em;
+}
+#root{
+  position:relative;
+  width:1024px;
+  height:768px;
+  flex:none;
+  overflow:hidden;
+  background:var(--bg);
+}
+.t{position:absolute;border-radius:22px;background:var(--tray);overflow:hidden}
+.t.w{background:#FFFFFF;box-shadow:0 1px 2px rgba(20,20,30,.05),0 8px 24px rgba(20,20,30,.05)}
+.t.d{background:#141416;color:#FFFFFF;box-shadow:0 2px 6px rgba(20,20,30,.12),0 10px 24px rgba(20,20,30,.08)}
+.in{position:absolute;inset:0}
+.c{background:#FFFFFF;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 4px 14px rgba(20,20,30,.05)}
+.row{display:flex;align-items:center}
+.sp{flex:1}
+.lbl{font-size:9px;color:var(--mut);font-weight:500}
+.h{font-size:11px;font-weight:600;color:var(--ink)}
+.av{border-radius:50%;color:#FFFFFF;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.rl{display:inline-flex;vertical-align:top;overflow:hidden;height:1.2em;line-height:1.2em}
+.rc{display:inline-block;height:1.2em;overflow:hidden;position:relative}
+.rc b{display:block;height:1.2em;line-height:1.2em;font-weight:inherit}
+svg{display:block}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const A='#2563EB', A2='#1D4ED8';
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const mix=(a,b,p)=>a+(b-a)*p;
+const expo=p=>p<=0?0:p>=1?1:(1-Math.pow(2,-10*p))/(1-Math.pow(2,-10));
+const sprRaw=p=>1-Math.exp(-6.5*p)*(Math.cos(9.86*p)+(6.5/9.86)*Math.sin(9.86*p));
+const spring=p=>p<=0?0:p>=1?1:sprRaw(p)/sprRaw(1);
+const soft=p=>{const f=q=>1-Math.exp(-7*q)*(1+7*q);return p<=0?0:p>=1?1:f(p)/f(1)};
+const io=p=>{p=clamp(p);return p<.5?16*p**5:1-Math.pow(-2*p+2,5)/2};
+const md=(k,n)=>((k%n)+n)%n;
+
+function st(t,P,o){const x=t-o;if(x<0)return {k:0,l:0,pre:1};const k=Math.floor(x/P);return {k,l:x-k*P,pre:0}}
+function st2(t,P,o){const x=t-o;if(x<0)return {k:0,l:99};const k=Math.floor(x/P)+1;return {k,l:x-(k-1)*P}}
+function tw(t,P,o,vals,dur,e=spring){const {k,l}=st2(t,P,o);const a=vals[md(k-1,vals.length)],b=vals[md(k,vals.length)];return mix(a,b,e(clamp(l/dur)))}
+function hexmix(a,b,p){
+  const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16)),pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16));
+  return `rgb(${pa.map((v,i)=>Math.round(mix(v,pb[i],p))).join(',')})`;
+}
+function roll(f,to,l,dur=.7,stg=.045){
+  const n=Math.max(f.length,to.length);f=f.padStart(n,' ');to=to.padStart(n,' ');let s='';
+  for(let i=0;i<n;i++){
+    const a=f[i],b=to[i],p=spring(clamp((l-i*stg)/dur));
+    const da=/\d/.test(a),db=/\d/.test(b);
+    if(da&&db){
+      const y=mix(+a,+b,p);
+      s+=`<span class="rc"><span style="display:block;transform:translateY(${-y*1.2}em)">${[0,1,2,3,4,5,6,7,8,9].map(d=>`<b style="height:1.2em">${d}</b>`).join('')}</span></span>`;
+    } else if(a===b){
+      s+=a===' '?'':`<span class="rc">${a}</span>`;
+    } else {
+      const pe=expo(clamp((l-i*stg)/(dur*.6)));
+      if(a===' '&&!db){s+=`<span class="rc" style="opacity:${pe}">${b}</span>`;continue;}
+      const w=a===' '?pe:b===' '?1-pe:1;
+      s+=`<span class="rc" style="max-width:${w*0.7}em"><span style="display:block;transform:translateY(${-pe*1.2}em)"><b style="height:1.2em;opacity:${1-pe}">${a===' '?'&nbsp;':a}</b><b style="height:1.2em;opacity:${pe}">${b===' '?'&nbsp;':b}</b></span></span>`;
+    }
+  }
+  return `<span class="rl">${s}</span>`;
+}
+function rollV(t,P,o,vals,fmt,dur,stg){
+  const {k,l}=st2(t,P,o);const a=vals[md(k-1,vals.length)],b=vals[md(k,vals.length)];
+  return roll(fmt(a),fmt(b),l,dur,stg);
+}
+const chkPath=(p,c='#fff',s=10,w=3.2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${1-p}"/></svg>`;
+
+const ic={
+  logo:()=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="7" fill="${A}"/><path d="M7 16.5V7.5L12 13L17 7.5V16.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  sun:(c,s=12,r=0)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" style="transform:rotate(${r}deg)"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>`,
+  file:(c='#141416')=>`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg>`,
+  search:(c='#52525B')=>`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>`,
+  bell:(c)=>`<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>`,
+  shield:(c)=>`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.5-3 8.2-7 9.5-4-1.3-7-5-7-9.5V6l7-3z"/></svg>`,
+  save:(c='#fff')=>`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 012-2h9l4 4v12a2 2 0 01-2 2H7a2 2 0 01-2-2V5z"/><path d="M9 3v5h6V3"/><path d="M8 21v-6h8v6"/></svg>`,
+  receipt:(c='#2563EB')=>`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>`
+};
+
+const AVC=['#2563EB','#141416','#15803D','#1D4ED8','#B45309','#0F766E'];
+const STAF=[
+  ['Ani','BA'],['Budi','PB'],['Sari','BS'],['Eko','PE'],['Maya','BM'],['Hendra','PH']
+];
+const av=(item,s,extra='')=>{
+  const idx=STAF.indexOf(item);
+  return `<div class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.36)}px;background:${AVC[md(idx,AVC.length)]};${extra}">${item[1]}</div>`;
+};
+
+const W={};
+
+// Col 1: hero, roles, presensi, week, tasks
+W.hero=(t)=>{
+  const vals=[92.9,96.4,89.3,96.4];
+  const P=3.6,o=1.8;
+  const pct=tw(t,P,o,vals,.8,spring);
+  const hadir=tw(t,P,o,[26,27,25,27],.8,spring);
+  const r=36,C=2*Math.PI*r;
+  const ringV=clamp(pct/100);
+  return `<div class="in" style="padding:14px;display:flex;flex-direction:column">
+    <div class="row" style="gap:7px">
+      <div style="width:20px;height:20px;border-radius:6px;background:#FAF3DF;color:#141416;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;letter-spacing:-.02em;flex:none">NS</div>
+      <span style="font-size:12.5px;font-weight:700;letter-spacing:-.02em;color:#fff">NeoSchola</span>
+    </div>
+    <div style="margin-top:6px;font-size:9.5px;font-weight:500;color:#D4D4D8">SDN Nusantara Harapan</div>
+    <div style="margin-top:5px">
+      <span style="display:inline-block;font-size:8px;font-weight:600;color:#E4E4E7;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:2.5px 7px">Simulasi Data Demo</span>
+    </div>
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;margin-top:4px">
+      <div style="position:relative;width:88px;height:88px">
+        <svg width="88" height="88" viewBox="0 0 88 88" style="transform:rotate(-90deg)">
+          <circle cx="44" cy="44" r="${r}" stroke="rgba(255,255,255,.14)" stroke-width="6.5" fill="none"/>
+          <circle cx="44" cy="44" r="${r}" stroke="${A}" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-dasharray="${C*ringV} ${C}"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+          <div style="font-size:15.5px;font-weight:700;letter-spacing:-.5px;color:#fff">${rollV(t,P,o,vals,v=>v.toFixed(1).replace('.',',')+'%',.7,.04)}</div>
+          <div style="font-size:7.5px;color:#D4D4D8;margin-top:1px">Hadir</div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="font-size:8.5px;color:#D4D4D8">
+      <span>${Math.round(hadir)}/28 siswa 4A</span>
+      <span class="sp"></span>
+      <span style="color:#93C5FD;font-weight:600">Kelas 1A - 6B</span>
+    </div>
+  </div>`;
+};
+
+W.roles=(t)=>{
+  const opts=['Wali','Guru','Mapel','TU'];
+  const x=tw(t,2.8,1.5,[0,1,3,2],.75,spring);
+  const wPill=(200-22-6)/4;
+  return `<div class="in" style="padding:11px">
+    <div style="position:relative;height:32px;background:#E2E2DC;border-radius:12px;padding:3px">
+      <div style="position:absolute;top:3px;left:${3+x*wPill}px;width:${wPill}px;height:26px;border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08),0 3px 8px rgba(0,0,0,.06)"></div>
+      <div class="row" style="position:relative;height:26px">${opts.map((o,i)=>{
+        const on=clamp(1-Math.abs(x-i));
+        return `<div style="flex:1;text-align:center;font-size:9.5px;font-weight:${on>.5?650:500};color:${hexmix('#52525B','#141416',on)}">${o}</div>`;
+      }).join('')}</div>
+    </div>
+  </div>`;
+};
+
+W.presensi=(t)=>{
+  const vals=[26,27,25,27];
+  const P=3.6,o=1.8;
+  const v=tw(t,P,o,vals,.75,spring);
+  const {k,l}=st2(t,P,o);
+  const izinVals=[2,1,2,1],sakitVals=[0,0,1,0];
+  const iz=izinVals[md(k,4)],sk=sakitVals[md(k,4)];
+  const izP=izinVals[md(k-1,4)],skP=sakitVals[md(k-1,4)];
+  const pNote=soft(clamp(l/.45));
+  return `<div class="in" style="padding:14px;display:flex;flex-direction:column">
+    <div class="row">
+      <span class="h">Presensi Kelas 4A</span>
+      <span class="sp"></span>
+      <span style="font-size:8px;font-weight:600;color:${A2};background:var(--tint);border-radius:6px;padding:2px 6px">Pagi</span>
+    </div>
+    <div style="margin-top:10px;display:flex;align-items:baseline;gap:4px">
+      <span style="font-size:24px;font-weight:700;letter-spacing:-.8px;line-height:1">${rollV(t,P,o,vals,n=>String(n),.7,.05)}</span>
+      <span style="font-size:12px;font-weight:600;color:var(--mut)">/28 Hadir</span>
+    </div>
+    <div style="height:5px;border-radius:3px;background:#DCDCD6;margin-top:10px;overflow:hidden">
+      <div style="height:100%;width:${(v/28)*100}%;border-radius:3px;background:linear-gradient(90deg,${A},${A2})"></div>
+    </div>
+    <div class="sp"></div>
+    <div style="position:relative;height:13px;font-size:8.5px;color:var(--mut)">
+      <div style="position:absolute;inset:0;opacity:${1-pNote}">${izP} izin · ${skP} sakit · 0 alpa</div>
+      <div style="position:absolute;inset:0;opacity:${pNote}">${iz} izin · ${sk} sakit · 0 alpa</div>
+    </div>
+  </div>`;
+};
+
+W.week=(t)=>{
+  const days=[['Sen',9],['Sel',10],['Rab',11],['Kam',12],['Jum',13]];
+  const x=tw(t,2.4,2.0,[0,2,4,1,3],.8,spring);
+  const wDay=180/5;
+  return `<div class="in" style="padding:12px 10px">
+    <div class="row" style="padding:0 4px">
+      <span class="h" style="font-size:10px">November 2026</span>
+      <span class="sp"></span>
+      <span class="lbl">Mgg 46</span>
+    </div>
+    <div style="position:relative;margin-top:8px;height:38px">
+      <div style="position:absolute;top:0;left:${x*wDay}px;width:${wDay}px;height:38px;border-radius:10px;background:${A};box-shadow:0 4px 10px rgba(37,99,235,.32)"></div>
+      <div class="row" style="position:relative;height:38px">${days.map(([d,num],i)=>{
+        const on=clamp(1-Math.abs(x-i));
+        return `<div style="flex:1;text-align:center;line-height:1.25">
+          <div style="font-size:7.5px;font-weight:500;color:${hexmix('#52525B','#DBEAFE',on)}">${d}</div>
+          <div style="font-size:10.5px;font-weight:650;color:${hexmix('#141416','#FFFFFF',on)}">${num}</div>
+        </div>`;
+      }).join('')}</div>
+    </div>
+  </div>`;
+};
+
+W.tasks=(t)=>{
+  const T=['Buka presensi 4A','Cek surat izin Raka','Verifikasi SPP masuk','Kirim rekap ke TU'];
+  const P=5.8,o=1.6;
+  const {l}=st(t,P,o);
+  const reset=1-soft(clamp((l-4.7)/.65));
+  let cntHtml='2';
+  if(l>=.8&&l<2.0)cntHtml=roll('2','3',l-.8,.55);
+  else if(l>=2.0&&l<4.7)cntHtml=roll('3','4',l-2.0,.55);
+  else if(l>=4.7)cntHtml=roll('4','2',l-4.7,.65);
+  return `<div class="in" style="padding:14px">
+    <div class="row">
+      <span class="h">Checklist Staf</span>
+      <span class="sp"></span>
+      <span class="lbl">${cntHtml} dari 4 selesai</span>
+    </div>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">${T.map((tx,i)=>{
+      let q=1,ch=1,sk=1;
+      if(i>=2){
+        const start=i===2?.8:2.0;
+        q=clamp((l-start)/.45)*reset;
+        ch=expo(clamp((l-start-.12)/.35))*reset;
+        sk=expo(clamp((l-start-.18)/.45))*reset;
+      }
+      const pp=i<2?1:spring(q);
+      return `<div class="c row" style="height:30px;padding:0 9px;gap:8px;border-radius:10px">
+        <div style="width:15px;height:15px;border-radius:5px;position:relative;flex:none;box-shadow:inset 0 0 0 1.5px ${hexmix('#D4D4CF',A,clamp(q*2))}">
+          <div style="position:absolute;inset:0;border-radius:5px;background:${A};transform:scale(${pp})"></div>
+          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">${chkPath(ch,'#fff',9)}</div>
+        </div>
+        <span style="position:relative;font-size:9px;font-weight:560;color:${hexmix('#141416','#52525B',sk)};white-space:nowrap">${tx}<i style="position:absolute;left:0;top:52%;height:1.2px;background:#52525B;width:${sk*100}%"></i></span>
+      </div>`;
+    }).join('')}</div>
+  </div>`;
+};
+
+// Col 2: clock, streak, izin, akses, guru_aktif
+W.clock=(t)=>{
+  const P=3.0,o=1.4;
+  const mins=[10,11,12,13,14,15,16,17];
+  const sisa=[15,14,13,12,11,10,9,8];
+  return `<div class="in" style="padding:14px;display:flex;flex-direction:column">
+    <div class="row">
+      <span class="lbl" style="font-weight:600;color:#141416">Gerbang Pagi</span>
+      <span class="sp"></span>
+      ${ic.sun('#D97706',13,t*20)}
+    </div>
+    <div style="font-size:29px;font-weight:700;letter-spacing:-1.2px;margin-top:12px;line-height:1">07:${rollV(t,P,o,mins,v=>String(v),.7,.05)}</div>
+    <div class="lbl" style="margin-top:6px">Senin, 9 Nov</div>
+    <div class="sp"></div>
+    <div class="row" style="font-size:9px;font-weight:600;gap:5px">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span>
+      <span>WIB</span>
+      <span class="lbl">· ${rollV(t,P,o,sisa,v=>String(v),.6,.04)} mnt masuk</span>
+    </div>
+  </div>`;
+};
+
+W.streak=(t)=>{
+  const P=7.0,o=1.6;
+  const {l}=st(t,P,o);
+  const lit=[0,1,2,3,4,5,6].map(i=>l-.3-i*.7);
+  const reset=1-soft(clamp((l-6.1)/.6));
+  const vals=[95.2,96.4,96.8,97.1];
+  const dL=['S','S','R','K','J','S','M'];
+  return `<div class="in" style="padding:14px;display:flex;flex-direction:column">
+    <div class="lbl">Kehadiran 7 Hari</div>
+    <div style="font-size:20px;font-weight:700;margin-top:4px;letter-spacing:-.6px">${rollV(t,3.5,1.6,vals,v=>v.toFixed(1).replace('.',',')+'%',.7,.04)}</div>
+    <div class="sp"></div>
+    <div class="row" style="gap:3.5px">${lit.map((x,i)=>{
+      const p=spring(clamp(x/.5))*reset;
+      return `<div style="flex:1;height:20px;position:relative;border-radius:5px;background:#E0E0DA;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:600;color:var(--mut)">
+        <span>${dL[i]}</span>
+        <div style="position:absolute;inset:0;border-radius:5px;background:${A};transform:scale(${p});opacity:${clamp(p*1.5)};display:flex;align-items:center;justify-content:center;color:#fff;font-size:7px;font-weight:650">${dL[i]}</div>
+      </div>`;
+    }).join('')}</div>
+  </div>`;
+};
+
+W.izin=(t)=>{
+  const P=4.8,o=1.8;
+  const {l}=st(t,P,o);
+  const app=soft(clamp((l-1.4)/.55))*(1-soft(clamp((l-4.0)/.55)));
+  const chk=clamp((l-1.55)/.45)*(1-soft(clamp((l-4.0)/.45)));
+  return `<div class="in" style="padding:12px;display:flex;flex-direction:column">
+    <div class="row">
+      <span class="h" style="font-size:10px">Izin Berbukti</span>
+      <span class="sp"></span>
+      <span style="position:relative;display:inline-block;width:54px;height:16px">
+        <span style="position:absolute;right:0;top:0;font-size:7.5px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:5px;padding:2px 5px;opacity:${1-app}">Menunggu</span>
+        <span style="position:absolute;right:0;top:0;font-size:7.5px;font-weight:600;color:var(--ok);background:var(--ok-bg);border-radius:5px;padding:2px 5px;opacity:${app};display:inline-flex;align-items:center;gap:2.5px">${chkPath(chk,'#15803D',8,3)}Disetujui</span>
+      </span>
+    </div>
+    <div class="c" style="padding:9px;margin-top:8px">
+      <div style="font-size:10px;font-weight:650">Raka Pratama · 4A</div>
+      <div class="row" style="gap:5px;margin-top:5px">
+        ${ic.file(A)}
+        <span style="font-size:8.5px;color:var(--mut);font-weight:500">Surat dokter.jpg</span>
+      </div>
+    </div>
+    <div class="sp"></div>
+    <div style="position:relative;height:13px;font-size:8px;font-weight:550">
+      <div style="position:absolute;inset:0;color:var(--mut);opacity:${1-app}">Menunggu verifikasi guru</div>
+      <div style="position:absolute;inset:0;color:${A2};opacity:${app}">Sinkron ke presensi 4A</div>
+    </div>
+  </div>`;
+};
+
+W.akses=(t)=>{
+  const roles=['Wali Murid','Wali Kelas','Admin TU'];
+  const descs=['Data anak pribadi','Kelola kelas ampu','Tagihan & kuitansi'];
+  const P=3.0,o=2.0;
+  const {k,l}=st2(t,P,o);
+  const p=soft(clamp(l/.45));
+  const cur=md(k,3),prv=md(k-1,3);
+  const x=tw(t,P,o,[0,1,2],.75,spring);
+  return `<div class="in" style="padding:13px;display:flex;flex-direction:column">
+    <div class="row" style="gap:5px">
+      ${ic.shield('#60A5FA')}
+      <span style="font-size:9.5px;font-weight:650;color:#fff">Mode Terisolasi</span>
+    </div>
+    <div style="position:relative;height:24px;margin-top:12px;background:rgba(255,255,255,.09);border-radius:8px;padding:2px">
+      <div style="position:absolute;top:2px;left:${2+x*40}px;width:40px;height:20px;border-radius:6px;background:${A}"></div>
+      <div class="row" style="position:relative;height:20px;font-size:7.5px;font-weight:600">
+        ${['Wali','Guru','TU'].map((r,i)=>`<span style="flex:1;text-align:center;color:${hexmix('#D4D4D8','#FFFFFF',clamp(1-Math.abs(x-i)))}">${r}</span>`).join('')}
+      </div>
+    </div>
+    <div style="position:relative;height:28px;margin-top:10px">
+      <div style="position:absolute;inset:0;opacity:${1-p}">
+        <div style="font-size:10px;font-weight:650;color:#fff">${roles[prv]}</div>
+        <div style="font-size:8px;color:#D4D4D8;margin-top:2px">${descs[prv]}</div>
+      </div>
+      <div style="position:absolute;inset:0;opacity:${p}">
+        <div style="font-size:10px;font-weight:650;color:#fff">${roles[cur]}</div>
+        <div style="font-size:8px;color:#D4D4D8;margin-top:2px">${descs[cur]}</div>
+      </div>
+    </div>
+  </div>`;
+};
+
+W.guru_aktif=(t)=>{
+  const P=2.6,o=2.2;
+  const {k,l}=st(t,P,o);
+  const e=spring(clamp(l/.75));
+  const items=[];
+  for(let j=k-1;j<=k+4;j++){
+    const pos=(j-k)+(1-e);
+    if(pos<-1.01||pos>4.01)continue;
+    const item=STAF[md(j,STAF.length)];
+    const op=pos<0?clamp(1+pos):pos>3?clamp(4-pos):1;
+    items.push(`<div style="position:absolute;left:${pos*20}px;top:0;opacity:${op};transform:scale(${.6+.4*op});z-index:${10-j+k}">${av(item,28,'box-shadow:0 0 0 2.5px #EEEEEA')}</div>`);
+  }
+  return `<div class="in" style="padding:14px;display:flex;flex-direction:column">
+    <div class="row">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 ${2+2*Math.abs(Math.sin(t*2.2))}px rgba(21,128,61,.2)"></span>
+      <span class="lbl" style="margin-left:6px;color:#141416;font-weight:600">Staf Terhubung</span>
+    </div>
+    <div style="position:relative;height:28px;margin-top:16px;width:90px">${items.join('')}</div>
+    <div class="sp"></div>
+    <div style="font-size:18px;font-weight:700;letter-spacing:-.5px">${rollV(t,P,o,[5,6,7,6,5,7],v=>String(v),.6)}<span style="font-size:9.5px;font-weight:500;color:var(--mut);margin-left:4px">guru aktif</span></div>
+    <div class="lbl" style="margin-top:2px">Wali kelas & mapel</div>
+  </div>`;
+};
+
+// Col 3: chat, spp_kuitansi, kanban, search
+W.chat=(t)=>{
+  const M=[
+    [0,'Bu Ani, Raka izin demam hari ini'],
+    [1,'Baik Pak Budi, surat sudah masuk'],
+    [0,'Tugas IPA tetap dikerjakan di rumah'],
+    [1,'Siap, materi sudah saya kirimkan'],
+    [0,'Terima kasih banyak, Bu Ani'],
+    [1,'Sama-sama Pak, lekas sembuh']
+  ];
+  const S=2.2,o=1.4,H=28;
+  let html='';
+  const n=Math.floor((t-o)/S)+1;
+  for(let i=n-4;i<=n;i++){
+    const ai=o+i*S;const m=M[md(i,M.length)];const loc=t-ai;if(loc<0)continue;
+    let y=0;for(let j=i+1;j<=n;j++){const aj=o+j*S;y+=H*soft(clamp((t-aj)/.55))}
+    const pop=spring(clamp(loc/.6));const mine=m[0]===1;
+    html+=`<div style="position:absolute;${mine?'right':'left'}:0;bottom:${y}px;transform-origin:${mine?'right':'left'} bottom;transform:scale(${.7+.3*pop});opacity:${clamp(loc/.25)*clamp(1-(y-H*2.8)/H)};height:22px;padding:0 10px;display:flex;align-items:center;border-radius:11px;${mine?`border-bottom-right-radius:4px;background:${A};color:#fff`:'border-bottom-left-radius:4px;background:#fff;color:#141416;box-shadow:0 1px 2px rgba(0,0,0,.06)'};font-size:9px;font-weight:550;white-space:nowrap">${m[1]}</div>`;
+  }
+  const nxt=M[md(n,M.length)];let ty='';
+  {
+    const ai=o+n*S;const loc=t-ai;
+    if(loc<0&&loc>-1.3&&nxt[0]===1){
+      const p=spring(clamp((loc+1.3)/.5));
+      ty=`<div style="position:absolute;right:0;bottom:0;transform-origin:right bottom;transform:scale(${.6+.4*p});opacity:${p*clamp(-loc/.15)};height:22px;width:42px;border-radius:11px;border-bottom-right-radius:4px;background:${A};display:flex;align-items:center;justify-content:center;gap:3px">${[0,1,2].map(d=>`<i style="width:4px;height:4px;border-radius:50%;background:#fff;opacity:${.5+.5*Math.max(0,Math.sin(t*9-d*1.1))};transform:translateY(${-2*Math.max(0,Math.sin(t*9-d*1.1))}px)"></i>`).join('')}</div>`;
+    }
+  }
+  return `<div class="in" style="padding:12px">
+    <div class="row" style="gap:7px">
+      ${av(STAF[0],22)}
+      <div>
+        <div style="font-size:10px;font-weight:650">Ibu Ani · Wali Kelas 4A</div>
+        <div style="font-size:8px;color:var(--mut)">Percakapan dengan Pak Budi (Wali Raka)</div>
+      </div>
+    </div>
+    <div style="position:absolute;left:12px;right:12px;bottom:12px;top:44px;overflow:hidden">
+      <div style="position:absolute;inset:0">${html}${ty}</div>
+    </div>
+  </div>`;
+};
+
+W.spp_kuitansi=(t)=>{
+  const P=5.0,o=2.0;
+  const {l}=st(t,P,o);
+  const paid=soft(clamp((l-1.5)/.55))*(1-soft(clamp((l-4.2)/.55)));
+  const chk=clamp((l-1.65)/.45)*(1-soft(clamp((l-4.2)/.45)));
+  return `<div class="in" style="padding:14px;display:flex;flex-direction:column">
+    <div class="row">
+      <span class="lbl" style="font-weight:600">Tagihan SPP · Nov 2026</span>
+      <span class="sp"></span>
+      <span style="position:relative;display:inline-block;width:62px;height:18px">
+        <span style="position:absolute;right:0;top:0;font-size:8px;font-weight:650;color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:2.5px 6px;opacity:${1-paid}">Tagihan</span>
+        <span style="position:absolute;right:0;top:0;font-size:8px;font-weight:650;color:var(--ok);background:var(--ok-bg);border-radius:6px;padding:2.5px 6px;opacity:${paid};display:inline-flex;align-items:center;gap:3px">${chkPath(chk,'#15803D',8,3)}Lunas</span>
+      </span>
+    </div>
+    <div style="font-size:11px;font-weight:650;margin-top:8px">Raka Pratama · Kelas 4A</div>
+    <div style="font-size:24px;font-weight:700;letter-spacing:-.8px;margin-top:4px;line-height:1.1">Rp 250.000</div>
+    <div class="sp"></div>
+    <div style="position:relative;height:34px;border-radius:10px;background:var(--bg);padding:0 10px;overflow:hidden">
+      <div class="row" style="position:absolute;inset:0;padding:0 10px;gap:6px;opacity:${1-paid}">
+        ${ic.receipt('#52525B')}
+        <span style="font-size:9px;font-weight:550;color:var(--mut)">Jatuh tempo 10 Nov 2026</span>
+      </div>
+      <div class="row" style="position:absolute;inset:0;padding:0 10px;gap:6px;background:var(--tint-soft);opacity:${paid}">
+        ${ic.receipt(A)}
+        <span style="font-size:9px;font-weight:650;color:${A2}">Lunas · KW-2026-114</span>
+        <span class="sp"></span>
+        <span style="width:14px;height:14px;border-radius:50%;background:${A};display:flex;align-items:center;justify-content:center">${chkPath(chk,'#fff',8,3.2)}</span>
+      </div>
+    </div>
+  </div>`;
+};
+
+W.kanban=(t)=>{
+  const P=2.8,o=1.7;
+  const {k,l}=st(t,P,o);
+  const cols=['Masuk','Tinjau','Disetujui'];
+  const cw=68,gap=6;
+  const steps=[0,1,2];
+  const a=steps[md(k-1,3)],b=steps[md(k,3)];
+  const back=b<a;
+  const p=back?soft(clamp(l/.7)):spring(clamp(l/.85));
+  const x=mix(a,b,p);
+  const lift=Math.sin(clamp(l/.7)*Math.PI);
+  const fixed=[[0,['Nadia 2B']],[1,['Bima 4A']],[2,['Citra 5A','Dani 3B']]];
+  let cards='';
+  fixed.forEach(([c,list])=>{
+    list.forEach((nm,i)=>{
+      const occ=clamp(1-Math.abs(x-c));
+      const yy=27+i*27+(occ>0?27*soft(occ):0);
+      cards+=`<div class="c" style="position:absolute;left:${c*(cw+gap)}px;top:${yy}px;width:${cw}px;height:22px;border-radius:7px;padding:0 6px;display:flex;align-items:center;font-size:8px;font-weight:550">${nm}</div>`;
+    });
+  });
+  const mv=`<div class="c" style="position:absolute;left:${x*(cw+gap)}px;top:${27-lift*3}px;width:${cw}px;height:22px;border-radius:7px;padding:0 6px;display:flex;align-items:center;gap:4px;font-size:8px;font-weight:650;white-space:nowrap;transform:rotate(${(b-a)*lift*2.5}deg) scale(${1+.05*lift});box-shadow:0 ${2+10*lift}px ${6+18*lift}px rgba(20,20,40,${.08+.12*lift});z-index:5"><i style="width:5px;height:5px;border-radius:50%;background:${A};flex:none"></i>Raka 4A</div>`;
+  return `<div class="in" style="padding:13px 12px">
+    <div class="row" style="margin-bottom:9px">
+      <span class="h">Alur Status Izin</span>
+      <span class="sp"></span>
+      <span class="lbl">${roll(String(Math.round(a/2*100))+'%',String(Math.round(b/2*100))+'%',l,.7)}</span>
+    </div>
+    <div style="position:relative;height:126px">${cols.map((c,i)=>`<div style="position:absolute;left:${i*(cw+gap)}px;top:0;width:${cw}px;height:126px;border-radius:9px;background:rgba(0,0,0,.04)"><div style="font-size:7.5px;color:var(--mut);font-weight:600;padding:6px 7px">${c}</div></div>`).join('')}${cards}${mv}</div>
+  </div>`;
+};
+
+W.search=(t)=>{
+  const P=3.8,o=1.5;
+  const {k,l}=st(t,P,o);
+  const words=['4A · Raka','2B · Nadia','5A · Citra'];
+  const w=words[md(k,3)];
+  const typed=w.slice(0,Math.floor(clamp(l/.95)*w.length+.0001));
+  const R={
+    '4A · Raka':['Raka Pratama · Hadir 07:04','Tagihan SPP · Lunas #114','Rata-rata Rapor · 91,5'],
+    '2B · Nadia':['Nadia Putri · Hadir 07:08','Tagihan SPP · Lunas #109','Jadwal PJOK · 08:15 WIB'],
+    '5A · Citra':['Citra Dewi · Izin Berbukti','Tagihan SPP · Lunas #102','Rata-rata Rapor · 90,8']
+  }[w];
+  const hi=tw(t,1.25,o+.35,[0,1,2],.55,spring);
+  const out=1-expo(clamp((l-3.45)/.3));
+  const cw=Math.sin(t*6)>0?1:0;
+  return `<div class="in" style="padding:10px">
+    <div class="c" style="height:100%;border-radius:14px;padding:7px">
+      <div class="row" style="height:28px;padding:0 6px;gap:7px;border-bottom:1px solid #EFEFEA">
+        ${ic.search()}
+        <span style="font-size:10px;font-weight:600;opacity:${out}">${typed}<i style="display:inline-block;width:1.4px;height:11px;margin-left:1px;vertical-align:-1px;background:${A};opacity:${cw}"></i></span>
+        <span class="sp"></span>
+        <span style="font-size:8px;color:var(--mut);background:#F2F2EE;border-radius:4px;padding:2px 5px;font-weight:600">Cari</span>
+      </div>
+      <div style="position:relative;margin-top:6px">
+        <div style="position:absolute;left:0;right:0;top:${hi*28}px;height:26px;border-radius:8px;background:var(--tint-soft);opacity:${expo(clamp((l-.45)/.4))*out}"></div>
+        ${R.map((r,i)=>{
+          const on=clamp(1-Math.abs(hi-i));
+          const app=expo(clamp((l-.45-i*.07)/.4));
+          return `<div class="row" style="position:relative;height:28px;padding:0 8px;font-size:9px;font-weight:${on>.5?650:500};color:${hexmix('#141416',A2,on)};opacity:${app*out};transform:translateY(${(1-app)*5}px)">${r}<span class="sp"></span><span style="font-size:8px;opacity:${on}">↵</span></div>`;
+        }).join('')}
+      </div>
+    </div>
+  </div>`;
+};
+
+// Col 4: spp_ring, pjok, pengumuman, rekap_izin
+W.spp_ring=(t)=>{
+  const vals=[92,94,96,94];
+  const P=4.0,o=1.6;
+  const pct=tw(t,P,o,vals,.85,spring);
+  const lunas=Math.round((pct/100)*285);
+  const r=34,C=2*Math.PI*r;
+  const r2=24,C2=2*Math.PI*r2;
+  return `<div class="in" style="padding:13px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <div style="position:relative;width:82px;height:82px">
+      <svg width="82" height="82" viewBox="0 0 82 82" style="transform:rotate(-90deg)">
+        <circle cx="41" cy="41" r="${r}" stroke="rgba(255,255,255,.14)" stroke-width="6.5" fill="none"/>
+        <circle cx="41" cy="41" r="${r}" stroke="${A}" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-dasharray="${C*(pct/100)} ${C}"/>
+        <circle cx="41" cy="41" r="${r2}" stroke="rgba(255,255,255,.1)" stroke-width="5" fill="none"/>
+        <circle cx="41" cy="41" r="${r2}" stroke="#60A5FA" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${C2*((pct-4)/100)} ${C2}"/>
+      </svg>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff">${rollV(t,P,o,vals,v=>v+'%',.7,.05)}</div>
+    </div>
+    <div style="font-size:9.5px;font-weight:600;color:#fff;margin-top:8px">Pembayaran SPP</div>
+    <div style="font-size:8px;color:#D4D4D8;margin-top:2px">${lunas}/285 siswa lunas</div>
+  </div>`;
+};
+
+W.pjok=(t)=>{
+  const P=4.2,o=1.9;
+  const x=tw(t,P,o,[0,1],.75,spring);
+  const {l}=st2(t,P,o);
+  const prog=mix(.35,.82,soft(clamp(l/2.4)));
+  const slots=[
+    ['Kelas 4A','07:15 - 08:15 WIB','Lapangan Utama'],
+    ['Kelas 2B','08:15 - 09:15 WIB','Aula Sekolah']
+  ];
+  return `<div class="in" style="padding:13px;display:flex;flex-direction:column">
+    <div class="row">
+      <span class="h" style="font-size:10px">Jadwal PJOK</span>
+      <span class="sp"></span>
+      <span style="font-size:7.5px;font-weight:650;color:${A2};background:var(--tint);border-radius:5px;padding:2px 5px">WIB</span>
+    </div>
+    <div style="font-size:8.5px;color:var(--mut);margin-top:3px">07:15 - 09:15 WIB</div>
+    <div style="position:relative;margin-top:10px;display:flex;flex-direction:column;gap:7px">
+      <div style="position:absolute;left:0;right:0;top:${x*49}px;height:42px;border-radius:10px;box-shadow:0 0 0 1.6px ${A};background:var(--tint-soft);pointer-events:none"></div>
+      ${slots.map(([kls,jam,lok],i)=>{
+        const on=clamp(1-Math.abs(x-i));
+        return `<div class="c" style="position:relative;height:42px;padding:6px 9px;border-radius:10px;background:${hexmix('#FFFFFF','#EFF6FF',on)}">
+          <div class="row">
+            <span style="font-size:9.5px;font-weight:650;color:${hexmix('#141416',A2,on)}">${kls}</span>
+            <span class="sp"></span>
+            <span style="font-size:7.5px;font-weight:600;color:var(--mut)">${lok}</span>
+          </div>
+          <div style="font-size:8px;color:var(--mut);margin-top:2px">${jam}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="sp"></div>
+    <div style="height:4px;border-radius:2px;background:#DCDCD6;overflow:hidden">
+      <div style="height:100%;width:${prog*100}%;border-radius:2px;background:${A}"></div>
+    </div>
+  </div>`;
+};
+
+W.pengumuman=(t)=>{
+  const vals=[24,26,28,27];
+  const P=3.4,o=1.8;
+  const v=tw(t,P,o,vals,.75,spring);
+  const {k,l}=st2(t,P,o);
+  const titles=['Jadwal PTS Ganjil','Info Seragam Batik'];
+  const pT=soft(clamp(l/.5));
+  const cur=titles[md(k,2)],prv=titles[md(k-1,2)];
+  return `<div class="in" style="padding:13px;display:flex;flex-direction:column">
+    <div class="row">
+      <span class="h" style="font-size:10px">Pengumuman</span>
+      <span class="sp"></span>
+      ${ic.bell(A)}
+    </div>
+    <div class="c" style="padding:9px;margin-top:9px;height:56px;position:relative;overflow:hidden">
+      <div style="position:absolute;inset:9px;opacity:${1-pT}">
+        <div style="font-size:9.5px;font-weight:650">${prv}</div>
+        <div style="font-size:8px;color:var(--mut);margin-top:3px">Dikirim ke wali kelas 4A</div>
+      </div>
+      <div style="position:absolute;inset:9px;opacity:${pT}">
+        <div style="font-size:9.5px;font-weight:650">${cur}</div>
+        <div style="font-size:8px;color:var(--mut);margin-top:3px">Dikirim ke wali kelas 4A</div>
+      </div>
+    </div>
+    <div class="sp"></div>
+    <div style="font-size:16px;font-weight:700;letter-spacing:-.5px">${rollV(t,P,o,vals,n=>String(n),.65,.04)}<span style="font-size:9.5px;font-weight:600;color:var(--mut)">/28</span></div>
+    <div class="lbl" style="margin-top:1px">Wali membaca</div>
+    <div style="height:4.5px;border-radius:3px;background:#DCDCD6;margin-top:7px;overflow:hidden">
+      <div style="height:100%;width:${(v/28)*100}%;border-radius:3px;background:${A}"></div>
+    </div>
+  </div>`;
+};
+
+W.rekap_izin=(t)=>{
+  const P=3.6,o=2.0;
+  const hVals=[93,96,90,93],iVals=[5,2,7,4],sVals=[2,2,3,3];
+  const hV=tw(t,P,o,hVals,.75,spring);
+  const iV=tw(t,P,o,iVals,.75,spring);
+  const sV=tw(t,P,o,sVals,.75,spring);
+  const rows=[
+    ['Hadir',hV,hVals,A],
+    ['Izin',iV,iVals,'#D97706'],
+    ['Sakit',sV,sVals,'#52525B']
+  ];
+  return `<div class="in" style="padding:13px;display:flex;flex-direction:column;justify-content:space-between">
+    <div class="row">
+      <span class="h" style="font-size:10px">Rekap Harian</span>
+      <span class="sp"></span>
+      <span class="lbl">4A</span>
+    </div>
+    ${rows.map(([nm,v,arr,col])=>`<div>
+      <div class="row" style="font-size:9px;font-weight:600">
+        <span>${nm}</span>
+        <span class="sp"></span>
+        <span>${rollV(t,P,o,arr,n=>n+'%',.65,.04)}</span>
+      </div>
+      <div style="margin-top:5px;height:5px;border-radius:3px;background:#DCDCD6;overflow:hidden">
+        <div style="height:100%;width:${v}%;border-radius:3px;background:${col}"></div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+};
+
+// Col 5: rapor, notif, agenda, aksi
+function wave(x){return .5*Math.sin(x*.9)+.3*Math.sin(x*2.1+1.2)+.18*Math.sin(x*3.7+2.0)}
+W.rapor=(t)=>{
+  const sp=.55;const W0=t*sp;const pts=[];
+  for(let i=0;i<=60;i++){const x=i/60*172;const v=wave(W0+i*.1)+i*.005;pts.push([x,42-v*15])}
+  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(2)+','+p[1].toFixed(2)).join(' ');
+  const last=pts[60];
+  const vals=[91.5,91.8,92.1,91.7,92.4,91.9];
+  const deltas=[1.8,2.0,2.3,1.9,2.5,2.1];
+  const P=2.4,o=1.3;
+  return `<div class="in" style="padding:14px;display:flex;flex-direction:column">
+    <div class="row">
+      <span class="lbl" style="font-weight:600">Rata-Rata Rapor</span>
+      <span class="sp"></span>
+      <span style="font-size:8.5px;font-weight:650;color:${A2};background:var(--tint-soft);border-radius:6px;padding:2px 6px">+${rollV(t,P,o,deltas,v=>v.toFixed(1).replace('.',','),.6)}</span>
+    </div>
+    <div style="font-size:24px;font-weight:700;letter-spacing:-.8px;margin-top:4px">${rollV(t,P,o,vals,v=>v.toFixed(1).replace('.',','),.7,.04)}</div>
+    <div style="font-size:8px;color:var(--mut);margin-top:1px">Semester Ganjil · Kelas 4A</div>
+    <div class="sp"></div>
+    <svg width="172" height="58" viewBox="0 0 172 58" style="overflow:visible">
+      <defs>
+        <linearGradient id="rg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="${A}" stop-opacity=".22"/>
+          <stop offset="1" stop-color="${A}" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="${d} L172,58 L0,58z" fill="url(#rg)"/>
+      <path d="${d}" fill="none" stroke="${A}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${last[0]}" cy="${last[1]}" r="${5.5+2.5*Math.abs(Math.sin(t*2.5))}" fill="${A}" opacity=".18"/>
+      <circle cx="${last[0]}" cy="${last[1]}" r="3.4" fill="#fff" stroke="${A}" stroke-width="2"/>
+    </svg>
+  </div>`;
+};
+
+W.notif=(t)=>{
+  const N=[
+    ['Tata Usaha','Kuitansi SPP #114 terbit',A],
+    ['Bu Ani · 4A','Presensi pagi tersimpan','#141416'],
+    ['Wali Raka','Surat izin demam diunggah','#15803D'],
+    ['Mapel PJOK','Sesi Kelas 4A dimulai',A2],
+    ['Kurikulum','Nilai rapor IPA diperbarui','#0F766E']
+  ];
+  const S=2.3,o=1.5,H=46;
+  const n=Math.floor((t-o)/S);
+  let h='';
+  for(let i=n-4;i<=n+1;i++){
+    const ai=o+i*S;const loc=t-ai;if(loc<0)continue;
+    let depth=0;for(let j=i+1;j<=n+1;j++){depth+=soft(clamp((t-(o+j*S))/.6))}
+    const inn=spring(clamp(loc/.7));const it=N[md(i,N.length)];
+    const y=depth*H-(1-inn)*22;
+    const sc=1-Math.max(0,depth-3)*.07;
+    const op=clamp(inn*1.5)*clamp(4-depth);
+    h+=`<div class="c row" style="position:absolute;left:0;right:0;top:${y}px;height:40px;padding:0 9px;gap:8px;border-radius:12px;opacity:${op};transform:scale(${sc});z-index:${100-Math.round(depth*10)}">
+      <div style="width:20px;height:20px;border-radius:6px;background:${it[2]};display:flex;align-items:center;justify-content:center;flex:none">${ic.bell('#fff')}</div>
+      <div style="line-height:1.25;min-width:0;flex:1">
+        <div style="font-size:9px;font-weight:650">${it[0]}</div>
+        <div style="font-size:8px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${it[1]}</div>
+      </div>
+      <span style="font-size:7.5px;color:var(--mut);font-weight:500">baru</span>
+    </div>`;
+  }
+  return `<div class="in" style="padding:11px;display:flex;flex-direction:column">
+    <div class="row" style="margin-bottom:8px;padding:0 2px">
+      <span class="h" style="font-size:10px">Notifikasi Terkini</span>
+      <span class="sp"></span>
+      <span class="lbl">Sekolah</span>
+    </div>
+    <div style="position:relative;flex:1;overflow:hidden">${h}</div>
+  </div>`;
+};
+
+W.agenda=(t)=>{
+  const items=[
+    ['07:00 WIB','Upacara Bendera','Selesai'],
+    ['07:15 WIB','Mapel PJOK 4A','Berlangsung'],
+    ['13:30 WIB','Rapat KKG Guru','Berikutnya']
+  ];
+  const P=3.6,o=1.7;
+  const x=tw(t,P,o,[0,1,2],.75,spring);
+  return `<div class="in" style="padding:13px;display:flex;flex-direction:column">
+    <div class="row">
+      <span class="h" style="font-size:10px">Agenda Sekolah</span>
+      <span class="sp"></span>
+      <span class="lbl">Sen 9 Nov</span>
+    </div>
+    <div style="position:relative;margin-top:10px;display:flex;flex-direction:column;gap:7px">
+      <div style="position:absolute;left:0;right:0;top:${x*48}px;height:41px;border-radius:10px;box-shadow:0 0 0 1.6px ${A};background:var(--tint-soft);pointer-events:none"></div>
+      ${items.map(([jam,judul,stLabel],i)=>{
+        const on=clamp(1-Math.abs(x-i));
+        return `<div class="c" style="position:relative;height:41px;padding:6px 9px;border-radius:10px;background:${hexmix('#FFFFFF','#EFF6FF',on)}">
+          <div class="row">
+            <span style="font-size:9px;font-weight:650;color:${hexmix('#141416',A2,on)}">${judul}</span>
+            <span class="sp"></span>
+            <span style="font-size:7.5px;font-weight:600;color:${hexmix('#52525B',A2,on)}">${stLabel}</span>
+          </div>
+          <div style="font-size:8px;color:var(--mut);margin-top:2px">${jam}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+};
+
+W.aksi=(t)=>{
+  const P=4.8,o=1.8;
+  const {l}=st(t,P,o);
+  const lp=io(clamp((l-.25)/1.95));
+  const saved=spring(clamp((l-2.3)/.65));
+  const back=soft(clamp((l-3.85)/.6));
+  const g1=soft(clamp(l/.4));
+  const ww=mix(mix(mix(154,172,g1),164,saved),154,back);
+  const oIdle=Math.max(1-soft(clamp((l-.05)/.3)),back);
+  const oLoad=soft(clamp((l-.15)/.3))*(1-soft(clamp((l-2.2)/.25)));
+  const oDone=soft(clamp((l-2.3)/.3))*(1-back);
+  const bg=hexmix('#141416',A,saved*(1-back));
+  const lay=(op,html)=>`<div class="row" style="position:absolute;inset:0;justify-content:center;gap:6px;opacity:${op};transform:translateY(${(1-op)*4}px)">${html}</div>`;
+  return `<div class="in" style="display:flex;align-items:center;justify-content:center">
+    <div style="position:relative;height:36px;width:${ww}px;border-radius:18px;background:${bg};overflow:hidden;color:#fff;font-size:10px;font-weight:600;box-shadow:0 6px 16px rgba(20,20,40,.22)">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:${lp*100}%;background:${A};opacity:${1-back}"></div>
+      ${lay(oIdle,`${ic.save('#fff')}<span>Simpan Presensi</span>`)}
+      ${lay(oLoad,`<span>Menyimpan</span><span style="opacity:.85">${Math.round(lp*100)}%</span>`)}
+      ${lay(oDone,`<span style="width:14px;height:14px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center">${chkPath(clamp((l-2.4)/.4),A,8,4)}</span><span>Presensi Tersimpan</span>`)}
+    </div>
+  </div>`;
+};
+
+// 5-column layout table: x = 22, 232, 392, 642, 802; w = 200, 150, 240, 150, 200; sum per col = 720px
+const L=[
+['hero',22,24,200,236,'d'],['roles',22,270,200,54,''],['presensi',22,334,200,124,''],['week',22,468,200,82,'w'],['tasks',22,560,200,184,''],
+['clock',232,24,150,144,'w'],['streak',232,178,150,118,''],['izin',232,306,150,144,''],['akses',232,460,150,120,'d'],['guru_aktif',232,590,150,154,''],
+['chat',392,24,240,188,''],['spp_kuitansi',392,222,240,164,'w'],['kanban',392,396,240,184,''],['search',392,590,240,154,''],
+['spp_ring',642,24,150,156,'d'],['pjok',642,190,150,170,''],['pengumuman',642,370,150,174,''],['rekap_izin',642,554,150,190,''],
+['rapor',802,24,200,176,'w'],['notif',802,210,200,244,''],['agenda',802,464,200,196,''],['aksi',802,670,200,74,'']
+];
+
+function renderFrame(t){
+  let h='';
+  for(const [k,x,y,w,hh,cls] of L){
+    const d=.12+(x/1024)*.55+(y/768)*.38;
+    const p=clamp((t-d)/.75);
+    const sc=.86+.14*spring(p);
+    const op=expo(clamp((t-d)/.3));
+    const ci=expo(clamp((t-d-.12)/.45));
+    const ctx={};
+    const body=W[k](t,ctx);
+    const bg=ctx.bg?`background:${ctx.bg};`:'';
+    h+=`<div class="t ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${hh}px;${bg}opacity:${op};transform:scale(${sc})"><div class="in" style="opacity:${ci};transform:translateY(${(1-ci)*6}px)">${body}</div></div>`;
+  }
+  document.getElementById('root').innerHTML=h;
+}
+
+let rafId=0;
+window.draw=function(t){
+  if(rafId){cancelAnimationFrame(rafId);rafId=0;}
+  window.__PLAYWRIGHT_RENDER__=true;
+  renderFrame(t);
+};
+
+(function init(){
+  const hashNum=location.hash.slice(1);
+  if(hashNum!==''&&!Number.isNaN(+hashNum)){
+    renderFrame(+hashNum);
+    return;
+  }
+  if(window.__PLAYWRIGHT_RENDER__){
+    renderFrame(0);
+    return;
+  }
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    renderFrame(5.0);
+    return;
+  }
+  let t0=0;
+  function tick(now){
+    if(window.__PLAYWRIGHT_RENDER__){rafId=0;return;}
+    if(!t0)t0=now;
+    const t=((now-t0)/1000)%24;
+    renderFrame(t);
+    rafId=requestAnimationFrame(tick);
+  }
+  rafId=requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

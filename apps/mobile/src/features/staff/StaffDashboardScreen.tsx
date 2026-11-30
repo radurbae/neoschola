@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
+  Animated,
   View,
   Text,
   StyleSheet,
   RefreshControl,
   ScrollView,
+  Platform,
   useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -32,6 +34,9 @@ import {
   Avatar,
   SpringPressable,
   StaggerItem,
+  RollingNumber,
+  MOTION,
+  useReducedMotion,
   headingAria,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
@@ -95,6 +100,53 @@ function toMinutes(timeStr: string): number {
   const h = Number(hStr) || 0;
   const m = Number(mStr) || 0;
   return h * 60 + m;
+}
+
+function formatRoomLabel(room?: string | null): string {
+  const cleaned = (room || "").trim().replace(/^(ruang\s+)+/i, "Ruang ");
+  if (!cleaned) return "Ruang Kelas";
+  return /^ruang\b/i.test(cleaned) ? cleaned : `Ruang ${cleaned}`;
+}
+
+function DesktopChecklistBox({ done }: { done: boolean }) {
+  const reducedMotion = useReducedMotion();
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const prevDoneRef = useRef(done);
+
+  useEffect(() => {
+    if (prevDoneRef.current === done) return;
+    prevDoneRef.current = done;
+    if (reducedMotion) {
+      scaleAnim.setValue(1);
+      return;
+    }
+    scaleAnim.setValue(0.88);
+    const anim = Animated.spring(scaleAnim, {
+      toValue: 1,
+      ...MOTION.springGlide,
+      useNativeDriver: Platform.OS !== "web",
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [done, reducedMotion, scaleAnim]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.checklistBox,
+        done ? styles.checklistBoxDone : styles.checklistBoxTodo,
+        { transform: [{ scale: scaleAnim }] },
+      ]}
+    >
+      {done && (
+        <Ionicons
+          name="checkmark"
+          size={14}
+          color={shadcn.primaryForeground}
+        />
+      )}
+    </Animated.View>
+  );
 }
 
 export function StaffDashboardScreen() {
@@ -275,7 +327,7 @@ export function StaffDashboardScreen() {
       detail: thread.last_message || thread.subject,
       badge: "Pesan Baru",
       tone: "info" as const,
-      onPress: () => router.push(`/chat/${thread.id}` as any),
+      onPress: () => router.push(`/(staff)/chat/${thread.id}` as any),
     })),
   ].slice(0, 4);
 
@@ -318,6 +370,8 @@ export function StaffDashboardScreen() {
         },
   ];
 
+  const doneChecklistCount = checklistItems.filter((item) => item.done).length;
+
   const totalQueueCount =
     metrics.pendingLeaveCount +
     metrics.unreadMessageCount +
@@ -326,7 +380,7 @@ export function StaffDashboardScreen() {
   const todaySummary = attendanceSummary?.today;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isTablet && styles.containerDesktop]}>
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
@@ -340,6 +394,7 @@ export function StaffDashboardScreen() {
               : layout.mobileDockClearance,
             gap: layout.bentoGap,
           },
+          isTablet && styles.scrollContentDesktop,
         ]}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
@@ -547,9 +602,10 @@ export function StaffDashboardScreen() {
                         />
                       </View>
                       <View style={styles.focusMainBody}>
-                        <Text style={styles.focusMetricBig}>
-                          {metrics.waitingInvoiceCount}
-                        </Text>
+                        <RollingNumber
+                          value={String(metrics.waitingInvoiceCount)}
+                          style={styles.focusMetricBig}
+                        />
                         <Text style={styles.focusSubtext}>
                           {metrics.waitingInvoiceCount > 0
                             ? "Tagihan menunggu verifikasi bukti bayar"
@@ -600,7 +656,7 @@ export function StaffDashboardScreen() {
                         </Text>
                         <Text style={styles.focusSubtext} numberOfLines={2}>
                           {focusSchedule
-                            ? `${focusSchedule.room} · ${focusSchedule.start_time} - ${focusSchedule.end_time} WIB`
+                            ? `${formatRoomLabel(focusSchedule.room)} · ${focusSchedule.start_time} - ${focusSchedule.end_time} WIB`
                             : "Siap mencatat kehadiran harian rombel."}
                         </Text>
                       </View>
@@ -708,9 +764,10 @@ export function StaffDashboardScreen() {
                 >
                   <View style={styles.queueHeader}>
                     <View>
-                      <Text style={styles.queueMetricBig}>
-                        {totalQueueCount}
-                      </Text>
+                      <RollingNumber
+                        value={String(totalQueueCount)}
+                        style={styles.queueMetricBig}
+                      />
                       <Text style={styles.queueLabel}>Antrean Kerja</Text>
                     </View>
                     <View style={styles.queueIconBox}>
@@ -818,7 +875,12 @@ export function StaffDashboardScreen() {
                         </SpringPressable>
                       </View>
 
-                      <View style={styles.surfaceCard}>
+                      <View
+                        style={[
+                          styles.surfaceCard,
+                          isTablet && styles.surfaceCardDesktop,
+                        ]}
+                      >
                         {waitingInvoices.length === 0 ? (
                           <View style={styles.emptyCardState}>
                             <Text style={styles.emptyCardText}>
@@ -879,7 +941,12 @@ export function StaffDashboardScreen() {
                         </Text>
                       </View>
 
-                      <View style={styles.surfaceCard}>
+                      <View
+                        style={[
+                          styles.surfaceCard,
+                          isTablet && styles.surfaceCardDesktop,
+                        ]}
+                      >
                         {schedules.length === 0 ? (
                           <View style={styles.emptyCardState}>
                             <Text style={styles.emptyCardText}>
@@ -947,7 +1014,7 @@ export function StaffDashboardScreen() {
                                               styles.weekSlotCardActive,
                                           ]}
                                           accessibilityRole="button"
-                                          accessibilityLabel={`${day.label} ${slot.start_time} ${slot.subject} ruang ${slot.room}`}
+                                          accessibilityLabel={`${day.label} ${slot.start_time} ${slot.subject} ${formatRoomLabel(slot.room)}`}
                                         >
                                           <Text
                                             style={[
@@ -977,7 +1044,7 @@ export function StaffDashboardScreen() {
                                             ]}
                                             numberOfLines={1}
                                           >
-                                            {slot.room}
+                                            {formatRoomLabel(slot.room)}
                                           </Text>
                                         </SpringPressable>
                                       );
@@ -1065,7 +1132,7 @@ export function StaffDashboardScreen() {
                                                     styles.weekSlotTextActiveMuted,
                                                 ]}
                                               >
-                                                {slot.start_time} · {slot.room}
+                                                {slot.start_time} · {formatRoomLabel(slot.room)}
                                               </Text>
                                             </SpringPressable>
                                           );
@@ -1099,7 +1166,12 @@ export function StaffDashboardScreen() {
                       </Text>
                     </View>
 
-                    <View style={styles.surfaceCard}>
+                    <View
+                      style={[
+                        styles.surfaceCard,
+                        isTablet && styles.surfaceCardDesktop,
+                      ]}
+                    >
                       {attentionItems.length === 0 ? (
                         <View style={styles.emptyCardState}>
                           <Text style={styles.emptyCardText}>
@@ -1155,42 +1227,35 @@ export function StaffDashboardScreen() {
                   </View>
 
                   <View style={styles.sectionBlock}>
-                    <View style={styles.sectionHeaderRow}>
-                      <Text
-                        {...headingAria(2)}
-                        style={styles.sectionHeading}
-                      >
-                        Checklist Hari Ini
-                      </Text>
-                    </View>
+                    {isTablet ? (
+                      <View style={styles.checklistTray}>
+                        <View style={styles.checklistTrayHeader}>
+                          <Text
+                            {...headingAria(2)}
+                            style={styles.sectionHeading}
+                          >
+                            Checklist Hari Ini
+                          </Text>
+                          <RollingNumber
+                            value={`${doneChecklistCount} dari ${checklistItems.length} selesai`}
+                            style={styles.checklistProgressText}
+                          />
+                        </View>
 
-                    <View style={styles.surfaceCard}>
-                      {checklistItems.map((item, idx) => (
-                        <React.Fragment key={item.id}>
-                          {idx > 0 && <Separator />}
+                        {checklistItems.map((item) => (
                           <SpringPressable
+                            key={item.id}
                             onPress={item.onPress}
-                            style={styles.checklistRow}
+                            style={styles.checklistInnerCard}
                             accessibilityRole="button"
+                            accessibilityState={{ checked: item.done }}
                             accessibilityLabel={item.label}
                           >
-                            <Ionicons
-                              name={
-                                item.done
-                                  ? "checkmark-circle"
-                                  : "ellipse-outline"
-                              }
-                              size={20}
-                              color={
-                                item.done
-                                  ? bento.mintText
-                                  : shadcn.mutedForeground
-                              }
-                            />
+                            <DesktopChecklistBox done={item.done} />
                             <Text
                               style={[
                                 styles.checklistText,
-                                item.done && styles.checklistTextDone,
+                                item.done && styles.checklistTextDoneDesktop,
                               ]}
                               numberOfLines={1}
                             >
@@ -1202,9 +1267,62 @@ export function StaffDashboardScreen() {
                               color={shadcn.mutedForeground}
                             />
                           </SpringPressable>
-                        </React.Fragment>
-                      ))}
-                    </View>
+                        ))}
+                      </View>
+                    ) : (
+                      <>
+                        <View style={styles.sectionHeaderRow}>
+                          <Text
+                            {...headingAria(2)}
+                            style={styles.sectionHeading}
+                          >
+                            Checklist Hari Ini
+                          </Text>
+                        </View>
+
+                        <View style={styles.surfaceCard}>
+                          {checklistItems.map((item, idx) => (
+                            <React.Fragment key={item.id}>
+                              {idx > 0 && <Separator />}
+                              <SpringPressable
+                                onPress={item.onPress}
+                                style={styles.checklistRow}
+                                accessibilityRole="button"
+                                accessibilityLabel={item.label}
+                              >
+                                <Ionicons
+                                  name={
+                                    item.done
+                                      ? "checkmark-circle"
+                                      : "ellipse-outline"
+                                  }
+                                  size={20}
+                                  color={
+                                    item.done
+                                      ? bento.mintText
+                                      : shadcn.mutedForeground
+                                  }
+                                />
+                                <Text
+                                  style={[
+                                    styles.checklistText,
+                                    item.done && styles.checklistTextDone,
+                                  ]}
+                                  numberOfLines={1}
+                                >
+                                  {item.label}
+                                </Text>
+                                <Ionicons
+                                  name="chevron-forward"
+                                  size={16}
+                                  color={shadcn.mutedForeground}
+                                />
+                              </SpringPressable>
+                            </React.Fragment>
+                          ))}
+                        </View>
+                      </>
+                    )}
                   </View>
                 </View>
               </View>
@@ -1320,8 +1438,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: shadcn.background,
   },
+  containerDesktop: {
+    backgroundColor: bento.warmCanvas,
+  },
   scrollContent: {
     flexGrow: 1,
+  },
+  scrollContentDesktop: {
+    width: "100%",
+    maxWidth: 1160,
+    alignSelf: "center",
   },
   headerMobileStack: {
     gap: 10,
@@ -1346,13 +1472,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: spacing.md,
     paddingVertical: 4,
   },
   headerTitleCol: {
-    flexShrink: 1,
-    minWidth: 180,
+    flex: 1,
+    minWidth: 0,
   },
   headerGreeting: {
     fontSize: typography.size.xl,
@@ -1370,7 +1495,7 @@ const styles = StyleSheet.create({
   headerUtilityGroup: {
     flexDirection: "row",
     alignItems: "center",
-    flexWrap: "wrap",
+    flexShrink: 0,
     gap: spacing.sm,
   },
   quickCreatePill: {
@@ -1714,6 +1839,14 @@ const styles = StyleSheet.create({
     padding: spacing.md + 2,
     overflow: "hidden",
   },
+  surfaceCardDesktop: {
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow:
+            "0 1px 2px rgba(20, 20, 30, 0.05), 0 4px 12px rgba(20, 20, 30, 0.04)",
+        } as any)
+      : {}),
+  },
   emptyCardState: {
     minHeight: touchTarget.minHeight + 8,
     alignItems: "center",
@@ -1894,6 +2027,60 @@ const styles = StyleSheet.create({
   },
   checklistTextDone: {
     color: bento.pastelMutedText,
+    textDecorationLine: "line-through",
+  },
+  checklistTray: {
+    backgroundColor: bento.warmTray,
+    borderRadius: radius.xl,
+    borderWidth: 2,
+    borderColor: bento.warmTrayBorder,
+    padding: 16,
+    gap: 8,
+  },
+  checklistTrayHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingHorizontal: 2,
+    marginBottom: 2,
+  },
+  checklistProgressText: {
+    fontSize: 12,
+    fontFamily: typography.family.medium,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.mutedForeground,
+  },
+  checklistInnerCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: bento.surface,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: shadcn.border,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: spacing.sm,
+  },
+  checklistBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  checklistBoxDone: {
+    backgroundColor: shadcn.primary,
+  },
+  checklistBoxTodo: {
+    borderWidth: 2,
+    borderColor: shadcn.input,
+    backgroundColor: bento.surface,
+  },
+  checklistTextDoneDesktop: {
+    color: shadcn.mutedForeground,
     textDecorationLine: "line-through",
   },
   quickSheetList: {
