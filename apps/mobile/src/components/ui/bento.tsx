@@ -17,6 +17,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { NeoScholaLogo } from "../NeoScholaLogo";
 import {
   bento,
   breakpoints,
@@ -269,9 +270,7 @@ export function ResponsiveShell({
               railExpanded && styles.tabletBrandRowExpanded,
             ]}
           >
-            <View style={styles.tabletBadgeContainer}>
-              <Text style={styles.tabletBadgeText}>NS</Text>
-            </View>
+            <NeoScholaLogo size={44} variant="light" />
             {railExpanded && (
               <Text style={styles.tabletBrandTitle} numberOfLines={1}>
                 NeoSchola
@@ -1548,21 +1547,7 @@ const styles = StyleSheet.create({
     width: "100%",
     paddingHorizontal: 2,
   },
-  tabletBadgeContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.lg,
-    backgroundColor: bento.creamBadge,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  tabletBadgeText: {
-    fontSize: typography.size.base,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
-    color: bento.obsidian,
-  },
+
   tabletBrandTitle: {
     fontSize: typography.size.base,
     fontWeight: typography.weight.bold,

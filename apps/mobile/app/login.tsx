@@ -23,6 +23,7 @@ import {
   StaggerItem,
   headingAria,
 } from "../src/components/ui";
+import { NeoScholaLogo } from "../src/components/NeoScholaLogo";
 import { useAuth } from "../src/store/auth";
 import {
   getActiveVariantConfig,
@@ -171,9 +172,7 @@ export default function LoginScreen() {
       {!isTablet && (
         <StaggerItem index={0}>
           <View style={styles.brandHeaderMobile}>
-            <View style={styles.monogramBoxDark}>
-              <Text style={styles.monogramTextLight}>NS</Text>
-            </View>
+            <NeoScholaLogo size={52} variant="dark" />
             <Text
               {...headingAria(1)}
               style={styles.brandTitle}
@@ -373,9 +372,7 @@ export default function LoginScreen() {
               <StaggerItem index={0} style={styles.editorialPanel}>
                 <View style={styles.editorialTop}>
                   <View style={styles.editorialBrandRow}>
-                    <View style={styles.monogramBoxCream}>
-                      <Text style={styles.monogramTextDark}>NS</Text>
-                    </View>
+                    <NeoScholaLogo size={48} variant="light" />
                     <View style={styles.editorialBrandTextCol}>
                       <Text
                         {...headingAria(1)}
@@ -470,20 +467,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
   },
-  monogramBoxCream: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.xl,
-    backgroundColor: bento.creamBadge,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  monogramTextDark: {
-    color: bento.obsidian,
-    fontSize: typography.size.lg,
-    fontFamily: typography.family.bold,
-    letterSpacing: typography.tracking.snug,
-  },
+
   editorialBrandTextCol: {
     flex: 1,
     minWidth: 0,
@@ -558,21 +542,7 @@ const styles = StyleSheet.create({
   brandHeaderMobile: {
     alignItems: "center",
     marginBottom: spacing.xs,
-  },
-  monogramBoxDark: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.xxl,
-    backgroundColor: bento.obsidian,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.sm,
-  },
-  monogramTextLight: {
-    color: bento.obsidianForeground,
-    fontSize: typography.size.xl,
-    fontFamily: typography.family.bold,
-    letterSpacing: typography.tracking.snug,
+    gap: spacing.sm,
   },
   brandTitle: {
     fontSize: typography.size.xxl,
