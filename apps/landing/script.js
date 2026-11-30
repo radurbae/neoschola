@@ -19,7 +19,7 @@ var DEMO_CHILDREN = {
     taskSub: "Bab 4: Pecahan Desimal",
     sppStatus: "Lunas",
     sppDetail: "SPP November 2026",
-    sppSub: "Kuitansi digital NS-202611-042",
+    sppSub: "Kuitansi digital KW-202611-0042",
     trendVal: "21/22 Hari",
     trendSub: "Raka Pratama, 1 izin sakit tercatat bulan ini",
     trendBars: [78, 92, 85, 64, 94, 88, 96]

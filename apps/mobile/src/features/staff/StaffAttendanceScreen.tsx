@@ -43,6 +43,11 @@ import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
 import type { ClassAttendanceItem } from "../../lib/api";
 import {
+  downloadBinaryFile,
+  formatYearMonthId,
+  shiftYearMonth,
+} from "../../lib/excelFile";
+import {
   bento,
   breakpoints,
   layout,
@@ -242,6 +247,15 @@ export function StaffAttendanceScreen() {
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [apiSessionWindow, setApiSessionWindow] =
     useState<SessionAttendanceWindow | null>(null);
+  const [exportSheetOpen, setExportSheetOpen] = useState<boolean>(false);
+  const [exportMonth, setExportMonth] = useState<string>(() =>
+    getWibParts(Date.now()).dateWib.slice(0, 7)
+  );
+  const [exportSelectedClassOnly, setExportSelectedClassOnly] =
+    useState<boolean>(true);
+  const [exportingExcel, setExportingExcel] = useState<boolean>(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportSuccess, setExportSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -673,6 +687,49 @@ export function StaffAttendanceScreen() {
     setIsConfirmSheetOpen(true);
   };
 
+  const homeroomClassIds = useMemo(
+    () => new Set((classes || []).map((c) => c.id)),
+    [classes]
+  );
+  const selectedClassOption = availableClasses.find(
+    (c) => c.id === selectedClassId
+  );
+  const canExportSelectedClass = Boolean(
+    selectedClassId && (isAdmin || homeroomClassIds.has(selectedClassId))
+  );
+
+  const handleOpenExportSheet = () => {
+    setExportMonth(selectedDate.slice(0, 7));
+    setExportSelectedClassOnly(canExportSelectedClass);
+    setExportError(null);
+    setExportSuccess(null);
+    setExportSheetOpen(true);
+  };
+
+  const handleDownloadAttendanceExport = async () => {
+    setExportError(null);
+    setExportSuccess(null);
+    setExportingExcel(true);
+    try {
+      const targetClassId =
+        canExportSelectedClass && exportSelectedClassOnly
+          ? selectedClassId
+          : undefined;
+      const { bytes, filename } = await api.downloadAttendanceExportXlsx({
+        month: exportMonth,
+        class_id: targetClassId,
+      });
+      downloadBinaryFile(bytes, filename);
+      setExportSuccess(`File ${filename} berhasil diunduh.`);
+    } catch (err: any) {
+      setExportError(
+        err?.message || "Gagal mengunduh rekap presensi. Silakan coba kembali."
+      );
+    } finally {
+      setExportingExcel(false);
+    }
+  };
+
   const summaryCounts = items.reduce(
     (acc, it) => {
       const st = attendanceMap[it.student_id]?.status || AttendanceStatus.HADIR;
@@ -960,17 +1017,51 @@ export function StaffAttendanceScreen() {
                   </View>
                 </View>
 
-                {items.length > 0 && !loading && (
+                <View style={styles.dateActionsRow}>
                   <Button
-                    title="Semua Hadir"
+                    title="Ekspor Excel"
                     variant="outline"
                     size="sm"
-                    disabled={!canSubmit}
-                    onPress={handleMarkAllHadir}
-                    accessibilityLabel="Tandai semua siswa hadir"
-                    leftIcon={<Ionicons name="checkmark-done" size={16} color={shadcn.foreground} />}
+                    onPress={handleOpenExportSheet}
+                    accessibilityLabel="Ekspor rekap presensi bulanan ke Excel"
+                    leftIcon={
+                      <Ionicons
+                        name="download-outline"
+                        size={16}
+                        color={shadcn.foreground}
+                      />
+                    }
                   />
-                )}
+                  {items.length > 0 && !loading && (
+                    <Button
+                      title="Semua Hadir"
+                      variant="outline"
+                      size="sm"
+                      disabled={!canSubmit}
+                      onPress={handleMarkAllHadir}
+                      accessibilityLabel="Tandai semua siswa hadir"
+                      leftIcon={<Ionicons name="checkmark-done" size={16} color={shadcn.foreground} />}
+                    />
+                  )}
+                </View>
+              </View>
+            )}
+            {!selectedClassId && (
+              <View style={styles.fallbackExportRow}>
+                <Button
+                  title="Ekspor Excel"
+                  variant="outline"
+                  size="sm"
+                  onPress={handleOpenExportSheet}
+                  accessibilityLabel="Ekspor rekap presensi bulanan ke Excel"
+                  leftIcon={
+                    <Ionicons
+                      name="download-outline"
+                      size={16}
+                      color={shadcn.foreground}
+                    />
+                  }
+                />
               </View>
             )}
           </Card>
@@ -1314,11 +1405,7 @@ export function StaffAttendanceScreen() {
                 loading={saving}
                 leftIcon={
                   justSaved ? (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={18}
-                      color={shadcn.primaryForeground}
-                    />
+                    <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
                   ) : (
                     <Ionicons
                       name="save-outline"
@@ -1463,6 +1550,150 @@ export function StaffAttendanceScreen() {
               style={styles.sheetActionBtn}
             />
           </View>
+        </View>
+      </Sheet>
+
+      <Sheet
+        visible={exportSheetOpen}
+        onClose={() => !exportingExcel && setExportSheetOpen(false)}
+        variant="floating"
+        title="Ekspor Rekap Presensi (.xlsx)"
+      >
+        <View style={styles.sheetBody}>
+          <View style={styles.exportFieldBlock}>
+            <Text style={styles.controlLabel}>Periode Bulan</Text>
+            <View style={styles.monthStepper}>
+              <SpringPressable
+                onPress={() =>
+                  setExportMonth((prev) => shiftYearMonth(prev, -1))
+                }
+                style={styles.monthStepperBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Bulan sebelumnya"
+              >
+                <Ionicons
+                  name="chevron-back"
+                  size={18}
+                  color={shadcn.foreground}
+                />
+              </SpringPressable>
+              <Text style={styles.monthStepperLabel}>
+                {formatYearMonthId(exportMonth)}
+              </Text>
+              <SpringPressable
+                onPress={() =>
+                  setExportMonth((prev) => shiftYearMonth(prev, 1))
+                }
+                style={styles.monthStepperBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Bulan berikutnya"
+              >
+                <Ionicons
+                  name="chevron-forward"
+                  size={18}
+                  color={shadcn.foreground}
+                />
+              </SpringPressable>
+            </View>
+          </View>
+
+          <View style={styles.exportFieldBlock}>
+            <Text style={styles.controlLabel}>Cakupan Kelas</Text>
+            {canExportSelectedClass ? (
+              <View style={styles.exportScopeRow}>
+                <SpringPressable
+                  onPress={() => setExportSelectedClassOnly(true)}
+                  style={[
+                    styles.classChip,
+                    exportSelectedClassOnly
+                      ? styles.classChipSelected
+                      : styles.classChipUnselected,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ekspor ${selectedClassOption?.name || "kelas terpilih"}`}
+                >
+                  <Text
+                    style={[
+                      styles.classChipText,
+                      exportSelectedClassOnly
+                        ? styles.classChipTextSelected
+                        : styles.classChipTextUnselected,
+                    ]}
+                  >
+                    {selectedClassOption?.name || "Kelas Terpilih"}
+                  </Text>
+                </SpringPressable>
+                <SpringPressable
+                  onPress={() => setExportSelectedClassOnly(false)}
+                  style={[
+                    styles.classChip,
+                    !exportSelectedClassOnly
+                      ? styles.classChipSelected
+                      : styles.classChipUnselected,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isAdmin ? "Ekspor semua kelas sekolah" : "Ekspor semua kelas binaan"
+                  }
+                >
+                  <Text
+                    style={[
+                      styles.classChipText,
+                      !exportSelectedClassOnly
+                        ? styles.classChipTextSelected
+                        : styles.classChipTextUnselected,
+                    ]}
+                  >
+                    {isAdmin ? "Semua Kelas Sekolah" : "Semua Kelas Binaan"}
+                  </Text>
+                </SpringPressable>
+              </View>
+            ) : (
+              <View style={styles.exportInfoBox}>
+                <Ionicons
+                  name="school-outline"
+                  size={16}
+                  color={bento.iceBlueText}
+                />
+                <Text style={styles.exportInfoText}>
+                  {isAdmin
+                    ? "Semua kelas sekolah akan diekspor."
+                    : "Semua kelas binaan wali kelas Anda akan diekspor."}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {Boolean(exportError) && (
+            <Alert
+              variant="destructive"
+              title="Gagal Mengunduh"
+              description={exportError!}
+            />
+          )}
+
+          {Boolean(exportSuccess) && (
+            <Alert
+              variant="info"
+              title="Berhasil"
+              description={exportSuccess!}
+            />
+          )}
+
+          <Button
+            title={exportingExcel ? "Menyiapkan File..." : "Unduh .xlsx"}
+            variant="default"
+            size="lg"
+            loading={exportingExcel}
+            onPress={handleDownloadAttendanceExport}
+            leftIcon={
+              <Ionicons
+                name="download-outline"
+                size={18}
+                color={shadcn.primaryForeground}
+              />
+            }
+          />
         </View>
       </Sheet>
     </View>
@@ -1900,11 +2131,11 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   saveMainButtonSaved: {
-    backgroundColor: shadcn.primaryPressed,
-    borderColor: shadcn.primaryPressed,
+    backgroundColor: "#166534",
+    borderColor: "#166534",
   },
   saveMainButtonTextSaved: {
-    color: shadcn.primaryForeground,
+    color: "#FFFFFF",
   },
   sheetBody: {
     gap: spacing.md,
@@ -2011,5 +2242,62 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: touchTarget.minHeight,
+  },
+  dateActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  fallbackExportRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginTop: spacing.sm,
+  },
+  exportFieldBlock: {
+    gap: spacing.xs,
+  },
+  monthStepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    backgroundColor: bento.surface,
+    padding: 4,
+  },
+  monthStepperBtn: {
+    width: touchTarget.minWidth,
+    height: touchTarget.minHeight,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: bento.pillSurface,
+  },
+  monthStepperLabel: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.sm,
+    color: shadcn.foreground,
+  },
+  exportScopeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  exportInfoBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.lg,
+    backgroundColor: bento.iceBlue,
+  },
+  exportInfoText: {
+    flex: 1,
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: bento.iceBlueText,
   },
 });

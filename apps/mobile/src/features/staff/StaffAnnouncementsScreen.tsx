@@ -6,12 +6,14 @@ import {
   ScrollView,
   RefreshControl,
   Switch,
+  ActivityIndicator,
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import {
   Announcement,
   AnnouncementCategory,
+  AnnouncementReadsResponse,
   Role,
 } from "@neoschola/shared";
 import { useRouter } from "expo-router";
@@ -105,6 +107,9 @@ export function StaffAnnouncementsScreen() {
 
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
+  const [readsData, setReadsData] = useState<AnnouncementReadsResponse | null>(null);
+  const [readsLoading, setReadsLoading] = useState<boolean>(false);
+  const [readsError, setReadsError] = useState<string | null>(null);
 
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [title, setTitle] = useState<string>("");
@@ -174,6 +179,44 @@ export function StaffAnnouncementsScreen() {
   useEffect(() => {
     fetchAnnouncements();
   }, [fetchAnnouncements]);
+
+  useEffect(() => {
+    if (!selectedAnnouncement) {
+      setReadsData(null);
+      setReadsError(null);
+      setReadsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setReadsLoading(true);
+    setReadsError(null);
+    setReadsData(null);
+
+    api
+      .getAnnouncementReads(selectedAnnouncement.id)
+      .then((res) => {
+        if (!cancelled) {
+          setReadsData(res);
+        }
+      })
+      .catch((err: any) => {
+        if (!cancelled) {
+          setReadsError(
+            err?.message || "Gagal memuat daftar konfirmasi baca."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setReadsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedAnnouncement]);
 
   const handleOpenCreateModal = () => {
     setTitle("");
@@ -501,6 +544,9 @@ export function StaffAnnouncementsScreen() {
               {filteredAnnouncements.map((item) => {
                 const formattedDate = formatWibPublishDate(item.created_at);
                 const audienceLabel = getAudienceLabel(item);
+                const readCount = item.read_count ?? 0;
+                const targetCount = item.target_count ?? 0;
+                const allRead = targetCount > 0 && readCount >= targetCount;
 
                 return (
                   <Card
@@ -542,13 +588,45 @@ export function StaffAnnouncementsScreen() {
                       {item.content}
                     </Text>
 
-                    <View style={styles.cardFooterRow}>
-                      <Text style={styles.footerMetaText} numberOfLines={1}>
-                        {item.created_by_name || "Staf Sekolah"}
-                      </Text>
-                      <Text style={styles.footerDateText} numberOfLines={1}>
-                        {formattedDate}
-                      </Text>
+                    <View style={styles.cardFooterWrap}>
+                      <View style={styles.cardFooterRow}>
+                        <Text style={styles.footerMetaText} numberOfLines={1}>
+                          {item.created_by_name || "Staf Sekolah"}
+                        </Text>
+                        <Text style={styles.footerDateText} numberOfLines={1}>
+                          {formattedDate}
+                        </Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.readStatusPill,
+                          {
+                            backgroundColor: allRead
+                              ? bento.mint
+                              : bento.pillSurface,
+                          },
+                        ]}
+                      >
+                        <Ionicons
+                          name="eye-outline"
+                          size={13}
+                          color={
+                            allRead ? bento.mintText : shadcn.mutedForeground
+                          }
+                        />
+                        <Text
+                          style={[
+                            styles.readStatusPillText,
+                            {
+                              color: allRead
+                                ? bento.mintText
+                                : shadcn.mutedForeground,
+                            },
+                          ]}
+                        >
+                          Dibaca {readCount}/{targetCount}
+                        </Text>
+                      </View>
                     </View>
                   </Card>
                 );
@@ -602,6 +680,70 @@ export function StaffAnnouncementsScreen() {
                   Diterbitkan oleh:{" "}
                   {selectedAnnouncement.created_by_name || "Staf Sekolah"}
                 </Text>
+              </View>
+
+              <Separator style={styles.sheetDivider} />
+
+              <View style={styles.readsSection}>
+                <View style={styles.readsSectionHeader}>
+                  <Ionicons
+                    name="eye-outline"
+                    size={16}
+                    color={shadcn.foreground}
+                  />
+                  <Text style={styles.readsSectionTitle}>
+                    Konfirmasi Baca (
+                    {readsData?.read_count ??
+                      selectedAnnouncement.read_count ??
+                      0}
+                    /
+                    {readsData?.target_count ??
+                      selectedAnnouncement.target_count ??
+                      0}
+                    )
+                  </Text>
+                </View>
+
+                {readsLoading ? (
+                  <View style={styles.readsStateRow}>
+                    <ActivityIndicator size="small" color={shadcn.primary} />
+                    <Text style={styles.readsMutedText}>
+                      Memuat daftar pembaca...
+                    </Text>
+                  </View>
+                ) : readsError ? (
+                  <Text style={styles.readsErrorText}>{readsError}</Text>
+                ) : !readsData || readsData.readers.length === 0 ? (
+                  <Text style={styles.readsMutedText}>
+                    Belum ada penerima yang mengonfirmasi baca.
+                  </Text>
+                ) : (
+                  <View style={styles.readersList}>
+                    {readsData.readers.map((reader) => {
+                      const roleLabel =
+                        reader.role === Role.GUARDIAN
+                          ? "Wali"
+                          : reader.role === Role.TEACHER
+                          ? "Guru"
+                          : "Staf";
+                      const roleVariant =
+                        reader.role === Role.GUARDIAN ? "info" : "neutral";
+                      return (
+                        <View key={reader.user_id} style={styles.readerRow}>
+                          <View style={styles.readerInfoCol}>
+                            <Text style={styles.readerName} numberOfLines={1}>
+                              {reader.user_name}
+                            </Text>
+                            <Text style={styles.readerTime} numberOfLines={1}>
+                              {formatWibPublishDate(reader.read_at)}
+                            </Text>
+                          </View>
+                          <Badge label={roleLabel} variant={roleVariant} />
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
               </View>
 
               <Button
@@ -1002,14 +1144,31 @@ const styles = StyleSheet.create({
     color: bento.pastelMutedText,
     lineHeight: 20,
   },
+  cardFooterWrap: {
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: shadcn.border,
+    gap: spacing.xs,
+  },
   cardFooterRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.sm,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: shadcn.border,
+  },
+  readStatusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  readStatusPillText: {
+    fontFamily: typography.family.semibold,
+    fontSize: 11,
+    fontVariant: ["tabular-nums"],
   },
   footerMetaText: {
     flex: 1,
@@ -1057,6 +1216,65 @@ const styles = StyleSheet.create({
   sheetDetailAuthor: {
     fontFamily: typography.family.regular,
     fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  readsSection: {
+    gap: spacing.sm,
+  },
+  readsSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  readsSectionTitle: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.sm,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  readsStateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  readsMutedText: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  readsErrorText: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.destructive,
+  },
+  readersList: {
+    gap: spacing.xs,
+  },
+  readerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.lg,
+    backgroundColor: bento.pillSurface,
+  },
+  readerInfoCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  readerName: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.xs,
+    color: shadcn.foreground,
+  },
+  readerTime: {
+    fontFamily: typography.family.regular,
+    fontSize: 11,
+    fontVariant: ["tabular-nums"],
     color: shadcn.mutedForeground,
   },
   sheetCloseBtn: {

@@ -1,10 +1,8 @@
 /**
  * NeoSchola Design System Tokens
- * NeoSchola Classroom Paper + Playful Sticker UI (Classroom Teal + Warm Tangerine + Deep Navy).
- * Memenuhi rasio kontras WCAG 2.1 AA (minimal 4.5:1 teks, 3:1 kontrol) dan tap target minimal 44pt.
+ * Berbasis ui.shadcn.com (Zinc Base / New York Style) dan NeoSchola Pastel Bento + Obsidian Frame.
+ * Memenuhi rasio kontras WCAG 2.1 AA (minimal 4.5:1) dan tap target minimal 44pt.
  */
-
-import { Platform } from "react-native";
 
 export const breakpoints = {
   tablet: 768,
@@ -22,145 +20,115 @@ export const layout = {
   mobileDockClearance: 108,
 } as const;
 
-export const palette = {
-  // Primary Classroom Teal
-  teal: "#0B7864",
-  tealDisplay: "#0F8B74",
-  tealDeep: "#096857",
-  tealWash: "#D8F5EE",
-  tealBorder: "#6EC8B5",
-  tealBar: "#2B9A84",
-
-  // Companion Warm Tangerine
-  tangerineInk: "#B94812",
-  tangerineBright: "#D95D24",
-  tangerineWash: "#FFF0E8",
-  tangerineBorder: "#F4B696",
-
-  // Deep Navy (Surface Level 3 & Info)
-  navy: "#12263A",
-  navyHover: "#1D3752",
-  navyBorder: "#264566",
-  navyMuted: "#B9D2E3",
-  navyWash: "#EBF2FA",
-  navyWashBorder: "#9FB8D6",
-
-  // Neutrals
-  surface: "#FFFFFF",
-  tray: "#F6F9F8",
-  trayBorder: "#D6DFDC",
-  pillSurface: "#F3F6F5",
-  lavenderBorder: "#B9D4CE",
-  foreground: "#2B2E34",
-  mutedForeground: "#6F6F6F",
-  pastelMutedText: "#4B4B4B",
-  border: "#D6DFDC",
-  input: "#858E8B",
-
-  // Semantic Danger
-  destructive: "#C82828",
-  destructivePressed: "#A31D1D",
-  dangerWash: "#FEECEC",
-  dangerBorder: "#F6B0B0",
-} as const;
-
 export const bento = {
-  obsidian: palette.navy,
-  obsidianHover: palette.navyHover,
-  obsidianBorder: palette.navyBorder,
-  obsidianActiveBorder: palette.tealDisplay,
-  obsidianMuted: palette.navyMuted,
-  obsidianForeground: palette.surface,
-  creamBadge: palette.teal,
-  surface: palette.surface,
-  warmCanvas: palette.surface,
-  warmTray: palette.tray,
-  warmTrayBorder: palette.trayBorder,
-  pillSurface: palette.pillSurface,
-  iceBlue: palette.navyWash,
-  iceBlueText: palette.navy,
-  iceBlueCta: palette.tealWash,
-  iceBlueBar: palette.tealBar,
-  iceBlueActive: palette.teal,
-  iceBlueBorder: palette.navyWashBorder,
-  lavender: palette.pillSurface,
-  lavenderText: palette.tealDeep,
-  lavenderBorder: palette.lavenderBorder,
-  mint: palette.tealWash,
-  mintText: palette.tealDeep,
-  mintBorder: palette.tealBorder,
-  butter: palette.tangerineWash,
-  butterText: palette.tangerineInk,
-  butterBorder: palette.tangerineBorder,
-  pastelMutedText: palette.pastelMutedText,
+  obsidian: "#141416",
+  obsidianHover: "#27272A",
+  obsidianBorder: "#2E2E32",
+  obsidianActiveBorder: "#63636B",
+  obsidianMuted: "#A1A1AA",
+  obsidianForeground: "#FAFAFA",
+  creamBadge: "#FAF3DF",
+  surface: "#FFFFFF",
+  warmCanvas: "#F7F7F5",
+  warmTray: "#EFEFEB",
+  warmTrayBorder: "#E5E5E0",
+  pillSurface: "#F4F4F5",
+  iceBlue: "#EAF3FE",
+  iceBlueText: "#1D4ED8",
+  iceBlueCta: "#D6E8FF",
+  iceBlueBar: "#3B82F6",
+  iceBlueActive: "#1D4ED8",
+  lavender: "#EDE7FA",
+  lavenderText: "#5B21B6",
+  mint: "#E2F5E9",
+  mintText: "#166534",
+  butter: "#FCF4DC",
+  butterText: "#92400E",
+  pastelMutedText: "#3F3F46",
 } as const;
 
 export const shadcn = {
-  background: palette.surface,
-  canvas: palette.surface,
-  foreground: palette.foreground,
-  card: palette.surface,
-  cardForeground: palette.foreground,
-  popover: palette.surface,
-  popoverForeground: palette.foreground,
-  primary: palette.teal,
-  primaryPressed: palette.tealDeep,
-  primaryForeground: palette.surface,
-  secondary: palette.pillSurface,
-  secondaryPressed: "#E5ECE9",
-  secondaryForeground: palette.foreground,
-  muted: palette.pillSurface,
-  mutedForeground: palette.mutedForeground,
-  accent: palette.tealWash,
-  accentForeground: palette.tealDeep,
-  destructive: palette.destructive,
-  destructivePressed: palette.destructivePressed,
-  destructiveForeground: palette.surface,
-  border: palette.border,
-  input: palette.input,
-  ring: palette.teal,
+  background: "#FFFFFF",
+  canvas: "#FFFFFF",
+  foreground: "#09090B",
+  card: "#FFFFFF",
+  cardForeground: "#09090B",
+  popover: "#FFFFFF",
+  popoverForeground: "#09090B",
+  primary: "#18181B",
+  primaryPressed: "#27272A",
+  primaryForeground: "#FAFAFA",
+  secondary: "#F4F4F5",
+  secondaryPressed: "#E4E4E7",
+  secondaryForeground: "#18181B",
+  muted: "#F4F4F5",
+  mutedForeground: "#52525B",
+  accent: "#F4F4F5",
+  accentForeground: "#18181B",
+  destructive: "#DC2626",
+  destructivePressed: "#B91C1C",
+  destructiveForeground: "#FAFAFA",
+  border: "#E4E4E7",
+  input: "#76767E",
+  ring: "#18181B",
   status: {
     success: {
-      bg: palette.tealWash,
-      text: palette.tealDeep,
-      border: palette.tealBorder,
+      bg: "#F0FDF4",
+      text: "#15803D",
+      border: "#BBF7D0",
     },
     warning: {
-      bg: palette.tangerineWash,
-      text: palette.tangerineInk,
-      border: palette.tangerineBorder,
+      bg: "#FFFBEB",
+      text: "#92400E",
+      border: "#FDE68A",
     },
     info: {
-      bg: palette.navyWash,
-      text: palette.navy,
-      border: palette.navyWashBorder,
+      bg: "#EFF6FF",
+      text: "#1D4ED8",
+      border: "#BFDBFE",
     },
     danger: {
-      bg: palette.dangerWash,
-      text: palette.destructivePressed,
-      border: palette.dangerBorder,
+      bg: "#FEF2F2",
+      text: "#B91C1C",
+      border: "#FECACA",
     },
     neutral: {
-      bg: palette.pillSurface,
-      text: "#3C4442",
-      border: "#CFDAD6",
+      bg: "#F4F4F5",
+      text: "#3F3F46",
+      border: "#E4E4E7",
     },
   },
 } as const;
 
-const flatShadow = {
-  shadowColor: "transparent",
-  shadowOffset: { width: 0, height: 0 },
-  shadowOpacity: 0,
-  shadowRadius: 0,
-  elevation: 0,
-} as const;
-
 export const shadows = {
-  none: flatShadow,
-  xs: flatShadow,
-  sm: flatShadow,
-  card: flatShadow,
+  none: {
+    shadowColor: "transparent",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
+  xs: {
+    shadowColor: "#09090B",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  sm: {
+    shadowColor: "#09090B",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  card: {
+    shadowColor: "#14141E",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
 } as const;
 
 export const colors = {
@@ -169,20 +137,20 @@ export const colors = {
   card: shadcn.card,
   cardSecondary: shadcn.secondary,
   border: shadcn.border,
-  borderFocus: shadcn.ring,
-  modalHandle: palette.border,
+  borderFocus: shadcn.primary,
+  modalHandle: "#D4D4D8",
 
-  // Identitas Classroom Teal
+  // Identitas Monokrom Zinc
   primary: shadcn.primary,
   primaryPressed: shadcn.primaryPressed,
-  primarySoft: shadcn.accent,
+  primarySoft: shadcn.secondary,
 
   // Teks dan Hierarki
   textPrimary: shadcn.foreground,
   textSecondary: shadcn.mutedForeground,
-  textMuted: shadcn.mutedForeground,
+  textMuted: "#52525B",
   textInverse: shadcn.primaryForeground,
-  textInverseMuted: palette.navyMuted,
+  textInverseMuted: "#A1A1AA",
 
   // Status Badges dan Semantic Chips (Teks ke background >= 4.5:1)
   badge: {
@@ -206,36 +174,20 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 8,
-  md: 12,
+  sm: 6,
+  md: 8,
   lg: 12,
-  xl: 16,
-  xxl: 20,
+  xl: 20,
+  xxl: 24,
   full: 9999,
 } as const;
 
 export const typography = {
   family: {
-    regular: Platform.select({
-      web: "'Nunito Sans', 'PlusJakartaSans_400Regular', -apple-system, BlinkMacSystemFont, sans-serif",
-      default: "PlusJakartaSans_400Regular",
-    }),
-    medium: Platform.select({
-      web: "'Nunito Sans', 'PlusJakartaSans_500Medium', -apple-system, BlinkMacSystemFont, sans-serif",
-      default: "PlusJakartaSans_500Medium",
-    }),
-    semibold: Platform.select({
-      web: "'Nunito Sans', 'PlusJakartaSans_600SemiBold', -apple-system, BlinkMacSystemFont, sans-serif",
-      default: "PlusJakartaSans_600SemiBold",
-    }),
-    bold: Platform.select({
-      web: "'Nunito Sans', 'PlusJakartaSans_700Bold', -apple-system, BlinkMacSystemFont, sans-serif",
-      default: "PlusJakartaSans_700Bold",
-    }),
-    display: Platform.select({
-      web: "'Nunito', 'PlusJakartaSans_700Bold', -apple-system, BlinkMacSystemFont, sans-serif",
-      default: "PlusJakartaSans_700Bold",
-    }),
+    regular: "PlusJakartaSans_400Regular",
+    medium: "PlusJakartaSans_500Medium",
+    semibold: "PlusJakartaSans_600SemiBold",
+    bold: "PlusJakartaSans_700Bold",
   },
   size: {
     xs: 12,

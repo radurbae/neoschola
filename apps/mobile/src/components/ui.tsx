@@ -22,7 +22,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { Student } from "@neoschola/shared";
 import {
   colors,
-  palette,
+  shadows,
   spacing,
   radius,
   typography,
@@ -242,38 +242,36 @@ export function Button({
       case "default":
         return {
           backgroundColor: pressed ? shadcn.primaryPressed : shadcn.primary,
-          borderColor: shadcn.primaryPressed,
-          borderWidth: 2,
-          borderBottomWidth: pressed ? 2 : 4,
+          borderColor: pressed ? shadcn.primaryPressed : shadcn.primary,
+          borderWidth: 1,
         };
       case "secondary":
         return {
           backgroundColor: pressed ? shadcn.secondaryPressed : shadcn.secondary,
-          borderColor: shadcn.border,
-          borderWidth: 2,
-          borderBottomWidth: pressed ? 2 : 3,
+          borderColor: pressed ? shadcn.secondaryPressed : shadcn.secondary,
+          borderWidth: 1,
         };
       case "outline":
         return {
-          backgroundColor: pressed ? palette.tangerineWash : shadcn.background,
+          backgroundColor: pressed ? shadcn.secondary : shadcn.background,
           borderColor: shadcn.input,
-          borderWidth: 2,
-          borderBottomWidth: pressed ? 2 : 4,
+          borderWidth: 1,
         };
       case "ghost":
         return {
           backgroundColor: pressed ? shadcn.secondary : "transparent",
           borderColor: "transparent",
-          borderWidth: 2,
+          borderWidth: 1,
         };
       case "destructive":
         return {
           backgroundColor: pressed
             ? shadcn.destructivePressed
             : shadcn.destructive,
-          borderColor: shadcn.destructivePressed,
-          borderWidth: 2,
-          borderBottomWidth: pressed ? 2 : 4,
+          borderColor: pressed
+            ? shadcn.destructivePressed
+            : shadcn.destructive,
+          borderWidth: 1,
         };
       case "link":
         return {
@@ -291,7 +289,6 @@ export function Button({
       case "secondary":
         return shadcn.secondaryForeground;
       case "outline":
-        return palette.tangerineInk;
       case "ghost":
       case "link":
         return shadcn.foreground;
@@ -1062,8 +1059,8 @@ const styles = StyleSheet.create({
   },
   screenTitle: {
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
     color: colors.textPrimary,
     letterSpacing: typography.tracking.tight,
   },
@@ -1083,14 +1080,42 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.xl,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.border,
     padding: layout.cardPadding,
     marginBottom: spacing.md,
+    ...Platform.select({
+      ios: {
+        shadowColor: shadows.xs.shadowColor,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.03,
+        shadowRadius: 2,
+      },
+      android: {
+        elevation: 1,
+      },
+      web: {
+        boxShadow: "0 1px 2px rgba(9, 9, 11, 0.03)",
+      },
+    }),
   },
   cardDesktop: {
     backgroundColor: bento.surface,
-    borderColor: colors.border,
+    borderColor: "rgba(20, 20, 30, 0.06)",
+    ...Platform.select({
+      ios: {
+        shadowColor: shadows.card.shadowColor,
+        shadowOffset: shadows.card.shadowOffset,
+        shadowOpacity: shadows.card.shadowOpacity,
+        shadowRadius: shadows.card.shadowRadius,
+      },
+      android: {
+        elevation: shadows.card.elevation,
+      },
+      web: {
+        boxShadow: "0 1px 2px rgba(20, 20, 30, 0.05), 0 4px 12px rgba(20, 20, 30, 0.04)",
+      },
+    }),
   },
   cardTouchable: {
     minHeight: touchTarget.minHeight,
@@ -1113,9 +1138,8 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
-    letterSpacing: 0.4,
+    fontWeight: typography.weight.medium,
+    fontFamily: typography.family.medium,
     textAlign: "center",
   },
   buttonTextLink: {
@@ -1134,12 +1158,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     borderRadius: radius.sm,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
   badgeText: {
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
+    fontWeight: typography.weight.medium,
+    fontFamily: typography.family.medium,
   },
 
   // Chip
@@ -1148,8 +1172,8 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight,
     minWidth: 92,
     paddingHorizontal: 14,
-    borderRadius: radius.md,
-    borderWidth: 2,
+    borderRadius: radius.full,
+    borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -1159,11 +1183,11 @@ const styles = StyleSheet.create({
   },
   chipSelected: {
     backgroundColor: shadcn.primary,
-    borderColor: shadcn.primaryPressed,
+    borderColor: shadcn.primary,
   },
   chipUnselected: {
     backgroundColor: colors.card,
-    borderColor: shadcn.border,
+    borderColor: shadcn.input,
   },
   chipText: {
     fontSize: typography.size.sm,
@@ -1171,8 +1195,8 @@ const styles = StyleSheet.create({
   },
   chipTextSelected: {
     color: shadcn.primaryForeground,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
   },
   chipTextUnselected: {
     color: colors.textSecondary,
@@ -1213,8 +1237,8 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
+    fontWeight: typography.weight.medium,
+    fontFamily: typography.family.medium,
     color: colors.textPrimary,
     marginBottom: 6,
   },
@@ -1222,7 +1246,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.card,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: shadcn.input,
     borderRadius: radius.md,
     minHeight: touchTarget.minHeight,
@@ -1234,13 +1258,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   inputWrapperFocused: {
-    borderColor: palette.teal,
+    borderColor: shadcn.primary,
     ...Platform.select({
       web: {
-        boxShadow: "0 0 0 2px rgba(11, 120, 100, 0.14)",
+        boxShadow: "0 0 0 2px rgba(24, 24, 27, 0.14)",
       },
       default: {
-        borderWidth: 2,
+        borderWidth: 1.5,
       },
     }),
   },
@@ -1317,7 +1341,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.card,
     borderRadius: radius.xl,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
   },
@@ -1329,8 +1353,8 @@ const styles = StyleSheet.create({
   },
   childSingleName: {
     fontSize: typography.size.base,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
     color: colors.textPrimary,
     letterSpacing: typography.tracking.snug,
   },
@@ -1357,17 +1381,17 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    borderRadius: radius.md,
-    borderWidth: 2,
+    borderRadius: radius.full,
+    borderWidth: 1,
     marginRight: spacing.sm,
   },
   childTabItemActive: {
-    backgroundColor: palette.tealWash,
-    borderColor: palette.teal,
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
   },
   childTabItemInactive: {
     backgroundColor: colors.card,
-    borderColor: colors.border,
+    borderColor: shadcn.input,
   },
   childTabAvatar: {
     width: 28,
@@ -1378,7 +1402,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   childTabAvatarActive: {
-    backgroundColor: palette.teal,
+    backgroundColor: bento.obsidianHover,
   },
   childTabAvatarInactive: {
     backgroundColor: shadcn.secondary,
@@ -1402,9 +1426,9 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.medium,
   },
   childTabNameActive: {
-    color: palette.tealDeep,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    color: shadcn.primaryForeground,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
   },
   childTabNameInactive: {
     color: colors.textPrimary,
@@ -1417,7 +1441,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.regular,
   },
   childTabClassActive: {
-    color: palette.tealDeep,
+    color: colors.textInverseMuted,
   },
   childTabClassInactive: {
     color: colors.textSecondary,
@@ -1487,7 +1511,7 @@ const styles = StyleSheet.create({
   },
   modalScrim: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(18, 38, 58, 0.45)",
+    backgroundColor: "rgba(9, 9, 11, 0.45)",
   },
   modalDismissArea: {
     flex: 1,
@@ -1501,20 +1525,45 @@ const styles = StyleSheet.create({
     maxHeight: "88%",
     backgroundColor: colors.card,
     borderRadius: radius.xxl,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.border,
     overflow: "hidden",
     paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
+    ...Platform.select({
+      ios: {
+        shadowColor: shadows.sm.shadowColor,
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.16,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 14,
+      },
+      web: {
+        boxShadow: "0 20px 48px rgba(9, 9, 11, 0.18)",
+      },
+    }),
   },
   modalSheetCard: {
     backgroundColor: colors.card,
     borderTopLeftRadius: radius.xxl,
     borderTopRightRadius: radius.xxl,
-    borderTopWidth: 2,
+    borderTopWidth: 1,
     borderTopColor: colors.border,
     maxHeight: "85%",
     paddingBottom: spacing.xxl,
+    ...Platform.select({
+      ios: {
+        shadowColor: shadows.xs.shadowColor,
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 6,
+      },
+      android: {
+        elevation: 8,
+      },
+    }),
   },
   modalDrawerCard: {
     position: "absolute",
@@ -1523,9 +1572,23 @@ const styles = StyleSheet.create({
     bottom: 12,
     maxHeight: undefined,
     borderRadius: radius.xxl,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.border,
     paddingTop: spacing.sm,
+    ...Platform.select({
+      ios: {
+        shadowColor: shadows.sm.shadowColor,
+        shadowOffset: { width: -4, height: 8 },
+        shadowOpacity: 0.12,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 12,
+      },
+      web: {
+        boxShadow: "0 16px 40px rgba(9, 9, 11, 0.14)",
+      },
+    }),
   },
   modalHeaderRow: {
     alignItems: "center",

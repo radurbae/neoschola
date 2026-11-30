@@ -11,16 +11,20 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no"
         />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
+        <meta
+          name="description"
+          content="Portal sekolah terpadu untuk wali murid, guru, dan tata usaha: presensi, izin, pengumuman, pesan, dan SPP."
         />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;600;700;800&family=Nunito:wght@700;800;900&display=swap"
-          rel="stylesheet"
+        <meta name="theme-color" content="#141416" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta
+          name="apple-mobile-web-app-status-bar-style"
+          content="black-translucent"
         />
+        <meta name="apple-mobile-web-app-title" content="NeoSchola" />
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/icon-192.png" />
         <ScrollViewStyleReset />
       </head>
       <body>{children}</body>

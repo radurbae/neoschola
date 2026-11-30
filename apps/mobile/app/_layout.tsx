@@ -79,22 +79,13 @@ export default function RootLayout() {
   useEffect(() => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
       document.documentElement.lang = "id";
-      const fontLinkId = "neoschola-web-fonts";
-      if (!document.getElementById(fontLinkId)) {
-        const fontLink = document.createElement("link");
-        fontLink.id = fontLinkId;
-        fontLink.rel = "stylesheet";
-        fontLink.href =
-          "https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Nunito+Sans:wght@500;600;700;800&display=swap";
-        document.head.appendChild(fontLink);
-      }
       const styleId = "neoschola-web-polish";
       const existing = document.getElementById(styleId) as HTMLStyleElement | null;
       const style = existing ?? document.createElement("style");
       style.id = styleId;
       style.textContent = `
           html, body {
-            font-family: 'Nunito Sans', 'PlusJakartaSans_400Regular', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'PlusJakartaSans_400Regular', -apple-system, BlinkMacSystemFont, sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             scroll-behavior: smooth;
@@ -127,22 +118,22 @@ export default function RootLayout() {
             top: 12px;
             z-index: 9999;
             padding: 10px 16px;
-            border-radius: 12px;
-            background-color: #12263A;
-            color: #FFFFFF;
+            border-radius: 8px;
+            background-color: #141416;
+            color: #FAFAFA;
             font-size: 14px;
-            font-weight: 700;
+            font-weight: 600;
             text-decoration: none;
           }
           .ns-skip-link:focus, .ns-skip-link:focus-visible {
             left: 12px;
             top: 12px;
-            outline: 2px solid #0B7864;
+            outline: 2px solid #3B82F6;
             outline-offset: 2px;
           }
           @media (hover: hover) {
             [data-ns-nav-item="true"]:not([aria-disabled="true"]):not(:disabled):hover {
-              background-color: rgba(11, 120, 100, 0.08);
+              background-color: rgba(255, 255, 255, 0.08);
             }
             [role="button"]:not([aria-disabled="true"]):not(:disabled):not([data-ns-nav-item="true"]):hover,
             [role="tab"]:not([aria-disabled="true"]):not(:disabled):hover,
@@ -151,14 +142,14 @@ export default function RootLayout() {
             }
           }
           [role="button"]:focus-visible, [role="tab"]:focus-visible, button:focus-visible, a[href]:focus-visible {
-            outline: 2px solid #0B7864;
+            outline: 2px solid #3B82F6;
             outline-offset: 2px;
           }
           input:focus:not(:focus-visible), textarea:focus:not(:focus-visible) {
             outline: none;
           }
           input:focus-visible, textarea:focus-visible {
-            outline: 2px solid #0B7864;
+            outline: 2px solid #3B82F6;
             outline-offset: 1px;
           }
           @media (prefers-reduced-motion: reduce) {

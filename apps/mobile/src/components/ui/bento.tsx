@@ -21,7 +21,6 @@ import {
   bento,
   breakpoints,
   layout,
-  palette,
   radius,
   shadcn,
   spacing,
@@ -206,11 +205,16 @@ export function ResponsiveShell({
           tooltip={!railExpanded ? item.label : undefined}
           webDataAttrs={{ "data-ns-nav-item": "true" }}
         >
+          {isActive && (
+            <View pointerEvents="none" style={styles.tabletRailActiveAccent} />
+          )}
           <View style={styles.tabletNavIconWrap}>
             <Ionicons
               name={isActive ? item.activeIcon : item.icon}
               size={22}
-              color={isActive ? palette.tealDeep : shadcn.mutedForeground}
+              color={
+                isActive ? bento.obsidianForeground : bento.obsidianMuted
+              }
             />
             {!railExpanded && hasBadge && (
               <View style={styles.tabletNavBadgeCollapsed}>
@@ -317,7 +321,6 @@ export function ResponsiveShell({
               }}
               style={[
                 styles.tabletNavButton,
-                styles.tabletFooterButton,
                 railExpanded && styles.tabletNavButtonExpanded,
               ]}
               accessibilityRole="button"
@@ -331,7 +334,7 @@ export function ResponsiveShell({
               <Ionicons
                 name={railExpanded ? "chevron-back" : "chevron-forward"}
                 size={20}
-                color={shadcn.mutedForeground}
+                color={bento.obsidianMuted}
               />
               {railExpanded && (
                 <>
@@ -351,7 +354,6 @@ export function ResponsiveShell({
               onPress={onLogout}
               style={[
                 styles.tabletLogoutButton,
-                styles.tabletFooterButton,
                 railExpanded && styles.tabletNavButtonExpanded,
               ]}
               accessibilityRole="button"
@@ -362,7 +364,7 @@ export function ResponsiveShell({
               <Ionicons
                 name="log-out-outline"
                 size={22}
-                color={shadcn.mutedForeground}
+                color={bento.obsidianMuted}
               />
               {railExpanded && (
                 <Text style={styles.tabletNavLabel} numberOfLines={1}>
@@ -403,8 +405,8 @@ export function ResponsiveShell({
                 size={24}
                 color={
                   floatingAction!.isActive
-                    ? palette.tealDeep
-                    : shadcn.primaryForeground
+                    ? bento.creamBadge
+                    : bento.obsidianForeground
                 }
               />
               {!floatingAction!.isActive &&
@@ -460,8 +462,8 @@ export function ResponsiveShell({
             size={24}
             color={
               floatingAction!.isActive
-                ? palette.tealDeep
-                : shadcn.primaryForeground
+                ? bento.creamBadge
+                : bento.obsidianForeground
             }
           />
           {!floatingAction!.isActive &&
@@ -522,7 +524,9 @@ export function ResponsiveShell({
                     name={isActive ? item.activeIcon : item.icon}
                     size={22}
                     color={
-                      isActive ? palette.tealDeep : shadcn.mutedForeground
+                      isActive
+                        ? bento.obsidianForeground
+                        : bento.obsidianMuted
                     }
                   />
                   {hasBadge && (
@@ -725,19 +729,6 @@ export function PastelStatCard({
     }
   };
 
-  const getToneBorder = () => {
-    switch (tone) {
-      case "iceBlue":
-        return bento.iceBlueBorder;
-      case "lavender":
-        return bento.lavenderBorder;
-      case "mint":
-        return bento.mintBorder;
-      case "butter":
-        return bento.butterBorder;
-    }
-  };
-
   const getTrendTextColor = () => {
     switch (tone) {
       case "iceBlue":
@@ -764,7 +755,7 @@ export function PastelStatCard({
             styles.statCardContainer,
             compact && styles.statCardContainerCompact,
             styles.statCardFillInner,
-            { backgroundColor: getToneBackground(), borderColor: getToneBorder() },
+            { backgroundColor: getToneBackground() },
           ]}
         >
           <View style={styles.statCardTextBlock}>
@@ -784,7 +775,6 @@ export function PastelStatCard({
               style={[
                 styles.statCardIconBox,
                 compact && styles.statCardIconBoxCompact,
-                { borderColor: getToneBorder() },
               ]}
             >
               <Ionicons
@@ -816,7 +806,7 @@ export function PastelStatCard({
       style={[
         styles.statCardContainer,
         compact && styles.statCardContainerCompact,
-        { backgroundColor: getToneBackground(), borderColor: getToneBorder() },
+        { backgroundColor: getToneBackground() },
         style,
       ]}
     >
@@ -837,7 +827,6 @@ export function PastelStatCard({
           style={[
             styles.statCardIconBox,
             compact && styles.statCardIconBoxCompact,
-            { borderColor: getToneBorder() },
           ]}
         >
           <Ionicons
@@ -1035,7 +1024,7 @@ export function MiniTrendChart({
                       {
                         height: barAnim,
                         backgroundColor: isZero
-                          ? shadcn.input
+                          ? "#64748B"
                           : isSelected || (selectedBarIndex === null && isLast)
                           ? bento.iceBlueActive
                           : bento.iceBlueBar,
@@ -1510,16 +1499,16 @@ const styles = StyleSheet.create({
   tabletOuterFrame: {
     flex: 1,
     flexDirection: "row",
-    backgroundColor: bento.warmCanvas,
+    backgroundColor: "#F8F9FA",
   },
   tabletRail: {
-    backgroundColor: bento.surface,
+    backgroundColor: bento.obsidian,
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 20,
     overflow: "hidden",
-    borderRightWidth: 2,
-    borderRightColor: shadcn.border,
+    borderRightWidth: 1,
+    borderRightColor: "#232327",
   },
   tabletRailExpanded: {
     alignItems: "flex-start",
@@ -1534,17 +1523,17 @@ const styles = StyleSheet.create({
   tabletNavGroupLabel: {
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
-    color: shadcn.mutedForeground,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianMuted,
     paddingHorizontal: 12,
     paddingTop: 4,
     paddingBottom: 2,
   },
   tabletNavDivider: {
     width: 28,
-    height: 2,
-    backgroundColor: shadcn.border,
+    height: 1,
+    backgroundColor: "#232327",
     marginVertical: 6,
   },
   tabletNavDividerExpanded: {
@@ -1562,27 +1551,23 @@ const styles = StyleSheet.create({
   tabletBadgeContainer: {
     width: 44,
     height: 44,
-    borderRadius: radius.md,
-    backgroundColor: palette.teal,
-    borderWidth: 2,
-    borderColor: palette.tealDeep,
-    borderBottomWidth: 3,
-    borderBottomColor: palette.tealDeep,
+    borderRadius: radius.lg,
+    backgroundColor: bento.creamBadge,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
   },
   tabletBadgeText: {
     fontSize: typography.size.base,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
-    color: shadcn.primaryForeground,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: bento.obsidian,
   },
   tabletBrandTitle: {
     fontSize: typography.size.base,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
-    color: shadcn.foreground,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
     flexShrink: 1,
   },
   tabletNavList: {
@@ -1594,6 +1579,15 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "stretch",
   },
+  tabletRailActiveAccent: {
+    position: "absolute",
+    left: 0,
+    top: 11,
+    width: 3,
+    height: 20,
+    borderRadius: 9999,
+    backgroundColor: bento.iceBlueCta,
+  },
   tabletNavButton: {
     position: "relative",
     width: 44,
@@ -1601,8 +1595,6 @@ const styles = StyleSheet.create({
     minHeight: touchTarget.minHeight,
     minWidth: touchTarget.minWidth,
     borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: "transparent",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
@@ -1615,14 +1607,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   tabletNavButtonActive: {
-    backgroundColor: palette.tealWash,
-    borderWidth: 2,
-    borderColor: palette.teal,
-  },
-  tabletFooterButton: {
-    borderWidth: 2,
-    borderColor: shadcn.border,
-    backgroundColor: bento.surface,
+    backgroundColor: bento.obsidianHover,
+    borderWidth: 1,
+    borderColor: bento.obsidianActiveBorder,
   },
   tabletNavIconWrap: {
     position: "relative",
@@ -1634,12 +1621,12 @@ const styles = StyleSheet.create({
     fontSize: typography.size.sm,
     fontWeight: typography.weight.medium,
     fontFamily: typography.family.medium,
-    color: shadcn.mutedForeground,
+    color: bento.obsidianMuted,
   },
   tabletNavLabelActive: {
-    color: palette.tealDeep,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
   },
   tabletNavBadgeCollapsed: {
     position: "absolute",
@@ -1649,7 +1636,7 @@ const styles = StyleSheet.create({
     height: 18,
     paddingHorizontal: 4,
     borderRadius: radius.full,
-    backgroundColor: palette.teal,
+    backgroundColor: bento.iceBlueCta,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1658,7 +1645,7 @@ const styles = StyleSheet.create({
     height: 20,
     paddingHorizontal: 6,
     borderRadius: radius.full,
-    backgroundColor: palette.teal,
+    backgroundColor: bento.iceBlueCta,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1668,25 +1655,25 @@ const styles = StyleSheet.create({
     fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
-    color: shadcn.primaryForeground,
+    color: bento.obsidian,
   },
   tabletKbdBadge: {
     minWidth: 22,
     height: 22,
     paddingHorizontal: 5,
     borderRadius: radius.sm,
-    borderWidth: 2,
-    borderColor: shadcn.border,
-    backgroundColor: bento.pillSurface,
+    borderWidth: 1,
+    borderColor: bento.obsidianBorder,
+    backgroundColor: bento.obsidianHover,
     alignItems: "center",
     justifyContent: "center",
   },
   tabletKbdText: {
     fontSize: typography.size.xs,
     lineHeight: 16,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
-    color: shadcn.mutedForeground,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidianMuted,
   },
   mobileDockBadge: {
     position: "absolute",
@@ -1696,7 +1683,7 @@ const styles = StyleSheet.create({
     height: 18,
     paddingHorizontal: 4,
     borderRadius: radius.full,
-    backgroundColor: palette.teal,
+    backgroundColor: bento.iceBlueCta,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1733,18 +1720,23 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: palette.teal,
-    borderWidth: 2,
-    borderColor: palette.tealDeep,
-    borderBottomWidth: 4,
-    borderBottomColor: palette.tealDeep,
+    backgroundColor: bento.obsidian,
+    borderWidth: 1,
+    borderColor: bento.obsidianBorder,
+    shadowColor: bento.obsidian,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 14,
+    elevation: 8,
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow: "0 8px 24px rgba(20, 20, 22, 0.28)",
+        } as any)
+      : {}),
   },
   floatingActionButtonActive: {
-    backgroundColor: palette.tealWash,
     borderWidth: 2,
-    borderColor: palette.teal,
-    borderBottomWidth: 4,
-    borderBottomColor: palette.tealDeep,
+    borderColor: bento.creamBadge,
   },
   floatingActionTablet: {
     position: "absolute",
@@ -1775,7 +1767,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.weight.bold,
     fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
-    color: shadcn.primaryForeground,
+    color: "#FFFFFF",
   },
 
   mobileContainer: {
@@ -1791,26 +1783,27 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     zIndex: 30,
-    backgroundColor: bento.surface,
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: shadcn.input,
-    borderBottomWidth: 4,
-    borderBottomColor: shadcn.input,
+    backgroundColor: bento.obsidian,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: bento.obsidianBorder,
     height: 64,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-around",
     paddingHorizontal: 12,
+    shadowColor: bento.obsidian,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 20,
+    elevation: 12,
   },
   mobileDockPill: {
     position: "absolute",
     left: 0,
     height: 44,
-    borderRadius: radius.md,
-    backgroundColor: palette.tealWash,
-    borderWidth: 2,
-    borderColor: palette.teal,
+    borderRadius: radius.lg,
+    backgroundColor: bento.obsidianHover,
   },
   mobileDockButton: {
     width: 44,
@@ -1828,7 +1821,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   mobileActiveDotVisible: {
-    backgroundColor: palette.teal,
+    backgroundColor: bento.iceBlueCta,
   },
 
   // TopUtilityBar
@@ -1856,8 +1849,8 @@ const styles = StyleSheet.create({
   },
   topUtilityTitle: {
     fontSize: typography.size.xxl,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
     letterSpacing: -0.5,
     color: shadcn.foreground,
   },
@@ -1877,10 +1870,8 @@ const styles = StyleSheet.create({
     height: 44,
     minHeight: touchTarget.minHeight,
     minWidth: touchTarget.minWidth,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: shadcn.border,
-    backgroundColor: bento.surface,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
@@ -1891,16 +1882,14 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: shadcn.destructive,
     position: "absolute",
-    top: 8,
-    right: 8,
+    top: 10,
+    right: 10,
   },
   profilePill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: bento.surface,
-    borderWidth: 2,
-    borderColor: shadcn.border,
-    borderRadius: radius.md,
+    backgroundColor: bento.pillSurface,
+    borderRadius: radius.full,
     minHeight: touchTarget.minHeight,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1931,8 +1920,7 @@ const styles = StyleSheet.create({
     padding: 20,
     justifyContent: "space-between",
     borderRadius: radius.xl,
-    borderWidth: 2,
-    borderBottomWidth: 4,
+    borderWidth: 0,
     overflow: "hidden",
   },
   statCardTextBlock: {
@@ -1940,8 +1928,8 @@ const styles = StyleSheet.create({
   },
   statCardValue: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
     color: shadcn.foreground,
   },
@@ -1963,8 +1951,6 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 10,
     backgroundColor: bento.surface,
-    borderWidth: 1.5,
-    borderColor: shadcn.border,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -2007,12 +1993,9 @@ const styles = StyleSheet.create({
     minHeight: 232,
     padding: 24,
     justifyContent: "space-between",
-    backgroundColor: bento.surface,
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: shadcn.border,
-    borderBottomWidth: 4,
-    borderBottomColor: shadcn.border,
+    backgroundColor: bento.iceBlue,
+    borderRadius: radius.xxl,
+    borderWidth: 0,
   },
   trendHeader: {
     flexDirection: "row",
@@ -2024,8 +2007,8 @@ const styles = StyleSheet.create({
   },
   trendHeroValue: {
     fontSize: 28,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
     color: shadcn.foreground,
   },
@@ -2036,18 +2019,16 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   trendCalloutPill: {
-    backgroundColor: palette.tealWash,
-    borderWidth: 1.5,
-    borderColor: palette.teal,
-    borderRadius: radius.md,
+    backgroundColor: bento.obsidian,
+    borderRadius: radius.full,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
   trendCalloutText: {
-    color: palette.tealDeep,
+    color: bento.obsidianForeground,
     fontSize: typography.size.xs,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
     fontVariant: ["tabular-nums"],
   },
   sparklineContainer: {
@@ -2105,9 +2086,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignSelf: "flex-start",
     backgroundColor: bento.pillSurface,
-    borderWidth: 2,
-    borderColor: shadcn.border,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     padding: 3,
     gap: 2,
     marginTop: 4,
@@ -2117,20 +2096,20 @@ const styles = StyleSheet.create({
     top: 3,
     bottom: 3,
     left: 0,
-    borderRadius: radius.sm,
-    backgroundColor: palette.teal,
+    borderRadius: radius.full,
+    backgroundColor: bento.obsidian,
   },
   periodButton: {
     minHeight: touchTarget.minHeight,
     minWidth: touchTarget.minWidth,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.full,
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1,
   },
   periodButtonActive: {
-    backgroundColor: palette.teal,
+    backgroundColor: bento.obsidian,
   },
   periodButtonActiveTransparent: {
     backgroundColor: "transparent",
@@ -2142,9 +2121,9 @@ const styles = StyleSheet.create({
     fontSize: typography.size.xs,
   },
   periodButtonTextActive: {
-    color: shadcn.primaryForeground,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    color: bento.obsidianForeground,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
   },
   periodButtonTextInactive: {
     color: bento.pastelMutedText,
@@ -2158,11 +2137,7 @@ const styles = StyleSheet.create({
     padding: 20,
     justifyContent: "space-between",
     backgroundColor: bento.obsidian,
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: palette.teal,
-    borderBottomWidth: 4,
-    borderBottomColor: palette.tealDeep,
+    borderRadius: radius.xxl,
     overflow: "hidden",
     position: "relative",
   },
@@ -2208,9 +2183,9 @@ const styles = StyleSheet.create({
   },
   darkActionEyebrowContainer: {
     alignSelf: "flex-start",
-    borderWidth: 1.5,
-    borderColor: bento.obsidianMuted,
-    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: bento.obsidianForeground,
+    borderRadius: radius.full,
     paddingHorizontal: 10,
     paddingVertical: 3,
     marginBottom: 10,
@@ -2221,14 +2196,14 @@ const styles = StyleSheet.create({
   darkActionEyebrowText: {
     fontSize: typography.size.xs,
     lineHeight: 16,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
     color: bento.obsidianForeground,
   },
   darkActionTitle: {
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.bold,
     color: bento.obsidianForeground,
     letterSpacing: -0.3,
   },
@@ -2252,11 +2227,7 @@ const styles = StyleSheet.create({
   },
   darkActionCtaButton: {
     backgroundColor: bento.iceBlueCta,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: palette.tealBorder,
-    borderBottomWidth: 3,
-    borderBottomColor: palette.teal,
+    borderRadius: radius.full,
     minHeight: touchTarget.minHeight,
     paddingHorizontal: spacing.xl,
     justifyContent: "center",
@@ -2268,9 +2239,9 @@ const styles = StyleSheet.create({
   },
   darkActionCtaText: {
     fontSize: typography.size.sm,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
-    color: palette.tealDeep,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
   },
 
   // UrgentAnnouncementBanner
@@ -2284,17 +2255,12 @@ const styles = StyleSheet.create({
   },
   urgentBannerDark: {
     backgroundColor: bento.obsidian,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: bento.obsidianBorder,
-    borderBottomWidth: 4,
-    borderBottomColor: bento.obsidianBorder,
   },
   urgentBannerButter: {
     backgroundColor: bento.butter,
-    borderWidth: 2,
-    borderColor: bento.butterBorder,
-    borderBottomWidth: 4,
-    borderBottomColor: bento.butterBorder,
+    borderWidth: 0,
   },
   urgentBannerMainPress: {
     flex: 1,
@@ -2359,7 +2325,7 @@ const styles = StyleSheet.create({
   urgentBannerTitle: {
     fontSize: typography.size.sm,
     fontWeight: typography.weight.bold,
-    fontFamily: typography.family.display,
+    fontFamily: typography.family.bold,
   },
   urgentBannerTitleDark: {
     color: bento.obsidianForeground,
@@ -2421,7 +2387,7 @@ const styles = StyleSheet.create({
   iconRowBox: {
     width: 40,
     height: 40,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: bento.obsidian,
     alignItems: "center",
     justifyContent: "center",

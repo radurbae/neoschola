@@ -6,12 +6,16 @@ import {
   SubmitPaymentRequestSchema,
   VerifyInvoiceRequestSchema,
   InvoiceStatus,
+  InvoiceStatusSchema,
   NotificationType,
   formatRupiah,
 } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole, assertStudentAccess } from "../middleware/auth";
 import { createNotifications } from "../lib/notify";
+import { buildWorkbookBuffer, XLSX_CONTENT_TYPE } from "../lib/excel";
+
+const MONTH_PARAM_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export function createInvoiceRoutes(db: Database): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
@@ -109,6 +113,154 @@ export function createInvoiceRoutes(db: Database): Hono<AppEnv> {
 
     return c.json({ invoices });
   });
+
+  // 1b. GET /api/invoices/export
+  router.get(
+    "/export",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    async (c) => {
+      const monthParam = c.req.query("month")?.trim();
+      const statusParam = c.req.query("status")?.trim();
+
+      if (monthParam && !MONTH_PARAM_REGEX.test(monthParam)) {
+        return c.json(
+          {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Format parameter month wajib YYYY-MM (contoh: 2026-11).",
+            },
+          },
+          400
+        );
+      }
+
+      if (statusParam && !InvoiceStatusSchema.safeParse(statusParam).success) {
+        return c.json(
+          {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Parameter status tagihan tidak valid.",
+            },
+          },
+          400
+        );
+      }
+
+      const whereClauses: string[] = [];
+      const params: any[] = [];
+
+      if (monthParam) {
+        const prefix = `${monthParam}-%`;
+        whereClauses.push("(i.due_date LIKE ? OR i.paid_at LIKE ?)");
+        params.push(prefix, prefix);
+      }
+
+      if (statusParam) {
+        whereClauses.push("i.status = ?");
+        params.push(statusParam);
+      }
+
+      const whereSQL =
+        whereClauses.length > 0 ? `WHERE ${whereClauses.join(" AND ")}` : "";
+
+      const rows = db
+        .query(
+          `SELECT
+            i.receipt_no,
+            i.paid_at,
+            i.due_date,
+            s.nis,
+            s.full_name AS student_name,
+            c.name AS class_name,
+            i.title,
+            i.amount,
+            i.status,
+            i.payment_method,
+            i.payment_ref,
+            COALESCE(v.name, i.verified_by) AS verified_by_name
+          FROM invoices i
+          JOIN students s ON i.student_id = s.id
+          JOIN classes c ON s.class_id = c.id
+          LEFT JOIN users v ON i.verified_by = v.id
+          ${whereSQL}
+          ORDER BY i.due_date ASC, i.created_at DESC`
+        )
+        .all(...params) as {
+        receipt_no: string | null;
+        paid_at: string | null;
+        due_date: string;
+        nis: string;
+        student_name: string;
+        class_name: string;
+        title: string;
+        amount: number;
+        status: string;
+        payment_method: string | null;
+        payment_ref: string | null;
+        verified_by_name: string | null;
+      }[];
+
+      let totalAmount = 0;
+      const exportRows = rows.map((r) => {
+        const amount = Number(r.amount) || 0;
+        totalAmount += amount;
+        return {
+          receipt_no: r.receipt_no ?? "",
+          paid_at: r.paid_at ? r.paid_at.slice(0, 10) : "",
+          due_date: r.due_date,
+          nis: r.nis,
+          student_name: r.student_name,
+          class_name: r.class_name,
+          title: r.title,
+          amount,
+          status: r.status,
+          payment_method: r.payment_method ?? "",
+          payment_ref: r.payment_ref ?? "",
+          verified_by_name: r.verified_by_name ?? "",
+        };
+      });
+
+      const suffix = monthParam || "semua";
+      const buffer = await buildWorkbookBuffer({
+        sheetName: `Kas SPP ${suffix}`,
+        columns: [
+          { header: "No Kuitansi", key: "receipt_no", width: 18 },
+          { header: "Tanggal Bayar", key: "paid_at", width: 14 },
+          { header: "Jatuh Tempo", key: "due_date", width: 14 },
+          { header: "NIS", key: "nis", width: 14 },
+          { header: "Nama Siswa", key: "student_name", width: 24 },
+          { header: "Kelas", key: "class_name", width: 12 },
+          { header: "Judul Tagihan", key: "title", width: 26 },
+          { header: "Nominal (Rp)", key: "amount", width: 16, numFmt: "#,##0" },
+          { header: "Status", key: "status", width: 20 },
+          { header: "Metode", key: "payment_method", width: 16 },
+          { header: "Referensi", key: "payment_ref", width: 20 },
+          { header: "Diverifikasi Oleh", key: "verified_by_name", width: 22 },
+        ],
+        rows: exportRows,
+        summaryRow: {
+          receipt_no: "TOTAL",
+          paid_at: "",
+          due_date: "",
+          nis: "",
+          student_name: "",
+          class_name: "",
+          title: `${exportRows.length} Tagihan`,
+          amount: totalAmount,
+          status: "",
+          payment_method: "",
+          payment_ref: "",
+          verified_by_name: "",
+        },
+      });
+
+      return c.body(buffer, 200, {
+        "Content-Type": XLSX_CONTENT_TYPE,
+        "Content-Disposition": `attachment; filename="buku-kas-spp-${suffix}.xlsx"`,
+      });
+    }
+  );
 
   // 2. POST /api/invoices
   router.post("/", requireAuth(db), requireRole(Role.ADMIN), async (c) => {

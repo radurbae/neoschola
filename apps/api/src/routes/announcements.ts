@@ -4,10 +4,72 @@ import {
   Role,
   CreateAnnouncementRequestSchema,
   NotificationType,
+  type AnnouncementReadReceipt,
+  type AnnouncementReadsResponse,
 } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole } from "../middleware/auth";
 import { createNotifications } from "../lib/notify";
+
+function getAnnouncementTargetUserIds(
+  db: Database,
+  announcement: { target_role: string; class_id: string | null }
+): Set<string> {
+  const targetUserIds = new Set<string>();
+  const { target_role, class_id } = announcement;
+  const includeGuardians = target_role === "ALL" || target_role === "GUARDIAN";
+  const includeTeachers = target_role === "ALL" || target_role === "TEACHER";
+
+  if (class_id) {
+    if (includeGuardians) {
+      const guardianRows = db
+        .query(
+          `SELECT DISTINCT gs.guardian_id AS user_id
+           FROM guardian_students gs
+           JOIN students s ON gs.student_id = s.id
+           WHERE s.class_id = ? AND s.is_active = 1`
+        )
+        .all(class_id) as { user_id: string }[];
+      for (const row of guardianRows) {
+        targetUserIds.add(row.user_id);
+      }
+    }
+    if (includeTeachers) {
+      const classRow = db
+        .query("SELECT homeroom_teacher_id FROM classes WHERE id = ?")
+        .get(class_id) as { homeroom_teacher_id: string | null } | null;
+      if (classRow?.homeroom_teacher_id) {
+        targetUserIds.add(classRow.homeroom_teacher_id);
+      }
+    }
+    return targetUserIds;
+  }
+
+  if (includeGuardians && includeTeachers) {
+    const userRows = db
+      .query("SELECT id AS user_id FROM users WHERE role IN ('GUARDIAN', 'TEACHER')")
+      .all() as { user_id: string }[];
+    for (const row of userRows) {
+      targetUserIds.add(row.user_id);
+    }
+  } else if (includeGuardians) {
+    const userRows = db
+      .query("SELECT id AS user_id FROM users WHERE role = 'GUARDIAN'")
+      .all() as { user_id: string }[];
+    for (const row of userRows) {
+      targetUserIds.add(row.user_id);
+    }
+  } else if (includeTeachers) {
+    const userRows = db
+      .query("SELECT id AS user_id FROM users WHERE role = 'TEACHER'")
+      .all() as { user_id: string }[];
+    for (const row of userRows) {
+      targetUserIds.add(row.user_id);
+    }
+  }
+
+  return targetUserIds;
+}
 
 export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
@@ -70,12 +132,68 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
     `;
 
     const rows = db.query(sql).all(...params) as any[];
+    const isStaff = user.role === Role.TEACHER || user.role === Role.ADMIN;
 
-    const announcements = rows.map((row) => ({
-      ...row,
-      is_pinned: Boolean(row.is_pinned),
-      is_read: Boolean(row.is_read),
-    }));
+    const readUsersByAnnouncement = new Map<string, string[]>();
+    const targetCache = new Map<string, Set<string>>();
+
+    if (isStaff && rows.length > 0) {
+      const placeholders = rows.map(() => "?").join(", ");
+      const readRows = db
+        .query(
+          `SELECT announcement_id, user_id
+           FROM announcement_reads
+           WHERE announcement_id IN (${placeholders})`
+        )
+        .all(...rows.map((row) => row.id)) as {
+        announcement_id: string;
+        user_id: string;
+      }[];
+
+      for (const readRow of readRows) {
+        const list = readUsersByAnnouncement.get(readRow.announcement_id);
+        if (list) {
+          list.push(readRow.user_id);
+        } else {
+          readUsersByAnnouncement.set(readRow.announcement_id, [readRow.user_id]);
+        }
+      }
+    }
+
+    const announcements = rows.map((row) => {
+      const base = {
+        ...row,
+        is_pinned: Boolean(row.is_pinned),
+        is_read: Boolean(row.is_read),
+      };
+      if (!isStaff) {
+        return base;
+      }
+
+      const cacheKey = `${row.target_role}:${row.class_id ?? ""}`;
+      let targetUserIds = targetCache.get(cacheKey);
+      if (!targetUserIds) {
+        targetUserIds = getAnnouncementTargetUserIds(db, {
+          target_role: row.target_role,
+          class_id: row.class_id ?? null,
+        });
+        targetCache.set(cacheKey, targetUserIds);
+      }
+
+      const readerIds = readUsersByAnnouncement.get(row.id) || [];
+      let readCount = 0;
+      for (const readerId of readerIds) {
+        if (targetUserIds.has(readerId)) {
+          readCount++;
+        }
+      }
+
+      return {
+        ...base,
+        read_count: readCount,
+        target_count: targetUserIds.size,
+      };
+    });
 
     return c.json({ announcements });
   });
@@ -223,11 +341,18 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
         )
         .get(announcementId) as any;
 
+      const targetUserIds = getAnnouncementTargetUserIds(db, {
+        target_role: data.target_role,
+        class_id: data.class_id ?? null,
+      });
+
       return c.json(
         {
           announcement: {
             ...created,
             is_pinned: Boolean(created.is_pinned),
+            read_count: 0,
+            target_count: targetUserIds.size,
           },
         },
         201
@@ -235,7 +360,89 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
     }
   );
 
-  // 3. POST /api/announcements/:id/ack
+  // 3. GET /api/announcements/:id/reads
+  router.get(
+    "/:id/reads",
+    requireAuth(db),
+    requireRole(Role.TEACHER, Role.ADMIN),
+    (c) => {
+      const user = c.get("user");
+      const id = c.req.param("id") as string;
+
+      const announcement = db
+        .query("SELECT * FROM announcements WHERE id = ?")
+        .get(id) as any;
+
+      if (!announcement) {
+        return c.json(
+          {
+            error: {
+              code: "NOT_FOUND",
+              message: "Pengumuman tidak ditemukan.",
+            },
+          },
+          404
+        );
+      }
+
+      if (user.role === Role.TEACHER) {
+        const isCreator = announcement.created_by === user.id;
+        const isTargetedRole =
+          announcement.target_role === "ALL" ||
+          announcement.target_role === "TEACHER";
+        let isClassAccessible = announcement.class_id === null;
+        if (isTargetedRole && announcement.class_id) {
+          const classRow = db
+            .query(
+              "SELECT 1 FROM classes WHERE id = ? AND homeroom_teacher_id = ?"
+            )
+            .get(announcement.class_id, user.id);
+          isClassAccessible = Boolean(classRow);
+        }
+
+        if (!isCreator && !(isTargetedRole && isClassAccessible)) {
+          return c.json(
+            {
+              error: {
+                code: "FORBIDDEN",
+                message:
+                  "Anda tidak memiliki akses untuk melihat daftar pembaca pengumuman ini.",
+              },
+            },
+            403
+          );
+        }
+      }
+
+      const targetUserIds = getAnnouncementTargetUserIds(db, {
+        target_role: announcement.target_role,
+        class_id: announcement.class_id ?? null,
+      });
+
+      const readRows = db
+        .query(
+          `SELECT ar.user_id, u.name AS user_name, u.role, ar.read_at
+           FROM announcement_reads ar
+           JOIN users u ON ar.user_id = u.id
+           WHERE ar.announcement_id = ?
+           ORDER BY ar.read_at DESC`
+        )
+        .all(id) as AnnouncementReadReceipt[];
+
+      const readers = readRows.filter((r) => targetUserIds.has(r.user_id));
+
+      const response: AnnouncementReadsResponse = {
+        announcement_id: id,
+        read_count: readers.length,
+        target_count: targetUserIds.size,
+        readers,
+      };
+
+      return c.json(response);
+    }
+  );
+
+  // 4. POST /api/announcements/:id/ack
   router.post("/:id/ack", requireAuth(db), (c) => {
     const user = c.get("user");
     const id = c.req.param("id") as string;

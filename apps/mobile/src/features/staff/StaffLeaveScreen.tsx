@@ -951,7 +951,7 @@ const styles = StyleSheet.create({
   requestCardSettled: {
     borderRadius: radius.xxl,
     padding: spacing.lg,
-    backgroundColor: bento.warmTray,
+    backgroundColor: "#FAFAFA",
     borderWidth: 1,
     borderColor: shadcn.border,
     minWidth: 0,

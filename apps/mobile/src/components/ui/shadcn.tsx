@@ -12,7 +12,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { breakpoints, palette, shadcn, radius, spacing, typography, touchTarget } from "../../theme/tokens";
+import { breakpoints, shadcn, shadows, radius, spacing, typography, touchTarget } from "../../theme/tokens";
 import { MOTION, SpringPressable, useReducedMotion } from "./motion";
 
 export interface CardHeaderProps {
@@ -518,9 +518,9 @@ const styles = StyleSheet.create({
   },
 
   avatarBase: {
-    backgroundColor: palette.tealWash,
-    borderWidth: 2,
-    borderColor: palette.tealBorder,
+    backgroundColor: shadcn.secondary,
+    borderWidth: 1,
+    borderColor: shadcn.border,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
@@ -538,9 +538,9 @@ const styles = StyleSheet.create({
     height: 48,
   },
   avatarTextBase: {
-    color: palette.tealDeep,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    color: shadcn.primary,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
   },
   avatarTextSm: {
     fontSize: 12,
@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
   alertBase: {
     flexDirection: "row",
     borderRadius: radius.md,
-    borderWidth: 2,
+    borderWidth: 1,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -621,11 +621,9 @@ const styles = StyleSheet.create({
   tabsRail: {
     position: "relative",
     flexDirection: "row",
-    backgroundColor: shadcn.secondary,
-    borderWidth: 2,
-    borderColor: shadcn.border,
+    backgroundColor: "#E8E8E3",
     padding: 4,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     marginBottom: spacing.md,
   },
   tabsRailDesktop: {
@@ -655,19 +653,31 @@ const styles = StyleSheet.create({
     top: 4,
     bottom: 4,
     left: 0,
-    borderRadius: radius.sm,
-    backgroundColor: palette.tealWash,
-    borderWidth: 2,
-    borderColor: palette.teal,
+    borderRadius: radius.md,
+    backgroundColor: "#FFFFFF",
+    ...Platform.select({
+      ios: {
+        shadowColor: shadows.card.shadowColor,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.08,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: shadows.card.elevation,
+      },
+      web: {
+        boxShadow: "0 1px 2px rgba(20, 20, 30, 0.08), 0 3px 8px rgba(20, 20, 30, 0.06)",
+      },
+    }),
   },
   tabTriggerText: {
     fontSize: typography.size.sm,
     fontFamily: typography.family.medium,
   },
   tabTriggerTextActive: {
-    color: palette.tealDeep,
-    fontWeight: typography.weight.bold,
-    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
   },
   tabTriggerTextInactive: {
     color: shadcn.mutedForeground,

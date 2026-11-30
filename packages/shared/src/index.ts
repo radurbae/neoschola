@@ -235,6 +235,8 @@ export const AnnouncementSchema = z.object({
   created_by_name: z.string().optional(),
   created_at: z.string(),
   is_read: z.boolean().optional(),
+  read_count: z.number().int().nonnegative().optional(),
+  target_count: z.number().int().nonnegative().optional(),
 });
 export type Announcement = z.infer<typeof AnnouncementSchema>;
 
@@ -523,6 +525,20 @@ export const CreateAnnouncementRequestSchema = z.object({
 });
 export type CreateAnnouncementRequest = z.infer<typeof CreateAnnouncementRequestSchema>;
 
+export interface AnnouncementReadReceipt {
+  user_id: string;
+  user_name: string;
+  role: Role;
+  read_at: string;
+}
+
+export interface AnnouncementReadsResponse {
+  announcement_id: string;
+  read_count: number;
+  target_count: number;
+  readers: AnnouncementReadReceipt[];
+}
+
 // Threads & Messages
 export const CreateThreadRequestSchema = z.object({
   student_id: z.string(),
@@ -572,6 +588,52 @@ export const VerifyInvoiceRequestSchema = z.object({
   notes: z.string().optional(),
 });
 export type VerifyInvoiceRequest = z.infer<typeof VerifyInvoiceRequestSchema>;
+
+// Student Excel Import
+export const ImportStudentsRequestSchema = z.object({
+  file_base64: z.string().min(1, "File Excel wajib diunggah"),
+  dry_run: z.boolean().optional().default(false),
+});
+export type ImportStudentsRequest = z.input<typeof ImportStudentsRequestSchema>;
+
+export interface StudentImportRowError {
+  row: number;
+  nis?: string;
+  full_name?: string;
+  field?: string;
+  message: string;
+}
+
+export interface StudentImportPreviewRow {
+  row: number;
+  nis: string;
+  nisn: string;
+  full_name: string;
+  class_name: string;
+  guardian_name: string;
+  guardian_email: string;
+  guardian_phone: string | null;
+  guardian_action: "EXISTING" | "CREATE";
+}
+
+export interface StudentImportCredential {
+  guardian_name: string;
+  guardian_email: string;
+  guardian_phone: string | null;
+  temporary_password: string;
+  student_names: string[];
+}
+
+export interface ImportStudentsResponse {
+  dry_run: boolean;
+  total_rows: number;
+  valid_count: number;
+  imported_count: number;
+  error_count: number;
+  preview: StudentImportPreviewRow[];
+  errors: StudentImportRowError[];
+  created_guardians: StudentImportCredential[];
+}
 
 // ==========================================
 // 4. Utility Formatters (Indonesian Context)

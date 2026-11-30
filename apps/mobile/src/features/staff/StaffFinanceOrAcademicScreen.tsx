@@ -44,6 +44,11 @@ import type { ReportCardPdfData } from "../../lib/reportCardPdf";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
 import {
+  downloadBinaryFile,
+  formatYearMonthId,
+  shiftYearMonth,
+} from "../../lib/excelFile";
+import {
   bento,
   breakpoints,
   layout,
@@ -189,6 +194,23 @@ export function StaffFinanceOrAcademicScreen() {
   const [invoiceDueDate, setInvoiceDueDate] = useState<string>("");
   const [invoiceFormError, setInvoiceFormError] = useState<string | null>(null);
   const [creatingInvoice, setCreatingInvoice] = useState<boolean>(false);
+  const [exportFinanceSheetOpen, setExportFinanceSheetOpen] =
+    useState<boolean>(false);
+  const [exportFinanceUseMonth, setExportFinanceUseMonth] =
+    useState<boolean>(false);
+  const [exportFinanceMonth, setExportFinanceMonth] = useState<string>(() =>
+    getWibDateOffsetStr(0).slice(0, 7)
+  );
+  const [exportFinanceStatus, setExportFinanceStatus] = useState<
+    "" | InvoiceStatus
+  >("");
+  const [exportingFinance, setExportingFinance] = useState<boolean>(false);
+  const [exportFinanceError, setExportFinanceError] = useState<string | null>(
+    null
+  );
+  const [exportFinanceSuccess, setExportFinanceSuccess] = useState<
+    string | null
+  >(null);
 
   // State Guru Akademik
   const classOptions = useMemo(() => {
@@ -425,6 +447,33 @@ export function StaffFinanceOrAcademicScreen() {
     setInvoiceModalVisible(true);
   };
 
+  const handleOpenFinanceExport = () => {
+    setExportFinanceMonth(getWibDateOffsetStr(0).slice(0, 7));
+    setExportFinanceError(null);
+    setExportFinanceSuccess(null);
+    setExportFinanceSheetOpen(true);
+  };
+
+  const handleDownloadFinanceExport = async () => {
+    setExportFinanceError(null);
+    setExportFinanceSuccess(null);
+    setExportingFinance(true);
+    try {
+      const { bytes, filename } = await api.downloadInvoicesExportXlsx({
+        month: exportFinanceUseMonth ? exportFinanceMonth : undefined,
+        status: exportFinanceStatus || undefined,
+      });
+      downloadBinaryFile(bytes, filename);
+      setExportFinanceSuccess(`File ${filename} berhasil diunduh.`);
+    } catch (err: any) {
+      setExportFinanceError(
+        err?.message || "Gagal mengunduh buku kas SPP. Silakan coba kembali."
+      );
+    } finally {
+      setExportingFinance(false);
+    }
+  };
+
   const handleCreateInvoice = async () => {
     if (!selectedStudentForInvoice) {
       setInvoiceFormError("Pilih siswa yang akan ditagihkan.");
@@ -619,6 +668,12 @@ export function StaffFinanceOrAcademicScreen() {
     ctaLabel: string;
     ctaA11y: string;
     onPressCta: () => void;
+    secondaryAction?: {
+      label: string;
+      a11y: string;
+      icon: keyof typeof Ionicons.glyphMap;
+      onPress: () => void;
+    };
   }) => {
     if (isTablet) {
       return (
@@ -633,6 +688,23 @@ export function StaffFinanceOrAcademicScreen() {
           </View>
 
           <View style={styles.headerUtilityGroup}>
+            {opts.secondaryAction && (
+              <SpringPressable
+                onPress={opts.secondaryAction.onPress}
+                style={styles.secondaryHeaderPill}
+                accessibilityRole="button"
+                accessibilityLabel={opts.secondaryAction.a11y}
+              >
+                <Ionicons
+                  name={opts.secondaryAction.icon}
+                  size={16}
+                  color={shadcn.foreground}
+                />
+                <Text style={styles.secondaryHeaderText}>
+                  {opts.secondaryAction.label}
+                </Text>
+              </SpringPressable>
+            )}
             <SpringPressable
               onPress={opts.onPressCta}
               style={styles.quickCreatePill}
@@ -650,15 +722,35 @@ export function StaffFinanceOrAcademicScreen() {
     return (
       <View style={styles.headerMobileStack}>
         <View style={styles.headerMobileUtilityBar}>
-          <SpringPressable
-            onPress={opts.onPressCta}
-            style={styles.quickCreatePill}
-            accessibilityRole="button"
-            accessibilityLabel={opts.ctaA11y}
-          >
-            <Ionicons name="add" size={16} color={bento.obsidianForeground} />
-            <Text style={styles.quickCreateText}>{opts.ctaLabel}</Text>
-          </SpringPressable>
+          <View style={styles.headerMobileActionsRow}>
+            <SpringPressable
+              onPress={opts.onPressCta}
+              style={styles.quickCreatePill}
+              accessibilityRole="button"
+              accessibilityLabel={opts.ctaA11y}
+            >
+              <Ionicons name="add" size={16} color={bento.obsidianForeground} />
+              <Text style={styles.quickCreateText}>{opts.ctaLabel}</Text>
+            </SpringPressable>
+
+            {opts.secondaryAction && (
+              <SpringPressable
+                onPress={opts.secondaryAction.onPress}
+                style={styles.secondaryHeaderPill}
+                accessibilityRole="button"
+                accessibilityLabel={opts.secondaryAction.a11y}
+              >
+                <Ionicons
+                  name={opts.secondaryAction.icon}
+                  size={16}
+                  color={shadcn.foreground}
+                />
+                <Text style={styles.secondaryHeaderText}>
+                  {opts.secondaryAction.label}
+                </Text>
+              </SpringPressable>
+            )}
+          </View>
         </View>
 
         <View style={styles.headerMobileTitleBlock}>
@@ -783,6 +875,12 @@ export function StaffFinanceOrAcademicScreen() {
             ctaLabel: "Buat Tagihan",
             ctaA11y: "Buat tagihan SPP baru",
             onPressCta: handleOpenCreateInvoice,
+            secondaryAction: {
+              label: "Ekspor Excel",
+              a11y: "Ekspor buku kas SPP ke Excel",
+              icon: "download-outline",
+              onPress: handleOpenFinanceExport,
+            },
           })}
 
           {Boolean(feedbackBanner) && (
@@ -1410,6 +1508,125 @@ export function StaffFinanceOrAcademicScreen() {
                 />
               </View>
             )}
+          </Sheet>
+
+          {/* Sheet Ekspor Buku Kas SPP (.xlsx) */}
+          <Sheet
+            visible={exportFinanceSheetOpen}
+            onClose={() => !exportingFinance && setExportFinanceSheetOpen(false)}
+            title="Ekspor Buku Kas SPP (.xlsx)"
+            variant="floating"
+          >
+            <View style={styles.sheetBody}>
+              <Label>Periode Tagihan</Label>
+              <View style={styles.exportToggleRow}>
+                <Chip
+                  label="Semua Periode"
+                  selected={!exportFinanceUseMonth}
+                  onPress={() => setExportFinanceUseMonth(false)}
+                  accessibilityLabel="Ekspor semua periode"
+                />
+                <Chip
+                  label="Per Bulan"
+                  selected={exportFinanceUseMonth}
+                  onPress={() => setExportFinanceUseMonth(true)}
+                  accessibilityLabel="Ekspor per bulan tertentu"
+                />
+              </View>
+
+              {exportFinanceUseMonth && (
+                <View style={styles.monthStepper}>
+                  <SpringPressable
+                    onPress={() =>
+                      setExportFinanceMonth((prev) => shiftYearMonth(prev, -1))
+                    }
+                    style={styles.monthStepperBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Bulan sebelumnya"
+                  >
+                    <Ionicons
+                      name="chevron-back"
+                      size={18}
+                      color={shadcn.foreground}
+                    />
+                  </SpringPressable>
+                  <Text style={styles.monthStepperLabel}>
+                    {formatYearMonthId(exportFinanceMonth)}
+                  </Text>
+                  <SpringPressable
+                    onPress={() =>
+                      setExportFinanceMonth((prev) => shiftYearMonth(prev, 1))
+                    }
+                    style={styles.monthStepperBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Bulan berikutnya"
+                  >
+                    <Ionicons
+                      name="chevron-forward"
+                      size={18}
+                      color={shadcn.foreground}
+                    />
+                  </SpringPressable>
+                </View>
+              )}
+
+              <Label>Filter Status Tagihan (Opsional)</Label>
+              <View style={styles.exportStatusWrap}>
+                {(
+                  [
+                    { value: "", label: "Semua" },
+                    { value: InvoiceStatus.PAID, label: "Lunas" },
+                    {
+                      value: InvoiceStatus.WAITING_VERIFICATION,
+                      label: "Menunggu Verifikasi",
+                    },
+                    { value: InvoiceStatus.UNPAID, label: "Belum Bayar" },
+                    { value: InvoiceStatus.OVERDUE, label: "Terlambat" },
+                    { value: InvoiceStatus.REJECTED, label: "Ditolak" },
+                  ] as Array<{ value: "" | InvoiceStatus; label: string }>
+                ).map((item) => (
+                  <Chip
+                    key={item.value || "ALL"}
+                    label={item.label}
+                    selected={exportFinanceStatus === item.value}
+                    onPress={() => setExportFinanceStatus(item.value)}
+                    accessibilityLabel={`Filter status ${item.label}`}
+                  />
+                ))}
+              </View>
+
+              {Boolean(exportFinanceError) && (
+                <Alert
+                  variant="destructive"
+                  title="Gagal Mengunduh"
+                  description={exportFinanceError!}
+                />
+              )}
+
+              {Boolean(exportFinanceSuccess) && (
+                <Alert
+                  variant="info"
+                  title="Berhasil"
+                  description={exportFinanceSuccess!}
+                />
+              )}
+
+              <Button
+                title={exportingFinance ? "Menyiapkan File..." : "Unduh .xlsx"}
+                variant="default"
+                size="lg"
+                loading={exportingFinance}
+                onPress={handleDownloadFinanceExport}
+                leftIcon={
+                  <Ionicons
+                    name="download-outline"
+                    size={18}
+                    color={shadcn.primaryForeground}
+                  />
+                }
+                style={styles.sheetSubmitBtn}
+              />
+            </View>
           </Sheet>
         </ScrollView>
       </View>
@@ -2286,6 +2503,29 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
+  headerMobileActionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  secondaryHeaderPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 12,
+    borderRadius: radius.full,
+    backgroundColor: bento.surface,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+  },
+  secondaryHeaderText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
+  },
   headerMobileTitleBlock: {
     gap: 2,
   },
@@ -2933,5 +3173,41 @@ const styles = StyleSheet.create({
     color: shadcn.foreground,
     marginBottom: spacing.xs,
     fontVariant: ["tabular-nums"],
+  },
+  exportToggleRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  monthStepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    backgroundColor: bento.surface,
+    padding: 4,
+    marginBottom: spacing.xs,
+  },
+  monthStepperBtn: {
+    width: touchTarget.minWidth,
+    height: touchTarget.minHeight,
+    borderRadius: radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: bento.pillSurface,
+  },
+  monthStepperLabel: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.sm,
+    color: shadcn.foreground,
+  },
+  exportStatusWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
   },
 });

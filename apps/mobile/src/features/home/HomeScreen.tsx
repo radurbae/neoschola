@@ -43,7 +43,6 @@ import {
   getDismissedAnnouncementIds,
   pickHighlightAnnouncement,
 } from "../../lib/announcements";
-import { getProfileRouteForRole } from "../../config/appVariant";
 import {
   bento,
   shadcn,
@@ -537,17 +536,6 @@ export default function HomeScreen() {
                       <View style={styles.notificationDot} />
                     )}
                   </SpringPressable>
-
-                  <SpringPressable
-                    onPress={() =>
-                      router.push(getProfileRouteForRole(user?.role) as any)
-                    }
-                    style={styles.utilityIconButton}
-                    accessibilityRole="button"
-                    accessibilityLabel="Buka profil"
-                  >
-                    <Avatar name={user?.name || "Wali Murid"} size="sm" />
-                  </SpringPressable>
                 </View>
               </View>
 
@@ -1035,10 +1023,10 @@ export default function HomeScreen() {
                         {points.map((pt, idx) => {
                           const boxColor =
                             pt.value >= 80
-                              ? bento.iceBlueActive
+                              ? "#2563EB"
                               : pt.value > 0
-                              ? bento.iceBlueBar
-                              : shadcn.border;
+                              ? "#60A5FA"
+                              : "#D4D4CE";
                           return (
                             <View
                               key={`${pt.label}-${idx}`}
@@ -1237,7 +1225,7 @@ const styles = StyleSheet.create({
     backgroundColor: bento.surface,
   },
   screenDesktop: {
-    backgroundColor: bento.warmCanvas,
+    backgroundColor: "#F7F7F5",
   },
   scrollBody: {
     flex: 1,
@@ -1630,12 +1618,17 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     overflow: "hidden",
   },
-  desktopCardShadow: {},
+  desktopCardShadow: {
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow:
+            "0 1px 2px rgba(20, 20, 30, 0.05), 0 4px 12px rgba(20, 20, 30, 0.04)",
+        } as any)
+      : {}),
+  },
   desktopTray: {
-    backgroundColor: bento.warmTray,
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: bento.warmTrayBorder,
+    backgroundColor: "#EFEFEB",
+    borderRadius: radius.xxl,
     padding: 12,
     gap: 8,
   },
@@ -1643,24 +1636,30 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   desktopInnerCard: {
-    backgroundColor: bento.surface,
+    backgroundColor: "#FFFFFF",
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: shadcn.border,
     paddingHorizontal: 14,
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow: "0 1px 2px rgba(20, 20, 30, 0.05)",
+        } as any)
+      : {}),
   },
   desktopScheduleInnerCard: {
-    backgroundColor: bento.surface,
+    backgroundColor: "#FFFFFF",
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: shadcn.border,
     paddingHorizontal: 12,
     paddingVertical: 2,
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow: "0 1px 2px rgba(20, 20, 30, 0.05)",
+        } as any)
+      : {}),
   },
   streakCard: {
-    backgroundColor: bento.surface,
-    borderRadius: radius.xl,
-    borderWidth: 2,
+    backgroundColor: "#FFFFFF",
+    borderRadius: radius.xxl,
+    borderWidth: 1,
     borderColor: shadcn.border,
     paddingHorizontal: spacing.lg,
     paddingVertical: 14,
@@ -1680,7 +1679,7 @@ const styles = StyleSheet.create({
   streakPeriodLabel: {
     fontSize: 12,
     fontFamily: typography.family.medium,
-    color: shadcn.mutedForeground,
+    color: "#52525B",
   },
   streakSquaresRow: {
     flexDirection: "row",
@@ -1702,7 +1701,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: typography.family.medium,
     fontVariant: ["tabular-nums"],
-    color: shadcn.mutedForeground,
+    color: "#52525B",
   },
   emptyInlineRow: {
     padding: spacing.lg,

@@ -25,7 +25,6 @@ import {
 import { useAuth } from "../../store/auth";
 import {
   getActiveVariantConfig,
-  getHomeRouteForRole,
 } from "../../config/appVariant";
 import {
   bento,
@@ -106,13 +105,6 @@ export function ProfileScreen() {
     }
   };
 
-  const handleBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace(getHomeRouteForRole(user?.role) as any);
-    }
-  };
 
   const getRoleName = (role?: string) => {
     switch (role) {
@@ -224,20 +216,6 @@ export function ProfileScreen() {
         {/* Header Tenang */}
         <View style={styles.headerTopRow}>
           <View style={styles.headerLeftGroup}>
-            {!isTablet && (
-              <SpringPressable
-                style={styles.backButton}
-                onPress={handleBack}
-                accessibilityRole="button"
-                accessibilityLabel="Kembali ke layar sebelumnya"
-              >
-                <Ionicons
-                  name="arrow-back"
-                  size={20}
-                  color={shadcn.foreground}
-                />
-              </SpringPressable>
-            )}
             <View style={styles.headerTitleCol}>
               <Text
                 {...headingAria(1)}
@@ -678,7 +656,7 @@ const styles = StyleSheet.create({
     backgroundColor: bento.surface,
   },
   screenDesktop: {
-    backgroundColor: bento.warmCanvas,
+    backgroundColor: "#F7F7F5",
   },
   scrollBody: {
     flex: 1,
@@ -707,16 +685,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     gap: spacing.sm,
-  },
-  backButton: {
-    width: touchTarget.minWidth,
-    height: touchTarget.minHeight,
-    minWidth: touchTarget.minWidth,
-    minHeight: touchTarget.minHeight,
-    borderRadius: radius.full,
-    backgroundColor: bento.pillSurface,
-    alignItems: "center",
-    justifyContent: "center",
   },
   headerTitleCol: {
     flex: 1,

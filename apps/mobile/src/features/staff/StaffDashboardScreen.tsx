@@ -31,7 +31,6 @@ import {
   Separator,
   Sheet,
   StateView,
-  Avatar,
   SpringPressable,
   StaggerItem,
   RollingNumber,
@@ -41,6 +40,7 @@ import {
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
+import { StudentImportSheet } from "./StudentImportSheet";
 import {
   dismissAnnouncementId,
   getDismissedAnnouncementIds,
@@ -138,13 +138,7 @@ function DesktopChecklistBox({ done }: { done: boolean }) {
         { transform: [{ scale: scaleAnim }] },
       ]}
     >
-      {done && (
-        <Ionicons
-          name="checkmark"
-          size={14}
-          color={shadcn.primaryForeground}
-        />
-      )}
+      {done && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
     </Animated.View>
   );
 }
@@ -177,6 +171,7 @@ export function StaffDashboardScreen() {
     useState<StaffAttendanceSummaryResponse | null>(null);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [quickActionOpen, setQuickActionOpen] = useState<boolean>(false);
+  const [importSheetOpen, setImportSheetOpen] = useState<boolean>(false);
 
   useEffect(() => {
     setDismissedIds(getDismissedAnnouncementIds(user?.id));
@@ -255,6 +250,10 @@ export function StaffDashboardScreen() {
 
   useEffect(() => {
     fetchMetrics();
+  }, [fetchMetrics]);
+
+  const loadDashboard = useCallback(() => {
+    fetchMetrics(true);
   }, [fetchMetrics]);
 
   const wibNow = getWibNow();
@@ -426,6 +425,22 @@ export function StaffDashboardScreen() {
             </View>
 
             <View style={styles.headerUtilityGroup}>
+              {isAdmin && (
+                <SpringPressable
+                  onPress={() => setImportSheetOpen(true)}
+                  style={styles.secondaryActionPill}
+                  accessibilityRole="button"
+                  accessibilityLabel="Impor master siswa dari file Excel"
+                >
+                  <Ionicons
+                    name="cloud-upload-outline"
+                    size={16}
+                    color={shadcn.foreground}
+                  />
+                  <Text style={styles.secondaryActionText}>Impor Siswa</Text>
+                </SpringPressable>
+              )}
+
               <SpringPressable
                 onPress={() => setQuickActionOpen(true)}
                 style={styles.quickCreatePill}
@@ -455,43 +470,59 @@ export function StaffDashboardScreen() {
                   <View style={styles.notificationDot} />
                 )}
               </SpringPressable>
-
-              <SpringPressable
-                onPress={() => router.push("/(staff)/profil" as any)}
-                style={styles.profilePill}
-                accessibilityRole="button"
-                accessibilityLabel="Profil staf"
-              >
-                <Avatar name={user?.name || "Staf"} size="sm" />
-                <Text style={styles.profilePillName} numberOfLines={1}>
-                  {firstName}
-                </Text>
-                <Ionicons
-                  name="chevron-down"
-                  size={15}
-                  color={bento.pastelMutedText}
-                />
-              </SpringPressable>
             </View>
           </View>
         ) : (
           <View style={styles.headerMobileStack}>
             <View style={styles.headerMobileUtilityBar}>
-              <SpringPressable
-                onPress={() => setQuickActionOpen(true)}
-                style={styles.quickCreatePill}
-                accessibilityRole="button"
-                accessibilityLabel="Buka menu aksi cepat buat"
-              >
-                <Ionicons
-                  name="add"
-                  size={16}
-                  color={bento.obsidianForeground}
-                />
-                <Text style={styles.quickCreateText}>Buat</Text>
-              </SpringPressable>
+              <View style={styles.headerMobileLeftActions}>
+                <SpringPressable
+                  onPress={() => setQuickActionOpen(true)}
+                  style={styles.quickCreatePill}
+                  accessibilityRole="button"
+                  accessibilityLabel="Buka menu aksi cepat buat"
+                >
+                  <Ionicons
+                    name="add"
+                    size={16}
+                    color={bento.obsidianForeground}
+                  />
+                  <Text style={styles.quickCreateText}>Buat</Text>
+                </SpringPressable>
+
+                {isAdmin && (
+                  <SpringPressable
+                    onPress={() => setImportSheetOpen(true)}
+                    style={styles.secondaryActionPill}
+                    accessibilityRole="button"
+                    accessibilityLabel="Impor master siswa dari file Excel"
+                  >
+                    <Ionicons
+                      name="cloud-upload-outline"
+                      size={16}
+                      color={shadcn.foreground}
+                    />
+                    <Text style={styles.secondaryActionText}>Impor Siswa</Text>
+                  </SpringPressable>
+                )}
+              </View>
 
               <View style={styles.headerMobileRightIcons}>
+                <SpringPressable
+                  onPress={() =>
+                    router.push("/(staff)/pengumuman" as any)
+                  }
+                  style={styles.utilityIconButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Pengumuman sekolah"
+                >
+                  <Ionicons
+                    name="megaphone-outline"
+                    size={20}
+                    color={shadcn.foreground}
+                  />
+                </SpringPressable>
+
                 <SpringPressable
                   onPress={() => router.push("/notifications")}
                   style={styles.utilityIconButton}
@@ -506,15 +537,6 @@ export function StaffDashboardScreen() {
                   {unreadNotificationCount > 0 && (
                     <View style={styles.notificationDot} />
                   )}
-                </SpringPressable>
-
-                <SpringPressable
-                  onPress={() => router.push("/(staff)/profil" as any)}
-                  style={styles.profileAvatarButton}
-                  accessibilityRole="button"
-                  accessibilityLabel="Buka profil"
-                >
-                  <Avatar name={user?.name || "Staf"} size="sm" />
                 </SpringPressable>
               </View>
             </View>
@@ -1264,7 +1286,7 @@ export function StaffDashboardScreen() {
                             <Ionicons
                               name="chevron-forward"
                               size={16}
-                              color={shadcn.mutedForeground}
+                              color="#52525B"
                             />
                           </SpringPressable>
                         ))}
@@ -1427,8 +1449,47 @@ export function StaffDashboardScreen() {
               </Text>
             </View>
           </SpringPressable>
+
+          {isAdmin && (
+            <SpringPressable
+              onPress={() => {
+                setQuickActionOpen(false);
+                setImportSheetOpen(true);
+              }}
+              style={styles.quickSheetItem}
+              accessibilityRole="button"
+              accessibilityLabel="Impor siswa dari Excel"
+            >
+              <View
+                style={[
+                  styles.quickSheetIcon,
+                  { backgroundColor: bento.butter },
+                ]}
+              >
+                <Ionicons
+                  name="cloud-upload-outline"
+                  size={20}
+                  color={bento.butterText}
+                />
+              </View>
+              <View style={styles.quickSheetTextCol}>
+                <Text style={styles.quickSheetTitle}>Impor Siswa (.xlsx)</Text>
+                <Text style={styles.quickSheetSub}>
+                  Tambah siswa dan akun wali secara massal via template Excel
+                </Text>
+              </View>
+            </SpringPressable>
+          )}
         </View>
       </Sheet>
+
+      {isAdmin && (
+        <StudentImportSheet
+          visible={importSheetOpen}
+          onClose={() => setImportSheetOpen(false)}
+          onImported={loadDashboard}
+        />
+      )}
     </View>
   );
 }
@@ -1439,7 +1500,7 @@ const styles = StyleSheet.create({
     backgroundColor: shadcn.background,
   },
   containerDesktop: {
-    backgroundColor: bento.warmCanvas,
+    backgroundColor: "#F7F7F5",
   },
   scrollContent: {
     flexGrow: 1,
@@ -1464,6 +1525,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs,
     flexShrink: 0,
+  },
+  headerMobileLeftActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    flexShrink: 1,
+  },
+  secondaryActionPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: 12,
+    borderRadius: radius.full,
+    backgroundColor: bento.surface,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+  },
+  secondaryActionText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: shadcn.foreground,
   },
   headerMobileGreetingBlock: {
     gap: 2,
@@ -1532,34 +1616,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 10,
     right: 10,
-  },
-  profilePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: bento.pillSurface,
-    borderRadius: radius.full,
-    minHeight: touchTarget.minHeight,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    gap: 4,
-  },
-  profileAvatarButton: {
-    width: touchTarget.minWidth,
-    height: touchTarget.minHeight,
-    minHeight: touchTarget.minHeight,
-    minWidth: touchTarget.minWidth,
-    borderRadius: radius.full,
-    backgroundColor: bento.pillSurface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  profilePillName: {
-    fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
-    fontFamily: typography.family.semibold,
-    color: shadcn.foreground,
-    marginHorizontal: 4,
-    maxWidth: 90,
   },
   bentoContent: {
     gap: layout.bentoGap,
@@ -2030,10 +2086,8 @@ const styles = StyleSheet.create({
     textDecorationLine: "line-through",
   },
   checklistTray: {
-    backgroundColor: bento.warmTray,
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: bento.warmTrayBorder,
+    backgroundColor: "#EFEFEB",
+    borderRadius: radius.xxl,
     padding: 16,
     gap: 8,
   },
@@ -2049,19 +2103,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: typography.family.medium,
     fontVariant: ["tabular-nums"],
-    color: shadcn.mutedForeground,
+    color: "#52525B",
   },
   checklistInnerCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: bento.surface,
+    backgroundColor: "#FFFFFF",
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: shadcn.border,
     minHeight: 48,
     paddingHorizontal: 14,
     paddingVertical: 10,
     gap: spacing.sm,
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow: "0 1px 2px rgba(20, 20, 30, 0.05)",
+        } as any)
+      : {}),
   },
   checklistBox: {
     width: 22,
@@ -2072,15 +2129,15 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   checklistBoxDone: {
-    backgroundColor: shadcn.primary,
+    backgroundColor: "#1D4ED8",
   },
   checklistBoxTodo: {
-    borderWidth: 2,
-    borderColor: shadcn.input,
-    backgroundColor: bento.surface,
+    borderWidth: 1.5,
+    borderColor: "#76767E",
+    backgroundColor: "#FFFFFF",
   },
   checklistTextDoneDesktop: {
-    color: shadcn.mutedForeground,
+    color: "#52525B",
     textDecorationLine: "line-through",
   },
   quickSheetList: {

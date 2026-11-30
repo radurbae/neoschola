@@ -12,6 +12,9 @@ import type { AppEnv } from "../app";
 import { requireAuth, requireRole, assertStudentAccess } from "../middleware/auth";
 import { createNotifications, type CreateNotificationParams } from "../lib/notify";
 import { buildStaffAttendanceSummary } from "../lib/attendanceTrend";
+import { buildWorkbookBuffer, XLSX_CONTENT_TYPE } from "../lib/excel";
+
+const MONTH_PARAM_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 interface ScheduleRow {
   id: string;
@@ -710,9 +713,172 @@ export function createAttendanceRoutes(
     return c.json(summary);
   };
 
+  const getAttendanceExportHandler = async (c: any) => {
+    const user = c.get("user");
+    const monthParam = c.req.query("month");
+    const classIdParam = c.req.query("class_id");
+
+    const defaultMonth = getWibDateTimeParts(getNow()).current_date_wib.slice(0, 7);
+    const month = monthParam ? String(monthParam).trim() : defaultMonth;
+
+    if (!MONTH_PARAM_REGEX.test(month)) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Format parameter month wajib YYYY-MM (contoh: 2026-11).",
+          },
+        },
+        400
+      );
+    }
+
+    if (user.role === Role.TEACHER && classIdParam) {
+      const cls = db
+        .query("SELECT id, homeroom_teacher_id FROM classes WHERE id = ?")
+        .get(classIdParam) as { id: string; homeroom_teacher_id: string | null } | null;
+
+      if (!cls || cls.homeroom_teacher_id !== user.id) {
+        return c.json(
+          {
+            error: {
+              code: "FORBIDDEN",
+              message: "Anda bukan wali kelas dari kelas ini.",
+            },
+          },
+          403
+        );
+      }
+    }
+
+    const whereClauses = ["s.is_active = 1"];
+    const params: any[] = [month];
+
+    if (classIdParam) {
+      whereClauses.push("s.class_id = ?");
+      params.push(classIdParam);
+    } else if (user.role === Role.TEACHER) {
+      whereClauses.push("c.homeroom_teacher_id = ?");
+      params.push(user.id);
+    }
+
+    const sql = `
+      SELECT
+        s.nis,
+        s.nisn,
+        s.full_name,
+        c.name AS class_name,
+        COALESCE(SUM(CASE WHEN a.status = 'HADIR' THEN 1 ELSE 0 END), 0) AS hadir,
+        COALESCE(SUM(CASE WHEN a.status = 'SAKIT' THEN 1 ELSE 0 END), 0) AS sakit,
+        COALESCE(SUM(CASE WHEN a.status = 'IZIN' THEN 1 ELSE 0 END), 0) AS izin,
+        COALESCE(SUM(CASE WHEN a.status = 'ALPA' THEN 1 ELSE 0 END), 0) AS alpa
+      FROM students s
+      JOIN classes c ON s.class_id = c.id
+      LEFT JOIN attendances a
+        ON a.student_id = s.id AND strftime('%Y-%m', a.date) = ?
+      WHERE ${whereClauses.join(" AND ")}
+      GROUP BY s.id, s.nis, s.nisn, s.full_name, c.name
+      ORDER BY c.name ASC, s.full_name ASC
+    `;
+
+    const rawRows = db.query(sql).all(...params) as {
+      nis: string;
+      nisn: string;
+      full_name: string;
+      class_name: string;
+      hadir: number;
+      sakit: number;
+      izin: number;
+      alpa: number;
+    }[];
+
+    let sumHadir = 0;
+    let sumSakit = 0;
+    let sumIzin = 0;
+    let sumAlpa = 0;
+
+    const exportRows = rawRows.map((r) => {
+      const hadir = Number(r.hadir) || 0;
+      const sakit = Number(r.sakit) || 0;
+      const izin = Number(r.izin) || 0;
+      const alpa = Number(r.alpa) || 0;
+      const total = hadir + sakit + izin + alpa;
+      const pct = total > 0 ? Math.round((hadir / total) * 1000) / 10 : 0;
+
+      sumHadir += hadir;
+      sumSakit += sakit;
+      sumIzin += izin;
+      sumAlpa += alpa;
+
+      return {
+        nis: r.nis,
+        nisn: r.nisn,
+        full_name: r.full_name,
+        class_name: r.class_name,
+        hadir,
+        sakit,
+        izin,
+        alpa,
+        total_hari: total,
+        kehadiran_pct: pct,
+      };
+    });
+
+    const grandTotal = sumHadir + sumSakit + sumIzin + sumAlpa;
+    const grandPct =
+      grandTotal > 0 ? Math.round((sumHadir / grandTotal) * 1000) / 10 : 0;
+
+    const buffer = await buildWorkbookBuffer({
+      sheetName: `Presensi ${month}`,
+      columns: [
+        { header: "NIS", key: "nis", width: 14 },
+        { header: "NISN", key: "nisn", width: 16 },
+        { header: "Nama Siswa", key: "full_name", width: 26 },
+        { header: "Kelas", key: "class_name", width: 14 },
+        { header: "Hadir", key: "hadir", width: 10, numFmt: "#,##0" },
+        { header: "Sakit", key: "sakit", width: 10, numFmt: "#,##0" },
+        { header: "Izin", key: "izin", width: 10, numFmt: "#,##0" },
+        { header: "Alpa", key: "alpa", width: 10, numFmt: "#,##0" },
+        { header: "Total Hari", key: "total_hari", width: 12, numFmt: "#,##0" },
+        { header: "Kehadiran (%)", key: "kehadiran_pct", width: 15, numFmt: "0.0" },
+      ],
+      rows: exportRows,
+      summaryRow: {
+        nis: "TOTAL",
+        nisn: "",
+        full_name: `${exportRows.length} Siswa`,
+        class_name: "",
+        hadir: sumHadir,
+        sakit: sumSakit,
+        izin: sumIzin,
+        alpa: sumAlpa,
+        total_hari: grandTotal,
+        kehadiran_pct: grandPct,
+      },
+    });
+
+    return c.body(buffer, 200, {
+      "Content-Type": XLSX_CONTENT_TYPE,
+      "Content-Disposition": `attachment; filename="rekap-presensi-${month}.xlsx"`,
+    });
+  };
+
   // Support both direct mount and sub-app path prefixes
   router.get("/", requireAuth(db), getAttendanceHandler);
   router.get("/api/attendance", requireAuth(db), getAttendanceHandler);
+
+  router.get(
+    "/export",
+    requireAuth(db),
+    requireRole(Role.TEACHER, Role.ADMIN),
+    getAttendanceExportHandler
+  );
+  router.get(
+    "/api/attendance/export",
+    requireAuth(db),
+    requireRole(Role.TEACHER, Role.ADMIN),
+    getAttendanceExportHandler
+  );
 
   router.get(
     "/summary",

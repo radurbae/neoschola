@@ -1,9 +1,63 @@
 import { Hono } from "hono";
 import type { Database } from "bun:sqlite";
-import { Role } from "@neoschola/shared";
+import { z } from "zod";
+import {
+  Role,
+  ImportStudentsRequestSchema,
+  type ImportStudentsResponse,
+  type StudentImportCredential,
+  type StudentImportPreviewRow,
+  type StudentImportRowError,
+} from "@neoschola/shared";
 import type { AppEnv } from "../app";
-import { requireAuth, assertStudentAccess } from "../middleware/auth";
+import { requireAuth, requireRole, assertStudentAccess } from "../middleware/auth";
+import { hashPassword } from "../lib/auth";
+import { buildStudentImportTemplateBuffer, parseStudentImportXlsx, XLSX_CONTENT_TYPE } from "../lib/excel";
 import { buildStudentAttendanceTrends } from "../lib/attendanceTrend";
+
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+const EMAIL_SCHEMA = z.string().email();
+const PASSWORD_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+
+function isValidIsoDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+function generateReadablePassword(length = 8): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += PASSWORD_CHARSET[bytes[i] % PASSWORD_CHARSET.length];
+  }
+  return out;
+}
+
+function decodeBase64Xlsx(rawBase64: string): Uint8Array {
+  const stripped = rawBase64
+    .trim()
+    .replace(/^data:[^;]+;base64,/i, "")
+    .replace(/\s+/g, "");
+
+  if (!stripped || stripped.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(stripped)) {
+    throw new Error("Format base64 file Excel tidak valid.");
+  }
+
+  const decoded = Buffer.from(stripped, "base64");
+  if (decoded.byteLength === 0) {
+    throw new Error("File Excel kosong.");
+  }
+  if (decoded.byteLength > MAX_IMPORT_BYTES) {
+    throw new Error("Ukuran file Excel melebihi batas maksimal 5 MB.");
+  }
+  return new Uint8Array(decoded);
+}
 
 export function createStudentRoutes(
   db: Database,
@@ -263,9 +317,442 @@ export function createStudentRoutes(
     });
   };
 
+  const getImportTemplateHandler = async (c: any) => {
+    const buffer = await buildStudentImportTemplateBuffer();
+    return c.body(buffer, 200, {
+      "Content-Type": XLSX_CONTENT_TYPE,
+      "Content-Disposition":
+        'attachment; filename="template-impor-siswa-neoschola.xlsx"',
+    });
+  };
+
+  const postImportStudentsHandler = async (c: any) => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json(
+        {
+          error: {
+            code: "BAD_REQUEST",
+            message: "Format JSON tidak valid.",
+          },
+        },
+        400
+      );
+    }
+
+    const parsedBody = ImportStudentsRequestSchema.safeParse(body);
+    if (!parsedBody.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message:
+              parsedBody.error.errors[0]?.message ||
+              "Payload impor siswa tidak valid.",
+          },
+        },
+        400
+      );
+    }
+
+    let fileBytes: Uint8Array;
+    try {
+      fileBytes = decodeBase64Xlsx(parsedBody.data.file_base64);
+    } catch (err: any) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: err?.message || "File base64 tidak valid.",
+          },
+        },
+        400
+      );
+    }
+
+    let parsedRows;
+    try {
+      parsedRows = await parseStudentImportXlsx(fileBytes);
+    } catch (err: any) {
+      return c.json(
+        {
+          error: {
+            code: "INVALID_EXCEL_FILE",
+            message: err?.message || "File Excel tidak dapat dibaca.",
+          },
+        },
+        400
+      );
+    }
+
+    if (parsedRows.length === 0) {
+      return c.json(
+        {
+          error: {
+            code: "EMPTY_IMPORT_FILE",
+            message: "File Excel tidak berisi baris data siswa.",
+          },
+        },
+        400
+      );
+    }
+
+    const classRows = db
+      .query("SELECT id, name FROM classes")
+      .all() as { id: string; name: string }[];
+    const classMap = new Map<string, { id: string; name: string }>();
+    for (const cls of classRows) {
+      classMap.set(cls.name.trim().toLowerCase(), cls);
+    }
+    for (const cls of classRows) {
+      const lower = cls.name.trim().toLowerCase();
+      if (lower.startsWith("kelas ")) {
+        const shortName = lower.slice(6).trim();
+        if (shortName && !classMap.has(shortName)) {
+          classMap.set(shortName, cls);
+        }
+      }
+    }
+
+    const existingNis = new Set(
+      (db.query("SELECT nis FROM students").all() as { nis: string }[]).map((r) =>
+        r.nis.trim()
+      )
+    );
+    const existingNisn = new Set(
+      (db.query("SELECT nisn FROM students").all() as { nisn: string }[]).map((r) =>
+        r.nisn.trim()
+      )
+    );
+    const existingUsersByEmail = new Map<
+      string,
+      { id: string; email: string; name: string; role: Role; phone: string | null }
+    >();
+    const userRows = db
+      .query("SELECT id, email, name, role, phone FROM users")
+      .all() as {
+      id: string;
+      email: string;
+      name: string;
+      role: Role;
+      phone: string | null;
+    }[];
+    for (const u of userRows) {
+      existingUsersByEmail.set(u.email.trim().toLowerCase(), u);
+    }
+
+    const seenNis = new Set<string>();
+    const seenNisn = new Set<string>();
+    const errors: StudentImportRowError[] = [];
+    const preview: StudentImportPreviewRow[] = [];
+
+    interface ValidatedImportRow {
+      row: number;
+      nis: string;
+      nisn: string;
+      full_name: string;
+      nickname: string;
+      class_id: string;
+      class_name: string;
+      gender: "L" | "P";
+      birth_date: string;
+      guardian_name: string;
+      guardian_email: string;
+      guardian_phone: string | null;
+      relationship: string;
+      existing_guardian_id: string | null;
+    }
+
+    const validRows: ValidatedImportRow[] = [];
+
+    for (const raw of parsedRows) {
+      const rowErrors: StudentImportRowError[] = [];
+      const nis = raw.nis.trim();
+      const nisn = raw.nisn.trim();
+      const fullName = raw.full_name.trim();
+      const nickname = raw.nickname.trim() || fullName.split(/\s+/)[0] || fullName;
+      const classInput = raw.class_name.trim();
+      const gender = raw.gender.trim().toUpperCase();
+      const birthDate = raw.birth_date.trim();
+      const guardianName = raw.guardian_name.trim();
+      const guardianEmail = raw.guardian_email.trim().toLowerCase();
+      const guardianPhone = raw.guardian_phone.trim() || null;
+      const relationship = raw.relationship.trim() || "Wali Murid";
+
+      const pushErr = (field: string, message: string) => {
+        rowErrors.push({
+          row: raw.row,
+          nis: nis || undefined,
+          full_name: fullName || undefined,
+          field,
+          message,
+        });
+      };
+
+      if (!nis) {
+        pushErr("nis", "NIS wajib diisi.");
+      } else {
+        if (existingNis.has(nis)) {
+          pushErr("nis", `NIS '${nis}' sudah terdaftar di database.`);
+        } else if (seenNis.has(nis)) {
+          pushErr("nis", `NIS '${nis}' duplikat di dalam file.`);
+        }
+        seenNis.add(nis);
+      }
+
+      if (!nisn) {
+        pushErr("nisn", "NISN wajib diisi.");
+      } else {
+        if (existingNisn.has(nisn)) {
+          pushErr("nisn", `NISN '${nisn}' sudah terdaftar di database.`);
+        } else if (seenNisn.has(nisn)) {
+          pushErr("nisn", `NISN '${nisn}' duplikat di dalam file.`);
+        }
+        seenNisn.add(nisn);
+      }
+
+      if (fullName.length < 2) {
+        pushErr("full_name", "Nama lengkap siswa wajib diisi (minimal 2 karakter).");
+      }
+
+      const matchedClass = classInput ? classMap.get(classInput.toLowerCase()) : undefined;
+      if (!classInput) {
+        pushErr("class_name", "Nama kelas wajib diisi.");
+      } else if (!matchedClass) {
+        pushErr("class_name", `Kelas '${classInput}' tidak ditemukan.`);
+      }
+
+      if (gender !== "L" && gender !== "P") {
+        pushErr("gender", "Jenis kelamin wajib bernilai 'L' atau 'P'.");
+      }
+
+      if (!isValidIsoDate(birthDate)) {
+        pushErr("birth_date", "Tanggal lahir wajib berformat valid YYYY-MM-DD.");
+      }
+
+      if (!guardianName) {
+        pushErr("guardian_name", "Nama wali murid wajib diisi.");
+      }
+
+      let existingGuardianId: string | null = null;
+      if (!guardianEmail || !EMAIL_SCHEMA.safeParse(guardianEmail).success) {
+        pushErr("guardian_email", "Email wali murid tidak valid.");
+      } else {
+        const existingUser = existingUsersByEmail.get(guardianEmail);
+        if (existingUser) {
+          if (existingUser.role !== Role.GUARDIAN) {
+            pushErr(
+              "guardian_email",
+              `Email '${guardianEmail}' sudah terdaftar sebagai ${existingUser.role}, bukan Wali Murid.`
+            );
+          } else {
+            existingGuardianId = existingUser.id;
+          }
+        }
+      }
+
+      if (rowErrors.length > 0) {
+        errors.push(...rowErrors);
+        continue;
+      }
+
+      const resolvedClass = matchedClass!;
+      preview.push({
+        row: raw.row,
+        nis,
+        nisn,
+        full_name: fullName,
+        class_name: resolvedClass.name,
+        guardian_name: guardianName,
+        guardian_email: guardianEmail,
+        guardian_phone: guardianPhone,
+        guardian_action: existingGuardianId ? "EXISTING" : "CREATE",
+      });
+
+      validRows.push({
+        row: raw.row,
+        nis,
+        nisn,
+        full_name: fullName,
+        nickname,
+        class_id: resolvedClass.id,
+        class_name: resolvedClass.name,
+        gender: gender as "L" | "P",
+        birth_date: birthDate,
+        guardian_name: guardianName,
+        guardian_email: guardianEmail,
+        guardian_phone: guardianPhone,
+        relationship,
+        existing_guardian_id: existingGuardianId,
+      });
+    }
+
+    const dryRun = parsedBody.data.dry_run;
+    const baseResponse: ImportStudentsResponse = {
+      dry_run: dryRun,
+      total_rows: parsedRows.length,
+      valid_count: validRows.length,
+      imported_count: 0,
+      error_count: errors.length,
+      preview,
+      errors,
+      created_guardians: [],
+    };
+
+    if (dryRun) {
+      return c.json(baseResponse, 200);
+    }
+
+    if (errors.length > 0) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: `Terdapat ${errors.length} kesalahan validasi pada data impor siswa.`,
+          },
+          ...baseResponse,
+        },
+        400
+      );
+    }
+
+    // Siapkan hash password akun wali baru di luar transaksi SQLite (WebCrypto async)
+    interface PreparedNewGuardian {
+      id: string;
+      email: string;
+      name: string;
+      phone: string | null;
+      temporary_password: string;
+      password_hash: string;
+      password_salt: string;
+      student_names: string[];
+    }
+
+    const newGuardiansByEmail = new Map<string, PreparedNewGuardian>();
+    for (const row of validRows) {
+      if (row.existing_guardian_id) continue;
+      let entry = newGuardiansByEmail.get(row.guardian_email);
+      if (!entry) {
+        const tempPassword = generateReadablePassword(8);
+        const { hash, salt } = await hashPassword(tempPassword);
+        entry = {
+          id: `usr_${crypto.randomUUID().slice(0, 12)}`,
+          email: row.guardian_email,
+          name: row.guardian_name,
+          phone: row.guardian_phone,
+          temporary_password: tempPassword,
+          password_hash: hash,
+          password_salt: salt,
+          student_names: [],
+        };
+        newGuardiansByEmail.set(row.guardian_email, entry);
+      }
+      entry.student_names.push(row.full_name);
+    }
+
+    const insertUserStmt = db.prepare(`
+      INSERT INTO users (id, email, password_hash, password_salt, name, role, phone, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 'GUARDIAN', ?, datetime('now'), datetime('now'))
+    `);
+    const insertStudentStmt = db.prepare(`
+      INSERT INTO students (id, nis, nisn, full_name, nickname, class_id, gender, birth_date, is_active, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, datetime('now'))
+    `);
+    const insertGuardianStudentStmt = db.prepare(`
+      INSERT INTO guardian_students (id, guardian_id, student_id, relationship, is_primary, created_at)
+      VALUES (?, ?, ?, ?, 1, datetime('now'))
+    `);
+
+    const commitImport = db.transaction(() => {
+      for (const guardian of newGuardiansByEmail.values()) {
+        insertUserStmt.run(
+          guardian.id,
+          guardian.email,
+          guardian.password_hash,
+          guardian.password_salt,
+          guardian.name,
+          guardian.phone
+        );
+      }
+
+      for (const row of validRows) {
+        const studentId = `std_${crypto.randomUUID().slice(0, 12)}`;
+        const guardianId =
+          row.existing_guardian_id ?? newGuardiansByEmail.get(row.guardian_email)!.id;
+
+        insertStudentStmt.run(
+          studentId,
+          row.nis,
+          row.nisn,
+          row.full_name,
+          row.nickname,
+          row.class_id,
+          row.gender,
+          row.birth_date
+        );
+
+        insertGuardianStudentStmt.run(
+          `gs_${crypto.randomUUID().slice(0, 12)}`,
+          guardianId,
+          studentId,
+          row.relationship
+        );
+      }
+    });
+
+    commitImport();
+
+    const createdGuardians: StudentImportCredential[] = Array.from(
+      newGuardiansByEmail.values()
+    ).map((g) => ({
+      guardian_name: g.name,
+      guardian_email: g.email,
+      guardian_phone: g.phone,
+      temporary_password: g.temporary_password,
+      student_names: g.student_names,
+    }));
+
+    return c.json(
+      {
+        ...baseResponse,
+        imported_count: validRows.length,
+        created_guardians: createdGuardians,
+      },
+      201
+    );
+  };
+
   // Support both direct mount and sub-app path prefixes
   router.get("/", requireAuth(db), getStudentsHandler);
   router.get("/api/students", requireAuth(db), getStudentsHandler);
+
+  router.get(
+    "/import/template",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    getImportTemplateHandler
+  );
+  router.get(
+    "/api/students/import/template",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    getImportTemplateHandler
+  );
+
+  router.post(
+    "/import",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    postImportStudentsHandler
+  );
+  router.post(
+    "/api/students/import",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    postImportStudentsHandler
+  );
 
   router.get("/:id/dashboard", requireAuth(db), getStudentDashboardHandler);
   router.get("/api/students/:id/dashboard", requireAuth(db), getStudentDashboardHandler);

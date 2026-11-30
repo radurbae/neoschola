@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%">
+  <rect width="128" height="128" rx="24" fill="#141416" />
+  <text x="64" y="78" text-anchor="middle" font-family="'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="800" font-size="52" fill="#FAF3DF" letter-spacing="-1.5">NS</text>
+  <circle cx="95" cy="46" r="6" fill="#F59E0B" />
+  <line x1="36" y1="92" x2="92" y2="92" stroke="#FAF3DF" stroke-width="4" stroke-linecap="round" opacity="0.35" />
+</svg>

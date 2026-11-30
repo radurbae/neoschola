@@ -47,6 +47,7 @@ export function createApp(db: Database, options: CreateAppOptions = {}) {
       },
       allowHeaders: ["Content-Type", "Authorization"],
       allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+      exposeHeaders: ["Content-Disposition"],
     })
   );
 

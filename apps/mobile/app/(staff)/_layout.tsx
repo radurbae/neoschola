@@ -25,6 +25,8 @@ export default function StaffTabsLayout() {
         lastNonChatHrefRef.current = "/(staff)/pengumuman";
       } else if (pathname.includes("/keuangan")) {
         lastNonChatHrefRef.current = "/(staff)/keuangan";
+      } else if (pathname.includes("/profil")) {
+        lastNonChatHrefRef.current = "/(staff)/profil";
       } else {
         lastNonChatHrefRef.current = "/(staff)";
       }
@@ -106,20 +108,20 @@ export default function StaffTabsLayout() {
       badgeCount: pendingLeaveCount > 0 ? pendingLeaveCount : undefined,
     },
     {
-      key: "pengumuman",
-      label: "Info",
-      accessibilityLabel: "Tab Pengumuman Sekolah",
-      icon: "megaphone-outline",
-      activeIcon: "megaphone",
-      href: "/(staff)/pengumuman",
-    },
-    {
       key: "keuangan",
       label: financeOrAcademicTitle,
       accessibilityLabel: `Tab ${financeOrAcademicTitle}`,
       icon: isAdmin ? "wallet-outline" : "school-outline",
       activeIcon: isAdmin ? "wallet" : "school",
       href: "/(staff)/keuangan",
+    },
+    {
+      key: "profil",
+      label: "Profil",
+      accessibilityLabel: "Tab Profil Staf",
+      icon: "person-outline",
+      activeIcon: "person",
+      href: "/(staff)/profil",
     },
   ];
 
@@ -134,12 +136,12 @@ export default function StaffTabsLayout() {
       badgeCount: unreadMessagesCount > 0 ? unreadMessagesCount : undefined,
     },
     {
-      key: "profil",
-      label: "Profil",
-      accessibilityLabel: "Menu Profil Akun",
-      icon: "person-outline",
-      activeIcon: "person",
-      href: "/(staff)/profil",
+      key: "pengumuman",
+      label: "Pengumuman",
+      accessibilityLabel: "Menu Pengumuman Sekolah",
+      icon: "megaphone-outline",
+      activeIcon: "megaphone",
+      href: "/(staff)/pengumuman",
     },
   ];
 
@@ -190,7 +192,14 @@ export default function StaffTabsLayout() {
         <Tabs.Screen name="index" options={{ title: "Ringkasan" }} />
         <Tabs.Screen name="presensi" options={{ title: "Presensi" }} />
         <Tabs.Screen name="izin" options={{ title: "Izin" }} />
-        <Tabs.Screen name="pengumuman" options={{ title: "Info" }} />
+        <Tabs.Screen
+          name="pengumuman"
+          options={{
+            href: null,
+            title: "Info",
+            tabBarItemStyle: { display: "none" },
+          }}
+        />
         <Tabs.Screen
           name="keuangan"
           options={{ title: financeOrAcademicTitle }}
@@ -211,14 +220,7 @@ export default function StaffTabsLayout() {
             tabBarItemStyle: { display: "none" },
           }}
         />
-        <Tabs.Screen
-          name="profil"
-          options={{
-            href: null,
-            title: "Profil Akun",
-            tabBarItemStyle: { display: "none" },
-          }}
-        />
+        <Tabs.Screen name="profil" options={{ title: "Profil" }} />
       </Tabs>
     </ResponsiveShell>
   );

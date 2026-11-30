@@ -30,7 +30,6 @@ import {
 } from "../src/config/appVariant";
 import {
   bento,
-  palette,
   shadcn,
   breakpoints,
   layout,
@@ -370,7 +369,7 @@ export default function LoginScreen() {
         >
           {isTablet ? (
             <View style={styles.splitContainer}>
-              {/* Panel Editorial Kiri: Classroom Teal Deep */}
+              {/* Panel Editorial Kiri: Obsidian */}
               <StaggerItem index={0} style={styles.editorialPanel}>
                 <View style={styles.editorialTop}>
                   <View style={styles.editorialBrandRow}>
@@ -457,11 +456,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     overflow: "hidden",
-    backgroundColor: palette.tealDeep,
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: palette.teal,
-    borderBottomWidth: 4,
+    backgroundColor: bento.obsidian,
+    borderRadius: radius.xxl,
     padding: 32,
     justifyContent: "space-between",
     gap: 28,
@@ -477,19 +473,15 @@ const styles = StyleSheet.create({
   monogramBoxCream: {
     width: 48,
     height: 48,
-    borderRadius: radius.md,
-    backgroundColor: palette.tealWash,
-    borderWidth: 2,
-    borderColor: palette.tealBorder,
-    borderBottomWidth: 3,
+    borderRadius: radius.xl,
+    backgroundColor: bento.creamBadge,
     alignItems: "center",
     justifyContent: "center",
   },
   monogramTextDark: {
-    color: palette.tealDeep,
+    color: bento.obsidian,
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontFamily: typography.family.bold,
     letterSpacing: typography.tracking.snug,
   },
   editorialBrandTextCol: {
@@ -498,21 +490,19 @@ const styles = StyleSheet.create({
   },
   editorialBrandTitle: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontFamily: typography.family.bold,
     color: bento.obsidianForeground,
   },
   editorialBrandSubtitle: {
     fontSize: typography.size.xs,
     fontFamily: typography.family.regular,
-    color: palette.tealWash,
+    color: bento.obsidianMuted,
     marginTop: 2,
   },
   editorialHeadline: {
     fontSize: 26,
     lineHeight: 34,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontFamily: typography.family.bold,
     color: bento.obsidianForeground,
     letterSpacing: typography.tracking.tight,
     marginTop: spacing.xs,
@@ -521,7 +511,7 @@ const styles = StyleSheet.create({
     fontSize: typography.size.sm,
     lineHeight: 22,
     fontFamily: typography.family.regular,
-    color: palette.tealWash,
+    color: bento.obsidianMuted,
   },
   editorialPointsList: {
     gap: 14,
@@ -534,10 +524,10 @@ const styles = StyleSheet.create({
   editorialPointIcon: {
     width: 36,
     height: 36,
-    borderRadius: radius.md,
-    backgroundColor: palette.teal,
-    borderWidth: 2,
-    borderColor: palette.tealBorder,
+    borderRadius: radius.lg,
+    backgroundColor: bento.obsidianHover,
+    borderWidth: 1,
+    borderColor: bento.obsidianBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -548,14 +538,14 @@ const styles = StyleSheet.create({
   },
   editorialPointTitle: {
     fontSize: typography.size.sm,
-    fontFamily: typography.family.bold,
+    fontFamily: typography.family.semibold,
     color: bento.obsidianForeground,
   },
   editorialPointDesc: {
     fontSize: typography.size.xs,
     lineHeight: 18,
     fontFamily: typography.family.regular,
-    color: palette.tealWash,
+    color: bento.obsidianMuted,
   },
   rightSplitCol: {
     flex: 1,
@@ -572,11 +562,8 @@ const styles = StyleSheet.create({
   monogramBoxDark: {
     width: 52,
     height: 52,
-    borderRadius: radius.md,
-    backgroundColor: palette.teal,
-    borderWidth: 2,
-    borderColor: palette.tealDeep,
-    borderBottomWidth: 4,
+    borderRadius: radius.xxl,
+    backgroundColor: bento.obsidian,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.sm,
@@ -584,14 +571,12 @@ const styles = StyleSheet.create({
   monogramTextLight: {
     color: bento.obsidianForeground,
     fontSize: typography.size.xl,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontFamily: typography.family.bold,
     letterSpacing: typography.tracking.snug,
   },
   brandTitle: {
     fontSize: typography.size.xxl,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontFamily: typography.family.bold,
     color: shadcn.foreground,
     letterSpacing: typography.tracking.tight,
   },
@@ -603,10 +588,9 @@ const styles = StyleSheet.create({
   },
   formCard: {
     backgroundColor: bento.surface,
-    borderRadius: radius.xl,
-    borderWidth: 2,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
     borderColor: shadcn.border,
-    borderBottomWidth: 4,
     padding: spacing.xl,
     minWidth: 0,
     overflow: "hidden",
@@ -616,8 +600,7 @@ const styles = StyleSheet.create({
   },
   formTitle: {
     fontSize: typography.size.lg,
-    fontWeight: typography.weight.heavy,
-    fontFamily: typography.family.display,
+    fontFamily: typography.family.bold,
     color: shadcn.foreground,
     letterSpacing: typography.tracking.snug,
   },
@@ -642,6 +625,8 @@ const styles = StyleSheet.create({
   loginBtn: {
     width: "100%",
     marginTop: spacing.sm,
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
   },
   demoSection: {
     gap: 14,
@@ -662,10 +647,9 @@ const styles = StyleSheet.create({
   },
   demoListCard: {
     backgroundColor: bento.surface,
-    borderRadius: radius.xl,
-    borderWidth: 2,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
     borderColor: shadcn.border,
-    borderBottomWidth: 4,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     minWidth: 0,
@@ -682,8 +666,8 @@ const styles = StyleSheet.create({
   demoIconBox: {
     width: 38,
     height: 38,
-    borderRadius: radius.md,
-    backgroundColor: palette.navy,
+    borderRadius: radius.lg,
+    backgroundColor: bento.obsidian,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -714,14 +698,12 @@ const styles = StyleSheet.create({
     gap: 4,
     minHeight: touchTarget.minHeight,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: palette.tealWash,
-    borderWidth: 1.5,
-    borderColor: palette.teal,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
   },
   demoActionText: {
-    fontFamily: typography.family.bold,
+    fontFamily: typography.family.semibold,
     fontSize: typography.size.xs,
-    color: palette.tealDeep,
+    color: shadcn.foreground,
   },
 });

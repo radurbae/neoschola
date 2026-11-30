@@ -315,71 +315,38 @@ export default function AcademicScreen() {
                 <Text style={styles.sectionHeading}>Ringkasan Akademik</Text>
               </View>
 
-              {isTablet ? (
-                <View style={styles.statCardsRowTablet}>
-                  <PastelStatCard
-                    tone="iceBlue"
-                    value={`${schedules.length} Mapel`}
-                    label="Jadwal Belajar"
-                    trendText={selectedDay}
-                    icon="time-outline"
-                    style={styles.statCardItemTablet}
-                  />
-                  <PastelStatCard
-                    tone="lavender"
-                    value={`${assignments.length} Tugas`}
-                    label="Tugas Aktif"
-                    trendText="PR dan Tugas"
-                    icon="document-text-outline"
-                    style={styles.statCardItemTablet}
-                  />
-                  <PastelStatCard
-                    tone="mint"
-                    value={`${grades.length} Ujian`}
-                    label="Nilai Ujian"
-                    trendText="UH · UTS · UAS"
-                    icon="ribbon-outline"
-                    style={styles.statCardItemTablet}
-                  />
-                </View>
-              ) : (
-                <View style={styles.statCardsMobileSection}>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    snapToInterval={188}
-                    decelerationRate="fast"
-                    snapToAlignment="start"
-                    style={styles.statCardsMobileStrip}
-                    contentContainerStyle={styles.statCardsScrollMobile}
-                  >
-                    <PastelStatCard
-                      tone="iceBlue"
-                      value={`${schedules.length} Mapel`}
-                      label="Jadwal Belajar"
-                      trendText={selectedDay}
-                      icon="time-outline"
-                      style={styles.statCardItemMobile}
-                    />
-                    <PastelStatCard
-                      tone="lavender"
-                      value={`${assignments.length} Tugas`}
-                      label="Tugas Aktif"
-                      trendText="PR dan Tugas"
-                      icon="document-text-outline"
-                      style={styles.statCardItemMobile}
-                    />
-                    <PastelStatCard
-                      tone="mint"
-                      value={`${grades.length} Ujian`}
-                      label="Nilai Ujian"
-                      trendText="UH · UTS · UAS"
-                      icon="ribbon-outline"
-                      style={styles.statCardItemMobile}
-                    />
-                  </ScrollView>
-                </View>
-              )}
+              <View style={[styles.statCardsRow, !isTablet && styles.statCardsRowMobile]}>
+                <PastelStatCard
+                  tone="iceBlue"
+                  value={`${schedules.length} Mapel`}
+                  label="Jadwal Belajar"
+                  trendText={selectedDay}
+                  icon="time-outline"
+                  compact={!isTablet}
+                  onPress={() => setActiveTab("JADWAL")}
+                  style={isTablet ? styles.statCardItemTablet : styles.statCardItemMobile}
+                />
+                <PastelStatCard
+                  tone="lavender"
+                  value={`${assignments.length} Tugas`}
+                  label="Tugas Aktif"
+                  trendText="PR dan Tugas"
+                  icon="document-text-outline"
+                  compact={!isTablet}
+                  onPress={() => setActiveTab("TUGAS")}
+                  style={isTablet ? styles.statCardItemTablet : styles.statCardItemMobile}
+                />
+                <PastelStatCard
+                  tone="mint"
+                  value={`${grades.length} Ujian`}
+                  label="Nilai Ujian"
+                  trendText="UH · UTS · UAS"
+                  icon="ribbon-outline"
+                  compact={!isTablet}
+                  onPress={() => setActiveTab("NILAI")}
+                  style={isTablet ? styles.statCardItemTablet : styles.statCardItemMobile}
+                />
+              </View>
             </StaggerItem>
 
             <StaggerItem index={1} style={styles.tabContentContainer}>
@@ -1105,7 +1072,7 @@ const styles = StyleSheet.create({
     backgroundColor: bento.surface,
   },
   screenDesktop: {
-    backgroundColor: bento.warmCanvas,
+    backgroundColor: "#F7F7F5",
   },
   headerBlock: {
     gap: 12,
@@ -1148,10 +1115,13 @@ const styles = StyleSheet.create({
     color: shadcn.foreground,
     letterSpacing: typography.tracking.snug,
   },
-  statCardsRowTablet: {
+  statCardsRow: {
     flexDirection: "row",
     alignItems: "stretch",
     gap: 14,
+  },
+  statCardsRowMobile: {
+    gap: 8,
   },
   statCardItemTablet: {
     flex: 1,
@@ -1160,23 +1130,10 @@ const styles = StyleSheet.create({
     padding: 16,
     alignSelf: "stretch",
   },
-  statCardsMobileSection: {
-    width: "100%",
-  },
-  statCardsMobileStrip: {
-    marginHorizontal: -layout.mobilePaddingX,
-    flexGrow: 0,
-  },
-  statCardsScrollMobile: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: layout.mobilePaddingX,
-    paddingVertical: spacing.xs,
-  },
   statCardItemMobile: {
-    width: 176,
-    height: 164,
+    flex: 1,
+    minWidth: 0,
+    alignSelf: "stretch",
   },
   tabBarWrapper: {
     marginTop: spacing.xs,
@@ -1204,65 +1161,78 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     overflow: "hidden",
   },
-  desktopCardShadow: {},
+  desktopCardShadow: {
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow:
+            "0 1px 2px rgba(20, 20, 30, 0.05), 0 4px 12px rgba(20, 20, 30, 0.04)",
+        } as any)
+      : {}),
+  },
   weekStripContainer: {
     position: "relative",
     alignSelf: "flex-start",
-    backgroundColor: bento.surface,
-    borderRadius: radius.xl,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
     padding: 6,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: shadcn.border,
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow: "0 1px 2px rgba(20, 20, 30, 0.05)",
+        } as any)
+      : {}),
   },
   weekStripActivePill: {
     position: "absolute",
     top: 6,
     bottom: 6,
     left: 0,
-    borderRadius: radius.md,
-    backgroundColor: shadcn.primary,
+    borderRadius: 11,
+    backgroundColor: "#1D4ED8",
   },
   weekStripButton: {
     zIndex: 1,
     minHeight: 44,
     minWidth: 76,
     paddingHorizontal: 14,
-    borderRadius: radius.md,
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
   },
   weekStripButtonActive: {
-    backgroundColor: shadcn.primary,
+    backgroundColor: "#1D4ED8",
   },
   weekStripText: {
     fontSize: typography.size.sm,
     fontFamily: typography.family.medium,
-    color: bento.pastelMutedText,
+    color: "#3F3F46",
   },
   weekStripTextActive: {
     fontFamily: typography.family.bold,
-    color: shadcn.primaryForeground,
+    color: "#FFFFFF",
   },
   scheduleTrayDesktop: {
     width: "100%",
-    backgroundColor: bento.warmTray,
-    borderRadius: radius.xl,
-    borderWidth: 2,
-    borderColor: bento.warmTrayBorder,
+    backgroundColor: "#EFEFEB",
+    borderRadius: radius.xxl,
     padding: 12,
     gap: 8,
   },
   scheduleInnerCardDesktop: {
-    backgroundColor: bento.surface,
+    backgroundColor: "#FFFFFF",
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: shadcn.border,
     paddingHorizontal: 12,
     paddingVertical: 2,
+    ...(Platform.OS === "web"
+      ? ({
+          boxShadow: "0 1px 2px rgba(20, 20, 30, 0.05)",
+        } as any)
+      : {}),
   },
   emptyInlineRow: {
     padding: spacing.lg,

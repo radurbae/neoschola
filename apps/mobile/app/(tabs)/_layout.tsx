@@ -97,6 +97,14 @@ export default function TabsLayout() {
       activeIcon: "wallet",
       href: "/(tabs)/keuangan",
     },
+    {
+      key: "profil",
+      label: "Profil",
+      accessibilityLabel: "Tab Profil",
+      icon: "person-outline",
+      activeIcon: "person",
+      href: "/(tabs)/profil",
+    },
   ];
 
   const secondaryNavItems: ShellNavItem[] = [
@@ -116,14 +124,6 @@ export default function TabsLayout() {
       icon: "megaphone-outline",
       activeIcon: "megaphone",
       href: "/(tabs)/pengumuman",
-    },
-    {
-      key: "profil",
-      label: "Profil",
-      accessibilityLabel: "Menu Profil Akun",
-      icon: "person-outline",
-      activeIcon: "person",
-      href: "/(tabs)/profil",
     },
   ];
 
@@ -197,12 +197,7 @@ export default function TabsLayout() {
             href: null,
           }}
         />
-        <Tabs.Screen
-          name="profil"
-          options={{
-            href: null,
-          }}
-        />
+        <Tabs.Screen name="profil" />
       </Tabs>
     </ResponsiveShell>
   );

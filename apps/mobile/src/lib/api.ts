@@ -21,6 +21,7 @@ import type {
   GradeNote,
   CreateGradeNoteRequest,
   Announcement,
+  AnnouncementReadsResponse,
   CreateAnnouncementRequest,
   MessageThread,
   CreateThreadRequest,
@@ -32,6 +33,8 @@ import type {
   VerifyInvoiceRequest,
   Notification,
   StaffAttendanceSummaryResponse,
+  ImportStudentsRequest,
+  ImportStudentsResponse,
 } from "@neoschola/shared";
 
 // Base API URL dari environment Expo atau fallback localhost
@@ -50,36 +53,78 @@ export function getAuthToken(): string | null {
 export class ApiClientError extends Error {
   code: string;
   status: number;
+  data?: unknown;
 
-  constructor(message: string, code = "UNKNOWN_ERROR", status = 500) {
+  constructor(message: string, code = "UNKNOWN_ERROR", status = 500, data?: unknown) {
     super(message);
     this.name = "ApiClientError";
     this.code = code;
     this.status = status;
+    this.data = data;
   }
 }
+
+type QueryParams = Record<string, string | number | boolean | undefined | null>;
 
 interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
-  params?: Record<string, string | number | boolean | undefined | null>;
+  params?: QueryParams;
   token?: string | null;
+}
+
+function buildUrl(endpoint: string, params?: QueryParams): string {
+  let url = `${BASE_URL}${endpoint}`;
+  if (!params) return url;
+
+  const query = Object.entries(params)
+    .filter(([_, value]) => value !== undefined && value !== null && value !== "")
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .join("&");
+
+  if (query) {
+    url += (url.includes("?") ? "&" : "?") + query;
+  }
+  return url;
+}
+
+async function parseResponseJson(response: Response): Promise<any> {
+  const contentType = response.headers.get("content-type");
+  if (contentType && contentType.includes("application/json")) {
+    try {
+      return await response.json();
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function throwApiClientError(response: Response, responseData: any): never {
+  const errorCode = responseData?.error?.code || `HTTP_${response.status}`;
+  const errorMessage =
+    responseData?.error?.message || getFallbackErrorMessage(response.status);
+  throw new ApiClientError(errorMessage, errorCode, response.status, responseData);
+}
+
+function extractFilenameFromDisposition(headerValue: string | null): string | null {
+  if (!headerValue) return null;
+  const utf8Match = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(headerValue);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim().replace(/^"|"$/g, ""));
+    } catch {
+      return utf8Match[1].trim().replace(/^"|"$/g, "");
+    }
+  }
+  const basicMatch = /filename\s*=\s*"([^"]+)"|filename\s*=\s*([^;\s]+)/i.exec(headerValue);
+  const raw = basicMatch?.[1] || basicMatch?.[2];
+  return raw ? raw.trim() : null;
 }
 
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, params, token = currentToken } = options;
-
-  let url = `${BASE_URL}${endpoint}`;
-
-  if (params) {
-    const query = Object.entries(params)
-      .filter(([_, value]) => value !== undefined && value !== null && value !== "")
-      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
-      .join("&");
-    if (query) {
-      url += (url.includes("?") ? "&" : "?") + query;
-    }
-  }
+  const url = buildUrl(endpoint, params);
 
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -101,7 +146,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch (err) {
+  } catch {
     throw new ApiClientError(
       "Gagal terhubung ke server sekolah. Periksa koneksi internet Anda.",
       "NETWORK_ERROR",
@@ -109,26 +154,49 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     );
   }
 
-  let responseData: any = null;
-  const contentType = response.headers.get("content-type");
-  if (contentType && contentType.includes("application/json")) {
-    try {
-      responseData = await response.json();
-    } catch {
-      responseData = null;
-    }
-  }
+  const responseData = await parseResponseJson(response);
 
   if (!response.ok) {
-    const errorCode = responseData?.error?.code || `HTTP_${response.status}`;
-    const errorMessage =
-      responseData?.error?.message ||
-      getFallbackErrorMessage(response.status);
-
-    throw new ApiClientError(errorMessage, errorCode, response.status);
+    throwApiClientError(response, responseData);
   }
 
   return responseData as T;
+}
+
+async function requestBinary(
+  endpoint: string,
+  params?: QueryParams
+): Promise<{ bytes: Uint8Array; filename: string | null }> {
+  const url = buildUrl(endpoint, params);
+  const headers: Record<string, string> = {};
+  if (currentToken) {
+    headers["Authorization"] = `Bearer ${currentToken}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, { method: "GET", headers });
+  } catch {
+    throw new ApiClientError(
+      "Gagal terhubung ke server sekolah. Periksa koneksi internet Anda.",
+      "NETWORK_ERROR",
+      0
+    );
+  }
+
+  if (!response.ok) {
+    const responseData = await parseResponseJson(response);
+    throwApiClientError(response, responseData);
+  }
+
+  const arrayBuffer = await response.arrayBuffer();
+  const filename = extractFilenameFromDisposition(
+    response.headers.get("content-disposition")
+  );
+  return {
+    bytes: new Uint8Array(arrayBuffer),
+    filename,
+  };
 }
 
 function getFallbackErrorMessage(status: number): string {
@@ -360,6 +428,12 @@ export async function ackAnnouncement(
   );
 }
 
+export async function getAnnouncementReads(
+  id: string
+): Promise<AnnouncementReadsResponse> {
+  return request<AnnouncementReadsResponse>(`/api/announcements/${id}/reads`);
+}
+
 // Pesan Langsung (Threads & Messages)
 export async function getThreads(): Promise<{
   threads: MessageThread[];
@@ -468,4 +542,48 @@ export async function markAllNotificationsRead(): Promise<{
       method: "POST",
     }
   );
+}
+
+// Impor & Ekspor Excel (.xlsx)
+export async function downloadStudentImportTemplate(): Promise<{
+  bytes: Uint8Array;
+  filename: string;
+}> {
+  const res = await requestBinary("/api/students/import/template");
+  return {
+    bytes: res.bytes,
+    filename: res.filename || "template-impor-siswa-neoschola.xlsx",
+  };
+}
+
+export async function importStudentsXlsx(
+  payload: ImportStudentsRequest
+): Promise<ImportStudentsResponse> {
+  return request<ImportStudentsResponse>("/api/students/import", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function downloadAttendanceExportXlsx(params?: {
+  month?: string;
+  class_id?: string;
+}): Promise<{ bytes: Uint8Array; filename: string }> {
+  const res = await requestBinary("/api/attendance/export", params);
+  return {
+    bytes: res.bytes,
+    filename:
+      res.filename || `rekap-presensi-${params?.month || "bulanan"}.xlsx`,
+  };
+}
+
+export async function downloadInvoicesExportXlsx(params?: {
+  month?: string;
+  status?: string;
+}): Promise<{ bytes: Uint8Array; filename: string }> {
+  const res = await requestBinary("/api/invoices/export", params);
+  return {
+    bytes: res.bytes,
+    filename: res.filename || `buku-kas-spp-${params?.month || "semua"}.xlsx`,
+  };
 }
