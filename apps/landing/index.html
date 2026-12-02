@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NeoSchola: Portal Presensi, Izin, Pengumuman, dan SPP Sekolah Rapi</title>
-  <meta name="description" content="Portal tata kelola sekolah terpadu untuk Wali Murid, Wali Kelas, dan Admin TU. Presensi harian terintegrasi, pengajuan izin berbukti, pengumuman sekolah, serta pencatatan SPP transparan.">
+  <title>NeoSchola v1.0.0: Portal Presensi WIB, Izin, Rapor PDF, dan SPP Sekolah</title>
+  <meta name="description" content="Portal tata kelola sekolah terpadu v1.0.0 untuk Wali Murid, Guru/Wali Kelas, dan Admin TU. Presensi per jam pelajaran WIB, izin digital, Rapor PDF, impor/ekspor Excel (.xlsx), konfirmasi baca edaran, serta kuitansi SPP bernomor unik.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -25,7 +25,7 @@
         <nav class="nav-desktop" aria-label="Navigasi Utama">
           <a href="#masalah" class="nav-link">Masalah</a>
           <a href="#alur-peran" class="nav-link">Alur Peran</a>
-          <a href="#skema-pilot" class="nav-link">Skema Pilot</a>
+          <a href="#biaya" class="nav-link">Biaya</a>
           <a href="#coba-demo" class="nav-link">Coba Demo</a>
           <a href="#kontak" class="nav-link">Kontak</a>
         </nav>
@@ -48,7 +48,7 @@
       <nav class="nav-mobile-list" aria-label="Navigasi Mobile">
         <a href="#masalah" class="nav-mobile-link">Masalah</a>
         <a href="#alur-peran" class="nav-mobile-link">Alur Peran</a>
-        <a href="#skema-pilot" class="nav-mobile-link">Skema Pilot</a>
+        <a href="#biaya" class="nav-mobile-link">Biaya</a>
         <a href="#coba-demo" class="nav-mobile-link">Coba Demo</a>
         <a href="#kontak" class="nav-mobile-link">Kontak</a>
       </nav>
@@ -61,22 +61,23 @@
       <div class="container">
         <div class="slab-card slab-hero">
           <div class="hero-copy">
-            <h1 class="hero-title">Satu portal rapi untuk presensi, izin, dan SPP sekolah.</h1>
+            <h1 class="hero-title">Satu portal rapi untuk presensi, izin, rapor, dan SPP sekolah.</h1>
             <p class="hero-desc">
-              Hentikan surat izin yang tenggelam dan bukti transfer tercecer di grup chat. NeoSchola menyatukan ruang kerja Wali Murid, Wali Kelas, dan Staf Tata Usaha dalam satu alur tertib.
+              Hentikan surat izin yang tenggelam dan bukti transfer tercecer di grup chat. NeoSchola v1.0.0 menyatukan ruang kerja Wali Murid (multi-anak), Guru/Wali Kelas, dan Staf Tata Usaha dalam satu alur tertib.
             </p>
             <div class="hero-actions">
               <a href="#coba-demo" class="btn btn-primary btn-open-demo">Buka Demo Interaktif</a>
               <a href="#kontak" class="btn btn-secondary">Jadwalkan Demo via WhatsApp</a>
             </div>
-            <ul class="hero-facts" aria-label="Karakteristik platform">
-              <li>Berbasis Web &amp; Aplikasi Mobile</li>
-              <li>Tanpa instalasi aplikasi</li>
-              <li>Akses terisolasi per peran</li>
+            <ul class="hero-facts" aria-label="Karakteristik platform v1.0.0">
+              <li>Web &amp; PWA tanpa instalasi</li>
+              <li>Presensi per jam (WIB) &amp; roll-up otomatis</li>
+              <li>Rapor Digital (PDF) &amp; Excel (.xlsx)</li>
+              <li>Konfirmasi baca &amp; kuitansi SPP unik</li>
             </ul>
           </div>
 
-          <div class="hero-app-stage" aria-label="Simulasi Tampilan Portal NeoSchola">
+          <div class="hero-app-stage" role="region" aria-label="Simulasi Tampilan Portal NeoSchola">
             <div class="app-rail" aria-hidden="true">
               <div class="app-rail-badge"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none"><rect width="128" height="128" rx="30" fill="#FAF3DF"/><rect x="30" y="30" width="16" height="68" rx="8" fill="#141416"/><rect x="82" y="48" width="16" height="50" rx="8" fill="#141416"/><path d="M38 38L88 88" stroke="#141416" stroke-width="16" stroke-linecap="round"/><rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/></svg></div>
               <div class="app-rail-icons">
@@ -180,8 +181,64 @@
               </div>
 
               <p class="frame-footer-note">
-                Pilih nama siswa di atas untuk melihat perpindahan data anak secara langsung.
+                Pilih nama siswa di atas untuk melihat perpindahan data multi-anak secara langsung.
               </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dark-section video-section" id="video-motion" data-reveal>
+      <div class="container">
+        <div class="section-header section-header-centered video-header">
+          <span class="section-tag section-tag-dark">Pratinjau Produk v1.0.0</span>
+          <h2 class="section-title section-title-dark">Lihat alur NeoSchola v1.0.0 dalam 35 detik</h2>
+          <p class="section-desc section-desc-dark">
+            Telusuri alur nyata dari portal multi-anak, presensi per jam pelajaran (WIB), kalender izin, Rapor Digital PDF, impor/ekspor Excel, hingga kuitansi SPP bernomor unik.
+          </p>
+        </div>
+
+        <div class="video-cinema-frame">
+          <div class="video-player-wrap">
+            <video id="motion-video" class="motion-video" width="1280" height="720" poster="assets/neoschola-motion-poster.jpg" preload="metadata" playsinline controls aria-label="Video pratinjau alur kerja NeoSchola v1.0.0 selama 35 detik">
+              <source src="assets/neoschola-motion-16x9.mp4" type="video/mp4">
+              Peramban Anda belum mendukung pemutaran video HTML5. <a href="assets/neoschola-motion-16x9.mp4" class="footer-inline-link">Unduh video pratinjau MP4</a>.
+            </video>
+          </div>
+
+          <div class="video-control-strip">
+            <div class="video-transport">
+              <button type="button" class="btn-video-ctrl" id="btn-video-play" aria-pressed="false">
+                Putar Video
+              </button>
+              <button type="button" class="btn-video-ctrl" id="btn-video-mute" aria-pressed="false">
+                Bisukan Suara
+              </button>
+              <span class="video-time-badge tabular-nums" id="video-time-status">0:00 / 0:35</span>
+            </div>
+
+            <div class="video-chapters" role="group" aria-label="Pilih bab pratinjau video">
+              <button type="button" class="video-chapter-btn is-active" data-video-chapter="0" aria-pressed="true">
+                <span class="chapter-ts tabular-nums">0:00</span>
+                <span>Portal</span>
+              </button>
+              <button type="button" class="video-chapter-btn" data-video-chapter="4" aria-pressed="false">
+                <span class="chapter-ts tabular-nums">0:04</span>
+                <span>Presensi WIB</span>
+              </button>
+              <button type="button" class="video-chapter-btn" data-video-chapter="8" aria-pressed="false">
+                <span class="chapter-ts tabular-nums">0:08</span>
+                <span>Kalender &amp; Izin</span>
+              </button>
+              <button type="button" class="video-chapter-btn" data-video-chapter="18.6" aria-pressed="false">
+                <span class="chapter-ts tabular-nums">0:19</span>
+                <span>Rapor &amp; Excel</span>
+              </button>
+              <button type="button" class="video-chapter-btn" data-video-chapter="22.2" aria-pressed="false">
+                <span class="chapter-ts tabular-nums">0:22</span>
+                <span>Kuitansi SPP</span>
+              </button>
             </div>
           </div>
         </div>
@@ -312,15 +369,15 @@
               <div class="role-spotlight-copy">
                 <h3 class="spotlight-title">Satu pintu informasi khusus anak di bawah perwalian</h3>
                 <p class="spotlight-desc">
-                  Wali murid berpindah antar-anak dalam satu akun tanpa perlu masuk ulang, memantau presensi harian, mengajukan izin sakit berlampiran, hingga menyimpan kuitansi SPP bernomor resmi.
+                  Wali murid berpindah multi-anak dalam satu akun tanpa masuk ulang, memantau presensi per jam pelajaran (WIB), mengajukan izin sakit berlampiran, mengunduh Rapor Digital (PDF), mengonfirmasi baca pengumuman, hingga menyimpan kuitansi SPP bernomor unik.
                 </p>
                 <ul class="cap-tags" aria-label="Modul Wali Murid">
-                  <li class="cap-tag">Pengalih anak asuh</li>
-                  <li class="cap-tag">Presensi harian</li>
+                  <li class="cap-tag">Dukungan multi-anak</li>
+                  <li class="cap-tag">Presensi per jam (WIB)</li>
                   <li class="cap-tag">Izin sakit &amp; surat</li>
-                  <li class="cap-tag">Jadwal &amp; tugas</li>
-                  <li class="cap-tag">Kuitansi SPP digital</li>
-                  <li class="cap-tag">Pesan jam dinas</li>
+                  <li class="cap-tag">Rapor Digital (PDF)</li>
+                  <li class="cap-tag">Konfirmasi baca edaran</li>
+                  <li class="cap-tag">Kuitansi SPP bernomor unik</li>
                 </ul>
               </div>
 
@@ -359,17 +416,17 @@
               <div class="bento-card bento-card-featured bento-mint">
                 <div class="bento-card-top">
                   <div class="bento-category">Presensi &amp; Kedisiplinan</div>
-                  <h4 class="bento-title">Pantau Kehadiran Harian</h4>
-                  <p class="bento-desc">Lihat status hadir, sakit, atau izin anak pada hari berjalan beserta riwayat presensi langsung dari portal.</p>
+                  <h4 class="bento-title">Kalender &amp; Presensi Per Jam (WIB)</h4>
+                  <p class="bento-desc">Pantau status hadir, sakit, izin, atau alpa per jam pelajaran dalam zona waktu WIB beserta roll-up harian otomatis dan switcher multi-anak.</p>
                 </div>
-                <span class="bento-pill-indicator">Rekap Kehadiran Harian</span>
+                <span class="bento-pill-indicator">Presensi Per Jam WIB</span>
               </div>
 
               <div class="bento-card bento-ice">
                 <div class="bento-card-top">
                   <div class="bento-category">Perizinan Siswa</div>
                   <h4 class="bento-title">Ajukan Izin dan Sakit</h4>
-                  <p class="bento-desc">Formulir izin terstruktur dengan alasan dan tautan lampiran yang langsung masuk ke antrean wali kelas.</p>
+                  <p class="bento-desc">Formulir izin rentang tanggal WIB dengan alasan dan tautan lampiran yang langsung tersinkron ke daftar tinjau wali kelas.</p>
                 </div>
                 <span class="bento-pill-indicator">Status Izin Tercatat</span>
               </div>
@@ -377,8 +434,8 @@
               <div class="bento-card bento-lavender">
                 <div class="bento-card-top">
                   <div class="bento-category">Informasi Akademik</div>
-                  <h4 class="bento-title">Jadwal, Tugas, &amp; Rapor PDF</h4>
-                  <p class="bento-desc">Lihat jadwal pelajaran mingguan, tenggat tugas sekolah, nilai UH/UTS/UAS, dan cetak rapor digital PDF langsung dari portal.</p>
+                  <h4 class="bento-title">Jadwal, Tugas, &amp; Rapor Digital (PDF)</h4>
+                  <p class="bento-desc">Lihat jadwal pelajaran mingguan, tenggat tugas sekolah, rekap nilai UH/UTS/UAS, serta pratinjau dan unduh Rapor Digital (PDF) dari browser.</p>
                 </div>
                 <span class="bento-pill-indicator">Rapor Digital PDF</span>
               </div>
@@ -386,19 +443,19 @@
               <div class="bento-card bento-butter">
                 <div class="bento-card-top">
                   <div class="bento-category">Administrasi Keuangan</div>
-                  <h4 class="bento-title">Unggah Bukti &amp; Kuitansi SPP</h4>
-                  <p class="bento-desc">Kirim referensi setoran bank, pantau status verifikasi TU, dan lihat kuitansi digital bernomor resmi kapan saja.</p>
+                  <h4 class="bento-title">Bukti Transfer &amp; Kuitansi SPP Unik</h4>
+                  <p class="bento-desc">Kirim referensi setoran bank, pantau status verifikasi TU, dan simpan kuitansi SPP digital bernomor unik kapan saja.</p>
                 </div>
-                <span class="bento-pill-indicator">Kuitansi Digital Bernomor</span>
+                <span class="bento-pill-indicator">Kuitansi Bernomor Unik</span>
               </div>
 
               <div class="bento-card bento-ice">
                 <div class="bento-card-top">
                   <div class="bento-category">Komunikasi Resmi</div>
-                  <h4 class="bento-title">Pengumuman &amp; Chat Terjadwal</h4>
-                  <p class="bento-desc">Baca edaran sekolah dengan tombol konfirmasi dan hubungi wali kelas pada jam layanan yang ditentukan.</p>
+                  <h4 class="bento-title">Konfirmasi Baca &amp; Chat Terjadwal</h4>
+                  <p class="bento-desc">Baca pengumuman sekolah dengan konfirmasi baca resmi dan hubungi wali kelas pada jam layanan yang ditentukan.</p>
                 </div>
-                <span class="bento-pill-indicator">Jam Layanan Teratur</span>
+                <span class="bento-pill-indicator">Konfirmasi Baca Edaran</span>
               </div>
             </div>
           </div>
@@ -406,17 +463,17 @@
           <div class="role-panel" id="panel-wali-kelas" role="tabpanel" aria-labelledby="tab-wali-kelas" hidden>
             <div class="role-spotlight">
               <div class="role-spotlight-copy">
-                <h3 class="spotlight-title">Input absensi satu kelas selesai dalam hitungan detik</h3>
+                <h3 class="spotlight-title">Presensi per jam pelajaran selesai dalam hitungan detik</h3>
                 <p class="spotlight-desc">
-                  Wali kelas menandai kehadiran seluruh murid dengan preset hadir massal, memproses permohonan izin masuk dalam satu daftar, serta menjaga privasi nomor pribadi lewat ruang pesan jam dinas.
+                  Guru dan wali kelas mencatat presensi per jam pelajaran (WIB) dengan tombol 1-tap Semua Hadir, roll-up otomatis ke akun TU, mencetak Rapor Digital (PDF), memantau status baca pengumuman kelas, serta impor/ekspor Excel (.xlsx).
                 </p>
                 <ul class="cap-tags" aria-label="Modul Wali Kelas">
-                  <li class="cap-tag">Preset hadir massal</li>
-                  <li class="cap-tag">Presensi mapel per jam</li>
+                  <li class="cap-tag">Presensi per jam (WIB)</li>
+                  <li class="cap-tag">Roll-up otomatis ke TU</li>
                   <li class="cap-tag">Persetujuan izin</li>
-                  <li class="cap-tag">Publikasi tugas &amp; nilai</li>
-                  <li class="cap-tag">Ekspor rekap Excel (.xlsx)</li>
-                  <li class="cap-tag">Konsultasi jam dinas</li>
+                  <li class="cap-tag">Nilai &amp; Rapor Digital PDF</li>
+                  <li class="cap-tag">Impor/ekspor Excel (.xlsx)</li>
+                  <li class="cap-tag">Konfirmasi baca pengumuman</li>
                 </ul>
               </div>
 
@@ -428,24 +485,24 @@
                 <div class="mock-rows">
                   <div class="mock-row">
                     <div>
-                      <div class="mock-row-title">Presensi Harian Kelas 4A</div>
-                      <div class="mock-row-sub">Preset semua hadir, sesuaikan siswa berhalangan</div>
+                      <div class="mock-row-title">Presensi Per Jam Kelas 4A (WIB)</div>
+                      <div class="mock-row-sub">Semua hadir 1-tap, roll-up harian otomatis</div>
                     </div>
                     <span class="mock-status status-mint">Tersimpan</span>
                   </div>
                   <div class="mock-row">
                     <div>
                       <div class="mock-row-title">Permohonan Izin: Dimas Mahendra</div>
-                      <div class="mock-row-sub">Lampiran surat izin orang tua terlampir</div>
+                      <div class="mock-row-sub">Otomatis sinkron ke lembar presensi</div>
                     </div>
                     <span class="mock-status status-butter">Perlu Tinjau</span>
                   </div>
                   <div class="mock-row">
                     <div>
-                      <div class="mock-row-title">Tugas PR Matematika Bab 4</div>
-                      <div class="mock-row-sub">Terdistribusi ke akun wali murid kelas 4A</div>
+                      <div class="mock-row-title">Rapor Digital PDF &amp; Rekap (.xlsx)</div>
+                      <div class="mock-row-sub">Siap pratinjau nilai UH/UTS/UAS &amp; ekspor</div>
                     </div>
-                    <span class="mock-status status-lavender">Dipublikasikan</span>
+                    <span class="mock-status status-lavender">Siap Cetak</span>
                   </div>
                 </div>
               </div>
@@ -455,37 +512,37 @@
               <div class="bento-card bento-card-featured bento-mint">
                 <div class="bento-card-top">
                   <div class="bento-category">Absensi Cepat</div>
-                  <h4 class="bento-title">Presensi Massal &amp; Mapel Per Jam</h4>
-                  <p class="bento-desc">Tandai status hadir, izin, sakit, atau alpa seluruh murid per kelas dan jam pelajaran guru mapel, lalu ekspor rekap presensi Excel (.xlsx) rapi.</p>
+                  <h4 class="bento-title">Presensi Per Jam (WIB) &amp; Roll-Up Otomatis</h4>
+                  <p class="bento-desc">Isi presensi per jam pelajaran (WIB) dengan 1-tap Semua Hadir, pengisian otomatis untuk izin yang disetujui, roll-up otomatis ke TU, dan ekspor Excel (.xlsx).</p>
                 </div>
-                <span class="bento-pill-indicator">Ekspor Rekap Excel</span>
+                <span class="bento-pill-indicator">Roll-Up &amp; Ekspor Excel</span>
               </div>
 
               <div class="bento-card bento-butter">
                 <div class="bento-card-top">
                   <div class="bento-category">Verifikasi Izin</div>
                   <h4 class="bento-title">Persetujuan Surat Masuk</h4>
-                  <p class="bento-desc">Periksa permohonan izin dari orang tua dan berikan status persetujuan atau penolakan dengan catatan resmi.</p>
+                  <p class="bento-desc">Periksa permohonan izin dari orang tua dan berikan status persetujuan atau penolakan dengan catatan resmi yang tersinkron.</p>
                 </div>
                 <span class="bento-pill-indicator">Keputusan Izin Tercatat</span>
               </div>
 
               <div class="bento-card bento-lavender">
                 <div class="bento-card-top">
-                  <div class="bento-category">Manajemen Pembelajaran</div>
-                  <h4 class="bento-title">Kelola Tugas dan Nilai</h4>
-                  <p class="bento-desc">Publikasikan instruksi tugas rumah, tetapkan batas waktu pengumpulan, dan input penilaian hasil belajar.</p>
+                  <div class="bento-category">Akademik &amp; Impor Data</div>
+                  <h4 class="bento-title">Tugas, Nilai, Rapor PDF, &amp; Impor Excel</h4>
+                  <p class="bento-desc">Publikasikan tugas, input nilai UH/UTS/UAS, cetak Rapor Digital (PDF), serta impor data siswa dari template Excel (.xlsx) bawaan.</p>
                 </div>
-                <span class="bento-pill-indicator">Buku Nilai Digital</span>
+                <span class="bento-pill-indicator">Rapor PDF &amp; Impor .xlsx</span>
               </div>
 
               <div class="bento-card bento-card-wide bento-ice">
                 <div class="bento-card-top">
-                  <div class="bento-category">Pusat Pesan</div>
-                  <h4 class="bento-title">Saluran Konsultasi Murid</h4>
-                  <p class="bento-desc">Terima pertanyaan dari wali murid hanya pada jam dinas aktif tanpa membagikan nomor telepon pribadi.</p>
+                  <div class="bento-category">Komunikasi &amp; Edaran</div>
+                  <h4 class="bento-title">Konfirmasi Baca &amp; Konsultasi Jam Dinas</h4>
+                  <p class="bento-desc">Publikasikan pengumuman kelas dengan pantauan status konfirmasi baca wali murid serta layani pesan pada jam dinas aktif tanpa membagikan nomor pribadi.</p>
                 </div>
-                <span class="bento-pill-indicator">Privasi Guru Terjaga</span>
+                <span class="bento-pill-indicator">Status Baca &amp; Jam Dinas</span>
               </div>
             </div>
           </div>
@@ -493,17 +550,17 @@
           <div class="role-panel" id="panel-admin-tu" role="tabpanel" aria-labelledby="tab-admin-tu" hidden>
             <div class="role-spotlight">
               <div class="role-spotlight-copy">
-                <h3 class="spotlight-title">Rekonsiliasi SPP dan warta sekolah tanpa tumpukan tangkapan layar</h3>
+                <h3 class="spotlight-title">Rekonsiliasi SPP, data Excel, dan warta sekolah tanpa tumpukan chat</h3>
                 <p class="spotlight-desc">
-                  Staf Tata Usaha menerbitkan tagihan SPP per siswa, mencocokkan referensi transfer masuk, menerbitkan kuitansi bernomor seri, serta memantau keterbacaan surat edaran sekolah lintas kelas.
+                  Staf Tata Usaha menerbitkan tagihan SPP per siswa, memverifikasi transfer untuk menerbitkan kuitansi SPP bernomor unik, memantau roll-up presensi per jam (WIB), mengonfirmasi keterbacaan edaran, serta impor/ekspor Excel (.xlsx).
                 </p>
                 <ul class="cap-tags" aria-label="Modul Admin Tata Usaha">
-                  <li class="cap-tag">Impor master siswa Excel</li>
-                  <li class="cap-tag">Terbit tagihan SPP</li>
-                  <li class="cap-tag">Verifikasi setoran &amp; kuitansi</li>
-                  <li class="cap-tag">Buku Kas &amp; rekap (.xlsx)</li>
-                  <li class="cap-tag">Daftar pembaca edaran</li>
-                  <li class="cap-tag">Pantau presensi lintas kelas</li>
+                  <li class="cap-tag">Impor/ekspor Excel (.xlsx)</li>
+                  <li class="cap-tag">Tagihan &amp; verifikasi SPP</li>
+                  <li class="cap-tag">Kuitansi bernomor unik</li>
+                  <li class="cap-tag">Roll-up presensi sekolah</li>
+                  <li class="cap-tag">Konfirmasi baca edaran</li>
+                  <li class="cap-tag">Buku Kas siap audit</li>
                 </ul>
               </div>
 
@@ -523,14 +580,14 @@
                   <div class="mock-row">
                     <div>
                       <div class="mock-row-title">Kuitansi KW-202611-0042 (Raka Pratama)</div>
-                      <div class="mock-row-sub">Terbit otomatis setelah disahkan TU</div>
+                      <div class="mock-row-sub">Nomor seri unik terbit otomatis setelah sah</div>
                     </div>
                     <span class="mock-status status-mint">Sah &amp; Terarsip</span>
                   </div>
                   <div class="mock-row">
                     <div>
                       <div class="mock-row-title">Edaran Jadwal Penilaian Akhir</div>
-                      <div class="mock-row-sub">Terpantau status konfirmasi baca per wali</div>
+                      <div class="mock-row-sub">Rekap jumlah &amp; daftar konfirmasi baca wali</div>
                     </div>
                     <span class="mock-status status-ice">Siaran Sekolah</span>
                   </div>
@@ -543,7 +600,7 @@
                 <div class="bento-card-top">
                   <div class="bento-category">Penagihan Rutin</div>
                   <h4 class="bento-title">Penerbitan Tagihan SPP</h4>
-                  <p class="bento-desc">Terbitkan tagihan SPP per siswa dengan rincian pos iuran, tenggat bayar, dan nomor tagihan yang jelas.</p>
+                  <p class="bento-desc">Terbitkan tagihan SPP per siswa dengan rincian pos iuran, tenggat bayar, dan nomor tagihan unik yang langsung tampil di akun wali murid.</p>
                 </div>
                 <span class="bento-pill-indicator">Nomor Tagihan Unik</span>
               </div>
@@ -551,17 +608,17 @@
               <div class="bento-card bento-mint">
                 <div class="bento-card-top">
                   <div class="bento-category">Rekonsiliasi Kas</div>
-                  <h4 class="bento-title">Verifikasi Bukti Pembayaran</h4>
-                  <p class="bento-desc">Cocokkan bukti transfer bank yang masuk dengan mutasi rekening dan sahkan penerimaan dana sekolah.</p>
+                  <h4 class="bento-title">Verifikasi &amp; Kuitansi SPP Bernomor Unik</h4>
+                  <p class="bento-desc">Cocokkan bukti transfer masuk dengan mutasi rekening, sahkan penerimaan dana, dan terbitkan kuitansi digital bernomor unik otomatis.</p>
                 </div>
-                <span class="bento-pill-indicator">Kuitansi Nomor Seri Sah</span>
+                <span class="bento-pill-indicator">Kuitansi Nomor Unik</span>
               </div>
 
               <div class="bento-card bento-ice">
                 <div class="bento-card-top">
                   <div class="bento-category">Warta Sekolah</div>
-                  <h4 class="bento-title">Siaran Pengumuman Resmi</h4>
-                  <p class="bento-desc">Kirim surat edaran libur, jadwal ujian, atau agenda rapat komite dengan pantauan jumlah &amp; daftar pembaca pengumuman transparan.</p>
+                  <h4 class="bento-title">Siaran Pengumuman &amp; Konfirmasi Baca</h4>
+                  <p class="bento-desc">Kirim edaran resmi sekolah (termasuk penanda darurat &amp; disematkan) dengan pantauan konfirmasi baca per wali murid secara transparan.</p>
                 </div>
                 <span class="bento-pill-indicator">Daftar Pembaca Terpantau</span>
               </div>
@@ -569,10 +626,10 @@
               <div class="bento-card bento-card-wide bento-lavender">
                 <div class="bento-card-top">
                   <div class="bento-category">Pemantauan &amp; Laporan</div>
-                  <h4 class="bento-title">Kelola Siswa, Buku Kas, &amp; Ekspor Excel</h4>
-                  <p class="bento-desc">Impor master siswa Excel (.xlsx), pantau presensi &amp; izin lintas kelas, serta unduh Buku Kas SPP dan rekap presensi (.xlsx) siap audit.</p>
+                  <h4 class="bento-title">Roll-Up Presensi &amp; Impor/Ekspor Excel (.xlsx)</h4>
+                  <p class="bento-desc">Impor master siswa dari Excel (.xlsx) dengan validasi pratinjau, pantau roll-up presensi per jam (WIB) lintas kelas, serta unduh Buku Kas SPP dan rekap presensi (.xlsx).</p>
                 </div>
-                <span class="bento-pill-indicator">Buku Kas &amp; Impor Excel</span>
+                <span class="bento-pill-indicator">Impor &amp; Ekspor .xlsx</span>
               </div>
             </div>
           </div>
@@ -580,58 +637,391 @@
       </div>
     </section>
 
-    <section class="dark-section" id="skema-pilot" data-reveal>
+    <section class="dark-section" id="biaya" data-reveal>
       <div class="container">
         <div class="section-header section-header-centered">
-          <span class="section-tag section-tag-dark">Program Kemitraan Sekolah</span>
-          <h2 class="section-title section-title-dark">Mulai dari pilot uji coba. Skema kemitraan disesuaikan sekolah.</h2>
+          <span class="section-tag section-tag-dark">Biaya Langganan &amp; Perbandingan</span>
+          <h2 class="section-title section-title-dark">Mulai gratis lewat pilot, lanjutkan dengan tarif flat per sekolah.</h2>
           <p class="section-desc section-desc-dark">
-            Sekolah menguji alur kerja nyata di satu hingga dua kelas percontohan terlebih dahulu sebelum memutuskan penerapan penuh.
+            Satu tarif tetap sesuai skala sekolah, bukan tarif per siswa yang naik setiap tahun ajaran baru. Anggaran RAPBS sekolah tetap pasti dari awal semester.
           </p>
         </div>
 
-        <div class="pricing-grid">
-          <div class="pricing-card-dark">
-            <div>
-              <div class="pricing-label pricing-label-dark">Khusus 1-3 sekolah perintis</div>
-              <h3 class="pricing-title">Pilot Uji Coba 1 Bulan</h3>
-              <div class="pricing-price-row">
-                <span class="pricing-amount">Gratis</span>
-                <span class="pricing-unit">/ 1 bulan pertama</span>
-              </div>
-              <p class="pricing-desc">
-                Evaluasi langsung seluruh alur Presensi, Izin, Pengumuman, Pesan, dan Keuangan SPP TU pada 1-2 kelas percontohan.
-              </p>
-              <ul class="pricing-list">
-                <li>Akses penuh tiga peran untuk 1-2 kelas percontohan</li>
-                <li>Bantuan input data awal siswa, guru, dan tagihan berjalan</li>
-                <li>Pendampingan daring guru &amp; TU plus evaluasi mingguan 15 menit</li>
-                <li>Tanpa perpanjangan otomatis berbayar setelah 30 hari</li>
-              </ul>
+        <div class="pilot-banner">
+          <div class="pilot-banner-main">
+            <span class="pricing-label pricing-label-dark">Khusus 1-3 Sekolah Perintis (Founding School)</span>
+            <h3 class="pilot-banner-title">Pilot Uji Coba 1 Bulan</h3>
+            <div class="pilot-banner-price-row">
+              <span class="pilot-banner-price tabular-nums">Rp 0</span>
+              <span class="pilot-banner-unit">/ 1 bulan pertama (1-2 kelas percontohan)</span>
             </div>
-            <a href="#kontak" class="btn btn-dark-outline">Ajukan Pilot Gratis</a>
+            <ul class="pilot-feature-list">
+              <li>Akses penuh seluruh modul NeoSchola v1.0.0</li>
+              <li>Bantuan impor Excel (.xlsx) data awal siswa &amp; tagihan</li>
+              <li>Pelatihan daring guru &amp; staf TU plus evaluasi mingguan 15 menit</li>
+              <li>Tanpa perpanjangan otomatis berbayar setelah 30 hari</li>
+            </ul>
+          </div>
+          <div class="pilot-banner-action">
+            <a href="#kontak" class="btn btn-ice-cta" data-select-plan="Pilot Gratis 1 Bulan (1-2 kelas)" data-select-students="1-2 kelas percontohan">
+              Ajukan Pilot Gratis
+            </a>
+          </div>
+        </div>
+
+        <div class="billing-switcher-wrap">
+          <div class="billing-switcher" role="group" aria-label="Pilih periode pembayaran langganan">
+            <button type="button" class="billing-btn is-active" data-billing-period="monthly" aria-pressed="true">
+              Bulanan
+            </button>
+            <button type="button" class="billing-btn" data-billing-period="semester" aria-pressed="false">
+              <span>Semester (6 bln)</span>
+              <span class="billing-badge">Hemat 10%</span>
+            </button>
+            <button type="button" class="billing-btn" data-billing-period="annual" aria-pressed="false">
+              <span>Tahunan (12 bln)</span>
+              <span class="billing-badge">Gratis 2 Bulan</span>
+            </button>
+          </div>
+          <p class="billing-subcaption tabular-nums" id="billing-subcaption">
+            Tarif bulanan reguler pasca-pilot. Pembayaran tahunan (bayar 10 bulan untuk 12 bulan) menurunkan tarif efektif mulai Rp 2.083/anak/bln.
+          </p>
+        </div>
+
+        <div class="tier-grid">
+          <article class="tier-card" data-tier-card="starter">
+            <div class="tier-card-body">
+              <div class="tier-head">
+                <span class="tier-capacity tabular-nums">&le; 100 siswa</span>
+                <h3 class="tier-name">Starter</h3>
+              </div>
+              <div class="tier-price-block">
+                <div class="tier-price-row">
+                  <span class="tier-price-amount tabular-nums" data-tier-price>Rp 500.000</span>
+                  <span class="tier-price-unit">/ bln</span>
+                </div>
+                <div class="tier-billing-note tabular-nums" data-tier-billing-note>Ditagih bulanan</div>
+                <div class="tier-per-student tabular-nums" data-tier-per-student>Mulai Rp 5.000/anak/bln (di 100 siswa)</div>
+              </div>
+              <p class="tier-desc">
+                Seluruh modul inti (Web/PWA + App multi-tenant), akun guru &amp; TU tanpa batas, backup harian, dukungan WhatsApp.
+              </p>
+            </div>
+            <a href="#kontak" class="btn btn-dark-outline tier-cta" data-select-plan="Starter (≤ 100 siswa)" data-select-students="≤ 100 siswa">
+              Pilih Starter
+            </a>
+          </article>
+
+          <article class="tier-card" data-tier-card="reguler">
+            <div class="tier-card-body">
+              <div class="tier-head">
+                <span class="tier-capacity tabular-nums">101 - 250 siswa</span>
+                <h3 class="tier-name">Reguler</h3>
+              </div>
+              <div class="tier-price-block">
+                <div class="tier-price-row">
+                  <span class="tier-price-amount tabular-nums" data-tier-price>Rp 1.000.000</span>
+                  <span class="tier-price-unit">/ bln</span>
+                </div>
+                <div class="tier-billing-note tabular-nums" data-tier-billing-note>Ditagih bulanan</div>
+                <div class="tier-per-student tabular-nums" data-tier-per-student>Rp 4.000 - Rp 9.900/anak/bln (Rp 4.000 di 250 siswa)</div>
+              </div>
+              <p class="tier-desc">
+                Seluruh fasilitas Starter untuk skala sekolah menengah dengan ruang data kelas lebih luas.
+              </p>
+            </div>
+            <a href="#kontak" class="btn btn-dark-outline tier-cta" data-select-plan="Reguler (101 - 250 siswa)" data-select-students="101 - 250 siswa">
+              Pilih Reguler
+            </a>
+          </article>
+
+          <article class="tier-card tier-card-elevated" data-tier-card="growth">
+            <div class="tier-card-body">
+              <div class="tier-head">
+                <span class="tier-capacity tabular-nums">251 - 500 siswa</span>
+                <h3 class="tier-name">Growth</h3>
+              </div>
+              <div class="tier-price-block">
+                <div class="tier-price-row">
+                  <span class="tier-price-amount tabular-nums" data-tier-price>Rp 1.500.000</span>
+                  <span class="tier-price-unit">/ bln</span>
+                </div>
+                <div class="tier-billing-note tabular-nums" data-tier-billing-note>Ditagih bulanan</div>
+                <div class="tier-per-student tabular-nums" data-tier-per-student>Rp 3.000 - Rp 6.000/anak/bln (Rp 3.000 di 500 siswa)</div>
+              </div>
+              <p class="tier-desc">
+                Seluruh fasilitas Starter ditambah prioritas pendampingan operasional untuk guru dan staf TU.
+              </p>
+            </div>
+            <a href="#kontak" class="btn btn-light tier-cta" data-select-plan="Growth (251 - 500 siswa)" data-select-students="251 - 500 siswa">
+              Pilih Growth
+            </a>
+          </article>
+
+          <article class="tier-card" data-tier-card="scale">
+            <div class="tier-card-body">
+              <div class="tier-head">
+                <span class="tier-capacity tabular-nums">501 - 1.000 siswa</span>
+                <h3 class="tier-name">Scale</h3>
+              </div>
+              <div class="tier-price-block">
+                <div class="tier-price-row">
+                  <span class="tier-price-amount tabular-nums" data-tier-price>Rp 2.500.000</span>
+                  <span class="tier-price-unit">/ bln</span>
+                </div>
+                <div class="tier-billing-note tabular-nums" data-tier-billing-note>Ditagih bulanan</div>
+                <div class="tier-per-student tabular-nums" data-tier-per-student>Rp 2.500 - Rp 5.000/anak/bln (Rp 2.500 di 1.000 siswa)</div>
+              </div>
+              <p class="tier-desc">
+                Seluruh fasilitas Growth ditambah alokasi kapasitas server lebih besar untuk sekolah berkapasitas besar.
+              </p>
+            </div>
+            <a href="#kontak" class="btn btn-dark-outline tier-cta" data-select-plan="Scale (501 - 1.000 siswa)" data-select-students="501 - 1.000 siswa">
+              Pilih Scale
+            </a>
+          </article>
+        </div>
+
+        <div class="yayasan-strip">
+          <div class="yayasan-copy">
+            <div class="yayasan-title tabular-nums">&gt; 1.000 siswa: Custom Yayasan (setara &lt; Rp 2.500/anak/bln)</div>
+            <p class="yayasan-desc">
+              Dukungan multi-unit sekolah di bawah satu yayasan dengan alokasi infrastruktur dan pendampingan khusus.
+            </p>
+          </div>
+          <a href="#kontak" class="btn btn-dark-outline" data-select-plan="Custom Yayasan (> 1.000 siswa)" data-select-students="> 1.000 siswa">
+            Konsultasi Custom Yayasan
+          </a>
+        </div>
+
+        <div class="terms-strip" role="region" aria-label="Ketentuan transparan berlangganan">
+          <div class="term-item">
+            <div class="term-title tabular-nums">Toleransi Pertumbuhan &plusmn;5%</div>
+            <p class="term-desc">Kenaikan siswa hingga &plusmn;5% tetap di paket berjalan sampai evaluasi semester berikutnya.</p>
+          </div>
+          <div class="term-item">
+            <div class="term-title">Layanan Opsional Terpisah</div>
+            <p class="term-desc">Kuota WhatsApp Business API resmi (top-up) dan custom domain .sch.id tersedia terpisah sesuai kebutuhan.</p>
+          </div>
+          <div class="term-item">
+            <div class="term-title">Tanpa Kontrak Jangka Panjang</div>
+            <p class="term-desc">Tidak ada kewajiban kontrak jangka panjang atau perpanjangan otomatis berbayar pasca-pilot.</p>
+          </div>
+        </div>
+
+        <div class="comparison-block" id="perbandingan">
+          <div class="comparison-header">
+            <div>
+              <span class="section-tag section-tag-dark">Perbandingan Biaya Interaktif</span>
+              <h3 class="comparison-title">Estimasi Biaya Bulanan per Skala Sekolah (Juta Rp / Bulan)</h3>
+              <p class="comparison-desc">
+                Tarif reguler pasca-uji coba. Pilih skala sekolah untuk membandingkan biaya NeoSchola terhadap skema tarif per siswa di pasaran.
+              </p>
+            </div>
+
+            <div class="compare-scale-selector" role="group" aria-label="Pilih skala jumlah siswa untuk perbandingan">
+              <button type="button" class="scale-btn is-active" data-compare-scale="100" aria-pressed="true">100 Siswa</button>
+              <button type="button" class="scale-btn" data-compare-scale="250" aria-pressed="false">250 Siswa</button>
+              <button type="button" class="scale-btn" data-compare-scale="500" aria-pressed="false">500 Siswa</button>
+              <button type="button" class="scale-btn" data-compare-scale="1000" aria-pressed="false">1.000 Siswa</button>
+            </div>
           </div>
 
-          <div class="pricing-card-light">
-            <div>
-              <div class="pricing-label pricing-label-light">Setelah masa evaluasi pilot</div>
-              <h3 class="pricing-title">Langganan Pasca-Pilot</h3>
-              <div class="pricing-price-row">
-                <span class="pricing-amount">Disesuaikan</span>
-                <span class="pricing-unit">/ kebutuhan sekolah</span>
+          <div class="chart-panel">
+            <ul class="chart-legend" aria-label="Legenda platform perbandingan">
+              <li class="legend-item">
+                <span class="legend-swatch swatch-neoschola" aria-hidden="true"></span>
+                <span>NeoSchola (Flat Tier)</span>
+              </li>
+              <li class="legend-item">
+                <span class="legend-swatch swatch-x-basic" aria-hidden="true"></span>
+                <span>Platform X Basic (Rp 5rb/siswa, maks 500)</span>
+              </li>
+              <li class="legend-item">
+                <span class="legend-swatch swatch-x-pro" aria-hidden="true"></span>
+                <span>Platform X Pro (Rp 7,5rb/siswa)</span>
+              </li>
+              <li class="legend-item">
+                <span class="legend-swatch swatch-y" aria-hidden="true"></span>
+                <span>Platform Y (Rp 15rb/siswa*)</span>
+              </li>
+            </ul>
+
+            <div class="chart-groups" role="region" aria-label="Grafik estimasi biaya bulanan per skala sekolah">
+              <div class="chart-group is-selected" data-chart-scale="100" aria-current="true">
+                <div class="chart-group-tag">Skala Dipilih</div>
+                <div class="chart-bars-track">
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">0,5</span>
+                    <div class="chart-bar-fill bar-neoschola" role="img" style="height: 12px;" aria-label="NeoSchola 0,5 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">0,5</span>
+                    <div class="chart-bar-fill bar-x-basic" role="img" style="height: 12px;" aria-label="Platform X Basic 0,5 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">0,75</span>
+                    <div class="chart-bar-fill bar-x-pro" role="img" style="height: 16px;" aria-label="Platform X Pro 0,75 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">1,5</span>
+                    <div class="chart-bar-fill bar-y" role="img" style="height: 24px;" aria-label="Platform Y 1,5 juta rupiah"></div>
+                  </div>
+                </div>
+                <div class="chart-group-foot">
+                  <div class="chart-scale-label tabular-nums">100 Siswa</div>
+                  <div class="chart-rate-label tabular-nums">Rp 5.000/anak</div>
+                </div>
               </div>
-              <p class="pricing-desc">
-                Skema kemitraan disusun khusus mengikuti jumlah siswa dan ruang lingkup modul sekolah Anda setelah masa uji coba selesai.
-              </p>
-              <ul class="pricing-list">
-                <li>Server dan basis data terisolasi khusus sekolah Anda</li>
-                <li>Pencadangan data harian dan pembaruan fitur inti</li>
-                <li>Dukungan teknis langsung melalui WhatsApp</li>
-                <li>Skema kerja sama fleksibel tanpa biaya tersembunyi</li>
-              </ul>
+
+              <div class="chart-group" data-chart-scale="250">
+                <div class="chart-group-tag">Skala Dipilih</div>
+                <div class="chart-bars-track">
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">1,0</span>
+                    <div class="chart-bar-fill bar-neoschola" role="img" style="height: 18px;" aria-label="NeoSchola 1,0 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">1,25</span>
+                    <div class="chart-bar-fill bar-x-basic" role="img" style="height: 21px;" aria-label="Platform X Basic 1,25 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">1,88</span>
+                    <div class="chart-bar-fill bar-x-pro" role="img" style="height: 28px;" aria-label="Platform X Pro 1,88 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">3,75</span>
+                    <div class="chart-bar-fill bar-y" role="img" style="height: 48px;" aria-label="Platform Y 3,75 juta rupiah"></div>
+                  </div>
+                </div>
+                <div class="chart-group-foot">
+                  <div class="chart-scale-label tabular-nums">250 Siswa</div>
+                  <div class="chart-rate-label tabular-nums">Rp 4.000/anak</div>
+                </div>
+              </div>
+
+              <div class="chart-group" data-chart-scale="500">
+                <div class="chart-group-tag">Skala Dipilih</div>
+                <div class="chart-bars-track">
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">1,5</span>
+                    <div class="chart-bar-fill bar-neoschola" role="img" style="height: 24px;" aria-label="NeoSchola 1,5 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">2,5</span>
+                    <div class="chart-bar-fill bar-x-basic" role="img" style="height: 36px;" aria-label="Platform X Basic 2,5 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">3,75</span>
+                    <div class="chart-bar-fill bar-x-pro" role="img" style="height: 48px;" aria-label="Platform X Pro 3,75 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">7,5</span>
+                    <div class="chart-bar-fill bar-y" role="img" style="height: 90px;" aria-label="Platform Y 7,5 juta rupiah"></div>
+                  </div>
+                </div>
+                <div class="chart-group-foot">
+                  <div class="chart-scale-label tabular-nums">500 Siswa</div>
+                  <div class="chart-rate-label tabular-nums">Rp 3.000/anak</div>
+                </div>
+              </div>
+
+              <div class="chart-group" data-chart-scale="1000">
+                <div class="chart-group-tag">Skala Dipilih</div>
+                <div class="chart-bars-track">
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">2,5</span>
+                    <div class="chart-bar-fill bar-neoschola" role="img" style="height: 36px;" aria-label="NeoSchola 2,5 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val chart-bar-na">N/A</span>
+                    <div class="chart-bar-fill bar-na" role="img" style="height: 4px;" aria-label="Platform X Basic tidak tersedia di 1.000 siswa"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">7,5</span>
+                    <div class="chart-bar-fill bar-x-pro" role="img" style="height: 90px;" aria-label="Platform X Pro 7,5 juta rupiah"></div>
+                  </div>
+                  <div class="chart-bar-col">
+                    <span class="chart-bar-val tabular-nums">15,0</span>
+                    <div class="chart-bar-fill bar-y" role="img" style="height: 180px;" aria-label="Platform Y 15,0 juta rupiah"></div>
+                  </div>
+                </div>
+                <div class="chart-group-foot">
+                  <div class="chart-scale-label tabular-nums">1.000 Siswa</div>
+                  <div class="chart-rate-label tabular-nums">Rp 2.500/anak</div>
+                </div>
+              </div>
             </div>
-            <a href="#kontak" class="btn btn-primary">Diskusikan Kebutuhan Sekolah</a>
           </div>
+
+          <div class="savings-callout" id="savings-callout" aria-live="polite">
+            <div class="savings-callout-main">
+              <span class="savings-kicker tabular-nums" id="savings-scale-label">Simulasi Skala 100 Siswa (Paket Starter)</span>
+              <div class="savings-headline tabular-nums" id="savings-headline">Hemat Rp 500.000/bln (50%) dibanding rata-rata tarif per anak</div>
+              <p class="savings-detail tabular-nums" id="savings-detail">
+                NeoSchola Starter Rp 500.000/bln (Rp 5.000/anak) vs rata-rata tarif pasaran Rp 10.000/siswa/bln (Rp 1.000.000/bln). Efisiensi anggaran tahunan Rp 6.000.000/tahun.
+              </p>
+            </div>
+            <div class="savings-callout-action">
+              <a href="#kontak" class="btn btn-ice-cta" id="savings-cta" data-select-plan="Starter (≤ 100 siswa)" data-select-students="100 siswa">
+                Ajukan Skala Ini
+              </a>
+            </div>
+          </div>
+
+          <div class="comparison-table-wrap">
+            <table class="comparison-table">
+              <caption class="sr-only">Perbandingan Paket Flat NeoSchola terhadap Rata-rata Tarif Per Anak di Pasaran (Rp 10.000 per siswa per bulan)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Ukuran Sekolah</th>
+                  <th scope="col">Paket NeoSchola</th>
+                  <th scope="col">Tarif Flat / Bln</th>
+                  <th scope="col">Setara / Anak</th>
+                  <th scope="col">Pasaran (Rp 10rb/anak)</th>
+                  <th scope="col">Penghematan Bulanan</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="is-selected" data-compare-row="100">
+                  <td data-label="Ukuran Sekolah" class="tabular-nums"><strong>100 siswa</strong></td>
+                  <td data-label="Paket NeoSchola">Starter</td>
+                  <td data-label="Tarif Flat / Bln" class="tabular-nums">Rp 500.000</td>
+                  <td data-label="Setara / Anak" class="tabular-nums">Rp 5.000</td>
+                  <td data-label="Pasaran (Rp 10rb/anak)" class="tabular-nums">Rp 1.000.000</td>
+                  <td data-label="Penghematan Bulanan" class="savings-cell tabular-nums">Hemat Rp 500.000/bln (50%)</td>
+                </tr>
+                <tr data-compare-row="250">
+                  <td data-label="Ukuran Sekolah" class="tabular-nums"><strong>250 siswa</strong></td>
+                  <td data-label="Paket NeoSchola">Reguler</td>
+                  <td data-label="Tarif Flat / Bln" class="tabular-nums">Rp 1.000.000</td>
+                  <td data-label="Setara / Anak" class="tabular-nums">Rp 4.000</td>
+                  <td data-label="Pasaran (Rp 10rb/anak)" class="tabular-nums">Rp 2.500.000</td>
+                  <td data-label="Penghematan Bulanan" class="savings-cell tabular-nums">Hemat Rp 1.500.000/bln (60%)</td>
+                </tr>
+                <tr data-compare-row="500">
+                  <td data-label="Ukuran Sekolah" class="tabular-nums"><strong>500 siswa</strong></td>
+                  <td data-label="Paket NeoSchola">Growth</td>
+                  <td data-label="Tarif Flat / Bln" class="tabular-nums">Rp 1.500.000</td>
+                  <td data-label="Setara / Anak" class="tabular-nums">Rp 3.000</td>
+                  <td data-label="Pasaran (Rp 10rb/anak)" class="tabular-nums">Rp 5.000.000</td>
+                  <td data-label="Penghematan Bulanan" class="savings-cell tabular-nums">Hemat Rp 3.500.000/bln (70%)</td>
+                </tr>
+                <tr data-compare-row="1000">
+                  <td data-label="Ukuran Sekolah" class="tabular-nums"><strong>1.000 siswa</strong></td>
+                  <td data-label="Paket NeoSchola">Scale</td>
+                  <td data-label="Tarif Flat / Bln" class="tabular-nums">Rp 2.500.000</td>
+                  <td data-label="Setara / Anak" class="tabular-nums">Rp 2.500</td>
+                  <td data-label="Pasaran (Rp 10rb/anak)" class="tabular-nums">Rp 10.000.000</td>
+                  <td data-label="Penghematan Bulanan" class="savings-cell tabular-nums">Hemat Rp 7.500.000/bln (75%)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="comparison-footnote">
+            *Platform Y memakai tarif reguler Rp 15.000/siswa/bln (min. 100 siswa; paket yayasan &ge; 1.000 siswa custom). Platform Z umumnya memakai lisensi beli putus Rp 5 sampai 6 jt (+ biaya server mandiri) atau paket tahunan Rp 750rb sampai 9 jt/tahun sehingga tidak diplot per kepala.
+          </p>
         </div>
 
         <div class="governance-strip">
@@ -906,7 +1296,7 @@
           <ul class="footer-links-list">
             <li><a href="#masalah" class="footer-link">Masalah Tata Kelola</a></li>
             <li><a href="#alur-peran" class="footer-link">Alur Tiga Peran</a></li>
-            <li><a href="#skema-pilot" class="footer-link">Program Pilot &amp; Kemitraan</a></li>
+            <li><a href="#biaya" class="footer-link">Biaya &amp; Perbandingan</a></li>
             <li><a href="#coba-demo" class="footer-link">Akun Demo Sintetis</a></li>
             <li><a href="#kontak" class="footer-link">Jadwalkan Konsultasi</a></li>
           </ul>
