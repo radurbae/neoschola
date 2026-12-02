@@ -7,12 +7,17 @@ Panduan desain visual, interaksi, dan sistem token untuk aplikasi mobile dan web
 ```yaml
 antislop: 4.0.0
 dials:
-  ENERGY: calm
-  RHYTHM: breathing
-  MOTION: restrained
+  app:
+    ENERGY: calm       # 1 - ketenangan kerja harian mobile/web portal
+    RHYTHM: breathing  # 2 - konsisten dengan ruang napas
+    MOTION: restrained # 1 - opacity + translateY <= 8px
+  landing:
+    ENERGY: balanced   # 2 - portal simulasi interaktif di atas lipatan
+    RHYTHM: varied     # 3 - variasi komposisi tiap seksi sesuai konten
+    MOTION: balanced   # 2 - fisika pegas taktil berbasis aksi (ui-moments), tunduk prefers-reduced-motion
 ```
 
-> **Keputusan Desain**: Breakpoint multi-state `768px` & `1040px`, sistem permukaan 3-lapis Desktop (`warmCanvas #F7F7F5` -> `warmTray #EFEFEB` -> `surface #FFFFFF` dengan whisper shadow; mobile tetap `#FFFFFF`), tanpa wheel hijacking di landing, animasi masuk opacity + translateY <= 8px tanpa zoom scale serentak, border kontrol interaktif `#76767E` (`3.91:1` pada `#EFEFEB`, `4.20:1` pada `#F7F7F5`, `4.50:1` pada `#FFFFFF`) terpisah dari hairline `#E4E4E7`, focus ring `#3B82F6` lintas permukaan terang & Obsidian.
+> **Keputusan Desain**: Breakpoint multi-state `640px`, `768px`, `820px`, `860px`, `920px`, & `1040px`, sistem permukaan 3-lapis Desktop (`warmCanvas #F7F7F5` -> `warmTray #EFEFEB` -> `surface #FFFFFF` dengan whisper shadow; mobile tetap `#FFFFFF`), tanpa wheel hijacking di landing, animasi masuk aplikasi opacity + translateY <= 8px tanpa zoom scale serentak, landing page memakai primitif mikro-interaksi taktil (`springValue`, `rubberBand`, `bindDrag` adaptasi MIT `guanmo-ai/ui-moments`) yang seluruhnya mendukung keyboard & nonaktif saat `prefers-reduced-motion: reduce`, rail tab terang memakai `#E8E8E3` di app dan `warmTray #EFEFEB` di landing, border kontrol interaktif `#76767E` (`3.91:1` pada `#EFEFEB`, `4.20:1` pada `#F7F7F5`, `4.50:1` pada `#FFFFFF`) terpisah dari hairline `#E4E4E7`, focus ring `#3B82F6` lintas permukaan terang & Obsidian.
 
 ## 1. Prinsip Desain
 
