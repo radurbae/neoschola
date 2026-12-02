@@ -35,9 +35,16 @@ var DEMO_CHILDREN = {
       { slot: "Jam 5-6 (09.40-10.50 WIB)", subject: "Bahasa Indonesia", teacher: "Ani Wijayanti, S.Pd.", status: "Hadir", tone: "status-mint" },
       { slot: "Jam 7-8 (11.00-12.10 WIB)", subject: "PJOK Lapangan", teacher: "Pak Bambang Sudarsono, S.Pd.", status: "Hadir", tone: "status-mint" }
     ],
+    presensiSummary: [
+      { label: "Kehadiran Bulan Ini", val: "21/22 Hari", tone: "card-mint" },
+      { label: "Jam Masuk Hari Ini", val: "06.48 WIB", tone: "card-ice" },
+      { label: "Status Roll-Up TU", val: "Tersinkron 12.15 WIB", tone: "card-lavender" }
+    ],
     edaran: [
-      { title: "Edaran Pembagian Rapor Semester", meta: "Diterbitkan Admin TU · 24 Nov 2026", status: "Menunggu Konfirmasi", tone: "status-butter" },
-      { title: "Jadwal Penilaian Akhir Semester", meta: "Diterbitkan Wali Kelas 4A · 21 Nov 2026", status: "Sudah Dibaca", tone: "status-mint" }
+      { title: "Edaran Pembagian Rapor Semester", meta: "Diterbitkan Admin TU · 24 Nov 2026 · 08.00 WIB", status: "Menunggu Konfirmasi", tone: "status-butter", interactiveRapor: true },
+      { title: "Jadwal Penilaian Akhir Semester", meta: "Diterbitkan Wali Kelas 4A · 21 Nov 2026 · 09.15 WIB", status: "Sudah Dibaca", tone: "status-mint" },
+      { title: "Arsip Izin Sakit (1 Hari)", meta: "Diajukan Budi Santoso · 19 Nov 2026 · Lampiran Surat Dokter", status: "Disetujui", tone: "status-mint" },
+      { title: "Pemberitahuan Kegiatan Pramuka Wajib", meta: "Diterbitkan Kesiswaan · 14 Nov 2026 · 10.30 WIB", status: "Sudah Dibaca", tone: "status-ice" }
     ],
     spp: {
       invoiceNo: "INV-202611-0042",
@@ -46,7 +53,12 @@ var DEMO_CHILDREN = {
       status: "Lunas",
       tone: "status-mint",
       receipt: "KW-202611-0042",
-      note: "Disahkan Admin TU Hendra Setiawan pada 10 Nov 2026 pukul 09.14 WIB."
+      note: "Disahkan Admin TU Hendra Setiawan pada 10 Nov 2026 pukul 09.14 WIB.",
+      history: [
+        { period: "SPP Oktober 2026", receipt: "KW-202610-0039 · 08 Okt 2026", amount: "Rp 250.000", status: "Lunas", tone: "status-mint" },
+        { period: "SPP September 2026", receipt: "KW-202609-0031 · 09 Sep 2026", amount: "Rp 250.000", status: "Lunas", tone: "status-mint" },
+        { period: "SPP Agustus 2026", receipt: "KW-202608-0024 · 07 Agu 2026", amount: "Rp 250.000", status: "Lunas", tone: "status-mint" }
+      ]
     }
   },
   nadia: {
@@ -76,11 +88,19 @@ var DEMO_CHILDREN = {
     periods: [
       { slot: "Jam 1-2 (07.00-08.10 WIB)", subject: "Tematik Terpadu", teacher: "Wali Kelas 2B", status: "Izin Sakit", tone: "status-butter" },
       { slot: "Jam 3-4 (08.10-09.20 WIB)", subject: "Matematika Dasar", teacher: "Wali Kelas 2B", status: "Izin Sakit", tone: "status-butter" },
-      { slot: "Jam 5-6 (09.40-10.50 WIB)", subject: "PJOK", teacher: "Pak Bambang Sudarsono, S.Pd.", status: "Izin Sakit", tone: "status-butter" }
+      { slot: "Jam 5-6 (09.40-10.50 WIB)", subject: "PJOK", teacher: "Pak Bambang Sudarsono, S.Pd.", status: "Izin Sakit", tone: "status-butter" },
+      { slot: "Jam 7 (10.50-11.30 WIB)", subject: "Literasi & Membaca", teacher: "Wali Kelas 2B", status: "Izin Sakit", tone: "status-butter" }
+    ],
+    presensiSummary: [
+      { label: "Kehadiran Bulan Ini", val: "19/22 Hari", tone: "card-butter" },
+      { label: "Persetujuan Izin", val: "06.55 WIB", tone: "card-ice" },
+      { label: "Status Roll-Up TU", val: "Otomatis Tercatat", tone: "card-lavender" }
     ],
     edaran: [
-      { title: "Permohonan Izin Sakit (2 Hari)", meta: "Diajukan Budi Santoso · Disetujui 06.55 WIB", status: "Disetujui", tone: "status-mint" },
-      { title: "Edaran Pembagian Rapor Semester", meta: "Diterbitkan Admin TU · 24 Nov 2026", status: "Menunggu Konfirmasi", tone: "status-butter" }
+      { title: "Edaran Pembagian Rapor Semester", meta: "Diterbitkan Admin TU · 24 Nov 2026 · 08.00 WIB", status: "Menunggu Konfirmasi", tone: "status-butter", interactiveRapor: true },
+      { title: "Permohonan Izin Sakit (2 Hari)", meta: "Diajukan Budi Santoso · Disetujui 06.55 WIB · Lampiran Dokter", status: "Disetujui", tone: "status-mint" },
+      { title: "Jadwal Imunisasi BIAS Kelas 2", meta: "Diterbitkan UKS & TU · 18 Nov 2026 · 09.00 WIB", status: "Sudah Dibaca", tone: "status-mint" },
+      { title: "Imbauan Seragam Batik Hari Kamis", meta: "Diterbitkan Wali Kelas 2B · 12 Nov 2026 · 07.45 WIB", status: "Sudah Dibaca", tone: "status-ice" }
     ],
     spp: {
       invoiceNo: "INV-202611-0118",
@@ -89,7 +109,12 @@ var DEMO_CHILDREN = {
       status: "Menunggu Verifikasi TU",
       tone: "status-butter",
       receipt: "Belum terbit (uji pengesahan di tab Admin TU)",
-      note: "Referensi transfer bank TRF-2211-8841 diterima 22 Nov 2026 pukul 13.05 WIB."
+      note: "Referensi transfer bank TRF-2211-8841 diterima 22 Nov 2026 pukul 13.05 WIB.",
+      history: [
+        { period: "SPP Oktober 2026", receipt: "KW-202610-0102 · 11 Okt 2026", amount: "Rp 250.000", status: "Lunas", tone: "status-mint" },
+        { period: "SPP September 2026", receipt: "KW-202609-0095 · 09 Sep 2026", amount: "Rp 250.000", status: "Lunas", tone: "status-mint" },
+        { period: "SPP Agustus 2026", receipt: "KW-202608-0088 · 08 Agu 2026", amount: "Rp 250.000", status: "Lunas", tone: "status-mint" }
+      ]
     }
   }
 };
@@ -109,6 +134,7 @@ document.addEventListener("DOMContentLoaded", function () {
   initLeadForm();
   initDemoLinks();
   initScrollReveal();
+  initMagneticScroll();
 });
 
 function initLiveFeedbackRegion() {
@@ -322,12 +348,45 @@ function initHeroPortal() {
     }
   }
 
+  var viewsStage = document.getElementById("portal-views-stage");
+
+  function syncPortalStageHeight() {
+    if (!viewsStage || !portalViews.length) return;
+    if (window.innerWidth < 768) {
+      viewsStage.style.minHeight = "";
+      return;
+    }
+    var prevHidden = [];
+    for (var i = 0; i < portalViews.length; i++) {
+      prevHidden.push(portalViews[i].hidden);
+    }
+    var maxH = 0;
+    for (var j = 0; j < portalViews.length; j++) {
+      portalViews[j].hidden = false;
+      var h = portalViews[j].offsetHeight;
+      if (h > maxH) maxH = h;
+      portalViews[j].hidden = prevHidden[j];
+    }
+    if (maxH > 0) {
+      viewsStage.style.minHeight = maxH + "px";
+    }
+  }
+
   function renderSecondaryViews(child) {
     if (presensiCaption) {
       presensiCaption.textContent = child.name + " (" + child.classGrade + ") · Roll-up harian otomatis ke akun Wali Murid dan TU.";
     }
     if (periodList) {
-      periodList.innerHTML = child.periods.map(function (p) {
+      var statsHtml = '<div class="portal-mini-stats">' + child.presensiSummary.map(function (st) {
+        return (
+          '<div class="portal-mini-stat ' + st.tone + '">' +
+            '<span class="portal-mini-stat-label">' + st.label + "</span>" +
+            '<span class="portal-mini-stat-val tabular-nums">' + st.val + "</span>" +
+          "</div>"
+        );
+      }).join("") + "</div>";
+
+      var rowsHtml = child.periods.map(function (p) {
         return (
           '<div class="period-row">' +
             '<div>' +
@@ -338,27 +397,84 @@ function initHeroPortal() {
           "</div>"
         );
       }).join("");
+
+      periodList.innerHTML = statsHtml + rowsHtml;
     }
     if (edaranList) {
       var confirmed = Boolean(bellConfirmed[activeChild]);
-      edaranList.innerHTML = child.edaran.map(function (item) {
-        var isRapor = item.title.indexOf("Rapor") !== -1;
-        var stText = isRapor && confirmed ? "Sudah Dibaca (WIB)" : item.status;
-        var stTone = isRapor && confirmed ? "status-mint" : item.tone;
+      var readCount = confirmed ? 4 : 3;
+      var edaranSummaryHtml =
+        '<div class="portal-mini-stats">' +
+          '<div class="portal-mini-stat card-ice"><span class="portal-mini-stat-label">Total Warta &amp; Izin</span><span class="portal-mini-stat-val tabular-nums">4 Dokumen</span></div>' +
+          '<div class="portal-mini-stat ' + (confirmed ? "card-mint" : "card-butter") + '"><span class="portal-mini-stat-label">Status Konfirmasi Baca</span><span class="portal-mini-stat-val tabular-nums">' + readCount + '/4 Selesai</span></div>' +
+          '<div class="portal-mini-stat card-lavender"><span class="portal-mini-stat-label">Arsip Lampiran WIB</span><span class="portal-mini-stat-val">Tersimpan</span></div>' +
+        "</div>";
+
+      edaranList.innerHTML = edaranSummaryHtml + child.edaran.map(function (item) {
+        if (item.interactiveRapor) {
+          var btnCls = confirmed ? "btn-edaran-confirm is-confirmed" : "btn-edaran-confirm";
+          var btnText = confirmed ? "Sudah Dibaca (WIB)" : "Konfirmasi Baca";
+          return (
+            '<div class="edaran-row">' +
+              '<div>' +
+                '<div class="period-subject">' + item.title + "</div>" +
+                '<div class="period-meta tabular-nums">' + item.meta + "</div>" +
+              "</div>" +
+              '<div class="edaran-row-actions">' +
+                '<button type="button" class="' + btnCls + '" data-toggle-rapor-read aria-pressed="' + (confirmed ? "true" : "false") + '">' + btnText + "</button>" +
+              "</div>" +
+            "</div>"
+          );
+        }
         return (
           '<div class="edaran-row">' +
             '<div>' +
               '<div class="period-subject">' + item.title + "</div>" +
               '<div class="period-meta tabular-nums">' + item.meta + "</div>" +
             "</div>" +
-            '<span class="mock-status ' + stTone + '">' + stText + "</span>" +
+            '<span class="mock-status ' + item.tone + '">' + item.status + "</span>" +
           "</div>"
         );
       }).join("");
+
+      var inlineConfirmBtn = edaranList.querySelector("[data-toggle-rapor-read]");
+      if (inlineConfirmBtn) {
+        inlineConfirmBtn.addEventListener("click", function (ev) {
+          bellConfirmed[activeChild] = !bellConfirmed[activeChild];
+          if (ui) ui.vibrateOnTouch(ev);
+          renderBellState();
+          renderSecondaryViews(DEMO_CHILDREN[activeChild]);
+        });
+      }
     }
     if (sppLedger) {
       var s = child.spp;
+      var sppSummaryHtml =
+        '<div class="portal-mini-stats">' +
+          '<div class="portal-mini-stat ' + (s.tone === "status-mint" ? "card-mint" : "card-butter") + '"><span class="portal-mini-stat-label">Tagihan Bulan Ini</span><span class="portal-mini-stat-val">' + s.status + "</span></div>" +
+          '<div class="portal-mini-stat card-ice"><span class="portal-mini-stat-label">Nominal SPP Bulanan</span><span class="portal-mini-stat-val tabular-nums">' + s.amount + "</span></div>" +
+          '<div class="portal-mini-stat card-lavender"><span class="portal-mini-stat-label">Riwayat Tahun Ajaran</span><span class="portal-mini-stat-val tabular-nums">3/3 Lunas</span></div>' +
+        "</div>";
+
+      var historyHtml =
+        '<div class="spp-history-title">Riwayat Pembayaran 3 Bulan Terakhir (Data Demo)</div>' +
+        '<div class="spp-history-grid">' +
+        s.history.map(function (h) {
+          return (
+            '<div class="spp-history-card">' +
+              '<div class="period-subject">' + h.period + "</div>" +
+              '<div class="period-meta tabular-nums">' + h.receipt + "</div>" +
+              '<div class="spp-history-card-foot">' +
+                '<strong class="period-subject tabular-nums">' + h.amount + "</strong>" +
+                '<span class="mock-status ' + h.tone + '">' + h.status + "</span>" +
+              "</div>" +
+            "</div>"
+          );
+        }).join("") +
+        "</div>";
+
       sppLedger.innerHTML =
+        sppSummaryHtml +
         '<div class="spp-ledger-card">' +
           '<div class="spp-ledger-top">' +
             '<div>' +
@@ -372,9 +488,14 @@ function initHeroPortal() {
             '<div><span class="spp-kv-label">Kuitansi Digital</span><strong class="spp-kv-val tabular-nums">' + s.receipt + "</strong></div>" +
           "</div>" +
           '<p class="period-meta">' + s.note + "</p>" +
-        "</div>";
+        "</div>" +
+        historyHtml;
     }
+
+    requestAnimationFrame(syncPortalStageHeight);
   }
+
+  window.addEventListener("resize", syncPortalStageHeight);
 
   function renderChild(childKey) {
     var child = DEMO_CHILDREN[childKey];
@@ -517,89 +638,145 @@ function initChaosTransform() {
   var hoursBadge = document.getElementById("hours-switch-badge");
   var stagePill = document.getElementById("stage-mode-pill");
   var stageClock = document.getElementById("stage-clock");
+  var hoursBanner = document.getElementById("stage-hours-banner");
 
   var isNeo = false;
   var isAfterHours = false;
 
   var SCENARIOS = {
     chaos: {
-      izin: {
-        tag: "Tenggelam di Chat",
-        time: "06.34 WIB",
-        title: "Izin Sakit Tanpa Arsip",
-        body: '"Bu, maaf Nadia hari ini demam jadi izin dulu ya..." tertutup 64 balasan stiker dan tanya PR sebelum wali kelas sempat mencatat absensi.',
-        foot: "Wali kelas harus mencari ulang pesan saat rekap akhir bulan."
+      day: {
+        banner: "Jam Dinas Aktif (08.15 WIB): Pesan izin, edaran, SPP, dan pertanyaan kelas bercampur di satu grup.",
+        izin: {
+          tag: "Tenggelam di Chat",
+          time: "06.34 WIB",
+          title: "Izin Sakit Tanpa Arsip",
+          body: '"Bu, maaf Nadia hari ini demam jadi izin dulu ya..." tertutup 64 balasan stiker dan tanya PR sebelum wali kelas sempat mencatat absensi.',
+          foot: "Wali kelas harus mencari ulang pesan saat rekap akhir bulan."
+        },
+        edaran: {
+          tag: "Tidak Terpantau",
+          time: "09.10 WIB",
+          title: "Surat Edaran Terlewat",
+          body: "PDF jadwal ujian dibagikan di grup, namun sekolah tidak tahu wali murid mana yang sudah membaca dan mana yang belum menerima informasi.",
+          foot: "Pertanyaan jadwal berulang sampai malam sebelum ujian."
+        },
+        spp: {
+          tag: "Tersebar di Galeri",
+          time: "11.42 WIB",
+          title: "Bukti Transfer SPP Menumpuk",
+          body: "Tangkapan layar transfer dikirim lewat pesan pribadi bendahara tanpa nama siswa maupun nomor kuitansi resmi yang mudah dicari ulang.",
+          foot: "Rekonsiliasi buku kas menyita waktu TU setiap akhir bulan."
+        },
+        chat: {
+          tag: "Tanpa Batas Jam",
+          time: "08.15 WIB",
+          title: "Nomor Pribadi Guru Terpapar",
+          body: "Pesan administrasi dan pertanyaan tugas masuk ke nomor pribadi guru tanpa pemisahan topik kelas maupun jadwal layanan.",
+          foot: "Geser sakelar ke 21.30 WIB untuk melihat dampaknya saat malam."
+        }
       },
-      edaran: {
-        tag: "Tidak Terpantau",
-        time: "09.10 WIB",
-        title: "Surat Edaran Terlewat",
-        body: "PDF jadwal ujian dibagikan di grup, namun sekolah tidak tahu wali murid mana yang sudah membaca dan mana yang belum menerima informasi.",
-        foot: "Pertanyaan jadwal berulang sampai malam sebelum ujian."
-      },
-      spp: {
-        tag: "Tersebar di Galeri",
-        time: "11.42 WIB",
-        title: "Bukti Transfer SPP Menumpuk",
-        body: "Tangkapan layar transfer dikirim lewat pesan pribadi bendahara tanpa nama siswa maupun nomor kuitansi resmi yang mudah dicari ulang.",
-        foot: "Rekonsiliasi buku kas menyita waktu TU setiap akhir bulan."
-      },
-      chatDay: {
-        tag: "Tanpa Batas Jam",
-        time: "08.15 WIB",
-        title: "Nomor Pribadi Guru Terpapar",
-        body: "Pesan administrasi dan pertanyaan tugas masuk ke nomor pribadi guru tanpa pemisahan topik kelas maupun jadwal layanan.",
-        foot: "Aktifkan sakelar 21.30 WIB untuk melihat bedanya di luar jam kerja."
-      },
-      chatNight: {
-        tag: "Gangguan Malam",
-        time: "21.30 WIB",
-        title: "Notifikasi Masuk Saat Istirahat",
-        body: '"Bu, besok pakai seragam apa ya? Boleh fotoin halaman 42?" masuk ke WhatsApp pribadi guru pada pukul 21.30 WIB.',
-        foot: "Tidak ada pagar jam layanan sehingga batas kerja guru tergerus."
+      night: {
+        banner: "Luar Jam Dinas (21.30 WIB): Notifikasi izin, tanya seragam, dan foto transfer tetap membanjiri WA pribadi staf.",
+        izin: {
+          tag: "Masuk Saat Istirahat",
+          time: "21.18 WIB",
+          title: "Izin Mendadak Tengah Malam",
+          body: 'Pesan "Bu, besok Raka izin ke luar kota ya" masuk ke WA pribadi wali kelas pukul 21.18 WIB dan rawan lupa direkap keesokan paginya.',
+          foot: "Tidak ada formulir antrean resmi untuk pagi hari."
+        },
+        edaran: {
+          tag: "Tanya Ulang Malam",
+          time: "21.24 WIB",
+          title: "Grup Ramai Tanya Seragam Besok",
+          body: '"Besok pakai batik atau olahraga ya Bu?" berulang pukul 21.24 WIB karena edaran minggu lalu sudah tenggelam di riwayat chat.',
+          foot: "Wali kelas terpaksa membalas pertanyaan berulang saat malam."
+        },
+        spp: {
+          tag: "Chat Pribadi TU",
+          time: "21.28 WIB",
+          title: "Foto Transfer Masuk ke WA Bendahara",
+          body: "Orang tua transfer mobile banking pukul 21.28 WIB lalu langsung mengirim foto struk ke nomor pribadi bendahara di luar jam kerja.",
+          foot: "Bukti bayar tercecer sebelum jam kantor dibuka besok."
+        },
+        chat: {
+          tag: "Gangguan Malam",
+          time: "21.30 WIB",
+          title: "Notifikasi Terus Berbunyi",
+          body: '"Bu, boleh fotoin halaman 42?" masuk ke WhatsApp pribadi guru pada pukul 21.30 WIB tanpa pagar jam layanan sekolah.',
+          foot: "Waktu istirahat guru dan staf TU tergerus setiap malam."
+        }
       }
     },
     neo: {
-      izin: {
-        tag: "Tersinkron Otomatis",
-        time: "06.42 WIB",
-        title: "Formulir Izin Masuk Daftar Tinjau",
-        body: "Orang tua mengisi tanggal dan unggah lampiran surat sakit. Begitu disetujui Wali Kelas, status Nadia otomatis terisi di presensi WIB.",
-        foot: "Arsip izin rapi per siswa, siap diekspor ke Excel (.xlsx)."
+      day: {
+        banner: "Jam Dinas Aktif (08.15 WIB): Keempat jalur administrasi berjalan terpisah, terverifikasi, dan otomatis terarsip.",
+        izin: {
+          tag: "Tersinkron Otomatis",
+          time: "06.42 WIB",
+          title: "Formulir Izin Masuk Daftar Tinjau",
+          body: "Orang tua mengisi tanggal dan unggah lampiran surat sakit. Begitu disetujui Wali Kelas, status Nadia otomatis terisi di presensi WIB.",
+          foot: "Arsip izin rapi per siswa, siap diekspor ke Excel (.xlsx)."
+        },
+        edaran: {
+          tag: "28/28 Terbaca",
+          time: "09.10 WIB",
+          title: "Edaran Resmi dengan Konfirmasi Baca",
+          body: "Surat edaran disematkan di atas beranda wali murid lengkap dengan tombol Konfirmasi Baca dan daftar pembaca di meja TU.",
+          foot: "Sekolah tahu persis wali mana yang perlu diingatkan kembali."
+        },
+        spp: {
+          tag: "KW-202611-0042",
+          time: "11.42 WIB",
+          title: "Verifikasi TU & Kuitansi Bernomor Unik",
+          body: "Referensi transfer tertaut langsung pada nomor tagihan siswa. Setelah disahkan TU, kuitansi digital bernomor unik terbit otomatis.",
+          foot: "Buku Kas SPP langsung rapi dan siap audit tanpa mencari foto."
+        },
+        chat: {
+          tag: "Jam Dinas Aktif",
+          time: "08.15 WIB",
+          title: "Ruang Konsultasi Terarah",
+          body: "Wali murid berkonsultasi dengan wali kelas di dalam portal resmi pada jam layanan sekolah (07.00 sampai 15.00 WIB) tanpa nomor pribadi.",
+          foot: "Geser sakelar ke 21.30 WIB untuk menguji proteksi luar jam dinas."
+        }
       },
-      edaran: {
-        tag: "28/28 Terbaca",
-        time: "09.10 WIB",
-        title: "Edaran Resmi dengan Konfirmasi Baca",
-        body: "Surat edaran disematkan di atas beranda wali murid lengkap dengan tombol Konfirmasi Baca dan daftar pembaca di meja TU.",
-        foot: "Sekolah tahu persis wali mana yang perlu diingatkan kembali."
-      },
-      spp: {
-        tag: "KW-202611-0042",
-        time: "11.42 WIB",
-        title: "Verifikasi TU & Kuitansi Bernomor Unik",
-        body: "Referensi transfer tertaut langsung pada nomor tagihan siswa. Setelah disahkan TU, kuitansi digital bernomor unik terbit otomatis.",
-        foot: "Buku Kas SPP langsung rapi dan siap audit tanpa mencari foto."
-      },
-      chatDay: {
-        tag: "Jam Dinas Aktif",
-        time: "08.15 WIB",
-        title: "Ruang Konsultasi Terarah",
-        body: "Wali murid berkonsultasi dengan wali kelas di dalam portal resmi pada jam layanan sekolah (07.00 sampai 15.00 WIB) tanpa nomor pribadi.",
-        foot: "Coba aktifkan sakelar 21.30 WIB untuk menguji mode luar jam dinas."
-      },
-      chatNight: {
-        tag: "Antrean Pagi 07.00",
-        time: "21.30 WIB",
-        title: "Batas Jam Dinas Melindungi Guru",
-        body: "Pesan pukul 21.30 WIB ditahan sopan oleh sistem jam layanan dan dijadwalkan tampil saat jam dinas dimulai, sementara edaran darurat tetap dapat dibaca.",
-        foot: "Guru beristirahat tenang tanpa kehilangan komunikasi resmi."
+      night: {
+        banner: "Luar Jam Dinas (21.30 WIB): Orang tua tetap bisa akses mandiri 24/7 sementara ponsel pribadi guru & TU terlindungi.",
+        izin: {
+          tag: "Antrean Pagi 07.00",
+          time: "21.18 WIB",
+          title: "Izin Tetap Bisa Diajukan Tanpa Ganggu Guru",
+          body: "Wali murid mengisi formulir izin malam hari (24/7). Data langsung masuk rapi ke antrean tinjau Wali Kelas pukul 07.00 WIB esok pagi.",
+          foot: "Nol notifikasi malam di ponsel guru, nol izin yang terlewat."
+        },
+        edaran: {
+          tag: "Selalu Disematkan",
+          time: "21.24 WIB",
+          title: "Cek Jadwal & Seragam Mandiri Kapan Saja",
+          body: "Surat edaran & jadwal pelajaran selalu tersemat di beranda portal. Orang tua langsung cek pukul 21.24 WIB tanpa perlu bertanya di chat.",
+          foot: "Menghilangkan pertanyaan berulang ke wali kelas pada malam hari."
+        },
+        spp: {
+          tag: "Antrean Verifikasi TU",
+          time: "21.28 WIB",
+          title: "Referensi Transfer Tersimpan Rapi di Portal",
+          body: "Orang tua unggah referensi transfer 21.28 WIB langsung pada nomor tagihan. Staf TU tinggal sahkan di jam kantor besok untuk terbitkan kuitansi.",
+          foot: "Nomor pribadi bendahara bebas dari kiriman foto bukti transfer."
+        },
+        chat: {
+          tag: "Jam Layanan Terkunci",
+          time: "21.30 WIB",
+          title: "Batas Jam Dinas Melindungi Guru",
+          body: "Ruang konsultasi menampilkan jadwal layanan (07.00-15.00 WIB) dan menjadwalkan pesan malam untuk pagi hari, sementara edaran darurat tetap terbaca.",
+          foot: "Guru beristirahat tenang tanpa kehilangan komunikasi resmi."
+        }
       }
     }
   };
 
-  function render() {
+  function render(animateCards) {
     var modeKey = isNeo ? "neo" : "chaos";
+    var timeKey = isAfterHours ? "night" : "day";
     stage.setAttribute("data-mode", modeKey);
     stage.setAttribute("data-after-hours", isAfterHours ? "true" : "false");
 
@@ -624,17 +801,19 @@ function initChaosTransform() {
 
     if (stagePill) {
       stagePill.textContent = isNeo
-        ? "Portal NeoSchola · 4 jalur arsip terverifikasi"
-        : "Grup Chat Kelas 4A · 247 pesan belum dibaca";
+        ? (isAfterHours ? "Portal NeoSchola · Mode Luar Jam Dinas" : "Portal NeoSchola · 4 jalur arsip terverifikasi")
+        : (isAfterHours ? "Grup Chat Kelas 4A · 312 notifikasi malam" : "Grup Chat Kelas 4A · 247 pesan belum dibaca");
     }
 
-    var map = SCENARIOS[modeKey];
+    var map = SCENARIOS[modeKey][timeKey];
+    if (hoursBanner) hoursBanner.textContent = map.banner;
+
     var keys = ["izin", "edaran", "spp", "chat"];
     for (var i = 0; i < keys.length; i++) {
       var k = keys[i];
       var card = stage.querySelector('[data-scenario="' + k + '"]');
       if (!card) continue;
-      var item = k === "chat" ? (isAfterHours ? map.chatNight : map.chatDay) : map[k];
+      var item = map[k];
       var tagEl = card.querySelector("[data-sc-tag]");
       var timeEl = card.querySelector("[data-sc-time]");
       var titleEl = card.querySelector("[data-sc-title]");
@@ -645,24 +824,29 @@ function initChaosTransform() {
       if (titleEl) titleEl.textContent = item.title;
       if (bodyEl) bodyEl.textContent = item.body;
       if (footEl) footEl.textContent = item.foot;
+      if (animateCards && window.UIMoments && window.UIMoments.motionEnabled()) {
+        card.classList.remove("is-switching");
+        void card.offsetWidth;
+        card.classList.add("is-switching");
+      }
     }
   }
 
   modeSwitch.addEventListener("click", function (ev) {
     isNeo = !isNeo;
     if (window.UIMoments) window.UIMoments.vibrateOnTouch(ev);
-    render();
+    render(true);
     announceToScreenReader(isNeo ? "Menampilkan mode Portal NeoSchola" : "Menampilkan mode Grup Chat Konvensional");
   });
 
   hoursSwitch.addEventListener("click", function (ev) {
     isAfterHours = !isAfterHours;
     if (window.UIMoments) window.UIMoments.vibrateOnTouch(ev);
-    render();
-    announceToScreenReader(isAfterHours ? "Simulasi jam 21.30 WIB di luar jam dinas" : "Simulasi jam 08.15 WIB jam dinas aktif");
+    render(true);
+    announceToScreenReader(isAfterHours ? "Simulasi malam 21.30 WIB di luar jam dinas pada 4 skenario" : "Simulasi pagi 08.15 WIB jam dinas aktif pada 4 skenario");
   });
 
-  render();
+  render(false);
 }
 
 function initRoleSandboxes() {
@@ -1505,6 +1689,8 @@ function initCopyButtons() {
 function initPlanPrefill() {
   var planButtons = document.querySelectorAll("[data-select-plan]");
   var kontakSection = document.getElementById("kontak");
+  var formWrap = document.getElementById("lead-form-wrap");
+  var prefillNotice = document.getElementById("lead-prefill-notice");
   var schoolNameInput = document.getElementById("lead-school-name");
   var studentCountInput = document.getElementById("lead-student-count");
   var notesInput = document.getElementById("lead-notes");
@@ -1516,6 +1702,8 @@ function initPlanPrefill() {
     semester: "Semester (6 bln, Hemat 10%)",
     annual: "Tahunan (12 bln, Gratis 2 Bulan)"
   };
+
+  var highlightTimer = 0;
 
   for (var i = 0; i < planButtons.length; i++) {
     planButtons[i].addEventListener("click", function (e) {
@@ -1536,27 +1724,51 @@ function initPlanPrefill() {
           ? "Pilihan paket: " + planName + "."
           : "Pilihan paket: " + planName + ", periode bayar: " + billingLabel + ".";
 
-        var currentNotes = notesInput.value.trim();
-        if (!currentNotes || currentNotes.indexOf("Pilihan paket:") === 0) {
-          notesInput.value = planLine;
+        var lines = notesInput.value.trim() ? notesInput.value.trim().split("\n") : [];
+        if (lines.length && lines[0].indexOf("Pilihan paket:") === 0) {
+          lines[0] = planLine;
         } else {
-          notesInput.value = planLine + "\n" + currentNotes;
+          lines.unshift(planLine);
         }
+        notesInput.value = lines.join("\n");
       }
 
+      if (prefillNotice && planName) {
+        prefillNotice.textContent = "Formulir siap diisi untuk: " + planName + ".";
+        prefillNotice.hidden = false;
+      }
+
+      if (formWrap) {
+        formWrap.classList.add("is-prefilled");
+        clearTimeout(highlightTimer);
+        highlightTimer = setTimeout(function () {
+          formWrap.classList.remove("is-prefilled");
+        }, 2200);
+      }
+
+      kontakSection.classList.add("is-revealed");
       var reducedMotion = window.UIMoments && !window.UIMoments.motionEnabled();
-      kontakSection.scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth",
-        block: "start"
-      });
+      var targetTop = Math.max(0, kontakSection.getBoundingClientRect().top + window.scrollY - 72);
 
-      if (schoolNameInput) {
-        try {
-          schoolNameInput.focus({ preventScroll: true });
-        } catch (err) {
-          schoolNameInput.focus();
-        }
+      if (window.NEOSCHOLA_GLIDE_TO && !reducedMotion) {
+        window.NEOSCHOLA_GLIDE_TO(targetTop, 620);
+      } else {
+        window.scrollTo({
+          top: targetTop,
+          behavior: reducedMotion ? "auto" : "smooth"
+        });
       }
+
+      var focusDelay = reducedMotion ? 20 : 540;
+      setTimeout(function () {
+        if (schoolNameInput) {
+          try {
+            schoolNameInput.focus({ preventScroll: true });
+          } catch (err) {
+            schoolNameInput.focus();
+          }
+        }
+      }, focusDelay);
 
       announceToScreenReader("Formulir konsultasi diisi untuk paket " + planName);
     });
@@ -1742,4 +1954,222 @@ function initScrollReveal() {
   }
 
   window.addEventListener("hashchange", revealVisible);
+}
+
+function initMagneticScroll() {
+  var ui = window.UIMoments;
+  var sections = Array.prototype.slice.call(document.querySelectorAll("main > section[id]"));
+  var rail = document.getElementById("section-magnet-rail");
+  var dots = rail ? Array.prototype.slice.call(rail.querySelectorAll("[data-magnet-target]")) : [];
+  if (!sections.length) return;
+
+  var HEADER_OFFSET = 72;
+  var glideRaf = 0;
+  var isGliding = false;
+  var settleTimer = 0;
+  var lastScrollY = window.scrollY;
+  var scrollDir = 1;
+  var suppressUntil = 0;
+  var pointerDown = false;
+
+  document.documentElement.classList.add("has-magnetic-scroll");
+
+  function cancelGlide() {
+    if (glideRaf) {
+      cancelAnimationFrame(glideRaf);
+      glideRaf = 0;
+    }
+    isGliding = false;
+  }
+
+  function maxScrollY() {
+    return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  }
+
+  // Interruptible quintic ease-out RAF scroll (zero bounce, yields instantly to user input)
+  function glideTo(targetY, customDuration) {
+    cancelGlide();
+    var dest = Math.max(0, Math.min(maxScrollY(), Math.round(targetY)));
+    var startY = window.scrollY;
+    var delta = dest - startY;
+    if (Math.abs(delta) < 2) return;
+
+    if (ui && !ui.motionEnabled()) {
+      window.scrollTo(0, dest);
+      return;
+    }
+
+    var duration = typeof customDuration === "number"
+      ? customDuration
+      : Math.max(300, Math.min(620, 240 + Math.abs(delta) * 0.95));
+    var startTime = performance.now();
+    isGliding = true;
+    suppressUntil = Date.now() + duration + 180;
+
+    function tick(now) {
+      if (!isGliding) return;
+      var t = Math.min(1, Math.max(0, (now - startTime) / duration));
+      var eased = 1 - Math.pow(1 - t, 5);
+      window.scrollTo(0, startY + delta * eased);
+      if (t < 1) {
+        glideRaf = requestAnimationFrame(tick);
+      } else {
+        glideRaf = 0;
+        isGliding = false;
+        lastScrollY = window.scrollY;
+      }
+    }
+
+    glideRaf = requestAnimationFrame(tick);
+  }
+
+  window.NEOSCHOLA_GLIDE_TO = glideTo;
+
+  function setActiveDot(sectionId) {
+    for (var i = 0; i < dots.length; i++) {
+      var match = dots[i].getAttribute("data-magnet-target") === sectionId;
+      dots[i].classList.toggle("is-active", match);
+      if (match) dots[i].setAttribute("aria-current", "true");
+      else dots[i].removeAttribute("aria-current");
+    }
+  }
+
+  function jumpToSection(sectionId) {
+    var target = document.getElementById(sectionId);
+    if (!target) return;
+    target.classList.add("is-revealed");
+    var top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET);
+    glideTo(top, 560);
+    setActiveDot(sectionId);
+  }
+
+  for (var d = 0; d < dots.length; d++) {
+    dots[d].addEventListener("click", function (ev) {
+      if (ui) ui.vibrateOnTouch(ev);
+      var targetId = this.getAttribute("data-magnet-target");
+      if (targetId) jumpToSection(targetId);
+    });
+    dots[d].addEventListener("keydown", function (e) {
+      var idx = dots.indexOf(this);
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        var next = dots[(idx + 1) % dots.length];
+        next.focus();
+        jumpToSection(next.getAttribute("data-magnet-target"));
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        var prev = dots[(idx - 1 + dots.length) % dots.length];
+        prev.focus();
+        jumpToSection(prev.getAttribute("data-magnet-target"));
+      }
+    });
+  }
+
+  // Upgrade standard internal section links to the same silky glide
+  var hashLinks = document.querySelectorAll('a[href^="#"]:not([data-select-plan]):not(.skip-link)');
+  for (var h = 0; h < hashLinks.length; h++) {
+    hashLinks[h].addEventListener("click", function (e) {
+      var href = this.getAttribute("href") || "";
+      var id = href.slice(1);
+      if (!id) return;
+      var target = document.getElementById(id);
+      if (!target) return;
+      e.preventDefault();
+      target.classList.add("is-revealed");
+      var top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET);
+      glideTo(top, 580);
+      if (history.replaceState) {
+        try {
+          history.replaceState(null, "", "#" + id);
+        } catch (err) {
+          // Ignore restricted history state
+        }
+      }
+    });
+  }
+
+  // Cancel any active glide immediately on user input so scrolling never feels stuck
+  window.addEventListener("wheel", cancelGlide, { passive: true });
+  window.addEventListener("touchstart", function () {
+    pointerDown = true;
+    cancelGlide();
+  }, { passive: true });
+  window.addEventListener("touchend", function () {
+    pointerDown = false;
+  }, { passive: true });
+  window.addEventListener("pointerdown", function () {
+    pointerDown = true;
+    cancelGlide();
+  }, { passive: true });
+  window.addEventListener("pointerup", function () {
+    pointerDown = false;
+  }, { passive: true });
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "PageUp" || e.key === "PageDown" || e.key === " ") {
+      cancelGlide();
+    }
+  });
+
+  // Direction-aware gentle magnetic settle after scroll momentum ends
+  function settleNearestSection() {
+    if (ui && !ui.motionEnabled()) return;
+    if (isGliding || pointerDown) return;
+    if (Date.now() < suppressUntil) return;
+    if (window.scrollY <= 8 || window.scrollY >= maxScrollY() - 8) return;
+
+    var activeTag = document.activeElement ? document.activeElement.tagName : "";
+    if (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT") return;
+
+    var bestDist = Infinity;
+    var bestSection = null;
+    for (var i = 0; i < sections.length; i++) {
+      var dist = sections[i].getBoundingClientRect().top - HEADER_OFFSET;
+      var absDist = Math.abs(dist);
+      if (absDist < 12 || absDist > 210) continue;
+      // Bias slightly toward the user's scroll direction so it never fights momentum
+      var sameDir = (scrollDir > 0 && dist > 0) || (scrollDir < 0 && dist < 0);
+      var effective = sameDir ? absDist * 0.72 : absDist;
+      if (effective < Math.abs(bestDist)) {
+        bestDist = dist;
+        bestSection = sections[i];
+      }
+    }
+
+    if (bestSection) {
+      glideTo(window.scrollY + bestDist);
+    }
+  }
+
+  window.addEventListener("scroll", function () {
+    var curY = window.scrollY;
+    if (!isGliding && Math.abs(curY - lastScrollY) > 1) {
+      scrollDir = curY > lastScrollY ? 1 : -1;
+      lastScrollY = curY;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settleNearestSection, 130);
+    }
+  }, { passive: true });
+
+  if ("onscrollend" in window) {
+    window.addEventListener("scrollend", function () {
+      if (!isGliding) {
+        clearTimeout(settleTimer);
+        settleNearestSection();
+      }
+    }, { passive: true });
+  }
+
+  if ("IntersectionObserver" in window && dots.length) {
+    var railObserver = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) {
+          setActiveDot(entries[i].target.id);
+        }
+      }
+    }, { rootMargin: "-25% 0px -55% 0px", threshold: 0 });
+
+    for (var s = 0; s < sections.length; s++) {
+      railObserver.observe(sections[s]);
+    }
+  }
 }
