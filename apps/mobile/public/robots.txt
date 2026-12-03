@@ -1,0 +1,7 @@
+# Demo Web App Portal (app.neoschola.floc.site)
+# Canonical public documentation and product pages live at https://neoschola.floc.site/
+
+User-agent: *
+Disallow: /
+
+Sitemap: https://neoschola.floc.site/sitemap.xml

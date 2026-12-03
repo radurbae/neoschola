@@ -3,13 +3,381 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NeoSchola: Portal Presensi WIB, Izin, Rapor PDF, dan SPP Sekolah</title>
-  <meta name="description" content="Portal tata kelola sekolah terpadu untuk Wali Murid, Guru/Wali Kelas, dan Admin TU. Presensi per jam pelajaran WIB, izin digital, Rapor PDF, impor/ekspor Excel (.xlsx), konfirmasi baca edaran, serta kuitansi SPP bernomor unik.">
+  <title>NeoSchola: Aplikasi Portal Sekolah untuk Presensi WIB, Izin, Rapor PDF, dan SPP</title>
+  <meta name="description" content="Portal tata kelola sekolah berbasis web untuk SD, SMP, dan SMA di Indonesia. Menyatukan Wali Murid, Guru/Wali Kelas, dan Admin TU: presensi per jam WIB, izin digital, Rapor PDF, impor/ekspor Excel (.xlsx), konfirmasi baca edaran, serta kuitansi SPP bernomor unik dengan tarif flat mulai Rp 500.000/bulan.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="author" content="FLOC Creative">
+  <meta name="theme-color" content="#141416">
+  <link rel="canonical" href="https://neoschola.floc.site/">
+  <link rel="alternate" hreflang="id-ID" href="https://neoschola.floc.site/">
+  <link rel="alternate" hreflang="x-default" href="https://neoschola.floc.site/">
+  <link rel="alternate" type="text/markdown" href="https://neoschola.floc.site/llms.txt" title="NeoSchola LLMs Summary">
+  <link rel="alternate" type="text/plain" href="https://neoschola.floc.site/llms-full.txt" title="NeoSchola Full Documentation for AI">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="NeoSchola">
+  <meta property="og:url" content="https://neoschola.floc.site/">
+  <meta property="og:title" content="NeoSchola: Portal Sekolah Terpadu untuk Presensi WIB, Izin, Rapor PDF, dan SPP">
+  <meta property="og:description" content="Satu portal rapi untuk Wali Murid, Wali Kelas, dan Admin TU tanpa instalasi aplikasi. Tarif flat per sekolah mulai Rp 500.000/bulan plus Pilot Uji Coba Rp 0 selama 1 bulan.">
+  <meta property="og:image" content="https://neoschola.floc.site/assets/og-neoschola.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="Pratinjau Portal Tata Kelola Sekolah NeoSchola untuk presensi WIB, Rapor Digital PDF, dan kuitansi SPP bernomor unik">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NeoSchola: Portal Sekolah Terpadu untuk Presensi WIB, Izin, Rapor PDF, dan SPP">
+  <meta name="twitter:description" content="Portal web sekolah tanpa instalasi untuk Wali Murid, Wali Kelas, dan Admin TU. Tarif flat mulai Rp 500.000/bulan, selaras UU PDP No. 27/2022, dan Pilot Gratis Rp 0.">
+  <meta name="twitter:image" content="https://neoschola.floc.site/assets/og-neoschola.png">
+  <meta name="twitter:image:alt" content="Pratinjau Portal Tata Kelola Sekolah NeoSchola">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="manifest" href="site.webmanifest">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://neoschola.floc.site/#organization",
+        "name": "FLOC Creative",
+        "alternateName": "NeoSchola",
+        "url": "https://neoschola.floc.site/",
+        "logo": {
+          "@type": "ImageObject",
+          "@id": "https://neoschola.floc.site/#logo",
+          "url": "https://neoschola.floc.site/assets/icon-512.png",
+          "contentUrl": "https://neoschola.floc.site/assets/icon-512.png",
+          "width": 512,
+          "height": 512,
+          "caption": "Logo NeoSchola"
+        },
+        "founder": {
+          "@type": "Person",
+          "name": "Raditya Adyatma Ogya"
+        },
+        "areaServed": {
+          "@type": "Country",
+          "name": "Indonesia"
+        },
+        "contactPoint": [
+          {
+            "@type": "ContactPoint",
+            "contactType": "sales",
+            "telephone": "+62-857-9170-2218",
+            "email": "floccreativeid@gmail.com",
+            "availableLanguage": ["Indonesian"],
+            "areaServed": "ID"
+          },
+          {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "telephone": "+62-857-9170-2218",
+            "email": "floccreativeid@gmail.com",
+            "availableLanguage": ["Indonesian"],
+            "areaServed": "ID"
+          }
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://neoschola.floc.site/#website",
+        "url": "https://neoschola.floc.site/",
+        "name": "NeoSchola",
+        "description": "Portal tata kelola sekolah terpadu berbasis web untuk Wali Murid, Guru/Wali Kelas, dan Admin Tata Usaha di Indonesia.",
+        "inLanguage": "id-ID",
+        "publisher": {
+          "@id": "https://neoschola.floc.site/#organization"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://neoschola.floc.site/#software",
+        "name": "NeoSchola",
+        "applicationCategory": "EducationalApplication",
+        "applicationSubCategory": "School Management System",
+        "operatingSystem": "Web, Android, iOS",
+        "browserRequirements": "Requires modern web browser with JavaScript enabled",
+        "inLanguage": "id-ID",
+        "url": "https://neoschola.floc.site/",
+        "installUrl": "https://app.neoschola.floc.site/",
+        "screenshot": "https://neoschola.floc.site/assets/og-neoschola.png",
+        "image": "https://neoschola.floc.site/assets/og-neoschola.png",
+        "description": "Portal tata kelola sekolah berbasis web untuk jenjang SD/MI, SMP/MTs, dan SMA/SMK/MA yang menyatukan presensi per jam pelajaran WIB, izin digital berlampiran, Rapor Digital PDF, impor/ekspor Excel (.xlsx), konfirmasi baca edaran, komunikasi batas jam dinas, dan kuitansi SPP bernomor unik.",
+        "provider": {
+          "@id": "https://neoschola.floc.site/#organization"
+        },
+        "audience": {
+          "@type": "EducationalAudience",
+          "educationalRole": ["administrator", "teacher", "parent"]
+        },
+        "featureList": [
+          "Akses web dan layar utama ponsel tanpa instalasi toko aplikasi",
+          "Presensi per jam pelajaran (WIB) dengan 1-tap Semua Hadir dan roll-up otomatis ke TU",
+          "Portal Wali Murid multi-anak dalam satu akun",
+          "Pengajuan izin digital berlampiran surat keterangan dokter",
+          "Pengelolaan nilai UH/UTS/UAS dan cetak Rapor Digital PDF",
+          "Impor master siswa dan ekspor Buku Kas format Excel (.xlsx)",
+          "Pengumuman dan surat edaran resmi dengan pelacakan konfirmasi baca",
+          "Verifikasi transfer SPP dan penerbitan kuitansi bernomor seri unik",
+          "Isolasi akses berbasis peran (RBAC) selaras UU PDP No. 27 Tahun 2022"
+        ],
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Pilot Uji Coba 1 Bulan (Founding School)",
+            "price": "0",
+            "priceCurrency": "IDR",
+            "description": "Gratis 1 bulan pertama untuk 1-2 kelas percontohan khusus 1 sampai 3 sekolah perintis, termasuk bantuan impor Excel (.xlsx), pelatihan daring guru dan staf TU, tanpa perpanjangan otomatis berbayar.",
+            "availability": "https://schema.org/LimitedAvailability",
+            "url": "https://neoschola.floc.site/#skema-pilot"
+          },
+          {
+            "@type": "Offer",
+            "name": "Paket Starter (<= 100 siswa)",
+            "price": "500000",
+            "priceCurrency": "IDR",
+            "description": "Tarif flat bulanan untuk sekolah hingga 100 siswa. Seluruh modul inti multi-tenant, akun guru dan TU tanpa batas, backup harian, dukungan WhatsApp. Opsi Semester hemat 10% dan Tahunan gratis 2 bulan.",
+            "priceSpecification": {
+              "@type": "UnitPriceSpecification",
+              "price": "500000",
+              "priceCurrency": "IDR",
+              "unitCode": "MON",
+              "billingDuration": 1
+            },
+            "availability": "https://schema.org/InStock",
+            "url": "https://neoschola.floc.site/#biaya"
+          },
+          {
+            "@type": "Offer",
+            "name": "Paket Reguler (101 - 250 siswa)",
+            "price": "1000000",
+            "priceCurrency": "IDR",
+            "description": "Tarif flat bulanan untuk sekolah 101 sampai 250 siswa (setara Rp 4.000/anak/bulan pada 250 siswa). Opsi Semester hemat 10% dan Tahunan gratis 2 bulan.",
+            "priceSpecification": {
+              "@type": "UnitPriceSpecification",
+              "price": "1000000",
+              "priceCurrency": "IDR",
+              "unitCode": "MON",
+              "billingDuration": 1
+            },
+            "availability": "https://schema.org/InStock",
+            "url": "https://neoschola.floc.site/#biaya"
+          },
+          {
+            "@type": "Offer",
+            "name": "Paket Growth (251 - 500 siswa)",
+            "price": "1500000",
+            "priceCurrency": "IDR",
+            "description": "Tarif flat bulanan untuk sekolah 251 sampai 500 siswa (setara Rp 3.000/anak/bulan pada 500 siswa) dengan prioritas pendampingan operasional guru dan staf TU.",
+            "priceSpecification": {
+              "@type": "UnitPriceSpecification",
+              "price": "1500000",
+              "priceCurrency": "IDR",
+              "unitCode": "MON",
+              "billingDuration": 1
+            },
+            "availability": "https://schema.org/InStock",
+            "url": "https://neoschola.floc.site/#biaya"
+          },
+          {
+            "@type": "Offer",
+            "name": "Paket Scale (501 - 1.000 siswa)",
+            "price": "2500000",
+            "priceCurrency": "IDR",
+            "description": "Tarif flat bulanan untuk sekolah 501 sampai 1.000 siswa (setara Rp 2.500/anak/bulan pada 1.000 siswa, atau mulai Rp 2.083/anak/bulan dengan paket Tahunan).",
+            "priceSpecification": {
+              "@type": "UnitPriceSpecification",
+              "price": "2500000",
+              "priceCurrency": "IDR",
+              "unitCode": "MON",
+              "billingDuration": 1
+            },
+            "availability": "https://schema.org/InStock",
+            "url": "https://neoschola.floc.site/#biaya"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://neoschola.floc.site/#webpage",
+        "url": "https://neoschola.floc.site/",
+        "name": "NeoSchola: Aplikasi Portal Sekolah untuk Presensi WIB, Izin, Rapor PDF, dan SPP",
+        "description": "Portal tata kelola sekolah berbasis web untuk Wali Murid, Guru/Wali Kelas, dan Admin TU di Indonesia.",
+        "inLanguage": "id-ID",
+        "isPartOf": {
+          "@id": "https://neoschola.floc.site/#website"
+        },
+        "about": {
+          "@id": "https://neoschola.floc.site/#software"
+        },
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://neoschola.floc.site/assets/og-neoschola.png",
+          "width": 1200,
+          "height": 630
+        },
+        "datePublished": "2026-11-25",
+        "dateModified": "2026-12-03",
+        "speakable": {
+          "@type": "SpeakableSpecification",
+          "cssSelector": [".hero-title", ".hero-desc", ".faq-answer"]
+        }
+      },
+      {
+        "@type": "VideoObject",
+        "@id": "https://neoschola.floc.site/#video",
+        "name": "Lihat Alur Portal Sekolah NeoSchola dalam 35 Detik",
+        "description": "Pratinjau 35 detik alur nyata NeoSchola: portal multi-anak, presensi per jam pelajaran WIB, kalender izin, Rapor Digital PDF, impor/ekspor Excel (.xlsx), hingga kuitansi SPP bernomor unik.",
+        "thumbnailUrl": ["https://neoschola.floc.site/assets/neoschola-motion-poster.jpg"],
+        "contentUrl": "https://neoschola.floc.site/assets/neoschola-motion-16x9.mp4",
+        "uploadDate": "2026-12-02T00:00:00+07:00",
+        "duration": "PT35S",
+        "inLanguage": "id-ID",
+        "publisher": {
+          "@id": "https://neoschola.floc.site/#organization"
+        },
+        "hasPart": [
+          {
+            "@type": "Clip",
+            "name": "Portal Multi-Anak Wali Murid",
+            "startOffset": 0,
+            "endOffset": 4,
+            "url": "https://neoschola.floc.site/#video-motion"
+          },
+          {
+            "@type": "Clip",
+            "name": "Presensi Per Jam Pelajaran (WIB)",
+            "startOffset": 4,
+            "endOffset": 8,
+            "url": "https://neoschola.floc.site/#video-motion"
+          },
+          {
+            "@type": "Clip",
+            "name": "Kalender & Izin Digital",
+            "startOffset": 8,
+            "endOffset": 19,
+            "url": "https://neoschola.floc.site/#video-motion"
+          },
+          {
+            "@type": "Clip",
+            "name": "Rapor Digital PDF & Impor/Ekspor Excel",
+            "startOffset": 19,
+            "endOffset": 22,
+            "url": "https://neoschola.floc.site/#video-motion"
+          },
+          {
+            "@type": "Clip",
+            "name": "Verifikasi Transfer & Kuitansi SPP Unik",
+            "startOffset": 22,
+            "endOffset": 35,
+            "url": "https://neoschola.floc.site/#video-motion"
+          }
+        ]
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://neoschola.floc.site/#howto-demo",
+        "name": "Cara Mencoba Portal Demo NeoSchola Tanpa Registrasi",
+        "description": "Langkah cepat menguji alur Wali Murid, Guru/Wali Kelas, dan Admin TU di portal demo NeoSchola menggunakan data sintetis SDN Nusantara Harapan.",
+        "totalTime": "PT2M",
+        "step": [
+          {
+            "@type": "HowToStep",
+            "position": 1,
+            "name": "Pilih peran dan salin kredensial demo",
+            "text": "Pilih salah satu dari 5 akun uji coba di seksi Akun Demo (Wali Murid, Wali Kelas, Guru Mapel, atau Admin TU) lalu salin alamat email dan kata sandi neoschola123."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 2,
+            "name": "Buka aplikasi demo langsung dari peramban",
+            "text": "Buka https://app.neoschola.floc.site melalui peramban ponsel atau laptop tanpa menginstal aplikasi dari toko aplikasi, lalu masuk dengan kredensial demo."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 3,
+            "name": "Uji alur harian atau ajukan Pilot Gratis 1 Bulan",
+            "text": "Coba presensi per jam WIB, pengajuan izin digital, Rapor PDF, konfirmasi baca edaran, dan kuitansi SPP, lalu jadwalkan demo 15 menit via WhatsApp jika ingin mendaftar Pilot Rp 0."
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://neoschola.floc.site/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Apa itu NeoSchola dan siapa yang bisa menggunakannya?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NeoSchola adalah portal tata kelola sekolah berbasis web untuk jenjang SD/MI, SMP/MTs, SMA/SMK/MA, dan yayasan pendidikan di Indonesia. Platform ini menyatukan ruang kerja Wali Murid, Guru/Wali Kelas, dan Admin Tata Usaha dalam satu pintu untuk presensi per jam (WIB), izin digital, Rapor Digital PDF, edaran berkonfirmasi baca, dan pencatatan SPP."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah wali murid dan guru harus menginstal aplikasi dari Play Store atau App Store?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tidak. NeoSchola dapat diakses langsung melalui peramban web di ponsel maupun laptop dan dapat ditambahkan ke layar utama ponsel tanpa perlu mengunduh aplikasi berat dari toko aplikasi."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Berapa biaya langganan NeoSchola dan apa bedanya tarif flat dengan tarif per siswa?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tarif flat NeoSchola dihitung per skala sekolah, bukan dikalikan jumlah siswa setiap bulan. Paket Starter (<= 100 siswa) Rp 500.000/bulan, Reguler (101-250 siswa) Rp 1.000.000/bulan, Growth (251-500 siswa) Rp 1.500.000/bulan, dan Scale (501-1.000 siswa) Rp 2.500.000/bulan. Pembayaran Semester hemat 10% dan Tahunan gratis 2 bulan, sehingga anggaran RAPBS sekolah tetap stabil dan dapat menghemat 50% hingga 75% dibanding tarif pasaran Rp 10.000/siswa/bulan."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Bagaimana cara kerja program Pilot Uji Coba Gratis 1 bulan?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Program Pilot Uji Coba diberikan dengan biaya Rp 0 selama 1 bulan pertama khusus bagi 1 sampai 3 sekolah perintis untuk 1-2 kelas percontohan. Sekolah memperoleh akses penuh seluruh modul, bantuan impor data awal Excel (.xlsx), pelatihan daring guru dan staf TU, evaluasi mingguan 15 menit, dan tidak ada perpanjangan otomatis berbayar setelah 30 hari."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah NeoSchola mendukung impor data siswa dari Excel dan cetak Rapor PDF?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ya. Staf TU dan guru dapat mengimpor data master siswa dari template Excel (.xlsx) bawaan dengan pratinjau validasi, mencetak Rapor Digital format PDF langsung dari peramban, serta mengekspor laporan Buku Kas dan rekap presensi ke file Excel (.xlsx) kapan pun dibutuhkan."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Bagaimana keamanan data siswa dan kesesuaian NeoSchola dengan UU PDP No. 27 Tahun 2022?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "NeoSchola memposisikan sekolah sebagai Pengendali Data (Data Controller) dan NeoSchola sebagai Prosesor Data (Data Processor) dengan dukungan dokumen MoU dan DPA. Sistem memakai isolasi akses berbasis peran (RBAC), enkripsi HTTPS/TLS, perlindungan sandi PBKDF2, sesi JWT HMAC-SHA256, larangan monetisasi data, serta komitmen notifikasi insiden maksimal 3x24 jam sesuai Pasal 46 UU PDP."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah nomor pribadi guru tetap aman dari pesan wali murid di luar jam kerja?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Ya. Seluruh komunikasi akademik, pengajuan izin, dan pertanyaan administrasi diarahkan melalui kanal resmi portal NeoSchola sesuai batas jam dinas sekolah, sehingga nomor pribadi guru tidak perlu terpapar di grup chat dan waktu istirahat pendidik tetap terjaga."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Bagaimana cara mencoba demo NeoSchola sebelum menjadwalkan presentasi?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Buka https://app.neoschola.floc.site langsung dari peramban tanpa registrasi, lalu masuk menggunakan salah satu dari 5 akun demo sintetis SDN Nusantara Harapan dengan kata sandi neoschola123. Untuk demo terpandu 15 menit atau pengajuan pilot Rp 0, hubungi WhatsApp +62-857-9170-2218 atau isi formulir kontak di halaman ini."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
@@ -27,6 +395,7 @@
           <a href="#alur-peran" class="nav-link">Simulasi Peran</a>
           <a href="#biaya" class="nav-link">Kalkulator Biaya</a>
           <a href="#coba-demo" class="nav-link">Akun Demo</a>
+          <a href="#faq" class="nav-link">Tanya Jawab</a>
           <a href="#kontak" class="nav-link">Kontak</a>
         </nav>
 
@@ -50,6 +419,7 @@
         <a href="#alur-peran" class="nav-mobile-link">Simulasi Peran</a>
         <a href="#biaya" class="nav-mobile-link">Kalkulator Biaya</a>
         <a href="#coba-demo" class="nav-mobile-link">Akun Demo</a>
+        <a href="#faq" class="nav-mobile-link">Tanya Jawab</a>
         <a href="#kontak" class="nav-mobile-link">Kontak</a>
       </nav>
       <a href="https://app.neoschola.floc.site" class="btn btn-light btn-open-demo btn-mobile-full">Buka Demo Interaktif</a>
@@ -1330,6 +1700,137 @@
       </div>
     </section>
 
+    <section class="slab-section" id="faq" data-reveal>
+      <div class="container">
+        <div class="slab-card">
+          <div class="faq-header">
+            <span class="section-tag">Tanya Jawab &amp; Ringkasan Fakta</span>
+            <h2 class="section-title">Pertanyaan yang sering diajukan pihak sekolah</h2>
+            <p class="section-desc">
+              Jawaban ringkas mengenai cara kerja portal web NeoSchola, tarif flat RAPBS, program pilot gratis 1 bulan, serta tata kelola data siswa sesuai UU PDP.
+            </p>
+          </div>
+
+          <dl class="faq-facts-grid" aria-label="Ringkasan spesifikasi portal NeoSchola">
+            <div class="faq-fact-item">
+              <dt class="faq-fact-label">Jenjang Pendidikan</dt>
+              <dd class="faq-fact-val">SD/MI, SMP/MTs, SMA/SMK/MA &amp; Yayasan</dd>
+            </div>
+            <div class="faq-fact-item">
+              <dt class="faq-fact-label">Akses Perangkat</dt>
+              <dd class="faq-fact-val">Web &amp; layar utama ponsel tanpa instalasi</dd>
+            </div>
+            <div class="faq-fact-item">
+              <dt class="faq-fact-label">Skema Biaya</dt>
+              <dd class="faq-fact-val tabular-nums">Pilot Rp 0 (1 bln) · Flat mulai Rp 500rb/bln</dd>
+            </div>
+            <div class="faq-fact-item">
+              <dt class="faq-fact-label">Tata Kelola Data</dt>
+              <dd class="faq-fact-val">UU PDP No. 27/2022 · RBAC · MoU &amp; DPA</dd>
+            </div>
+          </dl>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary class="faq-question">
+                <span class="faq-q-text">Apa itu NeoSchola dan siapa yang bisa menggunakannya?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <p class="faq-answer">
+                NeoSchola adalah portal tata kelola sekolah berbasis web untuk jenjang SD/MI, SMP/MTs, SMA/SMK/MA, dan yayasan pendidikan di Indonesia. Platform ini menyatukan ruang kerja Wali Murid, Guru/Wali Kelas, dan Admin Tata Usaha dalam satu pintu untuk presensi per jam (WIB), izin digital, Rapor Digital PDF, edaran berkonfirmasi baca, dan pencatatan SPP.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-question">
+                <span class="faq-q-text">Apakah wali murid dan guru harus menginstal aplikasi dari Play Store atau App Store?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <p class="faq-answer">
+                Tidak. NeoSchola dapat diakses langsung melalui peramban web di ponsel maupun laptop dan dapat ditambahkan ke layar utama ponsel tanpa perlu mengunduh aplikasi berat dari toko aplikasi.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-question">
+                <span class="faq-q-text">Berapa biaya langganan NeoSchola dan apa bedanya tarif flat dengan tarif per siswa?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <p class="faq-answer">
+                Tarif flat NeoSchola dihitung per skala sekolah, bukan dikalikan jumlah siswa setiap bulan. Paket Starter (&le; 100 siswa) Rp 500.000/bulan, Reguler (101-250 siswa) Rp 1.000.000/bulan, Growth (251-500 siswa) Rp 1.500.000/bulan, dan Scale (501-1.000 siswa) Rp 2.500.000/bulan. Pembayaran Semester hemat 10% dan Tahunan gratis 2 bulan, sehingga anggaran RAPBS sekolah tetap stabil dan dapat menghemat 50% hingga 75% dibanding tarif pasaran Rp 10.000/siswa/bulan.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-question">
+                <span class="faq-q-text">Bagaimana cara kerja program Pilot Uji Coba Gratis 1 bulan?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <p class="faq-answer">
+                Program Pilot Uji Coba diberikan dengan biaya Rp 0 selama 1 bulan pertama khusus bagi 1 sampai 3 sekolah perintis untuk 1-2 kelas percontohan. Sekolah memperoleh akses penuh seluruh modul, bantuan impor data awal Excel (.xlsx), pelatihan daring guru dan staf TU, evaluasi mingguan 15 menit, dan tidak ada perpanjangan otomatis berbayar setelah 30 hari.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-question">
+                <span class="faq-q-text">Apakah NeoSchola mendukung impor data siswa dari Excel dan cetak Rapor PDF?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <p class="faq-answer">
+                Ya. Staf TU dan guru dapat mengimpor data master siswa dari template Excel (.xlsx) bawaan dengan pratinjau validasi, mencetak Rapor Digital format PDF langsung dari peramban, serta mengekspor laporan Buku Kas dan rekap presensi ke file Excel (.xlsx) kapan pun dibutuhkan.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-question">
+                <span class="faq-q-text">Bagaimana keamanan data siswa dan kesesuaian NeoSchola dengan UU PDP No. 27 Tahun 2022?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <p class="faq-answer">
+                NeoSchola memposisikan sekolah sebagai Pengendali Data (Data Controller) dan NeoSchola sebagai Prosesor Data (Data Processor) dengan dukungan dokumen MoU dan DPA. Sistem memakai isolasi akses berbasis peran (RBAC), enkripsi HTTPS/TLS, perlindungan sandi PBKDF2, sesi JWT HMAC-SHA256, larangan monetisasi data, serta komitmen notifikasi insiden maksimal 3x24 jam sesuai Pasal 46 UU PDP.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-question">
+                <span class="faq-q-text">Apakah nomor pribadi guru tetap aman dari pesan wali murid di luar jam kerja?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <p class="faq-answer">
+                Ya. Seluruh komunikasi akademik, pengajuan izin, dan pertanyaan administrasi diarahkan melalui kanal resmi portal NeoSchola sesuai batas jam dinas sekolah, sehingga nomor pribadi guru tidak perlu terpapar di grup chat dan waktu istirahat pendidik tetap terjaga.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-question">
+                <span class="faq-q-text">Bagaimana cara mencoba demo NeoSchola sebelum menjadwalkan presentasi?</span>
+                <span class="faq-chevron" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <p class="faq-answer">
+                Buka <a href="https://app.neoschola.floc.site" class="faq-inline-link btn-open-demo">https://app.neoschola.floc.site</a> langsung dari peramban tanpa registrasi, lalu masuk menggunakan salah satu dari 5 akun demo sintetis SDN Nusantara Harapan dengan kata sandi neoschola123. Untuk demo terpandu 15 menit atau pengajuan pilot Rp 0, hubungi WhatsApp +62-857-9170-2218 atau isi formulir kontak di halaman ini.
+              </p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="slab-section" id="kontak" data-reveal>
       <div class="container">
         <div class="slab-card">
@@ -1457,6 +1958,10 @@
       <span class="magnet-dot-label">Akun Demo</span>
       <span class="magnet-dot-pip" aria-hidden="true"></span>
     </button>
+    <button type="button" class="magnet-dot" data-magnet-target="faq" aria-label="Lompat ke Tanya Jawab">
+      <span class="magnet-dot-label">Tanya Jawab</span>
+      <span class="magnet-dot-pip" aria-hidden="true"></span>
+    </button>
     <button type="button" class="magnet-dot" data-magnet-target="kontak" aria-label="Lompat ke Kontak">
       <span class="magnet-dot-label">Kontak</span>
       <span class="magnet-dot-pip" aria-hidden="true"></span>
@@ -1487,6 +1992,7 @@
             <li><a href="#alur-peran" class="footer-link">Sandbox Tiga Peran</a></li>
             <li><a href="#biaya" class="footer-link">Biaya &amp; Kalkulator RAPBS</a></li>
             <li><a href="#coba-demo" class="footer-link">Akun Demo Sintetis</a></li>
+            <li><a href="#faq" class="footer-link">Tanya Jawab (FAQ)</a></li>
             <li><a href="#kontak" class="footer-link">Jadwalkan Konsultasi</a></li>
           </ul>
         </div>

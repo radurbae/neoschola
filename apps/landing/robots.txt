@@ -1,0 +1,48 @@
+# Robots policy for NeoSchola (https://neoschola.floc.site)
+# Search engines and AI answer/search crawlers are welcome to index public pages.
+
+User-agent: *
+Allow: /
+
+# Major Search & AI Answer Engine Crawlers
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://neoschola.floc.site/sitemap.xml
+
+# Machine-readable LLM context (https://llmstxt.org/)
+# Summary: https://neoschola.floc.site/llms.txt
+# Full documentation: https://neoschola.floc.site/llms-full.txt

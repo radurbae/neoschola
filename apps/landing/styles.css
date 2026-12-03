@@ -3732,6 +3732,137 @@ div[id="skema-pilot"] {
   color: var(--obsidian-muted);
 }
 
+/* Section 6b: FAQ & Fact Summary */
+.faq-header {
+  max-width: 720px;
+  margin-bottom: 24px;
+}
+
+.faq-facts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+@media (min-width: 640px) {
+  .faq-facts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .faq-facts-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.faq-fact-item {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background-color: var(--warm-canvas);
+  border: 1px solid var(--border);
+}
+
+.faq-fact-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted-fg);
+  margin-bottom: 4px;
+}
+
+.faq-fact-val {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--fg);
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.faq-item {
+  border-radius: var(--radius-lg);
+  background-color: var(--warm-canvas);
+  border: 1px solid var(--border);
+  transition: border-color 0.2s var(--ease-snappy), background-color 0.2s var(--ease-snappy);
+}
+
+.faq-item[open] {
+  background-color: var(--surface);
+  border-color: var(--control-border);
+}
+
+.faq-question {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding: 16px 20px;
+  cursor: pointer;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--fg);
+  border-radius: var(--radius-lg);
+}
+
+.faq-question::-webkit-details-marker {
+  display: none;
+}
+
+.faq-question:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.faq-chevron {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  transition: transform 0.22s var(--ease-snappy);
+}
+
+.faq-item[open] .faq-chevron {
+  transform: rotate(180deg);
+  background-color: var(--ice-blue);
+  border-color: var(--ice-blue-bar);
+  color: var(--ice-blue-text);
+}
+
+.faq-answer {
+  padding: 0 20px 18px;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--muted-fg);
+  max-width: 78ch;
+}
+
+.faq-inline-link {
+  color: var(--ice-blue-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.faq-inline-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* Section 7: Lead Form, Code Shake, Paper Plane */
 .lead-grid {
   display: grid;

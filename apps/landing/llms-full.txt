@@ -1,0 +1,139 @@
+# NeoSchola - Dokumentasi Produk & Spesifikasi Lengkap
+
+> NeoSchola adalah portal tata kelola sekolah berbasis web untuk sekolah di Indonesia (SD/MI, SMP/MTs, SMA/SMK/MA, serta yayasan pendidikan) yang menggantikan alur kerja grup chat yang tercecer dengan ruang kerja terstruktur bagi Wali Murid, Guru/Wali Kelas, dan Admin Tata Usaha (TU).
+
+- **Situs Resmi**: https://neoschola.floc.site
+- **Portal Demo Live**: https://app.neoschola.floc.site
+- **Pengembang / Pengelola**: FLOC Creative (Penanggung Jawab: Raditya Adyatma Ogya)
+- **Wilayah Layanan**: Indonesia (seluruh zona waktu, cap waktu operasional baku WIB)
+- **Kontak WhatsApp**: +62-857-9170-2218 (https://wa.me/6285791702218)
+- **Email Resmi**: floccreativeid@gmail.com
+- **Pembaruan Terakhir**: 2026-12-03
+
+---
+
+## 1. Masalah Harian Sekolah yang Diselesaikan NeoSchola
+
+Sekolah dasar dan menengah di Indonesia umumnya masih mengandalkan grup chat instan untuk urusan administrasi harian, yang memicu empat masalah berulang:
+
+1. **Izin sakit dan absensi tenggelam di grup chat**: Pesan izin orang tua tertimbun obrolan lain sebelum sempat dicatat wali kelas, sehingga rekap akhir bulan harus dicari ulang secara manual.
+2. **Surat edaran tidak terpantau pembacanya**: File PDF jadwal ujian atau pengumuman dikirim di grup tanpa data siapa wali murid yang sudah membaca dan siapa yang terlewat.
+3. **Bukti transfer SPP tersebar di galeri bendahara**: Tangkapan layar bukti bayar dikirim via pesan pribadi tanpa nomor kuitansi unik, menyulitkan rekonsiliasi buku kas dan pencarian arsip saat orang tua menanyakan pembayaran bulan lalu.
+4. **Nomor pribadi guru terpapar tanpa batas jam layanan**: Pesan administrasi dan pertanyaan tugas masuk ke nomor pribadi guru pada malam hari karena belum ada kanal resmi berbasis jam dinas.
+
+---
+
+## 2. Arsitektur Tiga Peran & Modul Fitur
+
+NeoSchola diakses langsung melalui peramban web di ponsel maupun laptop (dapat dipasang ke layar utama ponsel tanpa perlu mengunduh aplikasi berat dari toko aplikasi).
+
+### A. Peran Wali Murid (Orang Tua)
+- **Akses Multi-Anak dalam Satu Akun**: Orang tua dapat berpindah antar-anak (misalnya anak di kelas 4A dan kelas 2B) dalam satu sesi login tanpa keluar-masuk akun.
+- **Presensi Per Jam Pelajaran (WIB)**: Memantau status hadir, sakit, izin, atau alpa secara rapi per jam pelajaran beserta rekap bulanan dan roll-up harian otomatis.
+- **Izin Digital Berlampiran**: Mengajukan formulir izin sakit atau izin keluarga dengan rentang tanggal WIB dan lampiran foto surat keterangan dokter yang langsung masuk ke antrean wali kelas.
+- **Rapor Digital (PDF)**: Pratinjau dan unduh Rapor Digital berformat PDF resmi langsung dari peramban.
+- **Konfirmasi Baca Edaran**: Menekan tombol konfirmasi baca resmi untuk surat edaran sekolah agar tercatat di meja TU.
+- **Tagihan & Kuitansi SPP Bernomor Unik**: Mengirim referensi transfer bank, memantau status verifikasi TU, dan menyimpan arsip kuitansi SPP bernomor seri unik (misalnya `KW-202611-0042`) kapan saja.
+
+### B. Peran Guru & Wali Kelas / Guru Mata Pelajaran
+- **Presensi Per Jam (WIB) dengan 1-Tap Semua Hadir**: Mencatat kehadiran satu kelas dalam hitungan detik; izin sakit yang telah disetujui otomatis terisi di lembar absen tanpa input ganda, lalu ter-roll-up otomatis ke meja TU.
+- **Pengelolaan Nilai & Rapor PDF**: Mencatat nilai UH, UTS, dan UAS, mengimpor master siswa dari template Excel (`.xlsx`) bawaan, serta mencetak Rapor Digital PDF langsung dari peramban.
+- **Edaran Kelas & Batas Jam Dinas**: Menerbitkan edaran kelas lengkap dengan daftar wali murid yang sudah mengonfirmasi baca, serta melayani komunikasi orang tua pada jadwal jam kerja resmi sekolah tanpa memaparkan nomor pribadi.
+
+### C. Peran Admin Tata Usaha (TU) & Keuangan
+- **Tagihan & Kuitansi SPP Bernomor Seri Unik**: Menerbitkan tagihan SPP, mencocokkan bukti transfer dengan mutasi rekening, dan mengesahkan pembayaran untuk menerbitkan nomor kuitansi unik otomatis.
+- **Impor Master Siswa & Ekspor Buku Kas (.xlsx)**: Validasi pratinjau sebelum impor data Excel (`.xlsx`) dan ekspor laporan Buku Kas serta rekap presensi lintas kelas kapan pun dibutuhkan untuk audit atau rapat yayasan.
+- **Siaran Edaran Sekolah & Pantauan Pembaca**: Mengirim pengumuman resmi tingkat sekolah beserta pemantauan statistik wali murid yang sudah membaca.
+
+---
+
+## 3. Skema Harga Flat per Sekolah & Efisiensi RAPBS
+
+NeoSchola menerapkan **tarif flat bertingkat per sekolah**, bukan tarif per siswa yang otomatis membengkak setiap tahun ajaran baru.
+
+### Program Pilot Uji Coba (Founding School)
+- **Biaya**: Rp 0 (Gratis) selama 1 bulan pertama.
+- **Kuota**: Khusus 1 sampai 3 sekolah perintis terpilih.
+- **Cakupan**: 1-2 kelas percontohan dengan akses penuh seluruh modul NeoSchola.
+- **Fasilitas Termasuk**: Bantuan migrasi/impor data awal siswa dan tagihan dari Excel (`.xlsx`), pelatihan daring guru dan staf TU, serta sesi evaluasi mingguan sekitar 15 menit.
+- **Tanpa Jebakan Otomatis**: Tidak ada perpanjangan otomatis berbayar setelah 30 hari dan tidak ada denda jika sekolah memilih tidak melanjutkan.
+
+### Tabel Tarif Langganan Pasca-Pilot (Tarif Flat per Sekolah)
+
+| Paket | Kapasitas Siswa | Tarif Bulanan | Semester (6 Bln, Hemat 10%) | Tahunan (12 Bln, Gratis 2 Bln) | Tarif Efektif per Anak (Bulanan) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Starter | <= 100 siswa | Rp 500.000/bln | Rp 2.700.000 (Rp 450.000/bln) | Rp 5.000.000 (Rp 416.667/bln) | Mulai Rp 5.000/anak/bln (di 100 siswa) |
+| Reguler | 101 - 250 siswa | Rp 1.000.000/bln | Rp 5.400.000 (Rp 900.000/bln) | Rp 10.000.000 (Rp 833.333/bln) | Rp 4.000 - Rp 9.900/anak/bln (Rp 4.000 di 250 siswa) |
+| Growth | 251 - 500 siswa | Rp 1.500.000/bln | Rp 8.100.000 (Rp 1.350.000/bln) | Rp 15.000.000 (Rp 1.250.000/bln) | Rp 3.000 - Rp 6.000/anak/bln (Rp 3.000 di 500 siswa) |
+| Scale | 501 - 1.000 siswa | Rp 2.500.000/bln | Rp 13.500.000 (Rp 2.250.000/bln) | Rp 25.000.000 (Rp 2.083.333/bln) | Rp 2.500 - Rp 5.000/anak/bln (Rp 2.500 di 1.000 siswa; mulai Rp 2.083/anak/bln dengan Tahunan) |
+| Custom Yayasan | > 1.000 siswa | Hubungi Tim | Hubungi Tim | Hubungi Tim | Setara < Rp 2.500/anak/bln (multi-unit sekolah) |
+
+### Perbandingan terhadap Rata-rata Tarif Pasaran (Rp 10.000/siswa/bulan)
+
+| Ukuran Sekolah | Paket NeoSchola | Tarif Flat NeoSchola / Bln | Pasaran (Rp 10.000/anak) | Penghematan Bulanan | Penghematan Tahunan |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 100 siswa | Starter | Rp 500.000 | Rp 1.000.000 | Hemat Rp 500.000/bln (50%) | Rp 6.000.000/tahun |
+| 250 siswa | Reguler | Rp 1.000.000 | Rp 2.500.000 | Hemat Rp 1.500.000/bln (60%) | Rp 18.000.000/tahun |
+| 500 siswa | Growth | Rp 1.500.000 | Rp 5.000.000 | Hemat Rp 3.500.000/bln (70%) | Rp 42.000.000/tahun |
+| 1.000 siswa | Scale | Rp 2.500.000 | Rp 10.000.000 | Hemat Rp 7.500.000/bln (75%) | Rp 90.000.000/tahun |
+
+### Ketentuan Transparan Berlangganan
+- **Akun Guru & TU Tanpa Batas**: Seluruh paket mencakup seluruh modul inti multi-tenant, akun guru dan staf TU tanpa batas, backup data harian, pembaruan rutin, dan dukungan teknis WhatsApp.
+- **Toleransi Pertumbuhan +-5%**: Kenaikan jumlah siswa hingga +-5% tetap berada pada paket berjalan sampai evaluasi semester berikutnya.
+- **Layanan Opsional Terpisah**: Kuota WhatsApp Business API resmi (top-up) dan custom domain `.sch.id` tersedia terpisah sesuai kebutuhan sekolah.
+- **Tanpa Kontrak Jangka Panjang**: Seluruh ketentuan dituangkan dalam kesepakatan tertulis tanpa biaya tersembunyi.
+
+---
+
+## 4. Keamanan Data & Kepatuhan UU PDP No. 27 Tahun 2022
+
+NeoSchola menerapkan prinsip Data Protection by Design selaras dengan Undang-Undang Republik Indonesia Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP):
+
+- **Peran Hukum Jelas**: Sekolah bertindak sebagai **Pengendali Data Pribadi (Data Controller)** yang memegang hak milik penuh atas data siswa dan lembaga; NeoSchola bertindak sebagai **Prosesor Data Pribadi (Data Processor)** berdasarkan penugasan operasional sekolah. Tersedia dokumen MoU dan Perjanjian Pemrosesan Data (DPA).
+- **Isolasi Akses Berbasis Peran (RBAC)**: Wali murid hanya dapat mengakses data anak di bawah perwaliannya sendiri. Guru mengelola absensi dan evaluasi kelas binaan, sedangkan Admin TU menangani administrasi dan keuangan lintas kelas.
+- **Keamanan Teknis**: Enkripsi jaringan HTTPS/TLS, pengamanan kata sandi menggunakan fungsi derivasi kunci PBKDF2 dengan salt unik, serta otentikasi sesi JSON Web Token (JWT) bertanda tangan HMAC-SHA256.
+- **Larangan Monetisasi Data**: Data siswa, wali murid, dan staf tidak pernah dijual, disewakan, atau dibagikan kepada pihak ketiga periklanan maupun broker data.
+- **Portabilitas & Penghapusan Data**: Sekolah dapat mengekspor data operasional ke Excel (`.xlsx`) atau CSV kapan saja. Jika kerja sama berakhir, seluruh data sekolah dihapus permanen maksimal 14 hari kerja setelah instruksi tertulis.
+- **Notifikasi Insiden Keamanan**: Sesuai Pasal 46 UU PDP, pemberitahuan tertulis disampaikan maksimal 3 x 24 jam jika terjadi kegagalan pelindungan data terkonfirmasi.
+
+---
+
+## 5. Portal Demo Publik (Data Sintetis SDN Nusantara Harapan)
+
+Calon sekolah dapat mencoba langsung seluruh fitur tanpa registrasi di https://app.neoschola.floc.site menggunakan 5 akun uji coba sintetis berikut (kata sandi seluruh akun: `neoschola123`):
+
+1. **Wali Murid (2 Anak)** - Budi Santoso (Raka Pratama 4A & Nadia Putri 2B): `wali.budi@neoschola.demo`
+2. **Wali Murid (1 Anak)** - Siti Rahmawati (Dimas Mahendra 4A): `wali.siti@neoschola.demo`
+3. **Wali Kelas 4A** - Ani Wijayanti, S.Pd.: `guru.ani@neoschola.demo`
+4. **Guru Mapel PJOK (4A & 2B)** - Pak Bambang Sudarsono, S.Pd.: `guru.bambang@neoschola.demo`
+5. **Admin Tata Usaha & Keuangan** - Hendra Setiawan: `admin.tu@neoschola.demo`
+
+Catatan: Seluruh data pada portal demo adalah data sintetis dan direset berkala. Pengunjung dilarang memasukkan data pribadi nyata di lingkungan demo.
+
+---
+
+## 6. Pertanyaan yang Sering Diajukan (FAQ)
+
+### Apa itu NeoSchola dan siapa yang bisa menggunakannya?
+NeoSchola adalah portal tata kelola sekolah berbasis web untuk jenjang SD/MI, SMP/MTs, SMA/SMK/MA, dan yayasan pendidikan di Indonesia. Platform ini menyatukan ruang kerja Wali Murid, Guru/Wali Kelas, dan Admin Tata Usaha dalam satu pintu untuk presensi per jam (WIB), izin digital, Rapor Digital PDF, edaran berkonfirmasi baca, dan pencatatan SPP.
+
+### Apakah wali murid dan guru harus menginstal aplikasi dari Play Store atau App Store?
+Tidak. NeoSchola dapat diakses langsung melalui peramban web di ponsel maupun laptop dan dapat ditambahkan ke layar utama ponsel tanpa perlu mengunduh aplikasi berat dari toko aplikasi.
+
+### Berapa biaya langganan NeoSchola dan apa bedanya tarif flat dengan tarif per siswa?
+Tarif flat NeoSchola dihitung per skala sekolah, bukan dikalikan jumlah siswa setiap bulan. Paket Starter (<= 100 siswa) Rp 500.000/bulan, Reguler (101-250 siswa) Rp 1.000.000/bulan, Growth (251-500 siswa) Rp 1.500.000/bulan, dan Scale (501-1.000 siswa) Rp 2.500.000/bulan. Pembayaran Semester hemat 10% dan Tahunan gratis 2 bulan, sehingga anggaran RAPBS sekolah tetap stabil dan dapat menghemat 50% hingga 75% dibanding tarif pasaran Rp 10.000/siswa/bulan.
+
+### Bagaimana cara kerja program Pilot Uji Coba Gratis 1 bulan?
+Program Pilot Uji Coba diberikan dengan biaya Rp 0 selama 1 bulan pertama khusus bagi 1 sampai 3 sekolah perintis untuk 1-2 kelas percontohan. Sekolah memperoleh akses penuh seluruh modul, bantuan impor data awal Excel (.xlsx), pelatihan daring guru dan staf TU, evaluasi mingguan 15 menit, dan tidak ada perpanjangan otomatis berbayar setelah 30 hari.
+
+### Apakah NeoSchola mendukung impor data siswa dari Excel dan cetak Rapor PDF?
+Ya. Staf TU dan guru dapat mengimpor data master siswa dari template Excel (.xlsx) bawaan dengan pratinjau validasi, mencetak Rapor Digital format PDF langsung dari peramban, serta mengekspor laporan Buku Kas dan rekap presensi ke file Excel (.xlsx) kapan pun dibutuhkan.
+
+### Bagaimana keamanan data siswa dan kesesuaian NeoSchola dengan UU PDP No. 27 Tahun 2022?
+NeoSchola memposisikan sekolah sebagai Pengendali Data (Data Controller) dan NeoSchola sebagai Prosesor Data (Data Processor) dengan dukungan dokumen MoU dan DPA. Sistem memakai isolasi akses berbasis peran (RBAC), enkripsi HTTPS/TLS, perlindungan sandi PBKDF2, sesi JWT HMAC-SHA256, larangan monetisasi data, serta komitmen notifikasi insiden maksimal 3x24 jam sesuai Pasal 46 UU PDP.
+
+### Apakah nomor pribadi guru tetap aman dari pesan wali murid di luar jam kerja?
+Ya. Seluruh komunikasi akademik, pengajuan izin, dan pertanyaan administrasi diarahkan melalui kanal resmi portal NeoSchola sesuai batas jam dinas sekolah, sehingga nomor pribadi guru tidak perlu terpapar di grup chat dan waktu istirahat pendidik tetap terjaga.
+
+### Bagaimana cara mencoba demo NeoSchola sebelum menjadwalkan presentasi?
+Buka https://app.neoschola.floc.site langsung dari peramban tanpa registrasi, lalu masuk menggunakan salah satu dari 5 akun demo sintetis SDN Nusantara Harapan dengan kata sandi `neoschola123`. Untuk demo terpandu 15 menit atau pengajuan pilot Rp 0, hubungi WhatsApp +62-857-9170-2218 atau isi formulir di https://neoschola.floc.site/#kontak.
