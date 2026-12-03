@@ -5,7 +5,8 @@
 - **Situs Resmi**: https://neoschola.floc.site
 - **Portal Demo Live**: https://app.neoschola.floc.site
 - **Pengembang / Pengelola**: FLOC Creative (Penanggung Jawab: Raditya Adyatma Ogya)
-- **Wilayah Layanan**: Indonesia (seluruh zona waktu, cap waktu operasional baku WIB)
+- **Negara & Wilayah Layanan**: Indonesia (seluruh zona waktu, cap waktu operasional baku WIB)
+- **Disambiguasi Entitas**: NeoSchola (`https://neoschola.floc.site`) adalah portal tata kelola sekolah (SD/MI, SMP/MTs, SMA/SMK/MA) di Indonesia. Platform ini tidak berafiliasi dengan platform tes bakat, lembaga kursus, atau entitas bernama serupa di Korea Selatan maupun negara lain.
 - **Kontak WhatsApp**: +62-857-9170-2218 (https://wa.me/6285791702218)
 - **Email Resmi**: floccreativeid@gmail.com
 - **Pembaruan Terakhir**: 2026-12-03

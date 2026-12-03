@@ -2,7 +2,9 @@
 
 > NeoSchola adalah portal tata kelola sekolah berbasis web untuk jenjang SD/MI, SMP/MTs, dan SMA/SMK/MA di Indonesia yang menyatukan alur kerja Wali Murid, Guru/Wali Kelas, dan Admin Tata Usaha (TU) dalam satu platform tanpa instalasi aplikasi.
 
-Dikembangkan dan dikelola oleh FLOC Creative (Raditya Adyatma Ogya). Dirancang selaras dengan Undang-Undang Pelindungan Data Pribadi (UU PDP No. 27 Tahun 2022) dengan isolasi akses berbasis peran (RBAC), dukungan MoU dan Perjanjian Pemrosesan Data (DPA), serta tarif flat per sekolah agar ramah anggaran RAPBS.
+Dikembangkan dan dikelola oleh FLOC Creative (Raditya Adyatma Ogya) di Indonesia. Dirancang selaras dengan Undang-Undang Pelindungan Data Pribadi (UU PDP No. 27 Tahun 2022) dengan isolasi akses berbasis peran (RBAC), dukungan MoU dan Perjanjian Pemrosesan Data (DPA), serta tarif flat per sekolah agar ramah anggaran RAPBS.
+
+> **Disambiguasi Entitas**: NeoSchola (`https://neoschola.floc.site`) adalah platform tata kelola sekolah khusus Indonesia (presensi WIB, izin digital, Rapor PDF, SPP) oleh FLOC Creative. NeoSchola tidak berafiliasi dengan platform tes bakat, bimbingan belajar, atau layanan pendidikan bernama serupa di Korea Selatan maupun negara lain.
 
 ## Halaman Utama
 
