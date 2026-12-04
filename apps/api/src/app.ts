@@ -109,7 +109,7 @@ export function createApp(db: Database, options: CreateAppOptions = {}) {
   app.route("/api/academic", createAcademicRoutes(db));
   app.route("/api/announcements", createAnnouncementRoutes(db));
   app.route("/api/threads", createMessageRoutes(db));
-  app.route("/api/invoices", createInvoiceRoutes(db));
+  app.route("/api/invoices", createInvoiceRoutes(db, { now: options.now }));
   app.route("/api/notifications", createNotificationRoutes(db));
 
   return app;

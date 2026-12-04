@@ -27,6 +27,7 @@ import {
   Card,
   Badge,
   Button,
+  HoldToConfirmButton,
   Input,
   StateView,
   Avatar,
@@ -521,16 +522,17 @@ export function StaffAttendanceScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (!user) return;
       setExpandedNotesIds({});
       setSchedulesLoaded(false);
       fetchSchedules();
-    }, [fetchSchedules])
+    }, [user, fetchSchedules])
   );
 
   useEffect(() => {
-    if (!schedulesLoaded) return;
+    if (!user || !schedulesLoaded) return;
     fetchAttendance();
-  }, [schedulesLoaded, fetchAttendance]);
+  }, [user, schedulesLoaded, fetchAttendance]);
 
   const handleStatusChange = (studentId: string, status: AttendanceStatus) => {
     if (!canSubmit) return;
@@ -719,7 +721,13 @@ export function StaffAttendanceScreen() {
         month: exportMonth,
         class_id: targetClassId,
       });
-      downloadBinaryFile(bytes, filename);
+      const downloadRes = downloadBinaryFile(bytes, filename);
+      if (!downloadRes.ok) {
+        setExportError(
+          downloadRes.message || "Unduh file Excel saat ini tersedia di versi Web."
+        );
+        return;
+      }
       setExportSuccess(`File ${filename} berhasil diunduh.`);
     } catch (err: any) {
       setExportError(
@@ -1033,14 +1041,14 @@ export function StaffAttendanceScreen() {
                     }
                   />
                   {items.length > 0 && !loading && (
-                    <Button
-                      title="Semua Hadir"
-                      variant="outline"
-                      size="sm"
+                    <HoldToConfirmButton
+                      label="Semua Hadir"
+                      holdingLabel="Tahan 0,8 dtk..."
+                      confirmedLabel="Semua Ditandai Hadir"
+                      variant="primary"
+                      holdDurationMs={800}
                       disabled={!canSubmit}
-                      onPress={handleMarkAllHadir}
-                      accessibilityLabel="Tandai semua siswa hadir"
-                      leftIcon={<Ionicons name="checkmark-done" size={16} color={shadcn.foreground} />}
+                      onConfirm={handleMarkAllHadir}
                     />
                   )}
                 </View>

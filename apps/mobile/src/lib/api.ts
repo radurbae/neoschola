@@ -135,6 +135,13 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   }
 
   const effectiveToken = token || currentToken;
+  if (!effectiveToken && endpoint !== "/api/auth/login") {
+    throw new ApiClientError(
+      "Sesi Anda telah berakhir. Silakan masuk kembali.",
+      "UNAUTHORIZED",
+      401
+    );
+  }
   if (effectiveToken) {
     headers["Authorization"] = `Bearer ${effectiveToken}`;
   }
@@ -169,9 +176,14 @@ async function requestBinary(
 ): Promise<{ bytes: Uint8Array; filename: string | null }> {
   const url = buildUrl(endpoint, params);
   const headers: Record<string, string> = {};
-  if (currentToken) {
-    headers["Authorization"] = `Bearer ${currentToken}`;
+  if (!currentToken) {
+    throw new ApiClientError(
+      "Sesi Anda telah berakhir. Silakan masuk kembali.",
+      "UNAUTHORIZED",
+      401
+    );
   }
+  headers["Authorization"] = `Bearer ${currentToken}`;
 
   let response: Response;
   try {

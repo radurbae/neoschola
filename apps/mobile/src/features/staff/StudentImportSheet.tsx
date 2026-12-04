@@ -120,7 +120,13 @@ export function StudentImportSheet({
     setDownloadingTemplate(true);
     try {
       const { bytes, filename } = await api.downloadStudentImportTemplate();
-      downloadBinaryFile(bytes, filename);
+      const downloadRes = downloadBinaryFile(bytes, filename);
+      if (!downloadRes.ok) {
+        setErrorText(
+          downloadRes.message || "Unduh file Excel saat ini tersedia di versi Web."
+        );
+        return;
+      }
       setInfoText(`Template ${filename} berhasil diunduh.`);
     } catch (err: any) {
       setErrorText(
@@ -136,9 +142,13 @@ export function StudentImportSheet({
     setInfoText(null);
     setPickingFile(true);
     try {
-      const selected = await pickXlsxFileAsBase64();
-      if (!selected) return;
-      setPickedFile(selected);
+      const picked = await pickXlsxFileAsBase64();
+      if (!picked.ok) {
+        setErrorText(picked.message);
+        return;
+      }
+      if (!picked.file) return;
+      setPickedFile(picked.file);
       setPreviewResult(null);
       setCommitResult(null);
       setStep("FILE");
@@ -205,7 +215,16 @@ export function StudentImportSheet({
     setErrorText(null);
     try {
       const csv = buildCredentialsCsv(commitResult.created_guardians);
-      downloadUtf8Csv(csv, "kredensial-wali-baru-neoschola.csv");
+      const downloadRes = downloadUtf8Csv(
+        csv,
+        "kredensial-wali-baru-neoschola.csv"
+      );
+      if (!downloadRes.ok) {
+        setErrorText(
+          downloadRes.message || "Unduh file CSV saat ini tersedia di versi Web."
+        );
+        return;
+      }
       setInfoText("File kredensial wali (.csv) berhasil diunduh.");
     } catch (err: any) {
       setErrorText(err?.message || "Gagal mengunduh file kredensial CSV.");

@@ -213,6 +213,18 @@ export function createAttendanceRoutes(
       }
     }
 
+    if (month !== undefined && !MONTH_PARAM_REGEX.test(month)) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Format parameter month wajib YYYY-MM (contoh: 2026-11).",
+          },
+        },
+        400
+      );
+    }
+
     let sql = `
       SELECT a.id, a.student_id, a.class_id, a.date, a.status, a.check_in_time, a.check_out_time,
              a.notes, a.recorded_by, a.created_at, s.full_name as student_name, c.name as class_name
@@ -248,18 +260,36 @@ export function createAttendanceRoutes(
 
     const items = db.query(sql).all(...params);
     if (studentId) {
-      const session_items = db
-        .query(
-          `SELECT sa.id, sa.schedule_id, sa.student_id, sa.class_id, sa.date,
-                  sa.status, sa.notes, sa.recorded_by,
-                  sc.subject, sc.start_time, sc.end_time, sc.teacher_name
-           FROM session_attendances sa
-           JOIN schedules sc ON sa.schedule_id = sc.id
-           WHERE sa.student_id = ?
-           ORDER BY sa.date DESC, sc.start_time ASC
-           LIMIT 30`
-        )
-        .all(studentId);
+      let sessionSql = `
+        SELECT sa.id, sa.schedule_id, sa.student_id, sa.class_id, sa.date,
+               sa.status, sa.notes, sa.recorded_by,
+               sc.subject, sc.start_time, sc.end_time, sc.teacher_name
+        FROM session_attendances sa
+        JOIN schedules sc ON sa.schedule_id = sc.id
+        WHERE sa.student_id = ?
+      `;
+      const sessionParams: any[] = [studentId];
+
+      if (month) {
+        sessionSql += " AND strftime('%Y-%m', sa.date) = ?";
+        sessionParams.push(month);
+      }
+      if (from) {
+        sessionSql += " AND sa.date >= ?";
+        sessionParams.push(from);
+      }
+      if (to) {
+        sessionSql += " AND sa.date <= ?";
+        sessionParams.push(to);
+      }
+
+      sessionSql += " ORDER BY sa.date DESC, sc.start_time ASC";
+
+      if (!month && !from && !to) {
+        sessionSql += " LIMIT 100";
+      }
+
+      const session_items = db.query(sessionSql).all(...sessionParams);
       return c.json({ items, session_items });
     }
     return c.json({ items });
@@ -463,6 +493,33 @@ export function createAttendanceRoutes(
     }
 
     const targetClassId = authorizedSchedule.class_id;
+
+    // Validasi atomik: seluruh student_id harus siswa aktif di kelas jadwal terkait
+    const requestedStudentIds = Array.from(
+      new Set(attendances.map((item) => item.student_id))
+    );
+    if (requestedStudentIds.length > 0) {
+      const placeholders = requestedStudentIds.map(() => "?").join(", ");
+      const validStudents = db
+        .query(
+          `SELECT id FROM students WHERE class_id = ? AND is_active = 1 AND id IN (${placeholders})`
+        )
+        .all(targetClassId, ...requestedStudentIds) as { id: string }[];
+      const validSet = new Set(validStudents.map((s) => s.id));
+      const unauthorizedIds = requestedStudentIds.filter((id) => !validSet.has(id));
+      if (unauthorizedIds.length > 0) {
+        return c.json(
+          {
+            error: {
+              code: "FORBIDDEN_STUDENT_ACCESS",
+              message:
+                "Terdapat siswa di luar kelas jadwal pelajaran ini atau siswa tidak aktif.",
+            },
+          },
+          403
+        );
+      }
+    }
 
     const upsertDailyStmt = db.prepare(`
       INSERT INTO attendances (id, student_id, class_id, date, status, notes, recorded_by, created_at)

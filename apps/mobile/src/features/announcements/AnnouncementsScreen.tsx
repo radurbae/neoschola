@@ -23,6 +23,7 @@ import {
   FadeSlideView,
   StaggerItem,
   headingAria,
+  AckConfirmButton,
 } from "../../components/ui";
 import type { BadgeVariant } from "../../components/ui";
 import { useAuth } from "../../store/auth";
@@ -755,19 +756,11 @@ export function AnnouncementsScreen() {
 
             <View style={styles.sheetActionContainer}>
               {ackError && !activeAnnouncement.is_read && (
-                <Button
-                  title="Tandai Sudah Dibaca"
-                  variant="default"
+                <AckConfirmButton
+                  label="Tandai Sudah Dibaca"
+                  acknowledged={Boolean(activeAnnouncement.is_read)}
                   loading={acknowledging}
                   onPress={() => handleRetryAcknowledge(activeAnnouncement)}
-                  leftIcon={
-                    <Ionicons
-                      name="checkmark-circle-outline"
-                      size={20}
-                      color={shadcn.primaryForeground}
-                    />
-                  }
-                  accessibilityLabel="Tandai pengumuman sudah dibaca"
                 />
               )}
 

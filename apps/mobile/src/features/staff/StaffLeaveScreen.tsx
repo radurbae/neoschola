@@ -13,6 +13,7 @@ import {
   LeaveRequest,
   LeaveStatus,
   LeaveType,
+  isAllowedHttpUrl,
 } from "@neoschola/shared";
 import { useRouter } from "expo-router";
 import {
@@ -20,6 +21,7 @@ import {
   Chip,
   Badge,
   Button,
+  StepTrack,
   Input,
   Label,
   StateView,
@@ -42,6 +44,7 @@ import {
   spacing,
   touchTarget,
   typography,
+  shapes,
 } from "../../theme/tokens";
 
 type LeaveFilter = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
@@ -132,8 +135,9 @@ export function StaffLeaveScreen() {
   }, []);
 
   useEffect(() => {
+    if (!user) return;
     fetchLeaveRequests();
-  }, [fetchLeaveRequests]);
+  }, [user, fetchLeaveRequests]);
 
   const handleQuickApprove = async (request: LeaveRequest) => {
     if (approvingId || submittingReject) return;
@@ -200,6 +204,14 @@ export function StaffLeaveScreen() {
   };
 
   const handleOpenAttachment = (url: string) => {
+    if (!isAllowedHttpUrl(url)) {
+      setFeedbackBanner({
+        variant: "warning",
+        title: "Lampiran",
+        description: "Tautan lampiran tidak valid (wajib http:// atau https://).",
+      });
+      return;
+    }
     Linking.openURL(url).catch(() => {
       setFeedbackBanner({
         variant: "warning",
@@ -524,6 +536,27 @@ export function StaffLeaveScreen() {
                       isTablet && styles.requestCardTablet,
                     ]}
                   >
+                    <StepTrack
+                      steps={[
+                        { label: "Diajukan" },
+                        { label: "Ditinjau" },
+                        {
+                          label:
+                            request.status === LeaveStatus.REJECTED
+                              ? "Ditolak"
+                              : "Disetujui",
+                        },
+                      ]}
+                      currentStep={isPending ? 1 : 2}
+                      tone={
+                        isPending
+                          ? "warning"
+                          : request.status === LeaveStatus.REJECTED
+                            ? "danger"
+                            : "success"
+                      }
+                      style={{ marginBottom: 12 }}
+                    />
                     {/* Header Siswa + Kelas + Jenis Izin */}
                     <View style={styles.cardHeaderRow}>
                       <View style={styles.studentIdentityCol}>
@@ -868,7 +901,7 @@ const styles = StyleSheet.create({
   queueDot: {
     width: 7,
     height: 7,
-    borderRadius: 4,
+    borderRadius: shapes.micro,
   },
   queuePillText: {
     fontSize: typography.size.xs,
@@ -931,7 +964,7 @@ const styles = StyleSheet.create({
     minWidth: 104,
   },
   requestsList: {
-    gap: spacing.md,
+    gap: spacing.lg,
   },
   requestsGridTablet: {
     flexDirection: "row",
@@ -951,7 +984,7 @@ const styles = StyleSheet.create({
   requestCardSettled: {
     borderRadius: radius.xxl,
     padding: spacing.lg,
-    backgroundColor: "#FAFAFA",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: shadcn.border,
     minWidth: 0,

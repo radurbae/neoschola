@@ -22,6 +22,7 @@ import {
   SpringPressable,
   StaggerItem,
   headingAria,
+  ShakeView,
 } from "../src/components/ui";
 import { NeoScholaLogo } from "../src/components/NeoScholaLogo";
 import { useAuth } from "../src/store/auth";
@@ -49,48 +50,53 @@ interface DemoAccount {
   description: string;
 }
 
-const DEMO_ACCOUNTS: DemoAccount[] = [
-  {
-    role: Role.GUARDIAN,
-    name: "Budi Santoso",
-    roleTitle: "Wali Murid (2 Anak: Raka 4A dan Nadia 2B)",
-    roleBadge: "Wali Murid",
-    email: "wali.budi@neoschola.demo",
-    description: "Memantau presensi, SPP, dan pengumuman untuk 2 siswa.",
-  },
-  {
-    role: Role.GUARDIAN,
-    name: "Siti Rahmawati",
-    roleTitle: "Wali Murid (1 Anak: Dimas 4A)",
-    roleBadge: "Wali Murid",
-    email: "wali.siti@neoschola.demo",
-    description: "Memantau presensi harian Dimas di kelas 4A.",
-  },
-  {
-    role: Role.TEACHER,
-    name: "Ibu Ani Wijayanti, S.Pd.",
-    roleTitle: "Wali Kelas 4A",
-    roleBadge: "Wali Kelas",
-    email: "guru.ani@neoschola.demo",
-    description: "Input presensi massal, review izin, dan buat pengumuman.",
-  },
-  {
-    role: Role.TEACHER,
-    name: "Pak Bambang Sudarsono, S.Pd.",
-    roleTitle: "Guru Mapel PJOK (Kelas 4A & 2B)",
-    roleBadge: "Guru Mapel",
-    email: "guru.bambang@neoschola.demo",
-    description: "Presensi per jam pelajaran PJOK lintas kelas 4A dan 2B.",
-  },
-  {
-    role: Role.ADMIN,
-    name: "Pak Hendra Setiawan",
-    roleTitle: "Admin Tata Usaha",
-    roleBadge: "Admin TU",
-    email: "admin.tu@neoschola.demo",
-    description: "Verifikasi pembayaran SPP dan kelola tagihan sekolah.",
-  },
-];
+const IS_DEMO_MODE = process.env.EXPO_PUBLIC_DEMO_MODE === "true";
+
+const DEMO_ACCOUNTS: DemoAccount[] =
+  process.env.EXPO_PUBLIC_DEMO_MODE === "true"
+    ? [
+      {
+        role: Role.GUARDIAN,
+        name: "Budi Santoso",
+        roleTitle: "Wali Murid (2 Anak: Raka 4A dan Nadia 2B)",
+        roleBadge: "Wali Murid",
+        email: "wali.budi@neoschola.demo",
+        description: "Memantau presensi, SPP, dan pengumuman untuk 2 siswa.",
+      },
+      {
+        role: Role.GUARDIAN,
+        name: "Siti Rahmawati",
+        roleTitle: "Wali Murid (1 Anak: Dimas 4A)",
+        roleBadge: "Wali Murid",
+        email: "wali.siti@neoschola.demo",
+        description: "Memantau presensi harian Dimas di kelas 4A.",
+      },
+      {
+        role: Role.TEACHER,
+        name: "Ibu Ani Wijayanti, S.Pd.",
+        roleTitle: "Wali Kelas 4A",
+        roleBadge: "Wali Kelas",
+        email: "guru.ani@neoschola.demo",
+        description: "Input presensi massal, review izin, dan buat pengumuman.",
+      },
+      {
+        role: Role.TEACHER,
+        name: "Pak Bambang Sudarsono, S.Pd.",
+        roleTitle: "Guru Mapel PJOK (Kelas 4A & 2B)",
+        roleBadge: "Guru Mapel",
+        email: "guru.bambang@neoschola.demo",
+        description: "Presensi per jam pelajaran PJOK lintas kelas 4A dan 2B.",
+      },
+      {
+        role: Role.ADMIN,
+        name: "Pak Hendra Setiawan",
+        roleTitle: "Admin Tata Usaha",
+        roleBadge: "Admin TU",
+        email: "admin.tu@neoschola.demo",
+        description: "Verifikasi pembayaran SPP dan kelola tagihan sekolah.",
+      },
+    ]
+  : [];
 
 const EDITORIAL_POINTS = [
   {
@@ -110,10 +116,8 @@ const EDITORIAL_POINTS = [
   },
 ];
 
-const DEFAULT_DEMO_PASSWORD = "neoschola123";
-const IS_DEMO_MODE =
-  (typeof process !== "undefined" ? process.env?.EXPO_PUBLIC_DEMO_MODE : undefined) !==
-  "false";
+const DEFAULT_DEMO_PASSWORD =
+  process.env.EXPO_PUBLIC_DEMO_MODE === "true" ? "neoschola123" : "";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -129,6 +133,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
 
   const handleLogin = async (loginEmail?: string, loginPassword?: string) => {
     const targetEmail = (loginEmail ?? email).trim();
@@ -136,10 +141,12 @@ export default function LoginScreen() {
 
     if (!targetEmail) {
       setErrorMessage("Silakan masukkan alamat email Anda.");
+      setShakeKey((key) => key + 1);
       return;
     }
     if (!targetPassword) {
       setErrorMessage("Silakan masukkan kata sandi Anda.");
+      setShakeKey((key) => key + 1);
       return;
     }
 
@@ -152,11 +159,12 @@ export default function LoginScreen() {
         err?.message ||
         "Gagal masuk ke sistem. Pastikan email dan kata sandi Anda benar.";
       setErrorMessage(msg);
+      setShakeKey((key) => key + 1);
     }
   };
 
   const handleQuickLogin = (demoEmail: string) => {
-    if (!IS_DEMO_MODE) return;
+    if (!IS_DEMO_MODE || !DEFAULT_DEMO_PASSWORD) return;
     setEmail(demoEmail);
     setPassword(DEFAULT_DEMO_PASSWORD);
     handleLogin(demoEmail, DEFAULT_DEMO_PASSWORD);
@@ -200,11 +208,13 @@ export default function LoginScreen() {
           </View>
 
           {Boolean(errorMessage) && (
-            <Alert
-              variant="destructive"
-              description={errorMessage!}
-              style={styles.alertSpacing}
-            />
+            <ShakeView triggerKey={shakeKey}>
+              <Alert
+                variant="destructive"
+                description={errorMessage!}
+                style={styles.alertSpacing}
+              />
+            </ShakeView>
           )}
 
           <View style={styles.fieldGroup}>

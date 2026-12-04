@@ -177,8 +177,9 @@ export function StaffAnnouncementsScreen() {
   }, []);
 
   useEffect(() => {
+    if (!user) return;
     fetchAnnouncements();
-  }, [fetchAnnouncements]);
+  }, [user, fetchAnnouncements]);
 
   useEffect(() => {
     if (!selectedAnnouncement) {

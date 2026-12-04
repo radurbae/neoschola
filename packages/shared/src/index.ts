@@ -475,14 +475,48 @@ export interface BulkAttendanceResponse {
   absent_contacts: AbsentStudentContact[];
 }
 
+// Validation Helpers
+export function isValidCalendarDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+export function isAllowedHttpUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 // Leave Requests
 export const CreateLeaveRequestSchema = z.object({
   student_id: z.string(),
   leave_type: LeaveTypeSchema,
-  start_date: z.string(),
-  end_date: z.string(),
+  start_date: z
+    .string()
+    .refine(isValidCalendarDate, "Tanggal mulai harus format YYYY-MM-DD yang valid"),
+  end_date: z
+    .string()
+    .refine(isValidCalendarDate, "Tanggal selesai harus format YYYY-MM-DD yang valid"),
   reason: z.string().min(3, "Alasan izin minimal 3 karakter"),
-  attachment_url: z.string().nullable().optional(),
+  attachment_url: z
+    .string()
+    .nullable()
+    .optional()
+    .refine(
+      (val) => !val || !val.trim() || isAllowedHttpUrl(val),
+      "URL lampiran hanya mendukung protokol http:// atau https://"
+    ),
 });
 export type CreateLeaveRequest = z.infer<typeof CreateLeaveRequestSchema>;
 
@@ -568,7 +602,14 @@ export const SubmitPaymentRequestSchema = z
     payment_method: z.string().optional(),
     payment_ref: z.string().optional(),
     proof_note: z.string().optional(),
-    payment_proof_url: z.string().nullable().optional(),
+    payment_proof_url: z
+      .string()
+      .nullable()
+      .optional()
+      .refine(
+        (val) => !val || !val.trim() || isAllowedHttpUrl(val),
+        "URL bukti pembayaran hanya mendukung protokol http:// atau https://"
+      ),
   })
   .refine(
     (data) =>

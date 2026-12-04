@@ -52,6 +52,7 @@ import {
   radius,
   typography,
   touchTarget,
+  shapes,
 } from "../../theme/tokens";
 
 const PERIODS: PeriodOption[] = [
@@ -1343,7 +1344,7 @@ const styles = StyleSheet.create({
   notificationDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: shapes.micro,
     backgroundColor: shadcn.destructive,
     position: "absolute",
     top: 10,
@@ -1637,7 +1638,7 @@ const styles = StyleSheet.create({
   },
   desktopInnerCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: shapes.inset,
     paddingHorizontal: 14,
     ...(Platform.OS === "web"
       ? ({
@@ -1647,7 +1648,7 @@ const styles = StyleSheet.create({
   },
   desktopScheduleInnerCard: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: shapes.inset,
     paddingHorizontal: 12,
     paddingVertical: 2,
     ...(Platform.OS === "web"
@@ -1695,7 +1696,7 @@ const styles = StyleSheet.create({
   streakSquare: {
     width: 24,
     height: 24,
-    borderRadius: 7,
+    borderRadius: shapes.badge,
   },
   streakPointLabel: {
     fontSize: 12,

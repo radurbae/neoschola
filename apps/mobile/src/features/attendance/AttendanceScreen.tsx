@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   RefreshControl,
   ScrollView,
   useWindowDimensions,
+  ActivityIndicator,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -33,6 +34,7 @@ import {
   SpringPressable,
   FadeSlideView,
   StaggerItem,
+  StepTrack,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
@@ -45,6 +47,7 @@ import {
   radius,
   typography,
   touchTarget,
+  shapes,
 } from "../../theme/tokens";
 
 const HARI_ID = [
@@ -174,6 +177,205 @@ function formatTodayStatusLabel(
   }
 }
 
+const KALENDER_HARI_SINGKAT = [
+  "Sen",
+  "Sel",
+  "Rab",
+  "Kam",
+  "Jum",
+  "Sab",
+  "Min",
+] as const;
+
+const SESSION_ROLLUP_PRIORITY: Record<AttendanceStatus, number> = {
+  ALPA: 0,
+  SAKIT: 1,
+  IZIN: 2,
+  HADIR: 3,
+};
+
+interface CalendarCell {
+  dateStr: string;
+  day: number;
+  isWeekend: boolean;
+}
+
+interface MergedDayAttendance {
+  date: string;
+  status: AttendanceStatus;
+  dailyRecord: Attendance | null;
+  sessions: SessionAttendanceRecord[];
+}
+
+function shiftMonthStr(monthStr: string, delta: number): string {
+  const year = Number(monthStr.slice(0, 4));
+  const monthIdx = Number(monthStr.slice(5, 7)) - 1;
+  const shifted = new Date(Date.UTC(year, monthIdx + delta, 1));
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
+
+function formatMonthLabel(monthStr: string): string {
+  const year = Number(monthStr.slice(0, 4));
+  const monthIdx = Number(monthStr.slice(5, 7)) - 1;
+  const name = BULAN_LENGKAP_ID[monthIdx] || monthStr;
+  return `${name} ${year}`;
+}
+
+function isWeekendDateStr(dateStr: string): boolean {
+  const year = Number(dateStr.slice(0, 4));
+  const monthIdx = Number(dateStr.slice(5, 7)) - 1;
+  const day = Number(dateStr.slice(8, 10));
+  const utcDay = new Date(Date.UTC(year, monthIdx, day)).getUTCDay();
+  return utcDay === 0 || utcDay === 6;
+}
+
+function buildMonthWeeks(monthStr: string): Array<Array<CalendarCell | null>> {
+  const year = Number(monthStr.slice(0, 4));
+  const monthIdx = Number(monthStr.slice(5, 7)) - 1;
+  const firstDay = new Date(Date.UTC(year, monthIdx, 1));
+  const leadingEmpty = (firstDay.getUTCDay() + 6) % 7;
+  const daysInMonth = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
+
+  const flat: Array<CalendarCell | null> = Array.from(
+    { length: leadingEmpty },
+    () => null
+  );
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${monthStr}-${String(day).padStart(2, "0")}`;
+    const utcDay = new Date(Date.UTC(year, monthIdx, day)).getUTCDay();
+    flat.push({ dateStr, day, isWeekend: utcDay === 0 || utcDay === 6 });
+  }
+  while (flat.length % 7 !== 0) {
+    flat.push(null);
+  }
+
+  const weeks: Array<Array<CalendarCell | null>> = [];
+  for (let i = 0; i < flat.length; i += 7) {
+    weeks.push(flat.slice(i, i + 7));
+  }
+  return weeks;
+}
+
+function buildDayAttendanceMap(
+  attendanceList: Attendance[],
+  sessionItems: SessionAttendanceRecord[]
+): Map<string, MergedDayAttendance> {
+  const dailyByDate = new Map<string, Attendance>();
+  for (const item of attendanceList) {
+    const dateKey = item.date.slice(0, 10);
+    if (!dailyByDate.has(dateKey)) {
+      dailyByDate.set(dateKey, item);
+    }
+  }
+
+  const sessionsByDate = new Map<string, SessionAttendanceRecord[]>();
+  for (const si of sessionItems) {
+    const dateKey = si.date.slice(0, 10);
+    const existing = sessionsByDate.get(dateKey);
+    if (existing) {
+      existing.push(si);
+    } else {
+      sessionsByDate.set(dateKey, [si]);
+    }
+  }
+
+  const allDates = new Set<string>([
+    ...dailyByDate.keys(),
+    ...sessionsByDate.keys(),
+  ]);
+  const merged = new Map<string, MergedDayAttendance>();
+
+  for (const dateKey of allDates) {
+    const dailyRecord = dailyByDate.get(dateKey) ?? null;
+    const sessions = (sessionsByDate.get(dateKey) ?? [])
+      .slice()
+      .sort((a, b) => a.start_time.localeCompare(b.start_time));
+
+    const status = dailyRecord
+      ? dailyRecord.status
+      : sessions.reduce<AttendanceStatus>(
+          (acc, cur) =>
+            SESSION_ROLLUP_PRIORITY[cur.status] < SESSION_ROLLUP_PRIORITY[acc]
+              ? cur.status
+              : acc,
+          sessions[0].status
+        );
+
+    merged.set(dateKey, { date: dateKey, status, dailyRecord, sessions });
+  }
+
+  return merged;
+}
+
+function findLatestMatchingDate(
+  dayMap: Map<string, MergedDayAttendance>,
+  status: AttendanceStatus
+): string | null {
+  let latest: string | null = null;
+  for (const [dateKey, entry] of dayMap.entries()) {
+    if (entry.status === status && (!latest || dateKey > latest)) {
+      latest = dateKey;
+    }
+  }
+  return latest;
+}
+
+function pickInitialSelectedDate(
+  monthStr: string,
+  dayMap: Map<string, MergedDayAttendance>,
+  todayWib: string,
+  statusFilter: "ALL" | AttendanceStatus
+): string {
+  const currentMonthWib = todayWib.slice(0, 7);
+  let chosen: string;
+  if (monthStr === currentMonthWib && dayMap.has(todayWib)) {
+    chosen = todayWib;
+  } else if (dayMap.size > 0) {
+    let latest = "";
+    for (const dateKey of dayMap.keys()) {
+      if (dateKey > latest) latest = dateKey;
+    }
+    chosen = latest;
+  } else {
+    chosen = monthStr === currentMonthWib ? todayWib : `${monthStr}-01`;
+  }
+
+  if (statusFilter !== "ALL" && dayMap.get(chosen)?.status !== statusFilter) {
+    const matched = findLatestMatchingDate(dayMap, statusFilter);
+    if (matched) return matched;
+  }
+  return chosen;
+}
+
+function getStatusVisual(status: AttendanceStatus | null): {
+  label: string;
+  bg: string;
+  text: string;
+} {
+  switch (status) {
+    case AttendanceStatus.HADIR:
+      return { label: "Hadir", bg: bento.mint, text: bento.mintText };
+    case AttendanceStatus.SAKIT:
+      return { label: "Sakit", bg: bento.butter, text: bento.butterText };
+    case AttendanceStatus.IZIN:
+      return { label: "Izin", bg: bento.iceBlue, text: bento.iceBlueText };
+    case AttendanceStatus.ALPA:
+      return {
+        label: "Alpa",
+        bg: shadcn.status.danger.bg,
+        text: shadcn.status.danger.text,
+      };
+    default:
+      return {
+        label: "Belum Tercatat",
+        bg: bento.pillSurface,
+        text: bento.pastelMutedText,
+      };
+  }
+}
+
 export default function AttendanceScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -192,14 +394,21 @@ export default function AttendanceScreen() {
   const [sessionItems, setSessionItems] = useState<SessionAttendanceRecord[]>([]);
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [monthLoading, setMonthLoading] = useState<boolean>(false);
+  const [monthError, setMonthError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [childSheetOpen, setChildSheetOpen] = useState<boolean>(false);
 
+  const initialWibToday = getWibTodayDateStr();
+  const initialWibMonth = initialWibToday.slice(0, 7);
+  const [selectedMonth, setSelectedMonth] = useState<string>(initialWibMonth);
+  const [selectedDate, setSelectedDate] = useState<string>(initialWibToday);
+  const [statusFilter, setStatusFilter] = useState<"ALL" | AttendanceStatus>("ALL");
+
   // Modal Sheet State & Form
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [leaveType, setLeaveType] = useState<"SAKIT" | "IZIN">(LeaveType.SAKIT);
-  const initialWibToday = getWibTodayDateStr();
   const [startDate, setStartDate] = useState<string>(initialWibToday);
   const [endDate, setEndDate] = useState<string>(initialWibToday);
   const [reason, setReason] = useState<string>("");
@@ -209,57 +418,143 @@ export default function AttendanceScreen() {
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<"RIWAYAT" | "IZIN">("RIWAYAT");
 
-  const fetchData = useCallback(
+  const studentReqIdRef = useRef(0);
+  const monthReqIdRef = useRef(0);
+  const statusFilterRef = useRef(statusFilter);
+  statusFilterRef.current = statusFilter;
+
+  const fetchStudentContext = useCallback(
     async (isRefresh = false) => {
       if (!activeStudent?.id) {
         setLoading(false);
-        setRefreshing(false);
         return;
       }
 
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
+      const reqId = ++studentReqIdRef.current;
+      if (!isRefresh) {
         setLoading(true);
       }
       setErrorMessage(null);
 
       try {
-        const [dashRes, attRes, leaveRes] = await Promise.all([
+        const [dashRes, leaveRes] = await Promise.all([
           api.getStudentDashboard(activeStudent.id),
-          api.getAttendance({ student_id: activeStudent.id }),
           api.getLeaveRequests({ student_id: activeStudent.id }),
         ]);
+        if (reqId !== studentReqIdRef.current) return;
 
         setDashboardData(dashRes);
-        setAttendanceList(attRes.items || []);
-        setSessionItems(attRes.session_items || []);
         setLeaveRequests(leaveRes.items || []);
       } catch (err: any) {
+        if (reqId !== studentReqIdRef.current) return;
         setErrorMessage(
           err?.message ||
             "Gagal memuat data presensi. Periksa koneksi internet Anda."
         );
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (reqId === studentReqIdRef.current) {
+          setLoading(false);
+        }
       }
     },
     [activeStudent?.id]
   );
 
+  const fetchMonthAttendance = useCallback(
+    async (opts?: { preserveSelection?: boolean }) => {
+      if (!activeStudent?.id) {
+        setAttendanceList([]);
+        setSessionItems([]);
+        setMonthLoading(false);
+        return;
+      }
+
+      const reqId = ++monthReqIdRef.current;
+      if (!opts?.preserveSelection) {
+        setAttendanceList([]);
+        setSessionItems([]);
+        setSelectedDate((prev) =>
+          prev.startsWith(`${selectedMonth}-`)
+            ? prev
+            : selectedMonth === getWibTodayDateStr().slice(0, 7)
+            ? getWibTodayDateStr()
+            : `${selectedMonth}-01`
+        );
+      }
+      setMonthLoading(true);
+      setMonthError(null);
+
+      try {
+        const attRes = await api.getAttendance({
+          student_id: activeStudent.id,
+          month: selectedMonth,
+        });
+        if (reqId !== monthReqIdRef.current) return;
+
+        const nextItems = attRes.items || [];
+        const nextSessions = attRes.session_items || [];
+        setAttendanceList(nextItems);
+        setSessionItems(nextSessions);
+
+        if (!opts?.preserveSelection) {
+          const nextMap = buildDayAttendanceMap(nextItems, nextSessions);
+          const nextSelected = pickInitialSelectedDate(
+            selectedMonth,
+            nextMap,
+            getWibTodayDateStr(),
+            statusFilterRef.current
+          );
+          setSelectedDate(nextSelected);
+        }
+      } catch (err: any) {
+        if (reqId !== monthReqIdRef.current) return;
+        setMonthError(
+          err?.message || "Gagal memuat riwayat presensi bulan ini."
+        );
+      } finally {
+        if (reqId === monthReqIdRef.current) {
+          setMonthLoading(false);
+        }
+      }
+    },
+    [activeStudent?.id, selectedMonth]
+  );
+
+  const handleRefresh = useCallback(async () => {
+    if (!activeStudent?.id) return;
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        fetchStudentContext(true),
+        fetchMonthAttendance({ preserveSelection: true }),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [activeStudent?.id, fetchStudentContext, fetchMonthAttendance]);
+
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    setStatusFilter("ALL");
+    setAttendanceList([]);
+    setSessionItems([]);
+    fetchStudentContext(false);
+  }, [fetchStudentContext]);
+
+  useEffect(() => {
+    fetchMonthAttendance({ preserveSelection: false });
+  }, [fetchMonthAttendance]);
 
   const { openLeave } = useLocalSearchParams<{ openLeave?: string }>();
   const openLeaveHandledRef = useRef(false);
 
-  const handleOpenModal = useCallback(() => {
-    const todayWib = getWibTodayDateStr();
+  const handleOpenModal = useCallback((prefillDate?: string) => {
+    const targetDate =
+      typeof prefillDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(prefillDate)
+        ? prefillDate
+        : getWibTodayDateStr();
     setLeaveType(LeaveType.SAKIT);
-    setStartDate(todayWib);
-    setEndDate(todayWib);
+    setStartDate(targetDate);
+    setEndDate(targetDate);
     setReason("");
     setAttachmentUrl("");
     setFormErrors({});
@@ -333,7 +628,7 @@ export default function AttendanceScreen() {
         setSuccessBanner(null);
       }, 5000);
 
-      await fetchData(true);
+      await handleRefresh();
     } catch (err: any) {
       setFormErrors({
         general:
@@ -345,24 +640,70 @@ export default function AttendanceScreen() {
     }
   };
 
-  const summary = dashboardData?.attendance_summary || {
-    hadir: attendanceList.filter((a) => a.status === AttendanceStatus.HADIR)
-      .length,
-    sakit: attendanceList.filter((a) => a.status === AttendanceStatus.SAKIT)
-      .length,
-    izin: attendanceList.filter((a) => a.status === AttendanceStatus.IZIN)
-      .length,
-    alpa: attendanceList.filter((a) => a.status === AttendanceStatus.ALPA)
-      .length,
-    percentage:
-      attendanceList.length > 0
-        ? Math.round(
-            (attendanceList.filter((a) => a.status === AttendanceStatus.HADIR)
-              .length /
-              attendanceList.length) *
-              100
-          )
-        : 100,
+  const dayMap = useMemo(
+    () => buildDayAttendanceMap(attendanceList, sessionItems),
+    [attendanceList, sessionItems]
+  );
+
+  const monthWeeks = useMemo(
+    () => buildMonthWeeks(selectedMonth),
+    [selectedMonth]
+  );
+
+  const summary = useMemo(() => {
+    let hadir = 0;
+    let sakit = 0;
+    let izin = 0;
+    let alpa = 0;
+
+    for (const day of dayMap.values()) {
+      switch (day.status) {
+        case AttendanceStatus.HADIR:
+          hadir += 1;
+          break;
+        case AttendanceStatus.SAKIT:
+          sakit += 1;
+          break;
+        case AttendanceStatus.IZIN:
+          izin += 1;
+          break;
+        case AttendanceStatus.ALPA:
+          alpa += 1;
+          break;
+      }
+    }
+
+    const total = hadir + sakit + izin + alpa;
+    return {
+      hadir,
+      sakit,
+      izin,
+      alpa,
+      total,
+      percentage: total > 0 ? Math.round((hadir / total) * 100) : null,
+    };
+  }, [dayMap]);
+
+  const todayWib = getWibTodayDateStr();
+  const currentMonthWib = todayWib.slice(0, 7);
+  const selectedMonthLabel = formatMonthLabel(selectedMonth);
+  const selectedDayRecord = dayMap.get(selectedDate) ?? null;
+  const selectedDayLeaves = useMemo(
+    () =>
+      leaveRequests.filter(
+        (lr) => lr.start_date <= selectedDate && lr.end_date >= selectedDate
+      ),
+    [leaveRequests, selectedDate]
+  );
+
+  const handleSelectStatusFilter = (nextFilter: "ALL" | AttendanceStatus) => {
+    setStatusFilter(nextFilter);
+    if (nextFilter !== "ALL" && dayMap.get(selectedDate)?.status !== nextFilter) {
+      const matched = findLatestMatchingDate(dayMap, nextFilter);
+      if (matched) {
+        setSelectedDate(matched);
+      }
+    }
   };
 
   const pendingLeaves = leaveRequests.filter(
@@ -430,7 +771,7 @@ export default function AttendanceScreen() {
 
   const renderLeaveActionButton = () => (
     <SpringPressable
-      onPress={handleOpenModal}
+      onPress={() => handleOpenModal()}
       disabled={!activeStudent}
       style={[
         styles.headerCtaButton,
@@ -443,6 +784,39 @@ export default function AttendanceScreen() {
       <Text style={styles.headerCtaText}>Ajukan Izin</Text>
     </SpringPressable>
   );
+
+  const isNextMonthDisabled = selectedMonth >= currentMonthWib;
+  const selectedDayVisual = getStatusVisual(selectedDayRecord?.status ?? null);
+  const selectedIsToday = selectedDate === todayWib;
+  const selectedIsWeekend = isWeekendDateStr(selectedDate);
+  const hasBlockingLeave = selectedDayLeaves.some(
+    (lr) =>
+      lr.status === LeaveStatus.PENDING || lr.status === LeaveStatus.APPROVED
+  );
+  const canQuickRequestLeave =
+    !hasBlockingLeave &&
+    (selectedDayRecord?.status === AttendanceStatus.ALPA ||
+      (!selectedDayRecord && !selectedIsWeekend && selectedDate <= todayWib));
+
+  const filterOptions: Array<{
+    value: "ALL" | AttendanceStatus;
+    label: string;
+    count: number;
+  }> = [
+    { value: "ALL", label: "Semua", count: summary.total },
+    { value: AttendanceStatus.HADIR, label: "Hadir", count: summary.hadir },
+    { value: AttendanceStatus.SAKIT, label: "Sakit", count: summary.sakit },
+    { value: AttendanceStatus.IZIN, label: "Izin", count: summary.izin },
+    { value: AttendanceStatus.ALPA, label: "Alpa", count: summary.alpa },
+  ];
+  const activeFilterOption = filterOptions.find(
+    (opt) => opt.value === statusFilter
+  );
+  const showEmptyFilterNotice =
+    !monthLoading &&
+    !monthError &&
+    statusFilter !== "ALL" &&
+    (activeFilterOption?.count ?? 0) === 0;
 
   return (
     <Screen
@@ -472,7 +846,7 @@ export default function AttendanceScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => fetchData(true)}
+            onRefresh={handleRefresh}
             tintColor={shadcn.primary}
           />
         }
@@ -530,7 +904,10 @@ export default function AttendanceScreen() {
             title="Gagal Memuat Presensi"
             message={errorMessage}
             actionLabel="Coba Lagi"
-            onAction={() => fetchData()}
+            onAction={() => {
+              fetchStudentContext(false);
+              fetchMonthAttendance({ preserveSelection: false });
+            }}
           />
         ) : !activeStudent ? (
           <StateView
@@ -538,7 +915,10 @@ export default function AttendanceScreen() {
             title="Data Siswa Tidak Ditemukan"
             message="Silakan pilih siswa aktif untuk melihat catatan presensi."
             actionLabel="Muat Ulang"
-            onAction={() => fetchData()}
+            onAction={() => {
+              fetchStudentContext(false);
+              fetchMonthAttendance({ preserveSelection: false });
+            }}
           />
         ) : (
           <>
@@ -575,7 +955,7 @@ export default function AttendanceScreen() {
 
                   <View style={styles.priorityActionRow}>
                     <SpringPressable
-                      onPress={handleOpenModal}
+                      onPress={() => handleOpenModal()}
                       style={styles.priorityPrimaryButton}
                       accessibilityRole="button"
                       accessibilityLabel="Ajukan izin atau sakit sekarang"
@@ -620,12 +1000,19 @@ export default function AttendanceScreen() {
               >
                 <StaggerItem index={0} style={styles.sectionContainer}>
                   <View style={styles.sectionHeaderRow}>
-                    <Text style={styles.sectionHeading}>
-                      Ringkasan Kehadiran
-                    </Text>
+                    <View style={styles.listHeaderBlock}>
+                      <Text style={styles.sectionHeading}>
+                        Ringkasan Kehadiran
+                      </Text>
+                      <Text style={styles.sectionSubheading}>
+                        {selectedMonthLabel}
+                      </Text>
+                    </View>
                     <View style={styles.rateBadge}>
                       <Text style={styles.rateBadgeText}>
-                        {summary.percentage}% Hadir
+                        {summary.percentage !== null
+                          ? `${summary.percentage}% Hadir`
+                          : "—"}
                       </Text>
                     </View>
                   </View>
@@ -666,7 +1053,9 @@ export default function AttendanceScreen() {
                           ]}
                           numberOfLines={1}
                         >
-                          {summary.percentage}% tingkat hadir
+                          {summary.percentage !== null
+                            ? `${summary.percentage}% tingkat hadir`
+                            : "Belum ada catatan"}
                         </Text>
                       </View>
 
@@ -869,10 +1258,7 @@ export default function AttendanceScreen() {
                       {
                         value: "RIWAYAT",
                         label: "Riwayat",
-                        count:
-                          attendanceList.length > 0
-                            ? attendanceList.length
-                            : undefined,
+                        count: summary.total > 0 ? summary.total : undefined,
                       },
                       {
                         value: "IZIN",
@@ -892,153 +1278,600 @@ export default function AttendanceScreen() {
                   >
                     {activeSection === "RIWAYAT" ? (
                       <>
-                        {sessionItems.length > 0 && (
-                          <>
-                            <View style={styles.listHeaderBlock}>
-                              <Text style={styles.sectionHeading}>
-                                Presensi per Jam Pelajaran
-                              </Text>
-                              <Text style={styles.sectionSubheading}>
-                                Rincian kehadiran per mata pelajaran
-                              </Text>
+                        {/* Kalender Bulanan Interaktif */}
+                        <View style={styles.calendarCard}>
+                          <View style={styles.calendarHeader}>
+                            <SpringPressable
+                              onPress={() =>
+                                setSelectedMonth((m) => shiftMonthStr(m, -1))
+                              }
+                              style={styles.calendarNavBtn}
+                              accessibilityRole="button"
+                              accessibilityLabel="Bulan sebelumnya"
+                            >
+                              <Ionicons
+                                name="chevron-back"
+                                size={18}
+                                color={shadcn.foreground}
+                              />
+                            </SpringPressable>
+
+                            <View style={styles.calendarTitleGroup}>
+                              <View style={styles.calendarTitleRow}>
+                                <Text
+                                  style={styles.calendarTitle}
+                                  numberOfLines={1}
+                                >
+                                  {selectedMonthLabel}
+                                </Text>
+                                {monthLoading && (
+                                  <ActivityIndicator
+                                    size="small"
+                                    color={bento.obsidian}
+                                  />
+                                )}
+                              </View>
+                              {selectedMonth !== currentMonthWib && (
+                                <SpringPressable
+                                  onPress={() =>
+                                    setSelectedMonth(currentMonthWib)
+                                  }
+                                  style={styles.todayJumpPill}
+                                  accessibilityRole="button"
+                                  accessibilityLabel="Kembali ke bulan ini"
+                                >
+                                  <Text style={styles.todayJumpPillText}>
+                                    Bulan Ini
+                                  </Text>
+                                </SpringPressable>
+                              )}
                             </View>
 
-                            <View style={styles.listCard}>
-                              {sessionItems.map((si, idx) => {
-                                const formattedDate = formatWibDate(si.date, {
-                                  includeDay: true,
-                                  shortMonth: true,
-                                });
+                            <SpringPressable
+                              onPress={() =>
+                                setSelectedMonth((m) => shiftMonthStr(m, 1))
+                              }
+                              disabled={isNextMonthDisabled}
+                              style={[
+                                styles.calendarNavBtn,
+                                isNextMonthDisabled &&
+                                  styles.calendarNavBtnDisabled,
+                              ]}
+                              accessibilityRole="button"
+                              accessibilityLabel="Bulan berikutnya"
+                            >
+                              <Ionicons
+                                name="chevron-forward"
+                                size={18}
+                                color={shadcn.foreground}
+                              />
+                            </SpringPressable>
+                          </View>
 
-                                const iconName =
-                                  si.status === AttendanceStatus.HADIR
-                                    ? "checkmark-circle-outline"
-                                    : si.status === AttendanceStatus.SAKIT
-                                    ? "medkit-outline"
-                                    : si.status === AttendanceStatus.IZIN
-                                    ? "calendar-outline"
-                                    : "alert-circle-outline";
+                          {/* Filter Status Cepat */}
+                          <View style={styles.filterChipsRow}>
+                            {filterOptions.map((opt) => {
+                              const isActive = statusFilter === opt.value;
+                              return (
+                                <SpringPressable
+                                  key={opt.value}
+                                  onPress={() =>
+                                    handleSelectStatusFilter(opt.value)
+                                  }
+                                  style={[
+                                    styles.filterChip,
+                                    isActive && styles.filterChipActive,
+                                  ]}
+                                  accessibilityRole="button"
+                                  accessibilityState={{ selected: isActive }}
+                                  accessibilityLabel={`Filter status ${opt.label}`}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.filterChipText,
+                                      isActive && styles.filterChipTextActive,
+                                    ]}
+                                    numberOfLines={1}
+                                  >
+                                    {opt.value === "ALL"
+                                      ? opt.label
+                                      : `${opt.label} (${opt.count})`}
+                                  </Text>
+                                </SpringPressable>
+                              );
+                            })}
+                          </View>
 
-                                const tone =
-                                  si.status === AttendanceStatus.HADIR
-                                    ? "success"
-                                    : si.status === AttendanceStatus.SAKIT
-                                    ? "warning"
-                                    : si.status === AttendanceStatus.IZIN
-                                    ? "info"
-                                    : "danger";
+                          {showEmptyFilterNotice && (
+                            <Text style={styles.filterEmptyHint}>
+                              Tidak ada catatan{" "}
+                              {activeFilterOption?.label.toLowerCase()} pada{" "}
+                              {selectedMonthLabel}.
+                            </Text>
+                          )}
 
-                                const statusText =
-                                  si.status === AttendanceStatus.HADIR
-                                    ? "Hadir"
-                                    : si.status === AttendanceStatus.SAKIT
-                                    ? "Sakit"
-                                    : si.status === AttendanceStatus.IZIN
-                                    ? "Izin"
-                                    : "Alpa";
+                          {Boolean(monthError) && (
+                            <View style={styles.monthErrorBox}>
+                              <Text style={styles.monthErrorText}>
+                                {monthError}
+                              </Text>
+                              <SpringPressable
+                                onPress={() =>
+                                  fetchMonthAttendance({
+                                    preserveSelection: true,
+                                  })
+                                }
+                                style={styles.monthRetryBtn}
+                                accessibilityRole="button"
+                                accessibilityLabel="Muat ulang data bulan ini"
+                              >
+                                <Text style={styles.monthRetryText}>
+                                  Muat Ulang
+                                </Text>
+                              </SpringPressable>
+                            </View>
+                          )}
 
-                                return (
-                                  <React.Fragment key={si.id}>
-                                    {idx > 0 && <Separator />}
-                                    <DarkIconRow
-                                      icon={iconName}
-                                      title={si.subject}
-                                      subtitle={`${formattedDate} · ${si.start_time} - ${si.end_time} WIB · ${si.teacher_name}${
-                                        si.notes ? ` · ${si.notes}` : ""
+                          {/* Grid 7 Kolom: Sen - Min */}
+                          <View style={styles.calendarGrid}>
+                            <View style={styles.calendarWeekRow}>
+                              {KALENDER_HARI_SINGKAT.map((dayName, idx) => (
+                                <View
+                                  key={dayName}
+                                  style={styles.calendarWeekdayCell}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.calendarWeekdayText,
+                                      idx >= 5 &&
+                                        styles.calendarWeekdayWeekendText,
+                                    ]}
+                                    numberOfLines={1}
+                                  >
+                                    {dayName}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
+
+                            {monthWeeks.map((week, wIdx) => (
+                              <View
+                                key={`${selectedMonth}-w-${wIdx}`}
+                                style={styles.calendarWeekRow}
+                              >
+                                {week.map((cell, cIdx) => {
+                                  if (!cell) {
+                                    return (
+                                      <View
+                                        key={`empty-${wIdx}-${cIdx}`}
+                                        style={styles.calendarDayPlaceholder}
+                                      />
+                                    );
+                                  }
+
+                                  const entry = dayMap.get(cell.dateStr);
+                                  const isSelected =
+                                    cell.dateStr === selectedDate;
+                                  const isToday = cell.dateStr === todayWib;
+                                  const cellVisual = getStatusVisual(
+                                    entry?.status ?? null
+                                  );
+                                  const hasSessions =
+                                    (entry?.sessions.length ?? 0) > 0;
+                                  const isDimmed =
+                                    statusFilter !== "ALL" &&
+                                    entry?.status !== statusFilter;
+
+                                  return (
+                                    <SpringPressable
+                                      key={cell.dateStr}
+                                      onPress={() =>
+                                        setSelectedDate(cell.dateStr)
+                                      }
+                                      style={[
+                                        styles.calendarDayCell,
+                                        entry && {
+                                          backgroundColor: cellVisual.bg,
+                                        },
+                                        isSelected &&
+                                          styles.calendarDayCellSelected,
+                                        isToday &&
+                                          !isSelected &&
+                                          styles.calendarDayCellToday,
+                                        isToday &&
+                                          isSelected &&
+                                          styles.calendarDayCellTodaySelected,
+                                        isDimmed && styles.calendarDayCellDimmed,
+                                      ]}
+                                      accessibilityRole="button"
+                                      accessibilityState={{
+                                        selected: isSelected,
+                                      }}
+                                      accessibilityLabel={`${formatWibDate(
+                                        cell.dateStr,
+                                        { includeDay: true }
+                                      )}, ${
+                                        entry
+                                          ? cellVisual.label
+                                          : "Belum tercatat"
                                       }`}
-                                      rightPrimary={statusText}
-                                      rightSecondary="Per Jam"
-                                      rightSecondaryTone={tone}
-                                      accessibilityLabel={`Presensi ${si.subject} tanggal ${formattedDate}: ${statusText}`}
+                                    >
+                                      <Text
+                                        style={[
+                                          styles.calendarDayNum,
+                                          cell.isWeekend &&
+                                            !entry &&
+                                            styles.calendarDayNumWeekend,
+                                          entry && { color: cellVisual.text },
+                                          isSelected &&
+                                            styles.calendarDayNumSelected,
+                                        ]}
+                                        numberOfLines={1}
+                                      >
+                                        {cell.day}
+                                      </Text>
+                                      <View style={styles.calendarDotSlot}>
+                                        {(hasSessions || (isSelected && Boolean(entry))) && (
+                                          <View
+                                            style={[
+                                              styles.calendarSessionDot,
+                                              {
+                                                backgroundColor: isSelected
+                                                  ? hasSessions
+                                                    ? bento.creamBadge
+                                                    : cellVisual.bg
+                                                  : cellVisual.text,
+                                              },
+                                            ]}
+                                          />
+                                        )}
+                                      </View>
+                                    </SpringPressable>
+                                  );
+                                })}
+                              </View>
+                            ))}
+                          </View>
+
+                          {/* Legenda 1 Baris */}
+                          <View style={styles.calendarLegendRow}>
+                            {(
+                              [
+                                AttendanceStatus.HADIR,
+                                AttendanceStatus.SAKIT,
+                                AttendanceStatus.IZIN,
+                                AttendanceStatus.ALPA,
+                              ] as AttendanceStatus[]
+                            ).map((st) => {
+                              const vis = getStatusVisual(st);
+                              return (
+                                <View
+                                  key={st}
+                                  style={styles.calendarLegendItem}
+                                >
+                                  <View
+                                    style={[
+                                      styles.calendarLegendSwatch,
+                                      {
+                                        backgroundColor: vis.bg,
+                                        borderColor: vis.text,
+                                      },
+                                    ]}
+                                  />
+                                  <Text style={styles.calendarLegendText}>
+                                    {vis.label}
+                                  </Text>
+                                </View>
+                              );
+                            })}
+                          </View>
+                        </View>
+
+                        {/* Panel Detail Harian Terpilih */}
+                        <View style={styles.detailCard}>
+                          <View style={styles.detailHeaderRow}>
+                            <View style={styles.detailDateCol}>
+                              <View style={styles.detailDateTitleRow}>
+                                <Text style={styles.detailDateTitle}>
+                                  {formatWibDate(selectedDate, {
+                                    includeDay: true,
+                                  })}
+                                </Text>
+                                {selectedIsToday && (
+                                  <View style={styles.detailTodayBadge}>
+                                    <Text style={styles.detailTodayBadgeText}>
+                                      Hari Ini
+                                    </Text>
+                                  </View>
+                                )}
+                              </View>
+                            </View>
+
+                            <View
+                              style={[
+                                styles.detailStatusPill,
+                                { backgroundColor: selectedDayVisual.bg },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.detailStatusPillText,
+                                  { color: selectedDayVisual.text },
+                                ]}
+                              >
+                                {selectedDayVisual.label}
+                              </Text>
+                            </View>
+                          </View>
+
+                          {selectedDayRecord ? (
+                            <View style={styles.detailMetaStack}>
+                              {(Boolean(
+                                selectedDayRecord.dailyRecord?.check_in_time
+                              ) ||
+                                Boolean(
+                                  selectedDayRecord.dailyRecord?.check_out_time
+                                )) && (
+                                <View style={styles.detailTimeRow}>
+                                  {Boolean(
+                                    selectedDayRecord.dailyRecord?.check_in_time
+                                  ) && (
+                                    <View style={styles.detailTimeChip}>
+                                      <Ionicons
+                                        name="log-in-outline"
+                                        size={14}
+                                        color={bento.pastelMutedText}
+                                      />
+                                      <Text style={styles.detailTimeChipText}>
+                                        Masuk:{" "}
+                                        {
+                                          selectedDayRecord.dailyRecord
+                                            ?.check_in_time
+                                        }{" "}
+                                        WIB
+                                      </Text>
+                                    </View>
+                                  )}
+                                  {Boolean(
+                                    selectedDayRecord.dailyRecord
+                                      ?.check_out_time
+                                  ) && (
+                                    <View style={styles.detailTimeChip}>
+                                      <Ionicons
+                                        name="log-out-outline"
+                                        size={14}
+                                        color={bento.pastelMutedText}
+                                      />
+                                      <Text style={styles.detailTimeChipText}>
+                                        Pulang:{" "}
+                                        {
+                                          selectedDayRecord.dailyRecord
+                                            ?.check_out_time
+                                        }{" "}
+                                        WIB
+                                      </Text>
+                                    </View>
+                                  )}
+                                </View>
+                              )}
+
+                              {!selectedDayRecord.dailyRecord?.check_in_time &&
+                                !selectedDayRecord.dailyRecord?.check_out_time &&
+                                selectedDayRecord.sessions.length > 0 && (
+                                  <View style={styles.detailInfoRow}>
+                                    <Ionicons
+                                      name="time-outline"
+                                      size={14}
+                                      color={bento.pastelMutedText}
                                     />
-                                  </React.Fragment>
+                                    <Text style={styles.detailInfoText}>
+                                      Tercatat dari{" "}
+                                      {selectedDayRecord.sessions.length} jam
+                                      pelajaran
+                                    </Text>
+                                  </View>
+                                )}
+
+                              {!selectedDayRecord.dailyRecord?.check_in_time &&
+                                !selectedDayRecord.dailyRecord?.check_out_time &&
+                                selectedDayRecord.sessions.length === 0 &&
+                                !selectedDayRecord.dailyRecord?.notes?.trim() && (
+                                  <View style={styles.detailInfoRow}>
+                                    <Ionicons
+                                      name="information-circle-outline"
+                                      size={14}
+                                      color={bento.pastelMutedText}
+                                    />
+                                    <Text style={styles.detailInfoText}>
+                                      Status harian tercatat tanpa catatan tambahan.
+                                    </Text>
+                                  </View>
+                                )}
+
+                              {Boolean(
+                                selectedDayRecord.dailyRecord?.notes?.trim()
+                              ) && (
+                                <View style={styles.detailNoteBox}>
+                                  <Text style={styles.detailNoteLabel}>
+                                    Catatan Harian
+                                  </Text>
+                                  <Text style={styles.detailNoteText}>
+                                    {selectedDayRecord.dailyRecord?.notes?.trim()}
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
+                          ) : (
+                            <View style={styles.detailEmptyBox}>
+                              <Ionicons
+                                name={
+                                  selectedIsWeekend
+                                    ? "sunny-outline"
+                                    : "calendar-clear-outline"
+                                }
+                                size={18}
+                                color={bento.pastelMutedText}
+                              />
+                              <Text style={styles.detailEmptyText}>
+                                {selectedIsWeekend
+                                  ? "Hari libur akhir pekan"
+                                  : "Belum ada catatan presensi pada tanggal ini"}
+                              </Text>
+                            </View>
+                          )}
+
+                          {/* Pengajuan Izin terkait tanggal terpilih */}
+                          {selectedDayLeaves.length > 0 && (
+                            <View style={styles.detailSubSection}>
+                              <Text style={styles.detailSubSectionTitle}>
+                                Pengajuan Izin Tanggal Ini
+                              </Text>
+                              {selectedDayLeaves.map((lr) => {
+                                const isSakit =
+                                  lr.leave_type === LeaveType.SAKIT;
+                                const leaveBadge =
+                                  lr.status === LeaveStatus.APPROVED
+                                    ? {
+                                        label: "Disetujui",
+                                        bg: shadcn.status.success.bg,
+                                        text: shadcn.status.success.text,
+                                        border: shadcn.status.success.border,
+                                      }
+                                    : lr.status === LeaveStatus.REJECTED
+                                    ? {
+                                        label: "Ditolak",
+                                        bg: shadcn.status.danger.bg,
+                                        text: shadcn.status.danger.text,
+                                        border: shadcn.status.danger.border,
+                                      }
+                                    : {
+                                        label: "Menunggu",
+                                        bg: shadcn.status.warning.bg,
+                                        text: shadcn.status.warning.text,
+                                        border: shadcn.status.warning.border,
+                                      };
+                                return (
+                                  <View
+                                    key={lr.id}
+                                    style={[
+                                      styles.detailLeaveCard,
+                                      {
+                                        backgroundColor: leaveBadge.bg,
+                                        borderColor: leaveBadge.border,
+                                      },
+                                    ]}
+                                  >
+                                    <View style={styles.detailLeaveTopRow}>
+                                      <Text
+                                        style={[
+                                          styles.detailLeaveType,
+                                          { color: leaveBadge.text },
+                                        ]}
+                                      >
+                                        {isSakit
+                                          ? "Izin Sakit"
+                                          : "Izin Keperluan"}
+                                      </Text>
+                                      <Text
+                                        style={[
+                                          styles.detailLeaveStatus,
+                                          { color: leaveBadge.text },
+                                        ]}
+                                      >
+                                        {leaveBadge.label}
+                                      </Text>
+                                    </View>
+                                    <Text style={styles.detailLeaveReason}>
+                                      {lr.reason}
+                                    </Text>
+                                    {Boolean(lr.review_notes?.trim()) && (
+                                      <Text style={styles.detailLeaveReview}>
+                                        Catatan guru: {lr.review_notes}
+                                      </Text>
+                                    )}
+                                  </View>
                                 );
                               })}
                             </View>
-                          </>
-                        )}
+                          )}
 
-                        <View
-                          style={[
-                            styles.listHeaderBlock,
-                            sessionItems.length > 0 && { marginTop: spacing.sm },
-                          ]}
-                        >
-                          <Text style={styles.sectionHeading}>
-                            Riwayat Presensi Harian
-                          </Text>
-                          <Text style={styles.sectionSubheading}>
-                            Catatan absensi harian kelas
-                          </Text>
-                        </View>
+                          {/* Rincian Jam Pelajaran tanggal terpilih */}
+                          {selectedDayRecord &&
+                            selectedDayRecord.sessions.length > 0 && (
+                              <View style={styles.detailSubSection}>
+                                <Text style={styles.detailSubSectionTitle}>
+                                  Rincian per Jam Pelajaran (
+                                  {selectedDayRecord.sessions.length})
+                                </Text>
+                                <View style={styles.detailSessionsBox}>
+                                  {selectedDayRecord.sessions.map((si, idx) => {
+                                    const siVisual = getStatusVisual(si.status);
+                                    return (
+                                      <React.Fragment key={si.id}>
+                                        {idx > 0 && <Separator />}
+                                        <View style={styles.detailSessionRow}>
+                                          <View
+                                            style={styles.detailSessionTopRow}
+                                          >
+                                            <Text
+                                              style={styles.detailSessionSubject}
+                                            >
+                                              {si.subject}
+                                            </Text>
+                                            <View
+                                              style={[
+                                                styles.detailSessionPill,
+                                                { backgroundColor: siVisual.bg },
+                                              ]}
+                                            >
+                                              <Text
+                                                style={[
+                                                  styles.detailSessionPillText,
+                                                  { color: siVisual.text },
+                                                ]}
+                                              >
+                                                {siVisual.label}
+                                              </Text>
+                                            </View>
+                                          </View>
+                                          <Text style={styles.detailSessionMeta}>
+                                            {si.start_time} - {si.end_time} WIB ·{" "}
+                                            {si.teacher_name}
+                                          </Text>
+                                          {Boolean(si.notes?.trim()) && (
+                                            <Text
+                                              style={styles.detailSessionNotes}
+                                            >
+                                              {si.notes?.trim()}
+                                            </Text>
+                                          )}
+                                        </View>
+                                      </React.Fragment>
+                                    );
+                                  })}
+                                </View>
+                              </View>
+                            )}
 
-                        <View style={styles.listCard}>
-                          {attendanceList.length === 0 ? (
-                            <View style={styles.emptyInlineRow}>
-                              <Text style={styles.emptyInlineText}>
-                                Catatan absensi harian peserta didik belum
-                                terekam bulan ini.
-                              </Text>
-                            </View>
-                          ) : (
-                            attendanceList.map((att, idx) => {
-                              const formattedDate = formatWibDate(att.date, {
-                                includeDay: true,
-                              });
-
-                              const iconName =
-                                att.status === AttendanceStatus.HADIR
-                                  ? "checkmark-circle-outline"
-                                  : att.status === AttendanceStatus.SAKIT
-                                  ? "medkit-outline"
-                                  : att.status === AttendanceStatus.IZIN
-                                  ? "calendar-outline"
-                                  : "alert-circle-outline";
-
-                              const tone =
-                                att.status === AttendanceStatus.HADIR
-                                  ? "success"
-                                  : att.status === AttendanceStatus.SAKIT
-                                  ? "warning"
-                                  : att.status === AttendanceStatus.IZIN
-                                  ? "info"
-                                  : "danger";
-
-                              return (
-                                <React.Fragment key={att.id}>
-                                  {idx > 0 && <Separator />}
-                                  <DarkIconRow
-                                    icon={iconName}
-                                    title={formattedDate}
-                                    subtitle={`Masuk: ${
-                                      att.check_in_time
-                                        ? `${att.check_in_time} WIB`
-                                        : "-"
-                                    } · Pulang: ${
-                                      att.check_out_time
-                                        ? `${att.check_out_time} WIB`
-                                        : "-"
-                                    } · ${att.notes || "Sesuai jadwal"}`}
-                                    rightPrimary={
-                                      att.status === AttendanceStatus.HADIR
-                                        ? "Hadir"
-                                        : att.status === AttendanceStatus.SAKIT
-                                        ? "Sakit"
-                                        : att.status === AttendanceStatus.IZIN
-                                        ? "Izin"
-                                        : "Alpa"
-                                    }
-                                    rightSecondary={
-                                      att.status === AttendanceStatus.HADIR
-                                        ? "Tepat Waktu"
-                                        : "Tercatat"
-                                    }
-                                    rightSecondaryTone={tone}
-                                    accessibilityLabel={`Presensi tanggal ${formattedDate}: ${att.status}`}
-                                  />
-                                </React.Fragment>
-                              );
-                            })
+                          {/* Aksi Cepat Ajukan Izin */}
+                          {canQuickRequestLeave && (
+                            <Button
+                              title="Ajukan Izin untuk Tanggal Ini"
+                              onPress={() => handleOpenModal(selectedDate)}
+                              variant="default"
+                              size="md"
+                              leftIcon={
+                                <Ionicons
+                                  name="document-text-outline"
+                                  size={16}
+                                  color={bento.obsidianForeground}
+                                />
+                              }
+                              style={styles.detailQuickActionBtn}
+                              accessibilityLabel={`Ajukan izin untuk tanggal ${formatWibDate(
+                                selectedDate
+                              )}`}
+                            />
                           )}
                         </View>
                       </>
@@ -1053,7 +1886,7 @@ export default function AttendanceScreen() {
                           </Text>
                         </View>
 
-                        <View style={styles.listCard}>
+                        <View style={leaveRequests.length === 0 ? styles.listCard : styles.leaveList}>
                           {leaveRequests.length === 0 ? (
                             <View style={styles.emptyInlineRow}>
                               <Text style={styles.emptyInlineText}>
@@ -1062,7 +1895,7 @@ export default function AttendanceScreen() {
                               </Text>
                             </View>
                           ) : (
-                            leaveRequests.map((item, idx) => {
+                            leaveRequests.map((item) => {
                               const isSakit =
                                 item.leave_type === LeaveType.SAKIT;
                               const dateRange =
@@ -1093,8 +1926,7 @@ export default function AttendanceScreen() {
                                   : "warning";
 
                               return (
-                                <React.Fragment key={item.id}>
-                                  {idx > 0 && <Separator />}
+                                <View key={item.id} style={styles.leaveItemCard}>
                                   <DarkIconRow
                                     icon={
                                       isSakit
@@ -1122,7 +1954,26 @@ export default function AttendanceScreen() {
                                       isSakit ? "sakit" : "izin"
                                     }: ${statusLabel}, tanggal ${dateRange}`}
                                   />
-                                </React.Fragment>
+                                  <StepTrack
+                                    steps={[
+                                      { label: "Diajukan" },
+                                      { label: "Ditinjau" },
+                                      {
+                                        label:
+                                          item.status === "REJECTED"
+                                            ? "Ditolak"
+                                            : "Disetujui",
+                                      },
+                                    ]}
+                                    currentStep={
+                                      item.status === "APPROVED" ||
+                                      item.status === "REJECTED"
+                                        ? 2
+                                        : 1
+                                    }
+                                    tone={statusTone}
+                                  />
+                                </View>
                               );
                             })
                           )}
@@ -1635,6 +2486,26 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.regular,
     color: shadcn.mutedForeground,
   },
+  leaveList: {
+    width: "100%",
+    gap: spacing.lg,
+  },
+  leaveItemCard: {
+    width: "100%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+    gap: spacing.md,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
   listCard: {
     width: "100%",
     backgroundColor: bento.surface,
@@ -1644,6 +2515,437 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     overflow: "hidden",
+  },
+  calendarCard: {
+    width: "100%",
+    backgroundColor: bento.surface,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    padding: spacing.lg,
+    gap: spacing.md,
+    overflow: "hidden",
+  },
+  calendarHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  calendarNavBtn: {
+    width: touchTarget.minWidth,
+    height: touchTarget.minHeight,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  calendarNavBtnDisabled: {
+    opacity: 0.35,
+  },
+  calendarTitleGroup: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "center",
+    gap: 4,
+  },
+  calendarTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  calendarTitle: {
+    fontSize: typography.size.base,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+    letterSpacing: typography.tracking.snug,
+  },
+  todayJumpPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    backgroundColor: bento.creamBadge,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+  },
+  todayJumpPillText: {
+    fontSize: 11,
+    fontFamily: typography.family.semibold,
+    color: bento.obsidian,
+  },
+  filterChipsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  filterChip: {
+    minHeight: 34,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterChipActive: {
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
+  },
+  filterChipText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    color: bento.pastelMutedText,
+  },
+  filterChipTextActive: {
+    color: bento.obsidianForeground,
+  },
+  filterEmptyHint: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+  },
+  monthErrorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    backgroundColor: shadcn.status.danger.bg,
+    borderWidth: 1,
+    borderColor: shadcn.status.danger.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  monthErrorText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    color: shadcn.status.danger.text,
+  },
+  monthRetryBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: bento.surface,
+    borderWidth: 1,
+    borderColor: shadcn.status.danger.border,
+  },
+  monthRetryText: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+    color: shadcn.status.danger.text,
+  },
+  calendarGrid: {
+    gap: 4,
+  },
+  calendarWeekRow: {
+    flexDirection: "row",
+    gap: 4,
+  },
+  calendarWeekdayCell: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "center",
+    paddingVertical: 4,
+  },
+  calendarWeekdayText: {
+    fontSize: 11,
+    fontFamily: typography.family.semibold,
+    color: bento.pastelMutedText,
+  },
+  calendarWeekdayWeekendText: {
+    color: shadcn.mutedForeground,
+  },
+  calendarDayPlaceholder: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: touchTarget.minHeight,
+  },
+  calendarDayCell: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: touchTarget.minHeight,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 4,
+    gap: 2,
+  },
+  calendarDayCellSelected: {
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
+  },
+  calendarDayCellToday: {
+    borderWidth: 1.5,
+    borderColor: bento.obsidian,
+  },
+  calendarDayCellTodaySelected: {
+    borderWidth: 1.5,
+    borderColor: bento.obsidianActiveBorder,
+  },
+  calendarDayCellDimmed: {
+    opacity: 0.28,
+  },
+  calendarDayNum: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.semibold,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  calendarDayNumWeekend: {
+    color: shadcn.mutedForeground,
+  },
+  calendarDayNumSelected: {
+    color: bento.obsidianForeground,
+    fontFamily: typography.family.bold,
+  },
+  calendarDotSlot: {
+    height: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  calendarSessionDot: {
+    width: 4,
+    height: 4,
+    borderRadius: radius.full,
+  },
+  calendarLegendRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 12,
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: shadcn.border,
+  },
+  calendarLegendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  calendarLegendSwatch: {
+    width: 10,
+    height: 10,
+    borderRadius: shapes.micro,
+    borderWidth: 1,
+  },
+  calendarLegendText: {
+    fontSize: 11,
+    fontFamily: typography.family.medium,
+    color: bento.pastelMutedText,
+  },
+  detailCard: {
+    width: "100%",
+    backgroundColor: bento.surface,
+    borderRadius: radius.xxl,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    padding: spacing.lg,
+    gap: spacing.md,
+    overflow: "hidden",
+  },
+  detailHeaderRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  detailDateCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  detailDateTitleRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 6,
+  },
+  detailDateTitle: {
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+  },
+  detailTodayBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+    backgroundColor: bento.creamBadge,
+  },
+  detailTodayBadgeText: {
+    fontSize: 10,
+    fontFamily: typography.family.bold,
+    color: bento.obsidian,
+  },
+  detailStatusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+  },
+  detailStatusPillText: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+  },
+  detailMetaStack: {
+    gap: spacing.sm,
+  },
+  detailTimeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  detailTimeChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.lg,
+    backgroundColor: bento.pillSurface,
+  },
+  detailTimeChipText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    fontVariant: ["tabular-nums"],
+    color: shadcn.foreground,
+  },
+  detailInfoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  detailInfoText: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    color: bento.pastelMutedText,
+  },
+  detailNoteBox: {
+    backgroundColor: bento.warmCanvas,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    gap: 3,
+  },
+  detailNoteLabel: {
+    fontSize: 11,
+    fontFamily: typography.family.semibold,
+    color: bento.pastelMutedText,
+  },
+  detailNoteText: {
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.regular,
+    color: shadcn.foreground,
+  },
+  detailEmptyBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    backgroundColor: bento.warmCanvas,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+  },
+  detailEmptyText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+  },
+  detailSubSection: {
+    gap: spacing.xs,
+  },
+  detailSubSectionTitle: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+  },
+  detailLeaveCard: {
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    gap: 4,
+  },
+  detailLeaveTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  detailLeaveType: {
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.bold,
+  },
+  detailLeaveStatus: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+  },
+  detailLeaveReason: {
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.regular,
+    color: shadcn.foreground,
+  },
+  detailLeaveReview: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontFamily: typography.family.medium,
+    color: bento.pastelMutedText,
+  },
+  detailSessionsBox: {
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    borderRadius: radius.lg,
+    backgroundColor: bento.warmCanvas,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  detailSessionRow: {
+    paddingVertical: spacing.sm,
+    gap: 3,
+  },
+  detailSessionTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  detailSessionSubject: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: typography.size.xs,
+    fontFamily: typography.family.bold,
+    color: shadcn.foreground,
+  },
+  detailSessionPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+  },
+  detailSessionPillText: {
+    fontSize: 11,
+    fontFamily: typography.family.bold,
+  },
+  detailSessionMeta: {
+    fontSize: 11,
+    fontFamily: typography.family.regular,
+    color: bento.pastelMutedText,
+  },
+  detailSessionNotes: {
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.regular,
+    color: shadcn.foreground,
+    marginTop: 2,
+  },
+  detailQuickActionBtn: {
+    width: "100%",
   },
   emptyInlineRow: {
     padding: spacing.lg,

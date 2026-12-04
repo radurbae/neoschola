@@ -14,6 +14,7 @@ export const layout = {
   tabletPaddingY: 24,
   sectionGap: 24,
   bentoGap: 18,
+  cardGap: 16,
   cardPadding: 20,
   heroPadding: 24,
   scrollBottomPad: 48,
@@ -129,6 +130,13 @@ export const shadows = {
     shadowRadius: 8,
     elevation: 2,
   },
+  popup: {
+    shadowColor: "#09090B",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.14,
+    shadowRadius: 24,
+    elevation: 12,
+  },
 } as const;
 
 export const colors = {
@@ -174,12 +182,59 @@ export const spacing = {
 } as const;
 
 export const radius = {
+  xs: 4,
   sm: 6,
   md: 8,
   lg: 12,
   xl: 20,
   xxl: 24,
   full: 9999,
+} as const;
+
+/**
+ * Semantic Concentric Shape Hierarchy (Outer = Inner + Padding)
+ * Menjamin konsistensi rounded rectangle lintas menu, kartu, dan pop-up card.
+ */
+export const shapes = {
+  popup: radius.xxl,          // 24pt — ModalSheet floating, bottom sheet, side drawer, floating dock
+  bentoHero: radius.xxl,      // 24pt — MiniTrendChart, DarkActionCard, hero bento besar
+  card: radius.xl,            // 20pt — Kartu konten standar, PastelStatCard, list item card
+  menuContainer: radius.lg,   // 12pt — Segmented Tabs rail, dropdown/popover menu container
+  menuItem: radius.md,        // 8pt  — Item aktif konsentris di dalam menuContainer (12 - 4)
+  inset: radius.lg,           // 12pt — Sub-kartu, kotak ikon 40x40, alert/banner di dalam kartu
+  input: radius.lg,           // 12pt — Field formulir, textarea, select trigger
+  control: radius.full,       // 9999pt — Tombol aksi pill, chip filter, ChildSwitcher, close button
+  badge: radius.sm,           // 6pt  — Tag kecil, batang sparkline, status chip kotak
+  micro: radius.xs,           // 4pt  — Indikator bar tipis, progress track, dot kotak
+} as const;
+
+/**
+ * Reusable Surface Presets untuk kartu, tray menu, dan pop-up card.
+ */
+export const surfaces = {
+  contentCard: {
+    backgroundColor: bento.surface,
+    borderRadius: shapes.card,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+  },
+  insetBox: {
+    backgroundColor: bento.pillSurface,
+    borderRadius: shapes.inset,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+  },
+  menuTray: {
+    backgroundColor: bento.warmTray,
+    borderRadius: shapes.menuContainer,
+    padding: 4,
+  },
+  popupCard: {
+    backgroundColor: bento.surface,
+    borderRadius: shapes.popup,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+  },
 } as const;
 
 export const typography = {

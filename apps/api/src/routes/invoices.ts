@@ -17,8 +17,32 @@ import { buildWorkbookBuffer, XLSX_CONTENT_TYPE } from "../lib/excel";
 
 const MONTH_PARAM_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-export function createInvoiceRoutes(db: Database): Hono<AppEnv> {
+function getWibYearMonth(now: Date): string {
+  const wib = new Date(now.getTime() + 7 * 3600_000);
+  const y = wib.getUTCFullYear();
+  const m = String(wib.getUTCMonth() + 1).padStart(2, "0");
+  return `${y}${m}`;
+}
+
+function formatPaidAtWibDate(paidAt: string | null): string {
+  if (!paidAt) return "";
+  const normalized = paidAt.includes("T")
+    ? paidAt
+    : `${paidAt.replace(" ", "T")}Z`;
+  const parsedMs = Date.parse(normalized);
+  if (Number.isNaN(parsedMs)) {
+    return paidAt.slice(0, 10);
+  }
+  const wib = new Date(parsedMs + 7 * 3600_000);
+  return wib.toISOString().slice(0, 10);
+}
+
+export function createInvoiceRoutes(
+  db: Database,
+  options: { now?: () => Date } = {}
+): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
+  const getNow = options.now ?? (() => new Date());
 
   // 1. GET /api/invoices
   router.get("/", requireAuth(db), (c) => {
@@ -152,8 +176,10 @@ export function createInvoiceRoutes(db: Database): Hono<AppEnv> {
 
       if (monthParam) {
         const prefix = `${monthParam}-%`;
-        whereClauses.push("(i.due_date LIKE ? OR i.paid_at LIKE ?)");
-        params.push(prefix, prefix);
+        whereClauses.push(
+          "(i.due_date LIKE ? OR strftime('%Y-%m', datetime(i.paid_at, '+7 hours')) = ?)"
+        );
+        params.push(prefix, monthParam);
       }
 
       if (statusParam) {
@@ -207,7 +233,7 @@ export function createInvoiceRoutes(db: Database): Hono<AppEnv> {
         totalAmount += amount;
         return {
           receipt_no: r.receipt_no ?? "",
-          paid_at: r.paid_at ? r.paid_at.slice(0, 10) : "",
+          paid_at: formatPaidAtWibDate(r.paid_at),
           due_date: r.due_date,
           nis: r.nis,
           student_name: r.student_name,
@@ -586,6 +612,51 @@ export function createInvoiceRoutes(db: Database): Hono<AppEnv> {
       }
 
       const data = parseResult.data;
+
+      if (invoice.status === InvoiceStatus.PAID) {
+        return c.json(
+          {
+            error: {
+              code: "ALREADY_PAID",
+              message:
+                "Tagihan sudah berstatus lunas (PAID) dan tidak dapat diverifikasi ulang.",
+            },
+          },
+          409
+        );
+      }
+
+      if (invoice.status !== InvoiceStatus.WAITING_VERIFICATION) {
+        return c.json(
+          {
+            error: {
+              code: "INVALID_STATUS_TRANSITION",
+              message:
+                "Tagihan hanya dapat diverifikasi atau ditolak setelah ada konfirmasi pembayaran (WAITING_VERIFICATION).",
+            },
+          },
+          409
+        );
+      }
+
+      if (
+        data.status === "PAID" &&
+        !invoice.payment_proof_url &&
+        !invoice.payment_ref &&
+        !invoice.proof_note
+      ) {
+        return c.json(
+          {
+            error: {
+              code: "MISSING_PAYMENT_PROOF",
+              message:
+                "Tagihan belum memiliki bukti atau referensi pembayaran dari wali murid.",
+            },
+          },
+          409
+        );
+      }
+
       const guardians = db
         .query(
           "SELECT guardian_id FROM guardian_students WHERE student_id = ?"
@@ -593,29 +664,52 @@ export function createInvoiceRoutes(db: Database): Hono<AppEnv> {
         .all(invoice.student_id) as { guardian_id: string }[];
 
       if (data.status === "PAID") {
-        const date = new Date();
-        const ym = `${date.getFullYear()}${String(
-          date.getMonth() + 1
-        ).padStart(2, "0")}`;
+        let receiptNo: string;
+        try {
+          receiptNo = db.transaction(() => {
+            const ym = getWibYearMonth(getNow());
+            const prefix = `KW-${ym}-`;
+            const maxRow = db
+              .query(
+                `SELECT MAX(CAST(SUBSTR(receipt_no, ?) AS INTEGER)) AS max_seq
+                 FROM invoices
+                 WHERE receipt_no LIKE ?`
+              )
+              .get(prefix.length + 1, `${prefix}%`) as {
+              max_seq: number | null;
+            } | null;
 
-        const countRow = db
-          .query(
-            "SELECT COUNT(*) as count FROM invoices WHERE receipt_no LIKE ?"
-          )
-          .get(`KW-${ym}-%`) as { count: number };
+            const nextSeq = (maxRow?.max_seq ?? 0) + 1;
+            const candidateReceiptNo = `${prefix}${String(nextSeq).padStart(4, "0")}`;
 
-        const seq = String(countRow.count + 1).padStart(4, "0");
-        const receiptNo = `KW-${ym}-${seq}`;
-
-        db.run(
-          `UPDATE invoices
-           SET status = 'PAID',
-               receipt_no = ?,
-               verified_by = ?,
-               verified_at = datetime('now')
-           WHERE id = ?`,
-          [receiptNo, user.id, id]
-        );
+            const updateRes = db.run(
+              `UPDATE invoices
+               SET status = 'PAID',
+                   receipt_no = ?,
+                   verified_by = ?,
+                   verified_at = datetime('now')
+               WHERE id = ? AND status = 'WAITING_VERIFICATION'`,
+              [candidateReceiptNo, user.id, id]
+            );
+            if (updateRes.changes === 0) {
+              throw new Error("CONFLICT_INVOICE_STATUS");
+            }
+            return candidateReceiptNo;
+          })();
+        } catch (err: any) {
+          if (err?.message === "CONFLICT_INVOICE_STATUS") {
+            return c.json(
+              {
+                error: {
+                  code: "INVALID_STATUS_TRANSITION",
+                  message: "Status tagihan telah berubah dan tidak dapat diverifikasi ulang.",
+                },
+              },
+              409
+            );
+          }
+          throw err;
+        }
 
         if (guardians.length > 0) {
           createNotifications(
@@ -631,14 +725,25 @@ export function createInvoiceRoutes(db: Database): Hono<AppEnv> {
         }
       } else {
         // REJECTED
-        db.run(
+        const rejectRes = db.run(
           `UPDATE invoices
            SET status = 'REJECTED',
                verified_by = ?,
                verified_at = datetime('now')
-           WHERE id = ?`,
+           WHERE id = ? AND status = 'WAITING_VERIFICATION'`,
           [user.id, id]
         );
+        if (rejectRes.changes === 0) {
+          return c.json(
+            {
+              error: {
+                code: "INVALID_STATUS_TRANSITION",
+                message: "Status tagihan telah berubah dan tidak dapat ditolak.",
+              },
+            },
+            409
+          );
+        }
 
         if (guardians.length > 0) {
           createNotifications(

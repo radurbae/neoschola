@@ -150,7 +150,48 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
       }
       guardianId = user.id;
     } else {
-      // Guru / Admin menentukan guardian siswa
+      if (user.role === Role.TEACHER) {
+        if (data.teacher_id !== user.id) {
+          return c.json(
+            {
+              error: {
+                code: "FORBIDDEN",
+                message:
+                  "Guru hanya diperkenankan membuat percakapan atas nama dirinya sendiri.",
+              },
+            },
+            403
+          );
+        }
+
+        const homeroomAccess = assertStudentAccess(db, user, data.student_id);
+        if (!homeroomAccess.allowed) {
+          const subjectAccess = db
+            .query(
+              `SELECT 1
+               FROM students s
+               JOIN schedules sc ON sc.class_id = s.class_id
+               WHERE s.id = ? AND s.is_active = 1 AND sc.teacher_id = ?
+               LIMIT 1`
+            )
+            .get(data.student_id, user.id);
+
+          if (!subjectAccess) {
+            return c.json(
+              {
+                error: {
+                  code: "FORBIDDEN_STUDENT_ACCESS",
+                  message:
+                    "Anda hanya dapat memulai percakapan untuk siswa di kelas binaan atau kelas ajar Anda.",
+                },
+              },
+              403
+            );
+          }
+        }
+      }
+
+      // Guru menentukan guardian siswa
       const guardianRow = db
         .query(
           `SELECT guardian_id

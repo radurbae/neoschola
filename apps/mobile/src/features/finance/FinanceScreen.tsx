@@ -28,6 +28,7 @@ import {
   SpringPressable,
   FadeSlideView,
   StaggerItem,
+  MorphingCopyButton,
 } from "../../components/ui";
 import type { BadgeVariant } from "../../components/ui";
 import { useAuth } from "../../store/auth";
@@ -39,6 +40,7 @@ import {
   shadcn,
   spacing,
   radius,
+  shapes,
   typography,
   touchTarget,
 } from "../../theme/tokens";
@@ -949,10 +951,17 @@ export function FinanceScreen() {
             </View>
 
             <View style={styles.bankInfoBox}>
-              <Text style={styles.bankInfoTitle}>Rekening Tujuan Resmi:</Text>
-              <Text style={styles.bankInfoNumber}>
-                Bank Mandiri: 137-00-1234567-8
-              </Text>
+              <Text style={styles.bankInfoTitle}>Rekening Tujuan Resmi</Text>
+              <View style={styles.bankInfoNumberRow}>
+                <Text style={styles.bankInfoNumber}>
+                  Bank Mandiri · 137-00-1234567-8
+                </Text>
+                <MorphingCopyButton
+                  value="137-00-1234567-8"
+                  compact
+                  accessibilityLabel="Salin nomor rekening tujuan"
+                />
+              </View>
               <Text style={styles.bankInfoName}>
                 a.n. SDN Nusantara Harapan (Demo)
               </Text>
@@ -1027,11 +1036,12 @@ export function FinanceScreen() {
         )}
       </Sheet>
 
-      {/* Sheet Detail Menunggu Verifikasi */}
+      {/* Pop-up Card Detail Menunggu Verifikasi */}
       <Sheet
         visible={Boolean(waitingDetailInvoice)}
         onClose={() => setWaitingDetailInvoice(null)}
-        title="Detail Bukti Pembayaran"
+        title="Rincian Bukti Pembayaran"
+        variant="floating"
       >
         {waitingDetailInvoice && (
           <View style={styles.sheetBody}>
@@ -1066,9 +1076,18 @@ export function FinanceScreen() {
               <Separator style={styles.rowSeparator} />
               <View style={styles.receiptRow}>
                 <Text style={styles.receiptFieldLabel}>Referensi</Text>
-                <Text style={styles.receiptFieldValue}>
-                  {waitingDetailInvoice.payment_ref || "-"}
-                </Text>
+                <View style={styles.receiptValueWithCopy}>
+                  <Text style={styles.receiptFieldValueInline}>
+                    {waitingDetailInvoice.payment_ref || "-"}
+                  </Text>
+                  {Boolean(waitingDetailInvoice.payment_ref) && (
+                    <MorphingCopyButton
+                      value={waitingDetailInvoice.payment_ref!}
+                      compact
+                      accessibilityLabel="Salin nomor referensi pembayaran"
+                    />
+                  )}
+                </View>
               </View>
               {Boolean(waitingDetailInvoice.proof_note) && (
                 <>
@@ -1095,11 +1114,12 @@ export function FinanceScreen() {
         )}
       </Sheet>
 
-      {/* Sheet Kuitansi Digital Resmi */}
+      {/* Pop-up Card Kuitansi Digital Resmi */}
       <Sheet
         visible={Boolean(receiptModalInvoice)}
         onClose={() => setReceiptModalInvoice(null)}
         title="Kuitansi Digital Resmi"
+        variant="floating"
       >
         {receiptModalInvoice && (
           <View style={styles.receiptContainer}>
@@ -1117,11 +1137,21 @@ export function FinanceScreen() {
               <Text style={styles.receiptMainTitle}>
                 BUKTI PEMBAYARAN RESMI
               </Text>
-              <Text style={styles.receiptNo}>
-                No:{" "}
-                {receiptModalInvoice.receipt_no ||
-                  `KWT-${receiptModalInvoice.id.slice(-6).toUpperCase()}`}
-              </Text>
+              <View style={styles.receiptNoRow}>
+                <Text style={styles.receiptNo}>
+                  No:{" "}
+                  {receiptModalInvoice.receipt_no ||
+                    `KWT-${receiptModalInvoice.id.slice(-6).toUpperCase()}`}
+                </Text>
+                <MorphingCopyButton
+                  value={
+                    receiptModalInvoice.receipt_no ||
+                    `KWT-${receiptModalInvoice.id.slice(-6).toUpperCase()}`
+                  }
+                  compact
+                  accessibilityLabel="Salin nomor kuitansi"
+                />
+              </View>
               <View style={styles.statusPaidBadge}>
                 <Badge label="LUNAS & TERVERIFIKASI" variant="success" />
               </View>
@@ -1176,9 +1206,18 @@ export function FinanceScreen() {
 
               <View style={styles.receiptRow}>
                 <Text style={styles.receiptFieldLabel}>Nomor Referensi</Text>
-                <Text style={styles.receiptFieldValue}>
-                  {receiptModalInvoice.payment_ref || "-"}
-                </Text>
+                <View style={styles.receiptValueWithCopy}>
+                  <Text style={styles.receiptFieldValueInline}>
+                    {receiptModalInvoice.payment_ref || "-"}
+                  </Text>
+                  {Boolean(receiptModalInvoice.payment_ref) && (
+                    <MorphingCopyButton
+                      value={receiptModalInvoice.payment_ref!}
+                      compact
+                      accessibilityLabel="Salin nomor referensi pembayaran"
+                    />
+                  )}
+                </View>
               </View>
               <Separator style={styles.rowSeparator} />
 
@@ -1634,38 +1673,42 @@ const styles = StyleSheet.create({
     color: bento.pastelMutedText,
   },
   sheetBody: {
-    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+    paddingBottom: spacing.sm,
   },
   paymentSummaryCard: {
     backgroundColor: bento.iceBlue,
-    borderRadius: radius.lg,
-    padding: spacing.md,
+    borderRadius: shapes.inset,
+    padding: spacing.lg,
     alignItems: "center",
+    gap: 4,
   },
   paymentSummaryLabel: {
     fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
     fontFamily: typography.family.medium,
     color: bento.pastelMutedText,
   },
   paymentSummaryAmount: {
     fontSize: typography.size.xxl,
+    lineHeight: typography.lineHeight.xxl,
     fontFamily: typography.family.bold,
     color: shadcn.foreground,
     fontVariant: ["tabular-nums"],
-    marginVertical: 4,
     letterSpacing: typography.tracking.tight,
   },
   paymentSummaryTitle: {
     fontSize: typography.size.sm,
+    lineHeight: typography.lineHeight.sm,
     fontFamily: typography.family.medium,
     color: shadcn.foreground,
     textAlign: "center",
   },
   sheetSeparator: {
-    marginVertical: spacing.md,
+    marginVertical: spacing.xs,
   },
   formSection: {
-    marginBottom: spacing.xs,
+    gap: spacing.xs,
   },
   paymentMethodChips: {
     flexDirection: "row",
@@ -1674,117 +1717,157 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   bankInfoBox: {
-    backgroundColor: shadcn.secondary,
-    borderRadius: radius.md,
+    backgroundColor: bento.pillSurface,
+    borderRadius: shapes.inset,
     borderWidth: 1,
     borderColor: shadcn.border,
-    padding: spacing.md,
-    marginTop: spacing.md,
+    padding: spacing.lg,
+    gap: 6,
   },
   bankInfoTitle: {
     fontSize: typography.size.xs,
-    fontFamily: typography.family.regular,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.medium,
     color: shadcn.mutedForeground,
-    marginBottom: 2,
+  },
+  bankInfoNumberRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: spacing.sm,
   },
   bankInfoNumber: {
     fontSize: typography.size.base,
+    lineHeight: typography.lineHeight.base,
     fontFamily: typography.family.semibold,
     color: shadcn.foreground,
     fontVariant: ["tabular-nums"],
+    flexShrink: 1,
   },
   bankInfoName: {
     fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
     fontFamily: typography.family.regular,
     color: shadcn.mutedForeground,
-    marginTop: 2,
   },
   formGroup: {
-    marginBottom: spacing.md,
+    gap: spacing.xs,
   },
   formAlert: {
-    marginBottom: spacing.md,
+    marginBottom: 0,
   },
   sheetActionButtons: {
     gap: spacing.sm,
   },
   waitingActionWrap: {
-    marginTop: spacing.lg,
+    marginTop: spacing.xs,
   },
   receiptContainer: {
-    paddingBottom: spacing.xxl,
+    gap: spacing.md,
+    paddingBottom: spacing.sm,
   },
   receiptHeader: {
     alignItems: "center",
-    marginBottom: spacing.xs,
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   schoolBadgeSmall: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    marginBottom: spacing.xs,
   },
   schoolBadgeText: {
     fontSize: typography.size.sm,
+    lineHeight: typography.lineHeight.sm,
     fontFamily: typography.family.semibold,
     color: shadcn.foreground,
   },
   receiptMainTitle: {
     fontSize: typography.size.base,
+    lineHeight: typography.lineHeight.base,
     fontFamily: typography.family.semibold,
     color: shadcn.foreground,
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
+  },
+  receiptNoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    gap: spacing.sm,
   },
   receiptNo: {
     fontSize: typography.size.xs,
-    fontFamily: typography.family.regular,
+    lineHeight: typography.lineHeight.xs,
+    fontFamily: typography.family.medium,
     color: shadcn.mutedForeground,
-    marginTop: 2,
     fontVariant: ["tabular-nums"],
   },
   statusPaidBadge: {
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
   receiptSeparator: {
-    marginVertical: spacing.md,
+    marginVertical: spacing.xs,
   },
   receiptGrid: {
     backgroundColor: shadcn.card,
-    borderRadius: radius.md,
+    borderRadius: shapes.inset,
     borderWidth: 1,
     borderColor: shadcn.border,
-    padding: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
   },
   receiptRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
-    paddingVertical: spacing.xs,
-    minHeight: touchTarget.minHeight - 10,
+    alignItems: "center",
+    gap: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    minHeight: 40,
   },
   rowSeparator: {
-    marginVertical: spacing.xs,
+    marginVertical: 2,
   },
   receiptFieldLabel: {
     fontSize: typography.size.sm,
+    lineHeight: typography.lineHeight.sm,
     fontFamily: typography.family.regular,
     color: shadcn.mutedForeground,
-    flex: 1,
+    flex: 0.9,
   },
   receiptFieldValue: {
     fontSize: typography.size.sm,
+    lineHeight: typography.lineHeight.sm,
     fontFamily: typography.family.medium,
     color: shadcn.foreground,
-    flex: 1,
+    flex: 1.3,
     textAlign: "right",
     fontVariant: ["tabular-nums"],
+  },
+  receiptValueWithCopy: {
+    flex: 1.3,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  receiptFieldValueInline: {
+    fontSize: typography.size.sm,
+    lineHeight: typography.lineHeight.sm,
+    fontFamily: typography.family.medium,
+    color: shadcn.foreground,
+    textAlign: "right",
+    fontVariant: ["tabular-nums"],
+    flexShrink: 1,
   },
   receiptAmount: {
     fontFamily: typography.family.semibold,
     color: shadcn.foreground,
   },
   receiptAlert: {
-    marginBottom: spacing.md,
+    marginBottom: 0,
   },
 });
 

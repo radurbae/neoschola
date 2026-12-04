@@ -55,6 +55,7 @@ import {
   spacing,
   touchTarget,
   typography,
+  shapes,
 } from "../../theme/tokens";
 
 interface StaffMetrics {
@@ -249,8 +250,9 @@ export function StaffDashboardScreen() {
   );
 
   useEffect(() => {
+    if (!user) return;
     fetchMetrics();
-  }, [fetchMetrics]);
+  }, [user, fetchMetrics]);
 
   const loadDashboard = useCallback(() => {
     fetchMetrics(true);
@@ -1611,7 +1613,7 @@ const styles = StyleSheet.create({
   notificationDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: shapes.micro,
     backgroundColor: shadcn.destructive,
     position: "absolute",
     top: 10,
@@ -1694,7 +1696,7 @@ const styles = StyleSheet.create({
   liveDot: {
     width: 7,
     height: 7,
-    borderRadius: 4,
+    borderRadius: shapes.micro,
     backgroundColor: bento.mintText,
   },
   focusBadgeText: {
@@ -2109,7 +2111,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: shapes.inset,
     minHeight: 48,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -2123,7 +2125,7 @@ const styles = StyleSheet.create({
   checklistBox: {
     width: 22,
     height: 22,
-    borderRadius: 7,
+    borderRadius: shapes.badge,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,

@@ -227,6 +227,7 @@ CREATE INDEX IF NOT EXISTS idx_grade_notes_student ON grade_notes(student_id);
 CREATE INDEX IF NOT EXISTS idx_announcements_cat_class ON announcements(category, class_id);
 CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(thread_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_student ON invoices(student_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_receipt_no_unique ON invoices(receipt_no) WHERE receipt_no IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
 `;
 

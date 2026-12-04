@@ -25,6 +25,8 @@ import {
   shadows,
   spacing,
   radius,
+  shapes,
+  surfaces,
   typography,
   touchTarget,
   shadcn,
@@ -36,10 +38,11 @@ import { Avatar } from "./ui/shadcn";
 import { headingAria } from "./ui/bento";
 import { MOTION, SpringPressable, useReducedMotion } from "./ui/motion";
 
-// Re-export seluruh primitif shadcn/ui, bento, dan motion
+// Re-export seluruh primitif shadcn/ui, bento, motion, dan tactile interactions
 export * from "./ui/shadcn";
 export * from "./ui/bento";
 export * from "./ui/motion";
+export * from "./ui/interactions";
 export { RollingNumber, type RollingNumberProps } from "./ui/motion";
 
 export interface ScreenProps {
@@ -1523,45 +1526,42 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 500,
     maxHeight: "88%",
-    backgroundColor: colors.card,
-    borderRadius: radius.xxl,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...surfaces.popupCard,
     overflow: "hidden",
     paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
-    ...Platform.select({
+    ...Platform.select<ViewStyle>({
       ios: {
-        shadowColor: shadows.sm.shadowColor,
-        shadowOffset: { width: 0, height: 12 },
-        shadowOpacity: 0.16,
-        shadowRadius: 24,
+        shadowColor: shadows.popup.shadowColor,
+        shadowOffset: shadows.popup.shadowOffset,
+        shadowOpacity: shadows.popup.shadowOpacity,
+        shadowRadius: shadows.popup.shadowRadius,
       },
       android: {
-        elevation: 14,
+        elevation: shadows.popup.elevation,
       },
       web: {
-        boxShadow: "0 20px 48px rgba(9, 9, 11, 0.18)",
-      },
+        boxShadow: "0 20px 48px rgba(9, 9, 11, 0.16)",
+      } as ViewStyle,
     }),
   },
   modalSheetCard: {
     backgroundColor: colors.card,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
+    borderTopLeftRadius: shapes.popup,
+    borderTopRightRadius: shapes.popup,
     borderTopWidth: 1,
     borderTopColor: colors.border,
     maxHeight: "85%",
     paddingBottom: spacing.xxl,
     ...Platform.select({
       ios: {
-        shadowColor: shadows.xs.shadowColor,
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 6,
+        shadowColor: shadows.popup.shadowColor,
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: 0.1,
+        shadowRadius: 12,
       },
       android: {
-        elevation: 8,
+        elevation: 10,
       },
     }),
   },
@@ -1571,23 +1571,21 @@ const styles = StyleSheet.create({
     right: 12,
     bottom: 12,
     maxHeight: undefined,
-    borderRadius: radius.xxl,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...surfaces.popupCard,
     paddingTop: spacing.sm,
-    ...Platform.select({
+    ...Platform.select<ViewStyle>({
       ios: {
-        shadowColor: shadows.sm.shadowColor,
-        shadowOffset: { width: -4, height: 8 },
-        shadowOpacity: 0.12,
-        shadowRadius: 20,
+        shadowColor: shadows.popup.shadowColor,
+        shadowOffset: shadows.popup.shadowOffset,
+        shadowOpacity: shadows.popup.shadowOpacity,
+        shadowRadius: shadows.popup.shadowRadius,
       },
       android: {
-        elevation: 12,
+        elevation: shadows.popup.elevation,
       },
       web: {
         boxShadow: "0 16px 40px rgba(9, 9, 11, 0.14)",
-      },
+      } as ViewStyle,
     }),
   },
   modalHeaderRow: {
@@ -1605,8 +1603,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    paddingHorizontal: layout.cardPadding,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
@@ -1621,14 +1619,17 @@ const styles = StyleSheet.create({
   modalCloseButton: {
     width: touchTarget.minWidth,
     height: touchTarget.minHeight,
+    borderRadius: shapes.control,
+    backgroundColor: bento.pillSurface,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: spacing.sm,
   },
   modalScrollBody: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: layout.cardPadding,
   },
   modalScrollContent: {
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.lg,
+    gap: spacing.md,
   },
 });

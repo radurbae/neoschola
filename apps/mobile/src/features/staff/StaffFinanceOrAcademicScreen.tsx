@@ -20,6 +20,7 @@ import {
   ASSESSMENT_TYPE_LABELS,
   buildSubjectReportSummary,
   formatRupiah,
+  isAllowedHttpUrl,
 } from "@neoschola/shared";
 import { useRouter } from "expo-router";
 import {
@@ -38,6 +39,7 @@ import {
   SpringPressable,
   FadeSlideView,
   StaggerItem,
+  MorphingCopyButton,
 } from "../../components/ui";
 import { ReportCardPreviewSheet } from "../../components/ReportCardPreviewSheet";
 import type { ReportCardPdfData } from "../../lib/reportCardPdf";
@@ -57,6 +59,7 @@ import {
   spacing,
   touchTarget,
   typography,
+  shapes,
 } from "../../theme/tokens";
 
 type InvoiceFilter = "WAITING" | "UNPAID" | "PAID" | "ALL";
@@ -333,13 +336,14 @@ export function StaffFinanceOrAcademicScreen() {
   }, []);
 
   useEffect(() => {
+    if (!user) return;
     loadStudents();
     if (isAdmin) {
       loadInvoices();
     } else {
       loadAssignments();
     }
-  }, [isAdmin, loadStudents, loadInvoices, loadAssignments]);
+  }, [user, isAdmin, loadStudents, loadInvoices, loadAssignments]);
 
   const classFilteredStudents = useMemo(() => {
     if (selectedClassFilter === "ALL") return students;
@@ -463,7 +467,13 @@ export function StaffFinanceOrAcademicScreen() {
         month: exportFinanceUseMonth ? exportFinanceMonth : undefined,
         status: exportFinanceStatus || undefined,
       });
-      downloadBinaryFile(bytes, filename);
+      const downloadRes = downloadBinaryFile(bytes, filename);
+      if (!downloadRes.ok) {
+        setExportFinanceError(
+          downloadRes.message || "Unduh file Excel saat ini tersedia di versi Web."
+        );
+        return;
+      }
       setExportFinanceSuccess(`File ${filename} berhasil diunduh.`);
     } catch (err: any) {
       setExportFinanceError(
@@ -1157,18 +1167,18 @@ export function StaffFinanceOrAcademicScreen() {
                               style={styles.rejectBtn}
                               textStyle={styles.rejectBtnText}
                             />
-
                             <Button
-                              title={isActionBusy ? "Memproses..." : "Setujui"}
+                              title="Sahkan SPP"
                               variant="default"
                               size="sm"
                               onPress={() => handleVerifyPaid(inv)}
                               disabled={isActionBusy}
+                              loading={isActionBusy}
                               leftIcon={
                                 <Ionicons
                                   name="checkmark-circle-outline"
                                   size={16}
-                                  color={shadcn.primaryForeground}
+                                  color={bento.obsidianForeground}
                                 />
                               }
                               accessibilityLabel={`Setujui dan verifikasi lunas ${inv.title}`}
@@ -1197,7 +1207,7 @@ export function StaffFinanceOrAcademicScreen() {
             </StaggerItem>
           )}
 
-          {/* Sheet Detail Bukti Bayar */}
+          {/* Pop-up Card Detail Bukti Bayar */}
           <Sheet
             visible={Boolean(proofSheetInvoice)}
             onClose={() => {
@@ -1205,6 +1215,7 @@ export function StaffFinanceOrAcademicScreen() {
               setProofActionError(null);
             }}
             title="Rincian Bukti Pembayaran"
+            variant="floating"
           >
             {proofSheetInvoice && (
               <View style={styles.sheetBody}>
@@ -1241,32 +1252,50 @@ export function StaffFinanceOrAcademicScreen() {
                     </Text>
                   </View>
                   {Boolean(proofSheetInvoice.payment_ref) && (
-                    <View style={styles.proofMetaRow}>
-                      <Text style={styles.proofMetaKey}>No. Referensi</Text>
-                      <Text style={styles.proofMetaVal}>
-                        {proofSheetInvoice.payment_ref}
-                      </Text>
-                    </View>
+                    <>
+                      <Separator style={styles.proofMetaDivider} />
+                      <View style={styles.proofMetaRow}>
+                        <Text style={styles.proofMetaKey}>No. Referensi</Text>
+                        <View style={styles.proofMetaRefRow}>
+                          <Text style={styles.proofMetaVal}>
+                            {proofSheetInvoice.payment_ref}
+                          </Text>
+                          <MorphingCopyButton
+                            value={proofSheetInvoice.payment_ref!}
+                            compact
+                            accessibilityLabel="Salin nomor referensi pembayaran"
+                          />
+                        </View>
+                      </View>
+                    </>
                   )}
                   {Boolean(proofSheetInvoice.proof_note) && (
-                    <View style={styles.proofMetaRow}>
-                      <Text style={styles.proofMetaKey}>Catatan Wali</Text>
-                      <Text style={styles.proofMetaVal}>
-                        "{proofSheetInvoice.proof_note}"
-                      </Text>
-                    </View>
+                    <>
+                      <Separator style={styles.proofMetaDivider} />
+                      <View style={styles.proofMetaRow}>
+                        <Text style={styles.proofMetaKey}>Catatan Wali</Text>
+                        <Text style={styles.proofMetaVal}>
+                          "{proofSheetInvoice.proof_note}"
+                        </Text>
+                      </View>
+                    </>
                   )}
                   {Boolean(proofSheetInvoice.payment_proof_url) && (
                     <SpringPressable
-                      onPress={() =>
-                        Linking.openURL(proofSheetInvoice.payment_proof_url!).catch(
-                          () => {
-                            setProofActionError(
-                              "Tautan berkas bukti bayar tidak dapat dibuka pada perangkat ini."
-                            );
-                          }
-                        )
-                      }
+                      onPress={() => {
+                        const proofUrl = proofSheetInvoice.payment_proof_url!;
+                        if (!isAllowedHttpUrl(proofUrl)) {
+                          setProofActionError(
+                            "Tautan berkas bukti bayar tidak valid (wajib http:// atau https://)."
+                          );
+                          return;
+                        }
+                        Linking.openURL(proofUrl).catch(() => {
+                          setProofActionError(
+                            "Tautan berkas bukti bayar tidak dapat dibuka pada perangkat ini."
+                          );
+                        });
+                      }}
                       style={styles.openProofLinkBtn}
                       accessibilityRole="button"
                       accessibilityLabel="Buka berkas bukti bayar"
@@ -1293,14 +1322,12 @@ export function StaffFinanceOrAcademicScreen() {
                     textStyle={styles.rejectBtnText}
                   />
                   <Button
-                    title={
-                      actionLoadingId === proofSheetInvoice.id
-                        ? "Memproses..."
-                        : "Setujui Lunas"
-                    }
+                    title="Sahkan SPP"
                     variant="default"
-                    loading={actionLoadingId === proofSheetInvoice.id}
                     onPress={() => handleVerifyPaid(proofSheetInvoice)}
+                    disabled={actionLoadingId === proofSheetInvoice.id}
+                    loading={actionLoadingId === proofSheetInvoice.id}
+                    accessibilityLabel={`Setujui dan verifikasi lunas ${proofSheetInvoice.title}`}
                     style={styles.approveBtn}
                   />
                 </View>
@@ -1469,11 +1496,12 @@ export function StaffFinanceOrAcademicScreen() {
             </View>
           </Sheet>
 
-          {/* Sheet Pop-up Kuitansi Terbit */}
+          {/* Pop-up Card Kuitansi Terbit */}
           <Sheet
             visible={Boolean(verifiedReceipt)}
             onClose={() => setVerifiedReceipt(null)}
             title="Kuitansi Resmi Diterbitkan"
+            variant="floating"
           >
             {verifiedReceipt && (
               <View style={styles.receiptSheetBody}>
@@ -2585,7 +2613,7 @@ const styles = StyleSheet.create({
   desktopMetricIconBox: {
     width: 32,
     height: 32,
-    borderRadius: 9,
+    borderRadius: shapes.menuItem,
     backgroundColor: bento.surface,
     alignItems: "center",
     justifyContent: "center",
@@ -3041,36 +3069,55 @@ const styles = StyleSheet.create({
   },
   proofSheetSummary: {
     backgroundColor: bento.butter,
-    borderRadius: radius.xl,
-    padding: spacing.md,
-    gap: 4,
+    borderRadius: shapes.inset,
+    padding: spacing.lg,
+    gap: 6,
   },
   proofSheetTitle: {
     fontFamily: typography.family.bold,
     fontSize: typography.size.base,
+    lineHeight: typography.lineHeight.base,
     color: shadcn.foreground,
   },
   proofSheetSub: {
     fontFamily: typography.family.regular,
     fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
     color: bento.pastelMutedText,
   },
   proofMetaList: {
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
+    backgroundColor: bento.surface,
+    borderRadius: shapes.inset,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  proofMetaDivider: {
+    marginVertical: 0,
   },
   proofMetaRow: {
-    gap: 2,
+    gap: 4,
+  },
+  proofMetaRefRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: spacing.sm,
   },
   proofMetaKey: {
     fontFamily: typography.family.medium,
     fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
     color: shadcn.mutedForeground,
   },
   proofMetaVal: {
     fontFamily: typography.family.semibold,
     fontSize: typography.size.sm,
+    lineHeight: typography.lineHeight.sm,
     color: shadcn.foreground,
+    flexShrink: 1,
   },
   openProofLinkBtn: {
     flexDirection: "row",
@@ -3096,7 +3143,7 @@ const styles = StyleSheet.create({
   },
   sheetBody: {
     paddingTop: spacing.xs,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   formErrorBox: {
     flexDirection: "row",

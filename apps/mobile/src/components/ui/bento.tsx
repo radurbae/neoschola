@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -27,6 +28,7 @@ import {
   spacing,
   touchTarget,
   typography,
+  shapes,
 } from "../../theme/tokens";
 import { Avatar } from "./shadcn";
 import {
@@ -576,7 +578,28 @@ export function TopUtilityBar({
 }: TopUtilityBarProps) {
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
+  const reducedMotion = useReducedMotion();
   const firstName = profileName ? profileName.trim().split(/\s+/)[0] : "Profil";
+  const bellSwing = useRef(new Animated.Value(0)).current;
+  const prevUnreadRef = useRef(0);
+
+  useEffect(() => {
+    if (unreadCount > prevUnreadRef.current && !reducedMotion) {
+      bellSwing.setValue(0);
+      Animated.sequence([
+        Animated.timing(bellSwing, { toValue: 1, duration: 90, useNativeDriver: true }),
+        Animated.timing(bellSwing, { toValue: -0.8, duration: 100, useNativeDriver: true }),
+        Animated.timing(bellSwing, { toValue: 0.45, duration: 90, useNativeDriver: true }),
+        Animated.timing(bellSwing, { toValue: 0, duration: 90, useNativeDriver: true }),
+      ]).start();
+    }
+    prevUnreadRef.current = unreadCount;
+  }, [unreadCount, reducedMotion, bellSwing]);
+
+  const bellRotate = bellSwing.interpolate({
+    inputRange: [-1, 1],
+    outputRange: ["-14deg", "14deg"],
+  });
 
   const dynamicBarPadding = {
     paddingHorizontal: noHorizontalPadding
@@ -645,13 +668,17 @@ export function TopUtilityBar({
               onPress={onPressNotifications}
               style={styles.utilityIconButton}
               accessibilityRole="button"
-              accessibilityLabel="Notifikasi"
+              accessibilityLabel={
+                unreadCount > 0 ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"
+              }
             >
-              <Ionicons
-                name="notifications-outline"
-                size={20}
-                color={shadcn.foreground}
-              />
+              <Animated.View style={{ transform: [{ rotate: bellRotate }] }}>
+                <Ionicons
+                  name="notifications-outline"
+                  size={20}
+                  color={shadcn.foreground}
+                />
+              </Animated.View>
               {unreadCount > 0 && <View style={styles.notificationDot} />}
             </SpringPressable>
           )}
@@ -971,6 +998,36 @@ export function MiniTrendChart({
       }`
     : calloutText;
 
+  const sparklineWidthRef = useRef(0);
+  const pointsCountRef = useRef(points.length);
+  pointsCountRef.current = points.length;
+
+  const selectIndexByX = (localX: number) => {
+    const count = pointsCountRef.current;
+    const widthVal = sparklineWidthRef.current;
+    if (count <= 0 || widthVal <= 0) return;
+    const clamped = Math.max(0, Math.min(widthVal - 1, localX));
+    const idx = Math.min(count - 1, Math.floor((clamped / widthVal) * count));
+    setSelectedBarIndex((prev) => (prev === idx ? prev : idx));
+  };
+
+  const scrubPanResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          pointsCountRef.current > 1 &&
+          Math.abs(gesture.dx) > 6 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy),
+        onPanResponderGrant: (evt) => {
+          selectIndexByX(evt.nativeEvent.locationX);
+        },
+        onPanResponderMove: (evt) => {
+          selectIndexByX(evt.nativeEvent.locationX);
+        },
+      }),
+    []
+  );
+
   return (
     <View style={[styles.trendCard, style]}>
       <View style={styles.trendHeader}>
@@ -986,7 +1043,13 @@ export function MiniTrendChart({
         )}
       </View>
 
-      <View style={styles.sparklineContainer}>
+      <View
+        style={styles.sparklineContainer}
+        onLayout={(e) => {
+          sparklineWidthRef.current = e.nativeEvent.layout.width;
+        }}
+        {...scrubPanResponder.panHandlers}
+      >
         {points.length === 0 ? (
           <View style={styles.sparklineEmptyContainer}>
             <Text style={styles.sparklineEmptyText}>
@@ -1570,7 +1633,7 @@ const styles = StyleSheet.create({
     top: 11,
     width: 3,
     height: 20,
-    borderRadius: 9999,
+    borderRadius: radius.full,
     backgroundColor: bento.iceBlueCta,
   },
   tabletNavButton: {
@@ -1801,7 +1864,7 @@ const styles = StyleSheet.create({
   mobileActiveDot: {
     width: 4,
     height: 4,
-    borderRadius: 2,
+    borderRadius: shapes.micro,
     backgroundColor: "transparent",
     marginTop: 2,
   },
@@ -1864,7 +1927,7 @@ const styles = StyleSheet.create({
   notificationDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: shapes.micro,
     backgroundColor: shadcn.destructive,
     position: "absolute",
     top: 10,
@@ -1934,7 +1997,7 @@ const styles = StyleSheet.create({
   statCardIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: shapes.inset,
     backgroundColor: bento.surface,
     alignItems: "center",
     justifyContent: "center",
@@ -1963,7 +2026,7 @@ const styles = StyleSheet.create({
   statCardIconBoxCompact: {
     width: 28,
     height: 28,
-    borderRadius: 8,
+    borderRadius: shapes.menuItem,
   },
   statCardTrendTextCompact: {
     marginLeft: 0,
@@ -2056,7 +2119,7 @@ const styles = StyleSheet.create({
   },
   sparklineBar: {
     width: 18,
-    borderRadius: 6,
+    borderRadius: shapes.badge,
   },
   sparklineBarLabel: {
     fontSize: typography.size.xs,
@@ -2256,7 +2319,7 @@ const styles = StyleSheet.create({
   urgentBannerIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 10,
+    borderRadius: shapes.inset,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 2,

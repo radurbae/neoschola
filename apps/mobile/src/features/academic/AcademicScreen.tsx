@@ -53,6 +53,7 @@ import {
   radius,
   typography,
   touchTarget,
+  shapes,
 } from "../../theme/tokens";
 
 type AcademicTab = "JADWAL" | "TUGAS" | "NILAI";
@@ -1173,7 +1174,7 @@ const styles = StyleSheet.create({
     position: "relative",
     alignSelf: "flex-start",
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    borderRadius: shapes.card,
     padding: 6,
     flexDirection: "row",
     alignItems: "center",
@@ -1191,7 +1192,7 @@ const styles = StyleSheet.create({
     top: 6,
     bottom: 6,
     left: 0,
-    borderRadius: 11,
+    borderRadius: shapes.inset,
     backgroundColor: "#1D4ED8",
   },
   weekStripButton: {
@@ -1199,7 +1200,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     minWidth: 76,
     paddingHorizontal: 14,
-    borderRadius: 11,
+    borderRadius: shapes.inset,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
@@ -1225,7 +1226,7 @@ const styles = StyleSheet.create({
   },
   scheduleInnerCardDesktop: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: shapes.inset,
     paddingHorizontal: 12,
     paddingVertical: 2,
     ...(Platform.OS === "web"

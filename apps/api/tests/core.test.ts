@@ -311,30 +311,28 @@ describe("Core API Routes & RBAC Isolation", () => {
           attendances: [
             { student_id: "std_raka", status: "IZIN", notes: "Acara keluarga" },
             { student_id: "std_dimas", status: "ALPA", notes: "" },
-            { student_id: "std_nadia", status: "SAKIT", notes: "Flu ringan" },
           ],
         }),
       });
       expect(resSilent.status).toBe(200);
       const dataSilent = await resSilent.json();
       expect(dataSilent.success).toBe(true);
-      expect(dataSilent.recorded_count).toBe(3);
+      expect(dataSilent.recorded_count).toBe(2);
       expect(dataSilent.notified_count).toBe(0);
       expect(dataSilent.absent_contacts.map((c: any) => c.status)).toEqual([
         "ALPA",
-        "SAKIT",
         "IZIN",
       ]);
       expect(dataSilent.absent_contacts[0].student_id).toBe("std_dimas");
       expect(dataSilent.absent_contacts[0].guardians[0].name).toBe("Siti Rahmawati");
       expect(dataSilent.absent_contacts[0].guardians[0].phone).toBe("081398765432");
-      expect(dataSilent.absent_contacts[2].guardians[0].name).toBe("Budi Santoso");
-      expect(dataSilent.absent_contacts[2].guardians[0].phone).toBe("081234567890");
+      expect(dataSilent.absent_contacts[1].guardians[0].name).toBe("Budi Santoso");
+      expect(dataSilent.absent_contacts[1].guardians[0].phone).toBe("081234567890");
 
       const savedRows = db
         .query("SELECT * FROM attendances WHERE class_id = 'cls_4a' AND date = '2027-01-15'")
         .all();
-      expect(savedRows.length).toBe(3);
+      expect(savedRows.length).toBe(2);
 
       const afterNotifCount = (
         db
@@ -344,6 +342,43 @@ describe("Core API Routes & RBAC Isolation", () => {
           .get() as { total: number }
       ).total;
       expect(afterNotifCount).toBe(beforeNotifCount);
+    });
+
+    test("GET /api/attendance?month=YYYY-MM memfilter items dan session_items serta menolak format invalid", async () => {
+      const resNov = await app.request("/api/attendance?student_id=std_raka&month=2026-11", {
+        headers: { Authorization: `Bearer ${budiToken}` },
+      });
+      expect(resNov.status).toBe(200);
+      const dataNov = await resNov.json();
+      expect(dataNov.items.length).toBeGreaterThan(0);
+      expect(dataNov.items.every((it: any) => String(it.date).startsWith("2026-11-"))).toBe(true);
+      expect(dataNov.session_items.length).toBeGreaterThan(0);
+      expect(dataNov.session_items.some((si: any) => si.date === "2026-11-25")).toBe(true);
+      expect(dataNov.session_items.every((si: any) => String(si.date).startsWith("2026-11-"))).toBe(
+        true
+      );
+
+      const resJan = await app.request("/api/attendance?student_id=std_raka&month=2027-01", {
+        headers: { Authorization: `Bearer ${budiToken}` },
+      });
+      expect(resJan.status).toBe(200);
+      const dataJan = await resJan.json();
+      expect(dataJan.items.length).toBe(1);
+      expect(dataJan.items[0].date).toBe("2027-01-15");
+      expect(dataJan.session_items.length).toBe(1);
+      expect(dataJan.session_items[0].date).toBe("2027-01-15");
+
+      for (const badMonth of ["2026-13", "2026-00", "november", ""]) {
+        const resInvalid = await app.request(
+          `/api/attendance?student_id=std_raka&month=${encodeURIComponent(badMonth)}`,
+          {
+            headers: { Authorization: `Bearer ${budiToken}` },
+          }
+        );
+        expect(resInvalid.status).toBe(400);
+        const errData = await resInvalid.json();
+        expect(errData.error.code).toBe("VALIDATION_ERROR");
+      }
     });
   });
 

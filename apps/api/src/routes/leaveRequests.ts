@@ -107,6 +107,46 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
       );
     }
 
+    const startMs = Date.parse(`${data.start_date}T00:00:00Z`);
+    const endMs = Date.parse(`${data.end_date}T00:00:00Z`);
+    const daySpan = Math.round((endMs - startMs) / 86_400_000) + 1;
+    if (daySpan > 30) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Durasi pengajuan izin maksimal 30 hari kalender.",
+          },
+        },
+        400
+      );
+    }
+
+    const overlapping = db
+      .query(
+        `SELECT id
+         FROM leave_requests
+         WHERE student_id = ?
+           AND status IN ('PENDING', 'APPROVED')
+           AND start_date <= ?
+           AND end_date >= ?
+         LIMIT 1`
+      )
+      .get(data.student_id, data.end_date, data.start_date) as { id: string } | null;
+
+    if (overlapping) {
+      return c.json(
+        {
+          error: {
+            code: "LEAVE_OVERLAP",
+            message:
+              "Sudah terdapat pengajuan izin berstatus menunggu atau disetujui pada rentang tanggal tersebut.",
+          },
+        },
+        409
+      );
+    }
+
     const id = `lvr_${crypto.randomUUID().slice(0, 10)}`;
 
     db.prepare(`
@@ -215,12 +255,33 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
       );
     }
 
+    if (lr.status !== "PENDING") {
+      return c.json(
+        {
+          error: {
+            code: "ALREADY_REVIEWED",
+            message:
+              "Pengajuan izin ini sudah ditinjau sebelumnya dan tidak dapat diubah lagi.",
+          },
+        },
+        409
+      );
+    }
+
     const runReview = db.transaction(() => {
-      db.prepare(`
+      const updateRes = db
+        .prepare(
+          `
         UPDATE leave_requests
         SET status = ?, reviewed_by = ?, reviewed_at = datetime('now'), review_notes = ?
-        WHERE id = ?
-      `).run(status, user.id, review_notes || null, id);
+        WHERE id = ? AND status = 'PENDING'
+      `
+        )
+        .run(status, user.id, review_notes || null, id);
+
+      if (updateRes.changes === 0) {
+        throw new Error("CONFLICT_LEAVE_STATUS");
+      }
 
       if (status === "APPROVED") {
         const upsertAtt = db.prepare(`
@@ -253,7 +314,23 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
       }
     });
 
-    runReview();
+    try {
+      runReview();
+    } catch (err: any) {
+      if (err?.message === "CONFLICT_LEAVE_STATUS") {
+        return c.json(
+          {
+            error: {
+              code: "ALREADY_REVIEWED",
+              message:
+                "Pengajuan izin ini sudah ditinjau sebelumnya dan tidak dapat diubah lagi.",
+            },
+          },
+          409
+        );
+      }
+      throw err;
+    }
 
     createNotification(db, {
       userId: lr.guardian_id,

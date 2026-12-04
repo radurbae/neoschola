@@ -156,8 +156,9 @@ export function StaffMessagesScreen() {
   }, [user?.role]);
 
   useEffect(() => {
+    if (!user) return;
     fetchThreads();
-  }, [fetchThreads]);
+  }, [user, fetchThreads]);
 
   const studentClassMap = useMemo(() => {
     const map: Record<string, string> = {};

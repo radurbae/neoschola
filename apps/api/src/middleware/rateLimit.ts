@@ -6,6 +6,39 @@ export interface RateLimiterOptions {
   max: number;
   keyPrefix: string;
   methods?: string[];
+  trustProxy?: boolean;
+  trustedIpHeader?: string;
+}
+
+function resolveClientIp(
+  c: any,
+  trustProxy: boolean,
+  trustedIpHeader?: string
+): string {
+  if (!trustProxy) {
+    return "direct";
+  }
+
+  const explicitHeader = trustedIpHeader?.trim().toLowerCase();
+  if (explicitHeader && explicitHeader !== "x-forwarded-for") {
+    const explicitVal = c.req.header(explicitHeader)?.trim();
+    if (explicitVal) {
+      return explicitVal;
+    }
+  }
+
+  const forwardedFor = c.req.header("x-forwarded-for");
+  if (forwardedFor) {
+    const hops = forwardedFor
+      .split(",")
+      .map((part: string) => part.trim())
+      .filter(Boolean);
+    if (hops.length > 0) {
+      return hops[hops.length - 1];
+    }
+  }
+
+  return c.req.header("x-real-ip")?.trim() || "direct";
 }
 
 export function createRateLimiter(
@@ -19,11 +52,10 @@ export function createRateLimiter(
       return;
     }
 
-    const rawIp =
-      c.req.header("cf-connecting-ip") ||
-      c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ||
-      c.req.header("x-real-ip") ||
-      "unknown";
+    const trustProxy = options.trustProxy ?? process.env.TRUST_PROXY === "true";
+    const trustedIpHeader =
+      options.trustedIpHeader ?? process.env.TRUST_PROXY_HEADER;
+    const rawIp = resolveClientIp(c, trustProxy, trustedIpHeader);
     const key = `${options.keyPrefix}:${rawIp}`;
     const now = Date.now();
 

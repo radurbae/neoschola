@@ -26,15 +26,30 @@ export interface PickedXlsxFile {
   sizeBytes: number;
 }
 
+export interface ExcelActionResult {
+  ok: boolean;
+  message?: string;
+}
+
+export type PickXlsxResult =
+  | { ok: true; file: PickedXlsxFile | null }
+  | { ok: false; message: string };
+
+export const EXCEL_WEB_ONLY_DOWNLOAD_MESSAGE =
+  "Unduh file Excel saat ini tersedia melalui versi browser (Web/PWA).";
+export const EXCEL_WEB_ONLY_UPLOAD_MESSAGE =
+  "Unggah file Excel (.xlsx) saat ini tersedia melalui versi browser (Web/PWA).";
+
 export function downloadBinaryFile(
   bytes: Uint8Array,
   filename: string,
   mimeType: string = XLSX_MIME
-): void {
+): ExcelActionResult {
   if (Platform.OS !== "web" || typeof document === "undefined") {
-    throw new Error(
-      "Unduh file Excel saat ini tersedia melalui versi browser (Web/PWA)."
-    );
+    return {
+      ok: false,
+      message: EXCEL_WEB_ONLY_DOWNLOAD_MESSAGE,
+    };
   }
 
   const bufferSlice = bytes.buffer.slice(
@@ -55,9 +70,14 @@ export function downloadBinaryFile(
   setTimeout(() => {
     URL.revokeObjectURL(objectUrl);
   }, 1000);
+
+  return { ok: true };
 }
 
-export function downloadUtf8Csv(content: string, filename: string): void {
+export function downloadUtf8Csv(
+  content: string,
+  filename: string
+): ExcelActionResult {
   const withBom = `\uFEFF${content}`;
   let bytes: Uint8Array;
   if (typeof TextEncoder !== "undefined") {
@@ -69,16 +89,15 @@ export function downloadUtf8Csv(content: string, filename: string): void {
       bytes[i] = encoded.charCodeAt(i);
     }
   }
-  downloadBinaryFile(bytes, filename, "text/csv;charset=utf-8");
+  return downloadBinaryFile(bytes, filename, "text/csv;charset=utf-8");
 }
 
-export function pickXlsxFileAsBase64(): Promise<PickedXlsxFile | null> {
+export function pickXlsxFileAsBase64(): Promise<PickXlsxResult> {
   if (Platform.OS !== "web" || typeof document === "undefined") {
-    return Promise.reject(
-      new Error(
-        "Unggah file Excel (.xlsx) saat ini tersedia melalui versi browser (Web/PWA)."
-      )
-    );
+    return Promise.resolve({
+      ok: false,
+      message: EXCEL_WEB_ONLY_UPLOAD_MESSAGE,
+    });
   }
 
   return new Promise((resolve, reject) => {
@@ -112,7 +131,7 @@ export function pickXlsxFileAsBase64(): Promise<PickedXlsxFile | null> {
       if (settled) return;
       settled = true;
       cleanup();
-      resolve(value);
+      resolve({ ok: true, file: value });
     };
 
     const finishReject = (error: Error) => {
