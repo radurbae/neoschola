@@ -1,6 +1,6 @@
 {
   "name": "neoschola",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "workspaces": [
     "packages/shared",
@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "typecheck": "npm run --workspaces --if-present typecheck",
+    "test": "npm run test:api && bun test apps/mobile/tests packages/shared/tests",
     "test:api": "npm run --workspace=apps/api test",
     "build:mobile:web": "npm run --workspace=apps/mobile build:web"
   },

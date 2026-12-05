@@ -2,6 +2,10 @@ import type {
   LoginRequest,
   LoginResponse,
   MeResponse,
+  SchoolConfig,
+  UpdateSchoolConfigRequest,
+  ChangePasswordRequest,
+  AdminResetPasswordRequest,
   Class,
   Student,
   StudentDashboardResponse,
@@ -256,10 +260,42 @@ export interface ClassAttendanceItem {
 export interface ExtendedMeResponse extends MeResponse {
   students?: Student[];
   classes?: Class[];
+  school?: SchoolConfig;
 }
 
 export async function getMe(): Promise<ExtendedMeResponse> {
   return request<ExtendedMeResponse>("/api/auth/me");
+}
+
+export async function changePassword(
+  payload: ChangePasswordRequest
+): Promise<{ ok: boolean; message: string }> {
+  return request<{ ok: boolean; message: string }>("/api/auth/change-password", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function adminResetPassword(
+  payload: AdminResetPasswordRequest
+): Promise<{ ok: boolean; message: string }> {
+  return request<{ ok: boolean; message: string }>("/api/auth/reset-password", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function getSchoolConfig(): Promise<{ school: SchoolConfig }> {
+  return request<{ school: SchoolConfig }>("/api/school");
+}
+
+export async function updateSchoolConfig(
+  payload: UpdateSchoolConfigRequest
+): Promise<{ school: SchoolConfig }> {
+  return request<{ school: SchoolConfig }>("/api/school", {
+    method: "PATCH",
+    body: payload,
+  });
 }
 
 // Peserta Didik & Dashboard

@@ -12,16 +12,20 @@ import { Ionicons } from "@expo/vector-icons";
 import { Role } from "@neoschola/shared";
 import {
   Screen,
+  Alert,
   Avatar,
   Badge,
   Button,
   DarkIconRow,
+  Input,
+  Label,
   Separator,
   Sheet,
   SpringPressable,
   StaggerItem,
   headingAria,
 } from "../../components/ui";
+import * as api from "../../lib/api";
 import { useAuth } from "../../store/auth";
 import {
   getActiveVariantConfig,
@@ -78,6 +82,8 @@ export function ProfileScreen() {
   const isWideDesktop = width >= 1040;
   const {
     user,
+    school,
+    setSchool,
     students,
     activeStudentId,
     setActiveStudentId,
@@ -91,6 +97,97 @@ export function ProfileScreen() {
   const [childSelectedNote, setChildSelectedNote] = useState<string | null>(
     null
   );
+
+  // Ubah Kata Sandi
+  const [passwordSheetVisible, setPasswordSheetVisible] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordSubmitting, setPasswordSubmitting] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+
+  // Pengaturan Sekolah (Khusus Admin TU)
+  const [schoolSheetVisible, setSchoolSheetVisible] = useState(false);
+  const [schoolNameInput, setSchoolNameInput] = useState(school.school_name);
+  const [bankNameInput, setBankNameInput] = useState(school.bank_name);
+  const [bankAccountNoInput, setBankAccountNoInput] = useState(
+    school.bank_account_no
+  );
+  const [bankAccountHolderInput, setBankAccountHolderInput] = useState(
+    school.bank_account_holder
+  );
+  const [receiptFooterInput, setReceiptFooterInput] = useState(
+    school.receipt_footer_note
+  );
+  const [schoolSubmitting, setSchoolSubmitting] = useState(false);
+  const [schoolError, setSchoolError] = useState<string | null>(null);
+  const [schoolSuccess, setSchoolSuccess] = useState<string | null>(null);
+
+  const openSchoolSheet = () => {
+    setSchoolNameInput(school.school_name);
+    setBankNameInput(school.bank_name);
+    setBankAccountNoInput(school.bank_account_no);
+    setBankAccountHolderInput(school.bank_account_holder);
+    setReceiptFooterInput(school.receipt_footer_note);
+    setSchoolError(null);
+    setSchoolSuccess(null);
+    setSchoolSheetVisible(true);
+  };
+
+  const handleSubmitPasswordChange = async () => {
+    setPasswordError(null);
+    setPasswordSuccess(null);
+    if (!currentPassword || !newPassword) {
+      setPasswordError("Kata sandi saat ini dan kata sandi baru wajib diisi.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError("Kata sandi baru minimal 8 karakter.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("Konfirmasi kata sandi baru tidak cocok.");
+      return;
+    }
+    setPasswordSubmitting(true);
+    try {
+      const res = await api.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      setPasswordSuccess(res.message);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err: any) {
+      setPasswordError(err?.message || "Gagal memperbarui kata sandi.");
+    } finally {
+      setPasswordSubmitting(false);
+    }
+  };
+
+  const handleSubmitSchoolConfig = async () => {
+    setSchoolError(null);
+    setSchoolSuccess(null);
+    setSchoolSubmitting(true);
+    try {
+      const res = await api.updateSchoolConfig({
+        school_name: schoolNameInput.trim(),
+        school_subtitle: school.school_subtitle ?? null,
+        bank_name: bankNameInput.trim(),
+        bank_account_no: bankAccountNoInput.trim(),
+        bank_account_holder: bankAccountHolderInput.trim(),
+        receipt_footer_note: receiptFooterInput.trim(),
+      });
+      setSchool(res.school);
+      setSchoolSuccess("Profil sekolah & rekening tujuan berhasil disimpan.");
+    } catch (err: any) {
+      setSchoolError(err?.message || "Gagal menyimpan pengaturan sekolah.");
+    } finally {
+      setSchoolSubmitting(false);
+    }
+  };
 
   const variantConfig = getActiveVariantConfig();
 
@@ -282,7 +379,7 @@ export function ProfileScreen() {
                 <View style={styles.metaTextCol}>
                   <Text style={styles.metaLabel}>Sekolah</Text>
                   <Text style={styles.metaValue} numberOfLines={1}>
-                    SDN Nusantara Harapan (Demo)
+                    {school.school_name}
                   </Text>
                 </View>
               </View>
@@ -482,9 +579,35 @@ export function ProfileScreen() {
                   />
                   <Separator />
                   <DarkIconRow
+                    icon="key-outline"
+                    title="Ubah Kata Sandi"
+                    subtitle="Perbarui kata sandi akun Anda secara berkala"
+                    rightPrimary="Atur"
+                    onPress={() => {
+                      setPasswordError(null);
+                      setPasswordSuccess(null);
+                      setPasswordSheetVisible(true);
+                    }}
+                    accessibilityLabel="Buka formulir ubah kata sandi"
+                  />
+                  {user?.role === Role.ADMIN && (
+                    <>
+                      <Separator />
+                      <DarkIconRow
+                        icon="business-outline"
+                        title="Pengaturan Sekolah & Rekening"
+                        subtitle={`${school.school_name} · ${school.bank_name}`}
+                        rightPrimary="Edit"
+                        onPress={openSchoolSheet}
+                        accessibilityLabel="Buka pengaturan profil sekolah dan rekening tujuan"
+                      />
+                    </>
+                  )}
+                  <Separator />
+                  <DarkIconRow
                     icon="information-circle-outline"
                     title="Informasi Aplikasi"
-                    subtitle={`${variantConfig.appName} · SDN Nusantara Harapan (Demo)`}
+                    subtitle={`${variantConfig.appName} · ${school.school_name}`}
                     rightPrimary="Lihat"
                     onPress={() => setAppInfoSheetVisible(true)}
                     accessibilityLabel="Lihat informasi aplikasi"
@@ -570,11 +693,12 @@ export function ProfileScreen() {
         </View>
       </ScrollView>
 
-      {/* Sheet Informasi Aplikasi */}
+      {/* Pop-up Card Informasi Aplikasi */}
       <Sheet
         visible={appInfoSheetVisible}
         onClose={() => setAppInfoSheetVisible(false)}
         title="Informasi Aplikasi"
+        variant="floating"
       >
         <View style={styles.sheetBody}>
           <View style={styles.infoBox}>
@@ -585,7 +709,7 @@ export function ProfileScreen() {
             <Separator style={styles.rowSeparator} />
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Satuan Pendidikan</Text>
-              <Text style={styles.infoValue}>SDN Nusantara Harapan (Demo)</Text>
+              <Text style={styles.infoValue}>{school.school_name}</Text>
             </View>
             <Separator style={styles.rowSeparator} />
             <View style={styles.infoRow}>
@@ -608,11 +732,183 @@ export function ProfileScreen() {
         </View>
       </Sheet>
 
-      {/* Sheet Konfirmasi Keluar */}
+      {/* Pop-up Card Ubah Kata Sandi */}
+      <Sheet
+        visible={passwordSheetVisible}
+        onClose={() => setPasswordSheetVisible(false)}
+        title="Ubah Kata Sandi"
+        variant="floating"
+      >
+        <View style={styles.sheetBody}>
+          {Boolean(passwordError) && (
+            <Alert
+              variant="destructive"
+              title="Gagal Memperbarui"
+              description={passwordError!}
+            />
+          )}
+          {Boolean(passwordSuccess) && (
+            <Alert
+              variant="default"
+              title="Berhasil"
+              description={passwordSuccess!}
+              icon={
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={18}
+                  color={shadcn.status.success.text}
+                />
+              }
+            />
+          )}
+          <View style={styles.formField}>
+            <Label required>Kata Sandi Saat Ini</Label>
+            <Input
+              value={currentPassword}
+              onChangeText={setCurrentPassword}
+              secureTextEntry
+              placeholder="Masukkan kata sandi saat ini"
+              accessibilityLabel="Input kata sandi saat ini"
+            />
+          </View>
+          <View style={styles.formField}>
+            <Label required>Kata Sandi Baru (min. 8 karakter)</Label>
+            <Input
+              value={newPassword}
+              onChangeText={setNewPassword}
+              secureTextEntry
+              placeholder="Minimal 8 karakter"
+              accessibilityLabel="Input kata sandi baru"
+            />
+          </View>
+          <View style={styles.formField}>
+            <Label required>Konfirmasi Kata Sandi Baru</Label>
+            <Input
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry
+              placeholder="Ulangi kata sandi baru"
+              accessibilityLabel="Input konfirmasi kata sandi baru"
+            />
+          </View>
+          <View style={styles.confirmActions}>
+            <Button
+              title="Simpan Kata Sandi Baru"
+              variant="default"
+              loading={passwordSubmitting}
+              onPress={handleSubmitPasswordChange}
+              accessibilityLabel="Simpan kata sandi baru"
+            />
+            <Button
+              title="Tutup"
+              variant="outline"
+              disabled={passwordSubmitting}
+              onPress={() => setPasswordSheetVisible(false)}
+              accessibilityLabel="Tutup dialog ubah kata sandi"
+            />
+          </View>
+        </View>
+      </Sheet>
+
+      {/* Pop-up Card Pengaturan Sekolah (Khusus Admin TU) */}
+      <Sheet
+        visible={schoolSheetVisible}
+        onClose={() => setSchoolSheetVisible(false)}
+        title="Pengaturan Sekolah & Rekening"
+        variant="floating"
+      >
+        <View style={styles.sheetBody}>
+          {Boolean(schoolError) && (
+            <Alert
+              variant="destructive"
+              title="Kendala"
+              description={schoolError!}
+            />
+          )}
+          {Boolean(schoolSuccess) && (
+            <Alert
+              variant="default"
+              title="Tersimpan"
+              description={schoolSuccess!}
+              icon={
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={18}
+                  color={shadcn.status.success.text}
+                />
+              }
+            />
+          )}
+          <View style={styles.formField}>
+            <Label required>Nama Satuan Pendidikan</Label>
+            <Input
+              value={schoolNameInput}
+              onChangeText={setSchoolNameInput}
+              placeholder="Contoh: SDIT Al-Hikmah"
+              accessibilityLabel="Input nama sekolah"
+            />
+          </View>
+          <View style={styles.formField}>
+            <Label required>Nama Bank Rekening SPP</Label>
+            <Input
+              value={bankNameInput}
+              onChangeText={setBankNameInput}
+              placeholder="Contoh: Bank BSI / Mandiri"
+              accessibilityLabel="Input nama bank"
+            />
+          </View>
+          <View style={styles.formField}>
+            <Label required>Nomor Rekening Tujuan</Label>
+            <Input
+              value={bankAccountNoInput}
+              onChangeText={setBankAccountNoInput}
+              placeholder="Contoh: 7123456789"
+              accessibilityLabel="Input nomor rekening tujuan"
+            />
+          </View>
+          <View style={styles.formField}>
+            <Label required>Atas Nama Rekening</Label>
+            <Input
+              value={bankAccountHolderInput}
+              onChangeText={setBankAccountHolderInput}
+              placeholder="Contoh: Yayasan / Bendahara Sekolah"
+              accessibilityLabel="Input atas nama rekening"
+            />
+          </View>
+          <View style={styles.formField}>
+            <Label required>Catatan Keabsahan Kuitansi</Label>
+            <Input
+              value={receiptFooterInput}
+              onChangeText={setReceiptFooterInput}
+              placeholder="Catatan resmi pada bagian bawah kuitansi digital"
+              accessibilityLabel="Input catatan keabsahan kuitansi"
+            />
+          </View>
+          <View style={styles.confirmActions}>
+            <Button
+              title="Simpan Pengaturan Sekolah"
+              variant="default"
+              loading={schoolSubmitting}
+              onPress={handleSubmitSchoolConfig}
+              accessibilityLabel="Simpan pengaturan sekolah"
+            />
+            <Button
+              title="Tutup"
+              variant="outline"
+              disabled={schoolSubmitting}
+              onPress={() => setSchoolSheetVisible(false)}
+              accessibilityLabel="Tutup pengaturan sekolah"
+            />
+          </View>
+        </View>
+      </Sheet>
+
+      {/* Pop-up Card Konfirmasi Keluar */}
       <Sheet
         visible={logoutSheetVisible}
         onClose={() => setLogoutSheetVisible(false)}
         title="Konfirmasi Keluar"
+        variant="floating"
       >
         <View style={styles.sheetBody}>
           <Text style={styles.confirmText}>
@@ -982,5 +1278,8 @@ const styles = StyleSheet.create({
   },
   confirmActions: {
     gap: spacing.sm,
+  },
+  formField: {
+    gap: spacing.xs,
   },
 });

@@ -144,6 +144,7 @@ export function FinanceScreen() {
     : layout.mobilePaddingX;
 
   const {
+    school,
     students,
     activeStudentId,
     activeStudent,
@@ -954,16 +955,16 @@ export function FinanceScreen() {
               <Text style={styles.bankInfoTitle}>Rekening Tujuan Resmi</Text>
               <View style={styles.bankInfoNumberRow}>
                 <Text style={styles.bankInfoNumber}>
-                  Bank Mandiri · 137-00-1234567-8
+                  {school.bank_name} · {school.bank_account_no}
                 </Text>
                 <MorphingCopyButton
-                  value="137-00-1234567-8"
+                  value={school.bank_account_no}
                   compact
                   accessibilityLabel="Salin nomor rekening tujuan"
                 />
               </View>
               <Text style={styles.bankInfoName}>
-                a.n. SDN Nusantara Harapan (Demo)
+                a.n. {school.bank_account_holder}
               </Text>
             </View>
 
@@ -1131,7 +1132,7 @@ export function FinanceScreen() {
                   color={shadcn.foreground}
                 />
                 <Text style={styles.schoolBadgeText}>
-                  SDN Nusantara Harapan (Demo)
+                  {school.school_name}
                 </Text>
               </View>
               <Text style={styles.receiptMainTitle}>
@@ -1249,7 +1250,7 @@ export function FinanceScreen() {
             <Alert
               variant="default"
               title="Keabsahan Dokumen"
-              description="Kuitansi digital ini merupakan bukti pembayaran simulasi mode demo yang dikeluarkan oleh sistem informasi SDN Nusantara Harapan (Demo)."
+              description={school.receipt_footer_note}
               icon={
                 <Ionicons
                   name="information-circle-outline"

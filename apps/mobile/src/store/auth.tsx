@@ -6,7 +6,13 @@ import React, {
   useCallback,
   useMemo,
 } from "react";
-import type { User, Student, Class } from "@neoschola/shared";
+import {
+  DEFAULT_SCHOOL_CONFIG,
+  type User,
+  type Student,
+  type Class,
+  type SchoolConfig,
+} from "@neoschola/shared";
 import * as api from "../lib/api";
 import {
   getActiveVariantConfig,
@@ -49,6 +55,7 @@ function storageRemove(key: string): void {
 export interface AuthContextType {
   token: string | null;
   user: User | null;
+  school: SchoolConfig;
   students: Student[];
   classes: Class[];
   activeStudentId: string | null;
@@ -61,6 +68,7 @@ export interface AuthContextType {
   refreshSession: () => Promise<void>;
   refreshUnreadNotifications: () => Promise<void>;
   setActiveStudentId: (id: string) => void;
+  setSchool: (school: SchoolConfig) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -68,6 +76,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [school, setSchool] = useState<SchoolConfig>(DEFAULT_SCHOOL_CONFIG);
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
   const [activeStudentId, setActiveStudentIdState] = useState<string | null>(null);
@@ -131,6 +140,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (isMounted) {
             setToken(savedToken);
             setUser(meRes.user);
+            if (meRes.school) {
+              setSchool(meRes.school);
+            }
             await Promise.all([
               loadStudentsForUser(meRes.user, meRes.classes),
               refreshUnreadNotifications(),
@@ -183,18 +195,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setToken(res.token);
         setUser(res.user);
 
-        if (res.user.role === "GUARDIAN") {
-          await Promise.all([
-            loadStudentsForUser(res.user),
-            refreshUnreadNotifications(),
-          ]);
-        } else {
-          const meRes = await api.getMe().catch(() => null);
-          await Promise.all([
-            loadStudentsForUser(res.user, meRes?.classes),
-            refreshUnreadNotifications(),
-          ]);
+        const meRes = await api.getMe().catch(() => null);
+        if (meRes?.school) {
+          setSchool(meRes.school);
         }
+        await Promise.all([
+          loadStudentsForUser(res.user, meRes?.classes),
+          refreshUnreadNotifications(),
+        ]);
       } finally {
         setIsLoading(false);
       }
@@ -225,6 +233,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const meRes = await api.getMe();
       setUser(meRes.user);
+      if (meRes.school) {
+        setSchool(meRes.school);
+      }
       await Promise.all([
         loadStudentsForUser(meRes.user, meRes.classes),
         refreshUnreadNotifications(),
@@ -250,6 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       token,
       user,
+      school,
       students,
       classes,
       activeStudentId,
@@ -262,10 +274,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshSession,
       refreshUnreadNotifications,
       setActiveStudentId,
+      setSchool,
     }),
     [
       token,
       user,
+      school,
       students,
       classes,
       activeStudentId,

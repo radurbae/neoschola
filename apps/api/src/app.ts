@@ -11,6 +11,7 @@ import { createAnnouncementRoutes } from "./routes/announcements";
 import { createMessageRoutes } from "./routes/messages";
 import { createInvoiceRoutes } from "./routes/invoices";
 import { createNotificationRoutes } from "./routes/notifications";
+import { createSchoolRoutes } from "./routes/school";
 import { createRateLimiter } from "./middleware/rateLimit";
 
 export type AppEnv = {
@@ -111,6 +112,7 @@ export function createApp(db: Database, options: CreateAppOptions = {}) {
   app.route("/api/threads", createMessageRoutes(db));
   app.route("/api/invoices", createInvoiceRoutes(db, { now: options.now }));
   app.route("/api/notifications", createNotificationRoutes(db));
+  app.route("/api/school", createSchoolRoutes(db));
 
   return app;
 }

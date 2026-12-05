@@ -1,9 +1,15 @@
 import { Hono } from "hono";
 import type { Database } from "bun:sqlite";
-import { LoginRequestSchema, Role } from "@neoschola/shared";
+import {
+  AdminResetPasswordRequestSchema,
+  ChangePasswordRequestSchema,
+  LoginRequestSchema,
+  Role,
+} from "@neoschola/shared";
 import type { AppEnv } from "../app";
-import { verifyPassword, signJwt } from "../lib/auth";
-import { requireAuth } from "../middleware/auth";
+import { getSchoolConfig } from "../db/schema";
+import { hashPassword, verifyPassword, signJwt } from "../lib/auth";
+import { requireAuth, requireRole } from "../middleware/auth";
 
 export function createAuthRoutes(db: Database): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
@@ -119,6 +125,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
       return c.json({
         user,
         students,
+        school: getSchoolConfig(db),
       });
     }
 
@@ -136,6 +143,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
       return c.json({
         user,
         classes,
+        school: getSchoolConfig(db),
       });
     }
 
@@ -151,10 +159,158 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
       return c.json({
         user,
         classes,
+        school: getSchoolConfig(db),
       });
     }
 
-    return c.json({ user });
+    return c.json({ user, school: getSchoolConfig(db) });
+  };
+
+  const changePasswordHandler = async (c: any) => {
+    const authUser = c.get("user");
+    const rawBody = await c.req.json().catch(() => null);
+    const parsed = ChangePasswordRequestSchema.safeParse(rawBody);
+
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message:
+              parsed.error.errors[0]?.message ||
+              "Format perubahan kata sandi tidak valid.",
+          },
+        },
+        400
+      );
+    }
+
+    const { current_password, new_password } = parsed.data;
+    if (current_password === new_password) {
+      return c.json(
+        {
+          error: {
+            code: "SAME_PASSWORD",
+            message: "Kata sandi baru tidak boleh sama dengan kata sandi saat ini.",
+          },
+        },
+        400
+      );
+    }
+
+    const record = db
+      .query(
+        "SELECT id, password_hash, password_salt FROM users WHERE id = ?"
+      )
+      .get(authUser.id) as {
+      id: string;
+      password_hash: string;
+      password_salt: string;
+    } | null;
+
+    if (!record) {
+      return c.json(
+        {
+          error: {
+            code: "USER_NOT_FOUND",
+            message: "Akun pengguna tidak ditemukan.",
+          },
+        },
+        404
+      );
+    }
+
+    const isMatch = await verifyPassword(
+      current_password,
+      record.password_hash,
+      record.password_salt
+    );
+    if (!isMatch) {
+      return c.json(
+        {
+          error: {
+            code: "INVALID_CURRENT_PASSWORD",
+            message: "Kata sandi saat ini tidak cocok.",
+          },
+        },
+        401
+      );
+    }
+
+    const { hash, salt } = await hashPassword(new_password);
+    db.query(
+      `UPDATE users
+       SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
+       WHERE id = ?`
+    ).run(hash, salt, authUser.id);
+
+    return c.json({
+      ok: true,
+      message: "Kata sandi berhasil diperbarui.",
+    });
+  };
+
+  const adminResetPasswordHandler = async (c: any) => {
+    const rawBody = await c.req.json().catch(() => null);
+    const parsed = AdminResetPasswordRequestSchema.safeParse(rawBody);
+
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message:
+              parsed.error.errors[0]?.message ||
+              "Format reset kata sandi tidak valid.",
+          },
+        },
+        400
+      );
+    }
+
+    const { user_id, email, new_password } = parsed.data;
+    const target = user_id
+      ? (db
+          .query("SELECT id, email, name, role FROM users WHERE id = ?")
+          .get(user_id) as {
+          id: string;
+          email: string;
+          name: string;
+          role: Role;
+        } | null)
+      : (db
+          .query("SELECT id, email, name, role FROM users WHERE email = ?")
+          .get(email!) as {
+          id: string;
+          email: string;
+          name: string;
+          role: Role;
+        } | null);
+
+    if (!target) {
+      return c.json(
+        {
+          error: {
+            code: "USER_NOT_FOUND",
+            message: "Akun pengguna target tidak ditemukan.",
+          },
+        },
+        404
+      );
+    }
+
+    const { hash, salt } = await hashPassword(new_password);
+    db.query(
+      `UPDATE users
+       SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
+       WHERE id = ?`
+    ).run(hash, salt, target.id);
+
+    return c.json({
+      ok: true,
+      user: target,
+      message: `Kata sandi untuk ${target.name} berhasil diatur ulang.`,
+    });
   };
 
   // Support both direct mount and sub-app path prefixes
@@ -163,6 +319,22 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
 
   router.get("/me", requireAuth(db), meHandler);
   router.get("/api/auth/me", requireAuth(db), meHandler);
+
+  router.post("/change-password", requireAuth(db), changePasswordHandler);
+  router.post("/api/auth/change-password", requireAuth(db), changePasswordHandler);
+
+  router.post(
+    "/reset-password",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    adminResetPasswordHandler
+  );
+  router.post(
+    "/api/auth/reset-password",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    adminResetPasswordHandler
+  );
 
   return router;
 }

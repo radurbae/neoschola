@@ -331,6 +331,72 @@ export const MeResponseSchema = z.object({
 });
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 
+// School Configuration (Dynamic Pilot / Production Profile)
+export const SchoolConfigSchema = z.object({
+  school_name: z.string().min(2, "Nama sekolah minimal 2 karakter"),
+  school_subtitle: z.string().nullable().optional(),
+  bank_name: z.string().min(2, "Nama bank minimal 2 karakter"),
+  bank_account_no: z.string().min(4, "Nomor rekening minimal 4 karakter"),
+  bank_account_holder: z.string().min(2, "Nama pemilik rekening minimal 2 karakter"),
+  receipt_footer_note: z.string().min(5, "Catatan kuitansi minimal 5 karakter"),
+  is_demo_mode: z.boolean().default(false),
+  updated_at: z.string().optional(),
+});
+export type SchoolConfig = z.infer<typeof SchoolConfigSchema>;
+
+export const DEFAULT_SCHOOL_CONFIG: SchoolConfig = {
+  school_name: "SDN Nusantara Harapan",
+  school_subtitle: "Portal Akademik & Administrasi Sekolah",
+  bank_name: "Bank Mandiri",
+  bank_account_no: "137-00-1234567-8",
+  bank_account_holder: "SDN Nusantara Harapan",
+  receipt_footer_note:
+    "Kuitansi digital ini merupakan bukti pembayaran resmi yang dicatat pada sistem informasi sekolah.",
+  is_demo_mode: false,
+};
+
+export const UpdateSchoolConfigRequestSchema = z.object({
+  school_name: z.string().trim().min(2, "Nama sekolah minimal 2 karakter").max(120),
+  school_subtitle: z.string().trim().max(160).nullable().optional(),
+  bank_name: z.string().trim().min(2, "Nama bank minimal 2 karakter").max(80),
+  bank_account_no: z.string().trim().min(4, "Nomor rekening minimal 4 karakter").max(60),
+  bank_account_holder: z
+    .string()
+    .trim()
+    .min(2, "Nama pemilik rekening minimal 2 karakter")
+    .max(120),
+  receipt_footer_note: z
+    .string()
+    .trim()
+    .min(5, "Catatan kuitansi minimal 5 karakter")
+    .max(400),
+});
+export type UpdateSchoolConfigRequest = z.infer<typeof UpdateSchoolConfigRequestSchema>;
+
+// Password Management
+export const ChangePasswordRequestSchema = z.object({
+  current_password: z.string().min(1, "Kata sandi saat ini wajib diisi"),
+  new_password: z
+    .string()
+    .min(8, "Kata sandi baru minimal 8 karakter")
+    .max(128, "Kata sandi baru maksimal 128 karakter"),
+});
+export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
+
+export const AdminResetPasswordRequestSchema = z
+  .object({
+    user_id: z.string().trim().min(1).optional(),
+    email: z.string().trim().email("Format email tidak valid").optional(),
+    new_password: z
+      .string()
+      .min(8, "Kata sandi baru minimal 8 karakter")
+      .max(128, "Kata sandi baru maksimal 128 karakter"),
+  })
+  .refine((data) => Boolean(data.user_id || data.email), {
+    message: "user_id atau email akun target wajib diisi",
+  });
+export type AdminResetPasswordRequest = z.infer<typeof AdminResetPasswordRequestSchema>;
+
 // Attendance Trends & Summary
 export const AttendanceTrendPointSchema = z.object({
   label: z.string(),

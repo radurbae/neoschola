@@ -13,6 +13,7 @@ export function createDatabase(options: CreateDatabaseOptions = {}): Database {
   if (options.inMemory || options.path === ":memory:") {
     const db = new Database(":memory:");
     db.exec("PRAGMA foreign_keys = ON;");
+    db.exec("PRAGMA busy_timeout = 5000;");
     return db;
   }
 
@@ -22,5 +23,6 @@ export function createDatabase(options: CreateDatabaseOptions = {}): Database {
   const db = new Database(dbPath);
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec("PRAGMA journal_mode = WAL;");
+  db.exec("PRAGMA busy_timeout = 5000;");
   return db;
 }

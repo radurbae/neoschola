@@ -5,6 +5,8 @@ dist
 web-build
 *.log
 .DS_Store
+~$*.docx
+~$*.xlsx
 
 # SQLite local data
 apps/api/data/*.sqlite*

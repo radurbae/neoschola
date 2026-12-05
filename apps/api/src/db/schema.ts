@@ -1,6 +1,26 @@
 import type { Database } from "bun:sqlite";
+import { DEFAULT_SCHOOL_CONFIG, type SchoolConfig } from "@neoschola/shared";
 
 export const DDL_SCHEMA = `
+-- 0. Schema Migrations Registry
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  version TEXT PRIMARY KEY,
+  applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 0b. School Settings (Single-row Pilot/Production Profile)
+CREATE TABLE IF NOT EXISTS school_settings (
+  id TEXT PRIMARY KEY CHECK(id = 'default'),
+  school_name TEXT NOT NULL,
+  school_subtitle TEXT,
+  bank_name TEXT NOT NULL,
+  bank_account_no TEXT NOT NULL,
+  bank_account_holder TEXT NOT NULL,
+  receipt_footer_note TEXT NOT NULL,
+  is_demo_mode INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- 1. Users
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
@@ -255,4 +275,91 @@ export function ensureSchema(db: Database): void {
   if (!scheduleColNames.has("teacher_id")) {
     db.exec("ALTER TABLE schedules ADD COLUMN teacher_id TEXT");
   }
+
+  // Pastikan baris default school_settings tersedia (mengikuti env jika disetel)
+  const existingSchool = db
+    .query("SELECT id FROM school_settings WHERE id = 'default'")
+    .get();
+  if (!existingSchool) {
+    const isDemo = process.env.SCHOOL_DEMO_MODE === "true" ? 1 : 0;
+    const schoolName =
+      process.env.SCHOOL_NAME?.trim() || DEFAULT_SCHOOL_CONFIG.school_name;
+    const schoolSubtitle =
+      process.env.SCHOOL_SUBTITLE?.trim() ||
+      DEFAULT_SCHOOL_CONFIG.school_subtitle ||
+      null;
+    const bankName =
+      process.env.SCHOOL_BANK_NAME?.trim() || DEFAULT_SCHOOL_CONFIG.bank_name;
+    const bankAccountNo =
+      process.env.SCHOOL_BANK_ACCOUNT_NO?.trim() ||
+      DEFAULT_SCHOOL_CONFIG.bank_account_no;
+    const bankAccountHolder =
+      process.env.SCHOOL_BANK_ACCOUNT_HOLDER?.trim() || schoolName;
+    const receiptFooterNote =
+      process.env.SCHOOL_RECEIPT_FOOTER_NOTE?.trim() ||
+      DEFAULT_SCHOOL_CONFIG.receipt_footer_note;
+
+    db.query(
+      `INSERT INTO school_settings (
+         id, school_name, school_subtitle, bank_name, bank_account_no,
+         bank_account_holder, receipt_footer_note, is_demo_mode
+       ) VALUES ('default', ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      schoolName,
+      schoolSubtitle,
+      bankName,
+      bankAccountNo,
+      bankAccountHolder,
+      receiptFooterNote,
+      isDemo
+    );
+  }
+
+  // Catat versi migrasi yang sudah diterapkan
+  const migrations = [
+    "001_initial_schema",
+    "002_grade_assessment_columns",
+    "003_school_settings_v110",
+  ];
+  const insertMig = db.query(
+    "INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)"
+  );
+  for (const version of migrations) {
+    insertMig.run(version);
+  }
+}
+
+export function getSchoolConfig(db: Database): SchoolConfig {
+  const row = db
+    .query(
+      `SELECT school_name, school_subtitle, bank_name, bank_account_no,
+              bank_account_holder, receipt_footer_note, is_demo_mode, updated_at
+       FROM school_settings
+       WHERE id = 'default'`
+    )
+    .get() as {
+    school_name: string;
+    school_subtitle: string | null;
+    bank_name: string;
+    bank_account_no: string;
+    bank_account_holder: string;
+    receipt_footer_note: string;
+    is_demo_mode: number;
+    updated_at: string;
+  } | null;
+
+  if (!row) {
+    return { ...DEFAULT_SCHOOL_CONFIG };
+  }
+
+  return {
+    school_name: row.school_name,
+    school_subtitle: row.school_subtitle,
+    bank_name: row.bank_name,
+    bank_account_no: row.bank_account_no,
+    bank_account_holder: row.bank_account_holder,
+    receipt_footer_note: row.receipt_footer_note,
+    is_demo_mode: Boolean(row.is_demo_mode),
+    updated_at: row.updated_at,
+  };
 }
