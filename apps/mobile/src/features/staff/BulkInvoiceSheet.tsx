@@ -21,6 +21,7 @@ import {
 } from "../../components/ui";
 import * as api from "../../lib/api";
 import { formatYearMonthId } from "../../lib/excelFile";
+import { isoDateToLocal, isoMonthToLocal, localDateToIso, localMonthToIso } from "./bulkInvoiceDates";
 import { bento, radius, shadcn, spacing, typography } from "../../theme/tokens";
 
 export interface BulkInvoiceSheetProps {
@@ -38,10 +39,10 @@ export function BulkInvoiceSheet({
 }: BulkInvoiceSheetProps) {
   const [scope, setScope] = useState<"SCHOOL" | "CLASSES">("SCHOOL");
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
-  const [month, setMonth] = useState<string>(() => getWibYearMonthString());
+  const [month, setMonth] = useState<string>(() => isoMonthToLocal(getWibYearMonthString()));
   const [title, setTitle] = useState<string>("");
   const [amountStr, setAmountStr] = useState<string>("250000");
-  const [dueDate, setDueDate] = useState<string>(() => getWibNextMonthTenthString());
+  const [dueDate, setDueDate] = useState<string>(() => isoDateToLocal(getWibNextMonthTenthString()));
   const [description, setDescription] = useState<string>(
     "Iuran Penyelenggaraan Pendidikan Bulanan"
   );
@@ -59,10 +60,10 @@ export function BulkInvoiceSheet({
     const ym = getWibYearMonthString();
     setScope("SCHOOL");
     setSelectedClassIds(classes.length > 0 ? [classes[0].id] : []);
-    setMonth(ym);
+    setMonth(isoMonthToLocal(ym));
     setTitle(`SPP ${formatYearMonthId(ym)}`);
     setAmountStr("250000");
-    setDueDate(getWibNextMonthTenthString());
+    setDueDate(isoDateToLocal(getWibNextMonthTenthString()));
     setDescription("Iuran Penyelenggaraan Pendidikan Bulanan");
     setExcludedIds({});
     setOverrideStrs({});
@@ -87,12 +88,8 @@ export function BulkInvoiceSheet({
     if (title.trim().length < 3) {
       throw new Error("Judul tagihan minimal 3 karakter.");
     }
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.trim())) {
-      throw new Error("Periode bulan wajib format YYYY-MM (contoh: 2026-12).");
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate.trim())) {
-      throw new Error("Tanggal jatuh tempo wajib format YYYY-MM-DD.");
-    }
+    const isoMonth = localMonthToIso(month);
+    const isoDueDate = localDateToIso(dueDate);
     if (scope === "CLASSES" && selectedClassIds.length === 0) {
       throw new Error("Pilih minimal 1 kelas tujuan penagihan.");
     }
@@ -118,9 +115,9 @@ export function BulkInvoiceSheet({
       scope,
       class_ids: scope === "CLASSES" ? selectedClassIds : undefined,
       title: title.trim(),
-      month: month.trim(),
+      month: isoMonth,
       amount: baseAmount,
-      due_date: dueDate.trim(),
+      due_date: isoDueDate,
       description: description.trim() || undefined,
       dry_run: dryRun,
       excluded_student_ids: excludedStudentIds,
@@ -207,8 +204,9 @@ export function BulkInvoiceSheet({
     >
       <View style={styles.body}>
         <Label required>Cakupan Penagihan</Label>
-        <View style={styles.chipRow}>
+        <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Cakupan penagihan">
           <Chip
+            accessibilityRole="radio"
             label="Seluruh Sekolah Aktif"
             selected={scope === "SCHOOL"}
             onPress={() => {
@@ -218,6 +216,7 @@ export function BulkInvoiceSheet({
             accessibilityLabel="Tagih seluruh siswa aktif sekolah"
           />
           <Chip
+            accessibilityRole="radio"
             label="Pilih Kelas"
             selected={scope === "CLASSES"}
             onPress={() => {
@@ -233,6 +232,7 @@ export function BulkInvoiceSheet({
             {classes.map((cls) => (
               <Chip
                 key={cls.id}
+                accessibilityRole="checkbox"
                 label={cls.name}
                 selected={selectedClassIds.includes(cls.id)}
                 onPress={() => toggleClassId(cls.id)}
@@ -242,15 +242,15 @@ export function BulkInvoiceSheet({
           </View>
         )}
 
-        <Label required>Periode Bulan (YYYY-MM)</Label>
+        <Label required>Periode bulan (BB/TTTT)</Label>
         <Input
           value={month}
           onChangeText={(val) => {
             setMonth(val);
             setPreview(null);
           }}
-          placeholder="2026-12"
-          accessibilityLabel="Input periode bulan tagihan"
+          placeholder="Contoh: 12/2026"
+          accessibilityLabel="Periode bulan tagihan, bulan dan tahun, contoh 12/2026"
         />
 
         <Label required>Judul Tagihan</Label>
@@ -276,12 +276,12 @@ export function BulkInvoiceSheet({
           accessibilityLabel="Input nominal default SPP"
         />
 
-        <Label required>Jatuh Tempo WIB (YYYY-MM-DD)</Label>
+        <Label required>Jatuh tempo WIB (HH/BB/TTTT)</Label>
         <Input
           value={dueDate}
-          onChangeText={setDueDate}
-          placeholder="2027-01-10"
-          accessibilityLabel="Input tanggal jatuh tempo WIB"
+          onChangeText={(val) => { setDueDate(val); setPreview(null); }}
+          placeholder="Contoh: 10/01/2027"
+          accessibilityLabel="Tanggal jatuh tempo WIB, hari bulan tahun, contoh 10/01/2027"
         />
 
         <Label>Keterangan (Opsional)</Label>

@@ -402,6 +402,7 @@ export function StaffAttendanceScreen() {
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
 
   const [isConfirmSheetOpen, setIsConfirmSheetOpen] = useState<boolean>(false);
+  const [confirmAllOpen, setConfirmAllOpen] = useState(false);
   const [notifyGuardians, setNotifyGuardians] = useState<boolean>(true);
   const [modalError, setModalError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState<boolean>(false);
@@ -834,6 +835,8 @@ export function StaffAttendanceScreen() {
                 <Text style={styles.controlLabel}>Pilih Rombel / Kelas:</Text>
                 <ScrollView
                   horizontal
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel="Pilih rombel atau kelas"
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.classChipsRow}
                 >
@@ -857,7 +860,8 @@ export function StaffAttendanceScreen() {
                             setSelectedClassId(cls.id);
                           }
                         }}
-                        accessibilityRole="button"
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: isSelected }}
                         accessibilityLabel={`Pilih rombel ${cls.name}`}
                       >
                         <Text
@@ -1049,7 +1053,11 @@ export function StaffAttendanceScreen() {
                       holdDurationMs={800}
                       disabled={!canSubmit}
                       onConfirm={handleMarkAllHadir}
+                      onAccessibleActivate={() => setConfirmAllOpen(true)}
                     />
+                  )}
+                  {items.length > 0 && !loading && (
+                    <Button title="Konfirmasi semua hadir" variant="outline" size="sm" disabled={!canSubmit} onPress={() => setConfirmAllOpen(true)} />
                   )}
                 </View>
               </View>
@@ -1237,7 +1245,7 @@ export function StaffAttendanceScreen() {
                     )}
 
                     {/* 4 Pill Kompak 1-Tap (Min 44pt) */}
-                    <View style={[styles.toggleRow, !canSubmit && styles.toggleRowLocked]}>
+                    <View accessibilityRole="radiogroup" accessibilityLabel={`Status presensi ${student.student_name}`} style={[styles.toggleRow, !canSubmit && styles.toggleRowLocked]}>
                       {/* HADIR */}
                       <SpringPressable
                         disabled={!canSubmit}
@@ -1250,8 +1258,8 @@ export function StaffAttendanceScreen() {
                         onPress={() =>
                           handleStatusChange(student.student_id, AttendanceStatus.HADIR)
                         }
-                        accessibilityRole="button"
-                        accessibilityState={{ disabled: !canSubmit }}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: currentStatus === AttendanceStatus.HADIR, disabled: !canSubmit }}
                         accessibilityLabel={`Hadir untuk ${student.student_name}`}
                       >
                         <Text
@@ -1278,8 +1286,8 @@ export function StaffAttendanceScreen() {
                         onPress={() =>
                           handleStatusChange(student.student_id, AttendanceStatus.SAKIT)
                         }
-                        accessibilityRole="button"
-                        accessibilityState={{ disabled: !canSubmit }}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: currentStatus === AttendanceStatus.SAKIT, disabled: !canSubmit }}
                         accessibilityLabel={`Sakit untuk ${student.student_name}`}
                       >
                         <Text
@@ -1306,8 +1314,8 @@ export function StaffAttendanceScreen() {
                         onPress={() =>
                           handleStatusChange(student.student_id, AttendanceStatus.IZIN)
                         }
-                        accessibilityRole="button"
-                        accessibilityState={{ disabled: !canSubmit }}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: currentStatus === AttendanceStatus.IZIN, disabled: !canSubmit }}
                         accessibilityLabel={`Izin untuk ${student.student_name}`}
                       >
                         <Text
@@ -1334,8 +1342,8 @@ export function StaffAttendanceScreen() {
                         onPress={() =>
                           handleStatusChange(student.student_id, AttendanceStatus.ALPA)
                         }
-                        accessibilityRole="button"
-                        accessibilityState={{ disabled: !canSubmit }}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: currentStatus === AttendanceStatus.ALPA, disabled: !canSubmit }}
                         accessibilityLabel={`Alpa untuk ${student.student_name}`}
                       >
                         <Text
@@ -1431,6 +1439,13 @@ export function StaffAttendanceScreen() {
         )}
       </ScrollView>
 
+      <Sheet visible={confirmAllOpen} onClose={() => setConfirmAllOpen(false)} title="Tandai semua hadir?">
+        <Text>Siswa tanpa izin yang disetujui akan ditandai hadir.</Text>
+        <View style={styles.sheetActionsRow}>
+          <Button title="Batal" variant="outline" onPress={() => setConfirmAllOpen(false)} />
+          <Button title="Tandai hadir" onPress={() => { setConfirmAllOpen(false); handleMarkAllHadir(); }} disabled={!canSubmit} />
+        </View>
+      </Sheet>
       <Sheet
         visible={isConfirmSheetOpen}
         onClose={closeSheet}

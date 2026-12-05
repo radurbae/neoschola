@@ -2611,7 +2611,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   filterChip: {
-    minHeight: 34,
+    minHeight: touchTarget.minHeight,
+    minWidth: touchTarget.minWidth,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.full,
@@ -2671,11 +2672,12 @@ const styles = StyleSheet.create({
     color: shadcn.status.danger.text,
   },
   calendarGrid: {
+    marginHorizontal: -spacing.md,
     gap: 4,
   },
   calendarWeekRow: {
     flexDirection: "row",
-    gap: 4,
+    gap: 0,
   },
   calendarWeekdayCell: {
     flex: 1,
@@ -2698,7 +2700,7 @@ const styles = StyleSheet.create({
   },
   calendarDayCell: {
     flex: 1,
-    minWidth: 0,
+    minWidth: touchTarget.minWidth,
     minHeight: touchTarget.minHeight,
     borderRadius: radius.lg,
     borderWidth: 1,

@@ -56,6 +56,11 @@ export function MasterDataSheet({
   onUpdated,
 }: MasterDataSheetProps) {
   const [activeTab, setActiveTab] = useState<MasterTab>("CLASSES");
+  const [confirmation, setConfirmation] = useState<
+    | { kind: "reset"; teacher: MasterTeacherSummary }
+    | { kind: "delete"; schedule: Schedule }
+    | null
+  >(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -120,7 +125,7 @@ export function MasterDataSheet({
   }, []);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!visible) { setConfirmation(null); return; }
     setErrorText(null);
     setInfoText(null);
     loadMasterData();
@@ -231,7 +236,7 @@ export function MasterDataSheet({
       setTeacherEmail("");
       setTeacherPhone("");
       setInfoText(
-        `Akun guru ${res.teacher.name} dibuat. Password sementara siap diunduh.`
+        `Akun guru ${res.teacher.name} dibuat. Kata sandi sementara siap diunduh.`
       );
       await loadMasterData();
       onUpdated?.();
@@ -255,15 +260,15 @@ export function MasterDataSheet({
           email: res.teacher.email,
           phone: res.teacher.phone,
           temporary_password: res.temporary_password,
-          context: "Reset Kata Sandi",
+          context: "Atur ulang kata sandi",
         },
         ...prev,
       ]);
       setInfoText(
-        `Password sementara baru untuk ${t.name} siap diunduh di daftar kredensial.`
+        `Kata sandi sementara siap diunduh untuk ${t.name} di daftar kredensial.`
       );
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal mengatur ulang password guru.");
+      setErrorText(err?.message || "Gagal mengatur ulang kata sandi guru.");
     } finally {
       setSubmitting(false);
     }
@@ -363,11 +368,34 @@ export function MasterDataSheet({
   return (
     <Sheet
       visible={visible}
-      onClose={() => !submitting && onClose()}
-      title="Master Data Kelas, Guru & Jadwal"
+      onClose={() => { if (!submitting) confirmation ? setConfirmation(null) : onClose(); }}
+      title={confirmation ? (confirmation.kind === "reset" ? "Atur ulang kata sandi?" : "Hapus jadwal?") : "Master Data Kelas, Guru & Jadwal"}
       variant="floating"
     >
       <View style={styles.body}>
+        {confirmation ? (
+          <View style={styles.section}>
+            <Text style={styles.itemTitle}>
+              {confirmation.kind === "reset"
+                ? `Atur ulang kata sandi ${confirmation.teacher.name}? Kata sandi lama tidak dapat digunakan setelah diatur ulang.`
+                : `Hapus jadwal ${confirmation.schedule.class_name || confirmation.schedule.class_id} · ${confirmation.schedule.subject} · ${confirmation.schedule.day_of_week} · ${confirmation.schedule.start_time}-${confirmation.schedule.end_time} WIB?`}
+            </Text>
+            <View style={styles.actionRow}>
+              <Button title="Batal" variant="outline" onPress={() => setConfirmation(null)} disabled={submitting} />
+              <Button
+                title={confirmation.kind === "reset" ? "Atur ulang kata sandi" : "Hapus jadwal"}
+                variant={confirmation.kind === "reset" ? "default" : "destructive"}
+                loading={submitting}
+                onPress={() => {
+                  const target = confirmation;
+                  setConfirmation(null);
+                  if (target.kind === "reset") void handleResetTeacherPassword(target.teacher);
+                  else void handleDeleteSchedule(target.schedule);
+                }}
+              />
+            </View>
+          </View>
+        ) : (<>
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as MasterTab)}
@@ -547,7 +575,7 @@ export function MasterDataSheet({
                 accessibilityLabel="Input nomor hp guru"
               />
               <Button
-                title="Buat Akun & Password Sementara"
+                title="Buat Akun & Kata Sandi Sementara"
                 variant="default"
                 size="sm"
                 loading={submitting}
@@ -577,7 +605,7 @@ export function MasterDataSheet({
                 </View>
                 {sessionCredentials.map((c, idx) => (
                   <Text key={`${c.email}-${idx}`} style={styles.credLine}>
-                    {c.name} ({c.email}) → Sandi: {c.temporary_password}
+                    {c.name} ({c.email}) → Kata sandi: {c.temporary_password}
                   </Text>
                 ))}
               </View>
@@ -604,12 +632,12 @@ export function MasterDataSheet({
                     </View>
                     <View style={styles.itemActions}>
                       <SpringPressable
-                        onPress={() => handleResetTeacherPassword(t)}
+                        onPress={() => setConfirmation({ kind: "reset", teacher: t })}
                         style={styles.miniBtn}
                         accessibilityRole="button"
-                        accessibilityLabel={`Reset password ${t.name}`}
+                        accessibilityLabel={`Atur ulang kata sandi ${t.name}`}
                       >
-                        <Text style={styles.miniBtnText}>Reset Sandi</Text>
+                        <Text style={styles.miniBtnText}>Atur ulang kata sandi</Text>
                       </SpringPressable>
                       <SpringPressable
                         onPress={() => handleToggleTeacherActive(t)}
@@ -745,7 +773,7 @@ export function MasterDataSheet({
                       <Text style={styles.itemSub}>Guru: {sch.teacher_name}</Text>
                     </View>
                     <SpringPressable
-                      onPress={() => handleDeleteSchedule(sch)}
+                      onPress={() => setConfirmation({ kind: "delete", schedule: sch })}
                       style={styles.miniBtn}
                       accessibilityRole="button"
                       accessibilityLabel={`Hapus jadwal ${sch.subject}`}
@@ -758,6 +786,7 @@ export function MasterDataSheet({
             </View>
           </View>
         )}
+        </>)}
       </View>
     </Sheet>
   );
@@ -839,10 +868,14 @@ const styles = StyleSheet.create({
     color: shadcn.mutedForeground,
   },
   itemActions: {
-    flexDirection: "row",
+    flexDirection: "column",
     gap: spacing.xs,
   },
   miniBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: spacing.xs,
     paddingVertical: 6,
     borderRadius: radius.md,

@@ -466,6 +466,7 @@ export interface ChipProps {
   count?: number;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  accessibilityRole?: "button" | "radio" | "checkbox";
 }
 
 export function Chip({
@@ -475,6 +476,7 @@ export function Chip({
   count,
   style,
   accessibilityLabel,
+  accessibilityRole = "button",
 }: ChipProps) {
   return (
     <SpringPressable
@@ -484,7 +486,8 @@ export function Chip({
         style,
       ]}
       onPress={onPress}
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
+      accessibilityState={accessibilityRole === "button" ? { selected } : { checked: selected }}
       accessibilityLabel={
         accessibilityLabel ||
         `${label}${count !== undefined ? ` (${count})` : ""}`

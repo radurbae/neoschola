@@ -49,6 +49,7 @@ export interface HoldToConfirmButtonProps {
   holdingLabel?: string;
   confirmedLabel?: string;
   onConfirm: () => void | Promise<void>;
+  onAccessibleActivate?: () => void;
   holdDurationMs?: number;
   disabled?: boolean;
   loading?: boolean;
@@ -63,6 +64,7 @@ export function HoldToConfirmButton({
   holdingLabel = "Tahan terus...",
   confirmedLabel = "Terkonfirmasi",
   onConfirm,
+  onAccessibleActivate,
   holdDurationMs = 800,
   disabled = false,
   loading = false,
@@ -205,8 +207,8 @@ export function HoldToConfirmButton({
     const key = event?.nativeEvent?.key ?? event?.key;
     if (key === "Enter" || key === " ") {
       event?.preventDefault?.();
-      progress.setValue(1);
-      completeHold();
+      if (onAccessibleActivate) onAccessibleActivate();
+      else { progress.setValue(1); completeHold(); }
     }
   };
 
