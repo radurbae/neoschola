@@ -17,6 +17,24 @@ export function isPushEndpoint(value: string): boolean {
   } catch { return false; }
 }
 
+const pending: (() => Promise<void>)[] = [];
+let active = 0;
+function schedule(task: () => Promise<void>): void {
+  if (pending.length >= 100) return;
+  pending.push(task);
+  while (active < 4 && pending.length) {
+    const next = pending.shift()!;
+    active++;
+    void next().finally(() => { active--; scheduleNext(); });
+  }
+}
+function scheduleNext(): void {
+  if (active >= 4 || !pending.length) return;
+  const next = pending.shift()!;
+  active++;
+  void next().finally(() => { active--; scheduleNext(); });
+}
+
 export function queuePush(db: Database, notificationId: string, userId: string, send = webpush.sendNotification): void {
   const config = pushConfig();
   if (!config) return;
@@ -26,13 +44,18 @@ export function queuePush(db: Database, notificationId: string, userId: string, 
       const rows = db.query("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ?").all(userId) as { endpoint: string; p256dh: string; auth: string }[];
       for (const row of rows) {
         if (!isPushEndpoint(row.endpoint)) continue;
-        send({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
+        schedule(async () => { try {
+          if (!db.query("SELECT 1 FROM push_subscriptions WHERE endpoint = ? AND user_id = ?").get(row.endpoint, userId)) return;
+          await send({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
           JSON.stringify({ title: "NeoSchola", body: "Ada pemberitahuan baru. Buka NeoSchola untuk melihatnya." }),
-          { vapidDetails: config, TTL: 300 }).catch((error: { statusCode?: number }) => {
-            if (error.statusCode === 404 || error.statusCode === 410) {
+          { vapidDetails: config, TTL: 300 });
+          } catch (error) {
+            const status = (error as { statusCode?: number }).statusCode;
+            if (status === 404 || status === 410) {
               try { db.run("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?", [row.endpoint, userId]); } catch {}
-            }
-          });
+            } else if (!status) console.error("Web push delivery failed locally.");
+          }
+        });
       }
     } catch {}
   }, 0);

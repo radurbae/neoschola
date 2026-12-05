@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { INTERNAL_ATTACHMENT_PATH_REGEX } from "@neoschola/shared";
 import type {
   LoginRequest,
@@ -695,6 +696,7 @@ export async function downloadInvoicesExportXlsx(params?: {
 }
 
 export async function downloadSchoolExport(): Promise<{ bytes: Uint8Array; filename: string }> {
+  if (Platform.OS !== "web" || typeof document === "undefined") throw new Error("Unduhan tersedia melalui browser Web.");
   const res = await requestBinary("/api/school/export");
   return { bytes: res.bytes, filename: res.filename || "neoschola-data.zip" };
 }

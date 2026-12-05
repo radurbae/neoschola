@@ -9,7 +9,8 @@ export async function enablePush(): Promise<void> {
   const { publicKey } = await api.getPushKey();
   if (!publicKey) throw new Error("Notifikasi push belum tersedia di server.");
   if (await Notification.requestPermission() !== "granted") throw new Error("Izin notifikasi belum diberikan.");
-  const registration = await navigator.serviceWorker.register("/push-sw.js");
+  await navigator.serviceWorker.register("/push-sw.js");
+  const registration = await navigator.serviceWorker.ready;
   const existing = await registration.pushManager.getSubscription();
   const bytes = Uint8Array.from(atob(publicKey.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - publicKey.length % 4) % 4)), (c) => c.charCodeAt(0));
   const subscription = existing ?? await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });

@@ -255,11 +255,14 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
     }
 
     const { hash, salt } = await hashPassword(new_password);
-    db.query(
-      `UPDATE users
-       SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
-       WHERE id = ?`
-    ).run(hash, salt, authUser.id);
+    db.transaction(() => {
+      db.query(
+        `UPDATE users
+         SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
+         WHERE id = ?`
+      ).run(hash, salt, authUser.id);
+      recordAudit(db, authUser.id, "PASSWORD_CHANGE", authUser.id);
+    })();
 
     return c.json({
       ok: true,

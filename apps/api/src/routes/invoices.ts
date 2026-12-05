@@ -810,23 +810,26 @@ export function createInvoiceRoutes(
           ? invoice.payment_proof_url.trim()
           : null;
 
-      db.run(
-        `UPDATE invoices
-         SET status = 'WAITING_VERIFICATION',
-             payment_method = ?,
-             payment_ref = ?,
-             proof_note = ?,
-             payment_proof_url = ?,
-             paid_at = datetime('now')
-         WHERE id = ?`,
-        [
-          data.payment_method ?? null,
-          data.payment_ref ?? null,
-          data.proof_note ?? null,
-          trimmedProofUrl,
-          id,
-        ]
-      );
+      db.transaction(() => {
+        db.run(
+          `UPDATE invoices
+           SET status = 'WAITING_VERIFICATION',
+               payment_method = ?,
+               payment_ref = ?,
+               proof_note = ?,
+               payment_proof_url = ?,
+               paid_at = datetime('now')
+           WHERE id = ?`,
+          [
+            data.payment_method ?? null,
+            data.payment_ref ?? null,
+            data.proof_note ?? null,
+            trimmedProofUrl,
+            id,
+          ]
+        );
+        recordAudit(db, user.id, "PAYMENT_PROOF_SUBMITTED", id);
+      })();
 
       // Bersihkan lampiran lama apabila diganti (mis. unggah ulang setelah REJECTED)
       if (

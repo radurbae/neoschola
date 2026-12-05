@@ -48,6 +48,16 @@ describe("NeoSchola v1.2.0 Mobile & Shared Helpers Tests", () => {
     }
   });
 
+  test("native school export does not request the archive", async () => {
+    const originalFetch = globalThis.fetch;
+    let called = false;
+    globalThis.fetch = (async () => { called = true; return new Response(); }) as any;
+    try {
+      await expect(api.downloadSchoolExport()).rejects.toThrow("browser Web");
+      expect(called).toBe(false);
+    } finally { globalThis.fetch = originalFetch; }
+  });
+
   test("WIB date helpers menjaga konsistensi tanggal Asia/Jakarta pada jam 00:15 WIB (17:15 UTC)", () => {
     const earlyMorningWib = new Date("2026-12-05T17:15:00Z"); // 2026-12-06 00:15 WIB
     expect(getWibTodayString(earlyMorningWib)).toBe("2026-12-06");

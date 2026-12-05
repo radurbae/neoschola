@@ -1,15 +1,25 @@
 import { Hono } from "hono";
+import { ECDH } from "node:crypto";
 import { z } from "zod";
 import type { Database } from "bun:sqlite";
 import type { AppEnv } from "../app";
 import { requireAuth } from "../middleware/auth";
 import { isPushEndpoint, pushConfig } from "../lib/push";
 
+function validKey(value: string, length: number): boolean {
+  try {
+    const bytes = Buffer.from(value, "base64url");
+    if (bytes.length !== length || bytes.toString("base64url") !== value) return false;
+    if (length === 65) ECDH.convertKey(bytes, "prime256v1");
+    return true;
+  } catch { return false; }
+}
+
 const subscription = z.object({
   endpoint: z.string().max(2048).refine(isPushEndpoint),
   keys: z.object({
-    p256dh: z.string().regex(/^[A-Za-z0-9_-]{87}$/),
-    auth: z.string().regex(/^[A-Za-z0-9_-]{22}$/),
+    p256dh: z.string().regex(/^[A-Za-z0-9_-]{87}$/).refine((v) => validKey(v, 65)),
+    auth: z.string().regex(/^[A-Za-z0-9_-]{22}$/).refine((v) => validKey(v, 16)),
   }),
 });
 
@@ -22,9 +32,19 @@ export function createPushRoutes(db: Database): Hono<AppEnv> {
     if (!parsed.success) return c.json({ error: { code: "INVALID_SUBSCRIPTION", message: "Langganan notifikasi tidak valid." } }, 400);
     if (!pushConfig()) return c.json({ error: { code: "PUSH_UNAVAILABLE", message: "Notifikasi push belum tersedia." } }, 503);
     const { endpoint, keys } = parsed.data;
-    db.run(`INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)
-      ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`,
-      [endpoint, c.get("user").id, keys.p256dh, keys.auth]);
+    const userId = c.get("user").id;
+    const result = db.transaction(() => {
+      db.run("DELETE FROM push_subscriptions WHERE created_at < datetime('now', '-90 days')");
+      const owner = db.query("SELECT user_id FROM push_subscriptions WHERE endpoint = ?").get(endpoint) as { user_id: string } | null;
+      if (owner && owner.user_id !== userId) return "conflict";
+      const count = db.query("SELECT count(*) AS count FROM push_subscriptions WHERE user_id = ?").get(userId) as { count: number };
+      if (!owner && count.count >= 5) return "limit";
+      db.run(`INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)
+        ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, created_at = datetime('now')`,
+        [endpoint, userId, keys.p256dh, keys.auth]);
+      return "ok";
+    })();
+    if (result !== "ok") return c.json({ error: { code: result === "conflict" ? "PUSH_ENDPOINT_OWNED" : "PUSH_DEVICE_LIMIT", message: result === "conflict" ? "Perangkat masih terdaftar pada akun lain." : "Batas perangkat notifikasi tercapai." } }, 409);
     return c.json({ success: true });
   });
   router.delete("/subscriptions", async (c) => {

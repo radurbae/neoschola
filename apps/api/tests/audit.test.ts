@@ -28,11 +28,23 @@ describe("sensitive action audit", () => {
       expect((await app.request("/api/teachers/usr_ani/reset-password", { method: "POST", headers: headers(admin) })).status).toBe(200);
       expect((await app.request("/api/classes/cls_4a", { method: "DELETE", headers: headers(admin) })).status).toBe(200);
       const response = await app.request("/api/audit-logs", { headers: headers(admin) });
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
       const { logs } = await response.json();
       expect(logs).toHaveLength(5);
       expect(logs.map((log: any) => log.action).sort()).toEqual(["CLASS_ARCHIVE", "INVOICE_PAID", "LEAVE_APPROVED", "PASSWORD_RESET", "PASSWORD_RESET"]);
       expect(logs.every((log: any) => log.created_at.endsWith("+07:00"))).toBe(true);
       expect(JSON.stringify(logs)).not.toContain("ExampleSecret2026!");
+      const badPassword = { current_password: "wrong-password", new_password: "NewPassword2026!" };
+      const changePassword = (body: object) => app.request("/api/auth/change-password", { method: "POST", headers: headers(guardian), body: JSON.stringify(body) });
+      expect((await changePassword(badPassword)).status).toBe(401);
+      expect((await changePassword({ ...badPassword, current_password: "neoschola123" })).status).toBe(200);
+      db.run("UPDATE invoices SET status = 'UNPAID' WHERE id = 'inv_1'");
+      const submit = (body: object) => app.request("/api/invoices/inv_1/submit-payment", { method: "POST", headers: headers(guardian), body: JSON.stringify(body) });
+      expect((await submit({})).status).toBe(400);
+      expect((await submit({ payment_method: "TRANSFER_BANK", payment_ref: "private-ref" })).status).toBe(200);
+      const events = db.query("SELECT actor_id, action, target_id FROM audit_logs WHERE action IN ('PASSWORD_CHANGE', 'PAYMENT_PROOF_SUBMITTED') ORDER BY action").all();
+      expect(events).toEqual([{ actor_id: "usr_budi", action: "PASSWORD_CHANGE", target_id: "usr_budi" }, { actor_id: "usr_budi", action: "PAYMENT_PROOF_SUBMITTED", target_id: "inv_1" }]);
+      expect(JSON.stringify(events)).not.toContain("private-ref");
       expect(() => db.run("UPDATE audit_logs SET action = 'changed' ")).toThrow();
       expect(() => db.run("DELETE FROM audit_logs")).toThrow();
     } finally {

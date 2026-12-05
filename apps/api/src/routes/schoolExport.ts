@@ -5,7 +5,7 @@ import JSZip from "jszip";
 import { Role } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole } from "../middleware/auth";
-import { extensionForAttachmentMime, readAttachmentFile, resolveUploadDir } from "../lib/attachments";
+import { extensionForAttachmentMime, readAttachmentFileBounded, resolveUploadDir } from "../lib/attachments";
 import { sanitizeExcelCell } from "../lib/excel";
 import { recordAudit } from "../lib/audit";
 
@@ -43,56 +43,80 @@ function wibTimestamp(value: CellValue): CellValue {
   return new Date(date.getTime() + 7 * 3600000).toISOString().replace("Z", "+07:00");
 }
 
+const MAX_ROWS = 10000;
+const MAX_DATA_BYTES = 8 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 16 * 1024 * 1024;
+let exportInProgress = false;
+
 export function createSchoolExportRoutes(db: Database, options: { uploadDir?: string; now?: () => Date } = {}) {
   const router = new Hono<AppEnv>();
   router.get("/export", requireAuth(db), requireRole(Role.ADMIN), async (c) => {
-    const { snapshots, attachments } = db.transaction(() => ({
-      snapshots: Object.entries(TABLES).map(([name, fields]) => {
-        const columns = fields.split(" ");
-        const rows = db.query(`SELECT ${columns.join(", ")} FROM ${name}`).all() as Record<string, CellValue>[];
-        return { name, columns, rows };
-      }),
-      attachments: db.query("SELECT id, mime_type, storage_key FROM attachments").all() as AttachmentFile[],
-    }))();
-    const zip = new JSZip();
-    for (const attachment of attachments) {
-      if (!/^att_[A-Za-z0-9_-]+$/.test(attachment.id)) {
-        return c.json({ error: { code: "EXPORT_ATTACHMENT_INVALID", message: "Metadata lampiran tidak valid. Ekspor dibatalkan." } }, 500);
-      }
-      let bytes: Uint8Array | null;
-      try {
-        bytes = readAttachmentFile(resolveUploadDir(db, options.uploadDir), attachment.storage_key);
-      } catch {
-        bytes = null;
-      }
-      if (!bytes) {
-        return c.json({ error: { code: "EXPORT_ATTACHMENT_MISSING", message: "Berkas lampiran tidak ditemukan. Ekspor dibatalkan." } }, 500);
-      }
-      zip.file(`attachments/${attachment.id}.${extensionForAttachmentMime(attachment.mime_type)}`, bytes);
-    }
-    const workbook = new ExcelJS.Workbook();
-    workbook.creator = "NeoSchola";
-    for (const { name, columns, rows } of snapshots) {
-      if (rows.length > 1048575) return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Data melebihi kapasitas spreadsheet." } }, 500);
-      const sheet = workbook.addWorksheet(name);
-      sheet.addRow(columns);
-      for (const row of rows) {
-        const values = columns.map((column) => sanitizeExcelCell(column.endsWith("_at") ? wibTimestamp(row[column]) : row[column]));
-        if (values.some((value) => typeof value === "string" && value.length > 32767)) {
-          return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Data melebihi kapasitas sel spreadsheet." } }, 500);
+    if (exportInProgress) return c.json({ error: { code: "EXPORT_BUSY", message: "Ekspor lain sedang berlangsung." } }, 429);
+    exportInProgress = true;
+    try {
+      const result = db.transaction(() => {
+        let totalRows = 0, totalBytes = 0;
+        for (const [name, fields] of Object.entries(TABLES)) {
+          const size = fields.split(" ").map((field) => `coalesce(length(cast(${field} as blob)), 0)`).join(" + ");
+          const stats = db.query(`SELECT count(*) AS rows, coalesce(sum(${size}), 0) AS bytes FROM ${name}`).get() as { rows: number; bytes: number };
+          totalRows += stats.rows;
+          totalBytes += stats.bytes;
+          if (totalRows > MAX_ROWS || totalBytes > MAX_DATA_BYTES) return null;
         }
-        sheet.addRow(values);
+        return {
+          snapshots: Object.entries(TABLES).map(([name, fields]) => {
+            const columns = fields.split(" ");
+            const rows = db.query(`SELECT ${columns.join(", ")} FROM ${name}`).all() as Record<string, CellValue>[];
+            return { name, columns, rows };
+          }),
+          attachments: db.query("SELECT id, mime_type, storage_key FROM attachments").all() as AttachmentFile[],
+        };
+      })();
+      if (!result) return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Data terlalu besar untuk diekspor." } }, 413);
+      const { snapshots, attachments } = result;
+      const zip = new JSZip();
+      let attachmentBytes = 0;
+      for (const attachment of attachments) {
+        if (!/^att_[A-Za-z0-9_-]+$/.test(attachment.id)) {
+          return c.json({ error: { code: "EXPORT_ATTACHMENT_INVALID", message: "Metadata lampiran tidak valid. Ekspor dibatalkan." } }, 500);
+        }
+        let bytes: Uint8Array | null;
+        try {
+          bytes = readAttachmentFileBounded(resolveUploadDir(db, options.uploadDir), attachment.storage_key, MAX_ATTACHMENT_BYTES - attachmentBytes);
+        } catch (error) {
+          if (error instanceof Error && error.message === "EXPORT_TOO_LARGE") return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Lampiran terlalu besar untuk diekspor." } }, 413);
+          bytes = null;
+        }
+        attachmentBytes += bytes?.length ?? 0;
+        if (!bytes) {
+          return c.json({ error: { code: "EXPORT_ATTACHMENT_MISSING", message: "Berkas lampiran tidak ditemukan. Ekspor dibatalkan." } }, 500);
+        }
+        zip.file(`attachments/${attachment.id}.${extensionForAttachmentMime(attachment.mime_type)}`, bytes);
       }
-    }
-    zip.file("school-data.xlsx", await workbook.xlsx.writeBuffer() as ArrayBuffer);
-    zip.file("README.txt", "School operational data. Timestamps are Asia/Jakarta (WIB, UTC+07:00). Attachment filenames use the attachment ID. Password hashes, salts and internal storage paths are excluded. Protect this archive as confidential personal data.\n");
-    const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
-    const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(options.now?.() ?? new Date());
-    recordAudit(db, c.get("user").id, "SCHOOL_DATA_EXPORT", "default");
-    c.header("Content-Type", "application/zip");
-    c.header("Content-Disposition", `attachment; filename="neoschola-data-${date}.zip"`);
-    c.header("Cache-Control", "private, no-store");
-    return c.body(new Uint8Array(bytes));
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = "NeoSchola";
+      for (const { name, columns, rows } of snapshots) {
+        if (rows.length > 1048575) return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Data melebihi kapasitas spreadsheet." } }, 500);
+        const sheet = workbook.addWorksheet(name);
+        sheet.addRow(columns);
+        for (const row of rows) {
+          const values = columns.map((column) => sanitizeExcelCell(column.endsWith("_at") ? wibTimestamp(row[column]) : row[column]));
+          if (values.some((value) => typeof value === "string" && value.length > 32767)) {
+            return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Data melebihi kapasitas sel spreadsheet." } }, 500);
+          }
+          sheet.addRow(values);
+        }
+      }
+      zip.file("school-data.xlsx", await workbook.xlsx.writeBuffer() as ArrayBuffer);
+      zip.file("README.txt", "School operational data. Timestamps are Asia/Jakarta (WIB, UTC+07:00). Attachment filenames use the attachment ID. Password hashes, salts and internal storage paths are excluded. Protect this archive as confidential personal data.\n");
+      const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+      const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(options.now?.() ?? new Date());
+      recordAudit(db, c.get("user").id, "SCHOOL_DATA_EXPORT", "default");
+      c.header("Content-Type", "application/zip");
+      c.header("Content-Disposition", `attachment; filename="neoschola-data-${date}.zip"`);
+      c.header("Cache-Control", "private, no-store");
+      return c.body(new Uint8Array(bytes));
+    } finally { exportInProgress = false; }
   });
   return router;
 }

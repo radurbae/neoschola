@@ -64,6 +64,25 @@ describe("school data export", () => {
     }
   });
 
+  test("rejects excessive table data and concurrent exports", async () => {
+    const headers = { Authorization: `Bearer ${tokens[Role.ADMIN]}` };
+    db.run("UPDATE school_settings SET school_name = ?", ["x".repeat(8 * 1024 * 1024 + 1)]);
+    expect((await app.request("/api/school/export", { headers })).status).toBe(413);
+    db.run("UPDATE school_settings SET school_name = 'School'");
+    const [first, second] = await Promise.all([app.request("/api/school/export", { headers }), app.request("/api/school/export", { headers })]);
+    expect([first.status, second.status].sort()).toEqual([200, 429]);
+    expect((await app.request("/api/auth/me", { headers })).status).toBe(200);
+  });
+
+  test("rejects over-budget attachments before loading contents", async () => {
+    db.query("INSERT INTO attachments (id, kind, student_id, uploaded_by, mime_type, byte_size, storage_key) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run("att_large", "LEAVE", "std_raka", "usr_budi", "application/pdf", 1, "large.pdf");
+    saveAttachmentFile(dir, "large.pdf", new Uint8Array(16 * 1024 * 1024 + 1));
+    const response = await app.request("/api/school/export", { headers: { Authorization: `Bearer ${tokens[Role.ADMIN]}` } });
+    expect(response.status).toBe(413);
+    expect(db.query("SELECT 1 FROM audit_logs WHERE action = 'SCHOOL_DATA_EXPORT'").get()).toBeNull();
+  });
+
   test("rejects unsafe attachment storage paths", async () => {
     db.query("INSERT INTO attachments (id, kind, student_id, uploaded_by, mime_type, byte_size, storage_key) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run("att_invalid", "LEAVE", "std_raka", "usr_budi", "application/pdf", 4, "../private.pdf");

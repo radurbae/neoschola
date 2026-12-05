@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import * as webpush from "web-push";
+import { createECDH, randomBytes } from "node:crypto";
 import { createDatabase } from "../src/db/client";
 import { ensureSchema } from "../src/db/schema";
 import { seedDatabase } from "../src/db/seed";
@@ -14,7 +15,9 @@ const previous = [process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY, p
 let app: ReturnType<typeof createApp>;
 let a: string, b: string;
 const endpoint = "https://fcm.googleapis.com/fcm/send/test";
-const subscription = { endpoint, keys: { p256dh: "A".repeat(87), auth: "A".repeat(22) } };
+const device = createECDH("prime256v1");
+device.generateKeys();
+const subscription = { endpoint, keys: { p256dh: device.getPublicKey().toString("base64url"), auth: randomBytes(16).toString("base64url") } };
 const headers = (token: string) => ({ Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
 
 beforeAll(async () => {
@@ -42,20 +45,50 @@ describe("Web push subscriptions", () => {
       { ...subscription, endpoint: "https://fcm.googleapis.com.evil.example/test" },
       { ...subscription, endpoint: "http://fcm.googleapis.com/test" },
       { ...subscription, keys: { ...subscription.keys, auth: "bad" } },
+      { ...subscription, keys: { ...subscription.keys, p256dh: "A".repeat(87) } },
     ]) {
       expect((await app.request("/api/push/subscriptions", { method: "POST", headers: headers(a), body: JSON.stringify(value) })).status).toBe(400);
     }
   });
-  it("limits deletion to the owner and transfers an endpoint when another user subscribes", async () => {
+  it("requires the owner to release an endpoint before switching accounts", async () => {
     const post = (token: string) => app.request("/api/push/subscriptions", { method: "POST", headers: headers(token), body: JSON.stringify(subscription) });
     const del = (token: string) => app.request("/api/push/subscriptions", { method: "DELETE", headers: headers(token), body: JSON.stringify({ endpoint }) });
     expect((await post(a)).status).toBe(200);
     expect((await del(b)).status).toBe(200);
     expect(db.query("SELECT user_id FROM push_subscriptions WHERE endpoint = ?").get(endpoint)).toEqual({ user_id: "usr_budi" });
+    expect((await post(a)).status).toBe(200);
+    expect((await post(b)).status).toBe(409);
+    await del(a);
     expect((await post(b)).status).toBe(200);
     expect(db.query("SELECT user_id FROM push_subscriptions WHERE endpoint = ?").get(endpoint)).toEqual({ user_id: "usr_siti" });
     await del(b);
     expect(db.query("SELECT * FROM push_subscriptions WHERE endpoint = ?").get(endpoint)).toBeNull();
+  });
+  it("caps devices without breaking existing registrations and expires stale devices", async () => {
+    const post = (i: number) => app.request("/api/push/subscriptions", { method: "POST", headers: headers(a), body: JSON.stringify({ ...subscription, endpoint: `${endpoint}${i}` }) });
+    for (let i = 0; i < 5; i++) expect((await post(i)).status).toBe(200);
+    expect((await post(5)).status).toBe(409);
+    expect((await post(0)).status).toBe(200);
+    db.run("UPDATE push_subscriptions SET created_at = datetime('now', '-91 days') WHERE endpoint = ?", [`${endpoint}1`]);
+    expect((await post(5)).status).toBe(200);
+    db.run("DELETE FROM push_subscriptions WHERE user_id = ?", ["usr_budi"]);
+  });
+  it("bounds simultaneous deliveries", async () => {
+    for (let i = 0; i < 5; i++) db.run("INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)", [`${endpoint}${i}`, "usr_budi", subscription.keys.p256dh, subscription.keys.auth]);
+    db.run("INSERT INTO notifications (id, user_id, title, body, type) VALUES (?, ?, ?, ?, ?)", ["bounded", "usr_budi", "a", "b", "PENGUMUMAN"]);
+    let active = 0, peak = 0;
+    const releases: (() => void)[] = [];
+    const send = (() => { active++; peak = Math.max(peak, active); return new Promise((resolve) => releases.push(() => { active--; resolve({}); })); }) as typeof webpush.sendNotification;
+    queuePush(db, "bounded", "usr_budi", send);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(active).toBe(4);
+    releases.splice(0).forEach((release) => release());
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(peak).toBe(4);
+    expect(active).toBe(1);
+    releases.splice(0).forEach((release) => release());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    db.run("DELETE FROM push_subscriptions WHERE user_id = ?", ["usr_budi"]);
   });
   it("does not retain a notification when its transaction rolls back", async () => {
     expect(() => db.transaction(() => {

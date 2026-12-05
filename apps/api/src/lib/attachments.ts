@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, unlinkSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync, existsSync, openSync, closeSync, fstatSync, readSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Database } from "bun:sqlite";
@@ -306,6 +306,25 @@ export function readAttachmentFile(
   const fullPath = assertSafeStorageKey(uploadDir, storageKey);
   if (!existsSync(fullPath)) return null;
   return new Uint8Array(readFileSync(fullPath));
+}
+
+export function readAttachmentFileBounded(uploadDir: string, storageKey: string, maxBytes: number): Uint8Array | null {
+  const fullPath = assertSafeStorageKey(uploadDir, storageKey);
+  let fd: number;
+  try { fd = openSync(fullPath, "r"); } catch { return null; }
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size > maxBytes) throw new Error("EXPORT_TOO_LARGE");
+    const bytes = new Uint8Array(stat.size);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const count = readSync(fd, bytes, offset, bytes.length - offset, offset);
+      if (!count) throw new Error("EXPORT_ATTACHMENT_MISSING");
+      offset += count;
+    }
+    if (fstatSync(fd).size !== stat.size) throw new Error("EXPORT_ATTACHMENT_MISSING");
+    return bytes;
+  } finally { closeSync(fd); }
 }
 
 export function deleteAttachmentFile(
