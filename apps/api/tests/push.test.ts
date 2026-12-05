@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 import * as webpush from "web-push";
 import { createECDH, randomBytes } from "node:crypto";
 import { createDatabase } from "../src/db/client";
@@ -63,6 +63,37 @@ describe("Web push subscriptions", () => {
     expect(db.query("SELECT user_id FROM push_subscriptions WHERE endpoint = ?").get(endpoint)).toEqual({ user_id: "usr_siti" });
     await del(b);
     expect(db.query("SELECT * FROM push_subscriptions WHERE endpoint = ?").get(endpoint)).toBeNull();
+  });
+  it("treats equivalent and legacy endpoint URLs as the same device", async () => {
+    const variant = "https://FCM.GOOGLEAPIS.COM:443/fcm/send/../send/test";
+    const post = (token: string, url: string) => app.request("/api/push/subscriptions", { method: "POST", headers: headers(token), body: JSON.stringify({ ...subscription, endpoint: url }) });
+    const del = (token: string, url: string) => app.request("/api/push/subscriptions", { method: "DELETE", headers: headers(token), body: JSON.stringify({ endpoint: url }) });
+    db.run("INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)", [variant, "usr_budi", subscription.keys.p256dh, subscription.keys.auth]);
+    expect((await post(b, endpoint)).status).toBe(409);
+    expect((await post(a, endpoint)).status).toBe(200);
+    expect((await post(b, variant)).status).toBe(409);
+    await del(a, variant);
+    expect((await post(b, endpoint)).status).toBe(200);
+    await del(b, variant);
+  });
+  it("limits legacy deliveries, passes a network timeout, and bounds scheduled notifications", async () => {
+    for (let i = 0; i < 7; i++) db.run("INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)", [`${endpoint}legacy${i}`, "usr_budi", subscription.keys.p256dh, subscription.keys.auth]);
+    db.run("INSERT INTO notifications (id, user_id, title, body, type) VALUES (?, ?, ?, ?, ?)", ["legacy", "usr_budi", "a", "b", "PENGUMUMAN"]);
+    let calls = 0;
+    const timeouts: (number | undefined)[] = [];
+    const send = ((_sub: unknown, _payload: unknown, options: { timeout?: number }) => { calls++; timeouts.push(options.timeout); return Promise.resolve({}); }) as typeof webpush.sendNotification;
+    queuePush(db, "legacy", "usr_budi", send);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(calls).toBe(5);
+    expect(timeouts.every((timeout) => typeof timeout === "number" && timeout > 0)).toBe(true);
+    calls = 0;
+    const timer = spyOn(globalThis, "setTimeout");
+    for (let i = 0; i < 101; i++) queuePush(db, "legacy", "usr_budi", send);
+    expect(timer).toHaveBeenCalledTimes(100);
+    timer.mockRestore();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(calls).toBeLessThanOrEqual(500);
+    db.run("DELETE FROM push_subscriptions WHERE user_id = ?", ["usr_budi"]);
   });
   it("caps devices without breaking existing registrations and expires stale devices", async () => {
     const post = (i: number) => app.request("/api/push/subscriptions", { method: "POST", headers: headers(a), body: JSON.stringify({ ...subscription, endpoint: `${endpoint}${i}` }) });

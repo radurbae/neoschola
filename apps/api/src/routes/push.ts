@@ -31,14 +31,18 @@ export function createPushRoutes(db: Database): Hono<AppEnv> {
     const parsed = subscription.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: { code: "INVALID_SUBSCRIPTION", message: "Langganan notifikasi tidak valid." } }, 400);
     if (!pushConfig()) return c.json({ error: { code: "PUSH_UNAVAILABLE", message: "Notifikasi push belum tersedia." } }, 503);
-    const { endpoint, keys } = parsed.data;
+    const endpoint = new URL(parsed.data.endpoint).href;
+    const { keys } = parsed.data;
     const userId = c.get("user").id;
     const result = db.transaction(() => {
       db.run("DELETE FROM push_subscriptions WHERE created_at < datetime('now', '-90 days')");
-      const owner = db.query("SELECT user_id FROM push_subscriptions WHERE endpoint = ?").get(endpoint) as { user_id: string } | null;
-      if (owner && owner.user_id !== userId) return "conflict";
+      const matches = (db.query("SELECT endpoint, user_id FROM push_subscriptions").all() as { endpoint: string; user_id: string }[])
+        .filter((row) => { try { return new URL(row.endpoint).href === endpoint; } catch { return false; } });
+      if (matches.some((row) => row.user_id !== userId)) return "conflict";
+      const owner = matches[0];
       const count = db.query("SELECT count(*) AS count FROM push_subscriptions WHERE user_id = ?").get(userId) as { count: number };
       if (!owner && count.count >= 5) return "limit";
+      for (const row of matches) if (row.endpoint !== endpoint) db.run("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?", [row.endpoint, userId]);
       db.run(`INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)
         ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, created_at = datetime('now')`,
         [endpoint, userId, keys.p256dh, keys.auth]);
@@ -52,7 +56,12 @@ export function createPushRoutes(db: Database): Hono<AppEnv> {
     if (!body || typeof body.endpoint !== "string" || !isPushEndpoint(body.endpoint)) {
       return c.json({ error: { code: "INVALID_SUBSCRIPTION", message: "Langganan notifikasi tidak valid." } }, 400);
     }
-    db.run("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?", [body.endpoint, c.get("user").id]);
+    const endpoint = new URL(body.endpoint).href;
+    const userId = c.get("user").id;
+    const rows = db.query("SELECT endpoint FROM push_subscriptions WHERE user_id = ?").all(userId) as { endpoint: string }[];
+    for (const row of rows) {
+      try { if (new URL(row.endpoint).href === endpoint) db.run("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?", [row.endpoint, userId]); } catch {}
+    }
     return c.json({ success: true });
   });
   return router;
