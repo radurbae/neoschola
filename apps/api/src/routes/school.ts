@@ -1,3 +1,4 @@
+import { recordAudit } from "../lib/audit";
 import { Hono } from "hono";
 import type { Database } from "bun:sqlite";
 import { Role, UpdateSchoolConfigRequestSchema } from "@neoschola/shared";
@@ -40,24 +41,27 @@ export function createSchoolRoutes(db: Database): Hono<AppEnv> {
       receipt_footer_note,
     } = parsed.data;
 
-    db.query(
-      `UPDATE school_settings
-       SET school_name = ?,
-           school_subtitle = ?,
-           bank_name = ?,
-           bank_account_no = ?,
-           bank_account_holder = ?,
-           receipt_footer_note = ?,
-           updated_at = datetime('now')
-       WHERE id = 'default'`
-    ).run(
-      school_name,
-      school_subtitle ?? null,
-      bank_name,
-      bank_account_no,
-      bank_account_holder,
-      receipt_footer_note
-    );
+    db.transaction(() => {
+      db.query(
+        `UPDATE school_settings
+         SET school_name = ?,
+             school_subtitle = ?,
+             bank_name = ?,
+             bank_account_no = ?,
+             bank_account_holder = ?,
+             receipt_footer_note = ?,
+             updated_at = datetime('now')
+         WHERE id = 'default'`
+      ).run(
+        school_name,
+        school_subtitle ?? null,
+        bank_name,
+        bank_account_no,
+        bank_account_holder,
+        receipt_footer_note
+      );
+      recordAudit(db, c.get("user").id, "SCHOOL_UPDATE", "default");
+    })();
 
     return c.json({ school: getSchoolConfig(db) });
   });

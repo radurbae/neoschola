@@ -39,6 +39,10 @@ npm --workspace=apps/api run dev
 cd apps/api && bun run src/index.ts
 ```
 
+### Web Push configuration
+
+Web Push is optional. Generate a VAPID key pair with `npx web-push generate-vapid-keys`, then provide `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT` (a `mailto:` or HTTPS contact URL) to the API process. Keep the private key outside the repository. Without all three values, push registration is disabled and in-app notifications continue to work. Browser push requires HTTPS (except localhost); on iOS, install the PWA to the Home Screen first. Push notifications contain generic text only.
+
 ### 3. Menjalankan Aplikasi Mobile
 
 - **Expo Web (preview browser)**:

@@ -14,6 +14,7 @@ import {
   type SchoolConfig,
 } from "@neoschola/shared";
 import * as api from "../lib/api";
+import { disablePush } from "../lib/push";
 import {
   getActiveVariantConfig,
   isRoleAllowedInCurrentVariant,
@@ -213,6 +214,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     setIsLoading(true);
     try {
+      await disablePush().catch(() => {});
       api.setAuthToken(null);
       storageRemove(TOKEN_STORAGE_KEY);
       storageRemove(ACTIVE_STUDENT_STORAGE_KEY);

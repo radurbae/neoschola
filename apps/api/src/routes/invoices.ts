@@ -20,6 +20,7 @@ import { requireAuth, requireRole, assertStudentAccess } from "../middleware/aut
 import { createNotification, createNotifications } from "../lib/notify";
 import { buildWorkbookBuffer, XLSX_CONTENT_TYPE } from "../lib/excel";
 import { deleteAttachmentFile, resolveUploadDir } from "../lib/attachments";
+import { recordAudit } from "../lib/audit";
 
 const MONTH_PARAM_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -391,19 +392,22 @@ export function createInvoiceRoutes(
       inferBillingMonthFromTitle(data.title) ??
       (/^\d{4}-(0[1-9]|1[0-2])/.test(data.due_date) ? data.due_date.slice(0, 7) : null);
 
-    db.run(
-      `INSERT INTO invoices (id, student_id, title, description, amount, due_date, billing_month, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'UNPAID', datetime('now'))`,
-      [
-        invoiceId,
-        data.student_id,
-        data.title,
-        data.description ?? null,
-        data.amount,
-        data.due_date,
-        resolvedBillingMonth,
-      ]
-    );
+    db.transaction(() => {
+      db.run(
+        `INSERT INTO invoices (id, student_id, title, description, amount, due_date, billing_month, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'UNPAID', datetime('now'))`,
+        [
+          invoiceId,
+          data.student_id,
+          data.title,
+          data.description ?? null,
+          data.amount,
+          data.due_date,
+          resolvedBillingMonth,
+        ]
+      );
+      recordAudit(db, c.get("user").id, "INVOICE_CREATE", invoiceId);
+    })();
 
     // Kirim notifikasi ke seluruh wali siswa tersebut
     const guardians = db
@@ -658,6 +662,7 @@ export function createInvoiceRoutes(
           data.month,
           initialStatus
         );
+        recordAudit(db, c.get("user").id, "INVOICE_CREATE", invoiceId);
         createdCount += 1;
         finalTotalAmount += item.amount;
 
@@ -1032,6 +1037,7 @@ export function createInvoiceRoutes(
             if (updateRes.changes === 0) {
               throw new Error("CONFLICT_INVOICE_STATUS");
             }
+            recordAudit(db, user.id, "INVOICE_PAID", id);
             return candidateReceiptNo;
           })();
         } catch (err: any) {
@@ -1063,14 +1069,18 @@ export function createInvoiceRoutes(
         }
       } else {
         // REJECTED
-        const rejectRes = db.run(
-          `UPDATE invoices
-           SET status = 'REJECTED',
-               verified_by = ?,
-               verified_at = datetime('now')
-           WHERE id = ? AND status = 'WAITING_VERIFICATION'`,
-          [user.id, id]
-        );
+        const rejectRes = db.transaction(() => {
+          const result = db.run(
+            `UPDATE invoices
+             SET status = 'REJECTED',
+                 verified_by = ?,
+                 verified_at = datetime('now')
+             WHERE id = ? AND status = 'WAITING_VERIFICATION'`,
+            [user.id, id]
+          );
+          if (result.changes) recordAudit(db, user.id, "INVOICE_REJECTED", id);
+          return result;
+        })();
         if (rejectRes.changes === 0) {
           return c.json(
             {

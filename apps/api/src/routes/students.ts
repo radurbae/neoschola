@@ -1,3 +1,4 @@
+import { recordAudit } from "../lib/audit";
 import { Hono } from "hono";
 import type { Database } from "bun:sqlite";
 import { z } from "zod";
@@ -682,6 +683,8 @@ export function createStudentRoutes(
           row.gender,
           row.birth_date
         );
+
+        recordAudit(db, c.get("user").id, "STUDENT_IMPORT", studentId);
 
         insertGuardianStudentStmt.run(
           `gs_${crypto.randomUUID().slice(0, 12)}`,

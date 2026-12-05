@@ -7,6 +7,7 @@ import {
   RefreshControl,
   Switch,
   ActivityIndicator,
+  Linking,
   useWindowDimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -34,6 +35,7 @@ import {
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
+import { announcementShareUrl } from "../../lib/announcementShare";
 import {
   bento,
   breakpoints,
@@ -110,6 +112,7 @@ export function StaffAnnouncementsScreen() {
   const [readsData, setReadsData] = useState<AnnouncementReadsResponse | null>(null);
   const [readsLoading, setReadsLoading] = useState<boolean>(false);
   const [readsError, setReadsError] = useState<string | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
 
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [title, setTitle] = useState<string>("");
@@ -747,6 +750,20 @@ export function StaffAnnouncementsScreen() {
                 )}
               </View>
 
+              {shareError && <Text accessibilityRole="alert" style={styles.readsErrorText}>{shareError}</Text>}
+              <Button
+                title="Bagikan ringkasan ke WhatsApp"
+                onPress={() => {
+                  const url = announcementShareUrl(
+                    selectedAnnouncement.category,
+                    formatWibPublishDate(selectedAnnouncement.created_at),
+                  );
+                  setShareError(null);
+                  Linking.openURL(url).catch(() => setShareError("Tidak dapat membuka WhatsApp. Coba lagi."));
+                }}
+                variant="outline"
+                accessibilityLabel="Bagikan ringkasan pengumuman ke WhatsApp"
+              />
               <Button
                 title="Tutup"
                 onPress={() => setSelectedAnnouncement(null)}

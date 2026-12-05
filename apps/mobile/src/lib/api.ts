@@ -694,6 +694,11 @@ export async function downloadInvoicesExportXlsx(params?: {
   };
 }
 
+export async function downloadSchoolExport(): Promise<{ bytes: Uint8Array; filename: string }> {
+  const res = await requestBinary("/api/school/export");
+  return { bytes: res.bytes, filename: res.filename || "neoschola-data.zip" };
+}
+
 // P1: Unggah & Pratinjau Lampiran Terautentikasi
 export async function uploadAttachment(params: {
   file: Blob | File;
@@ -880,4 +885,16 @@ export async function downloadCredentialsExportXlsx(
     bytes: res.bytes,
     filename: res.filename || "kredensial-neoschola.xlsx",
   };
+}
+
+export function getPushKey() {
+  return request<{ publicKey: string | null }>("/api/push/key");
+}
+
+export function savePushSubscription(subscription: PushSubscriptionJSON) {
+  return request<{ success: boolean }>("/api/push/subscriptions", { method: "POST", body: subscription });
+}
+
+export function deletePushSubscription(endpoint: string) {
+  return request<{ success: boolean }>("/api/push/subscriptions", { method: "DELETE", body: { endpoint } });
 }

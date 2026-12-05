@@ -1,3 +1,4 @@
+import { recordAudit } from "../lib/audit";
 import { Hono } from "hono";
 import type { Database } from "bun:sqlite";
 import {
@@ -710,21 +711,24 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     }
 
     const id = `sch_${crypto.randomUUID().slice(0, 10)}`;
-    db.run(
-      `INSERT INTO schedules (id, class_id, day_of_week, start_time, end_time, subject, teacher_id, teacher_name, room, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
-      [
-        id,
-        data.class_id,
-        data.day_of_week,
-        data.start_time,
-        data.end_time,
-        data.subject,
-        data.teacher_id ?? null,
-        check.resolvedTeacherName,
-        data.room,
-      ]
-    );
+    db.transaction(() => {
+      db.run(
+        `INSERT INTO schedules (id, class_id, day_of_week, start_time, end_time, subject, teacher_id, teacher_name, room, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+        [
+          id,
+          data.class_id,
+          data.day_of_week,
+          data.start_time,
+          data.end_time,
+          data.subject,
+          data.teacher_id ?? null,
+          check.resolvedTeacherName,
+          data.room,
+        ]
+      );
+      recordAudit(db, c.get("user").id, "SCHEDULE_CREATE", id);
+    })();
 
     return c.json({ schedule: fetchScheduleRow(id) }, 201);
   };
@@ -789,23 +793,26 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
       return c.json({ error: { code: check.code, message: check.message } }, check.status);
     }
 
-    db.run(
-      `UPDATE schedules
-       SET class_id = ?, day_of_week = ?, start_time = ?, end_time = ?,
-           subject = ?, teacher_id = ?, teacher_name = ?, room = ?
-       WHERE id = ?`,
-      [
-        nextClassId,
-        nextDay,
-        nextStart,
-        nextEnd,
-        data.subject ?? existing.subject,
-        nextTeacherId ?? null,
-        check.resolvedTeacherName,
-        data.room ?? existing.room,
-        id,
-      ]
-    );
+    db.transaction(() => {
+      db.run(
+        `UPDATE schedules
+         SET class_id = ?, day_of_week = ?, start_time = ?, end_time = ?,
+             subject = ?, teacher_id = ?, teacher_name = ?, room = ?
+         WHERE id = ?`,
+        [
+          nextClassId,
+          nextDay,
+          nextStart,
+          nextEnd,
+          data.subject ?? existing.subject,
+          nextTeacherId ?? null,
+          check.resolvedTeacherName,
+          data.room ?? existing.room,
+          id,
+        ]
+      );
+      recordAudit(db, c.get("user").id, "SCHEDULE_UPDATE", id);
+    })();
 
     return c.json({ schedule: fetchScheduleRow(id) });
   };
@@ -836,7 +843,10 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
       );
     }
 
-    db.run("DELETE FROM schedules WHERE id = ?", [id]);
+    db.transaction(() => {
+      db.run("DELETE FROM schedules WHERE id = ?", [id]);
+      recordAudit(db, c.get("user").id, "SCHEDULE_DELETE", id);
+    })();
     return c.json({ ok: true });
   };
 

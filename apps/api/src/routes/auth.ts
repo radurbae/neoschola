@@ -10,6 +10,7 @@ import type { AppEnv } from "../app";
 import { getSchoolConfig } from "../db/schema";
 import { hashPassword, verifyPassword, signJwt } from "../lib/auth";
 import { requireAuth, requireRole } from "../middleware/auth";
+import { recordAudit } from "../lib/audit";
 
 export function createAuthRoutes(db: Database): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
@@ -316,11 +317,14 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
     }
 
     const { hash, salt } = await hashPassword(new_password);
-    db.query(
-      `UPDATE users
-       SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
-       WHERE id = ?`
-    ).run(hash, salt, target.id);
+    db.transaction(() => {
+      db.query(
+        `UPDATE users
+         SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
+         WHERE id = ?`
+      ).run(hash, salt, target.id);
+      recordAudit(db, c.get("user").id, "PASSWORD_RESET", target.id);
+    })();
 
     return c.json({
       ok: true,

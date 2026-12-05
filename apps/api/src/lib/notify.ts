@@ -1,3 +1,4 @@
+import { queuePush } from "./push";
 import type { Database } from "bun:sqlite";
 import type { NotificationType } from "@neoschola/shared";
 
@@ -26,6 +27,7 @@ export function createNotification(
     params.type,
     params.referenceId ?? null
   );
+  queuePush(db, id, params.userId);
 }
 
 export function createNotifications(
@@ -42,6 +44,7 @@ export function createNotifications(
     for (const p of paramsList) {
       const id = `notif_${crypto.randomUUID().slice(0, 12)}`;
       stmt.run(id, p.userId, p.title, p.body, p.type, p.referenceId ?? null);
+      queuePush(db, id, p.userId);
     }
   });
   runMany();

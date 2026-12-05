@@ -10,6 +10,7 @@ import {
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole, assertStudentAccess } from "../middleware/auth";
 import { createNotification, createNotifications, type CreateNotificationParams } from "../lib/notify";
+import { recordAudit } from "../lib/audit";
 
 export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
@@ -302,6 +303,8 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
       if (updateRes.changes === 0) {
         throw new Error("CONFLICT_LEAVE_STATUS");
       }
+
+      recordAudit(db, user.id, `LEAVE_${status}`, id);
 
       if (status === "APPROVED") {
         const upsertAtt = db.prepare(`

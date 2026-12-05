@@ -6,6 +6,7 @@ import {
   RefreshControl,
   ScrollView,
   useWindowDimensions,
+  Platform,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -30,6 +31,7 @@ import {
   getProfileRouteForRole,
 } from "../src/config/appVariant";
 import * as api from "../src/lib/api";
+import { enablePush, disablePush, supportsPush } from "../src/lib/push";
 import {
   bento,
   shadcn,
@@ -53,6 +55,7 @@ export default function NotificationsScreen() {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState<boolean>(false);
+  const [pushMessage, setPushMessage] = useState<string | null>(null);
   const [selectedNotification, setSelectedNotification] =
     useState<Notification | null>(null);
   const [sheetVisible, setSheetVisible] = useState<boolean>(false);
@@ -313,6 +316,23 @@ export default function NotificationsScreen() {
             </SpringPressable>
           }
         />
+
+        {Platform.OS === "web" && !supportsPush() && (
+          <Text>Notifikasi push belum tersedia di browser ini. Di iPhone, tambahkan NeoSchola ke Layar Utama dan buka dari sana.</Text>
+        )}
+        {supportsPush() && (
+          <View style={styles.actionToolbar}>
+            <Button title="Aktifkan notifikasi perangkat" size="sm" onPress={async () => {
+              try { await enablePush(); setPushMessage("Notifikasi perangkat aktif."); }
+              catch (error: any) { setPushMessage(error?.message || "Gagal mengaktifkan notifikasi."); }
+            }} />
+            <Button title="Nonaktifkan notifikasi perangkat" variant="ghost" size="sm" onPress={async () => {
+              try { await disablePush(); setPushMessage("Notifikasi perangkat nonaktif."); }
+              catch (error: any) { setPushMessage(error?.message || "Gagal menonaktifkan notifikasi."); }
+            }} />
+            {pushMessage && <Text accessibilityRole="alert">{pushMessage}</Text>}
+          </View>
+        )}
 
         {/* Baris Tombol Tandai Semua jika ada notifikasi belum dibaca */}
         {unreadCount > 0 && (

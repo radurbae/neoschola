@@ -26,6 +26,7 @@ import {
   headingAria,
 } from "../../components/ui";
 import * as api from "../../lib/api";
+import { downloadBinaryFile } from "../../lib/excelFile";
 import { useAuth } from "../../store/auth";
 import { MasterDataSheet } from "../staff/MasterDataSheet";
 import {
@@ -125,6 +126,22 @@ export function ProfileScreen() {
   const [schoolError, setSchoolError] = useState<string | null>(null);
   const [schoolSuccess, setSchoolSuccess] = useState<string | null>(null);
   const [masterSheetVisible, setMasterSheetVisible] = useState(false);
+  const [exportingSchool, setExportingSchool] = useState(false);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+
+  const handleSchoolExport = async () => {
+    setExportingSchool(true);
+    setExportMessage(null);
+    try {
+      const { bytes, filename } = await api.downloadSchoolExport();
+      const result = downloadBinaryFile(bytes, filename, "application/zip");
+      setExportMessage(result.ok ? `File ${filename} berhasil diunduh.` : result.message || "Unduhan tersedia melalui browser Web.");
+    } catch (error: any) {
+      setExportMessage(error?.message || "Gagal mengunduh data sekolah.");
+    } finally {
+      setExportingSchool(false);
+    }
+  };
 
   const openSchoolSheet = () => {
     setSchoolNameInput(school.school_name);
@@ -602,6 +619,15 @@ export function ProfileScreen() {
                         rightPrimary="Edit"
                         onPress={openSchoolSheet}
                         accessibilityLabel="Buka pengaturan profil sekolah dan rekening tujuan"
+                      />
+                      <Separator />
+                      <DarkIconRow
+                        icon="download-outline"
+                        title="Ekspor Data Sekolah"
+                        subtitle={exportMessage || "Unduh spreadsheet dan lampiran. Simpan dengan aman."}
+                        rightPrimary={exportingSchool ? "Menyiapkan..." : "Unduh"}
+                        onPress={() => { if (!exportingSchool) void handleSchoolExport(); }}
+                        accessibilityLabel="Unduh seluruh data sekolah dan lampiran"
                       />
                       <Separator />
                       <DarkIconRow

@@ -13,6 +13,7 @@ import type { AppEnv } from "../app";
 import { requireAuth, requireRole } from "../middleware/auth";
 import { generateReadablePassword, hashPassword } from "../lib/auth";
 import { buildWorkbookBuffer, XLSX_CONTENT_TYPE } from "../lib/excel";
+import { recordAudit } from "../lib/audit";
 
 function mapClassRow(row: any) {
   return {
@@ -178,17 +179,20 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
     }
 
     const id = `cls_${crypto.randomUUID().slice(0, 10)}`;
-    db.run(
-      `INSERT INTO classes (id, name, grade_level, academic_year, homeroom_teacher_id, is_active, created_at)
-       VALUES (?, ?, ?, ?, ?, 1, datetime('now'))`,
-      [
-        id,
-        data.name,
-        data.grade_level,
-        data.academic_year,
-        data.homeroom_teacher_id ?? null,
-      ]
-    );
+    db.transaction(() => {
+      db.run(
+        `INSERT INTO classes (id, name, grade_level, academic_year, homeroom_teacher_id, is_active, created_at)
+         VALUES (?, ?, ?, ?, ?, 1, datetime('now'))`,
+        [
+          id,
+          data.name,
+          data.grade_level,
+          data.academic_year,
+          data.homeroom_teacher_id ?? null,
+        ]
+      );
+      recordAudit(db, c.get("user").id, "CLASS_CREATE", id);
+    })();
 
     return c.json({ class: fetchClassById(db, id) }, 201);
   });
@@ -272,12 +276,15 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
       }
     }
 
-    db.run(
-      `UPDATE classes
-       SET name = ?, grade_level = ?, academic_year = ?, homeroom_teacher_id = ?, is_active = ?
-       WHERE id = ?`,
-      [nextName, nextGrade, nextYear, nextHomeroom ?? null, nextActive ? 1 : 0, id]
-    );
+    db.transaction(() => {
+      db.run(
+        `UPDATE classes
+         SET name = ?, grade_level = ?, academic_year = ?, homeroom_teacher_id = ?, is_active = ?
+         WHERE id = ?`,
+        [nextName, nextGrade, nextYear, nextHomeroom ?? null, nextActive ? 1 : 0, id]
+      );
+      recordAudit(db, c.get("user").id, "CLASS_UPDATE", id);
+    })();
 
     return c.json({ class: fetchClassById(db, id) });
   });
@@ -293,7 +300,10 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
       );
     }
 
-    db.run("UPDATE classes SET is_active = 0 WHERE id = ?", [id]);
+    db.transaction(() => {
+      db.run("UPDATE classes SET is_active = 0 WHERE id = ?", [id]);
+      recordAudit(db, c.get("user").id, "CLASS_ARCHIVE", id);
+    })();
     return c.json({ ok: true, class: fetchClassById(db, id) });
   });
 
@@ -356,11 +366,14 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
     const { hash, salt } = await hashPassword(temporaryPassword);
     const id = `usr_${crypto.randomUUID().slice(0, 12)}`;
 
-    db.run(
-      `INSERT INTO users (id, email, password_hash, password_salt, name, role, phone, is_active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'TEACHER', ?, 1, datetime('now'), datetime('now'))`,
-      [id, normalizedEmail, hash, salt, data.name, data.phone?.trim() || null]
-    );
+    db.transaction(() => {
+      db.run(
+        `INSERT INTO users (id, email, password_hash, password_salt, name, role, phone, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'TEACHER', ?, 1, datetime('now'), datetime('now'))`,
+        [id, normalizedEmail, hash, salt, data.name, data.phone?.trim() || null]
+      );
+      recordAudit(db, c.get("user").id, "TEACHER_CREATE", id);
+    })();
 
     return c.json(
       {
@@ -408,6 +421,8 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
          WHERE id = ?`,
         [nextName, nextPhone ?? null, nextActive ? 1 : 0, id]
       );
+
+      recordAudit(db, c.get("user").id, "TEACHER_UPDATE", id);
 
       if (nextName !== existing.name) {
         db.run("UPDATE schedules SET teacher_name = ? WHERE teacher_id = ?", [
@@ -457,12 +472,15 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
       const temporaryPassword = generateReadablePassword(8);
       const { hash, salt } = await hashPassword(temporaryPassword);
 
-      db.run(
-        `UPDATE users
-         SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
-         WHERE id = ?`,
-        [hash, salt, id]
-      );
+      db.transaction(() => {
+        db.run(
+          `UPDATE users
+           SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
+           WHERE id = ?`,
+          [hash, salt, id]
+        );
+        recordAudit(db, c.get("user").id, "PASSWORD_RESET", id);
+      })();
 
       return c.json({
         teacher: fetchTeacherById(db, id),

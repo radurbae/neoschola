@@ -11,8 +11,11 @@ import { createAnnouncementRoutes } from "./routes/announcements";
 import { createMessageRoutes } from "./routes/messages";
 import { createInvoiceRoutes } from "./routes/invoices";
 import { createNotificationRoutes } from "./routes/notifications";
+import { createPushRoutes } from "./routes/push";
 import { createSchoolRoutes } from "./routes/school";
+import { createSchoolExportRoutes } from "./routes/schoolExport";
 import { createAttachmentRoutes } from "./routes/attachments";
+import { createAuditRoutes } from "./routes/audit";
 import {
   createClassRoutes,
   createCredentialExportRoutes,
@@ -119,8 +122,11 @@ export function createApp(db: Database, options: CreateAppOptions = {}) {
   app.route("/api/threads", createMessageRoutes(db));
   app.route("/api/invoices", createInvoiceRoutes(db, { now: options.now, uploadDir: options.uploadDir }));
   app.route("/api/notifications", createNotificationRoutes(db));
+  app.route("/api/push", createPushRoutes(db));
+  app.route("/api/school", createSchoolExportRoutes(db, { uploadDir: options.uploadDir, now: options.now }));
   app.route("/api/school", createSchoolRoutes(db));
   app.route("/api/attachments", createAttachmentRoutes(db, { uploadDir: options.uploadDir }));
+  app.route("/api/audit-logs", createAuditRoutes(db));
   app.route("/api/classes", createClassRoutes(db));
   app.route("/api/teachers", createTeacherRoutes(db));
   app.route("/api/credentials", createCredentialExportRoutes(db, { now: options.now }));
