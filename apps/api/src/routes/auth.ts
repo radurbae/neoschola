@@ -34,7 +34,8 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
 
     const user = db
       .query(
-        `SELECT id, email, password_hash, password_salt, name, role, phone, avatar_url, created_at, updated_at
+        `SELECT id, email, password_hash, password_salt, name, role, phone, avatar_url,
+                COALESCE(is_active, 1) AS is_active, created_at, updated_at
          FROM users
          WHERE email = ?`
       )
@@ -47,6 +48,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
       role: Role;
       phone: string | null;
       avatar_url: string | null;
+      is_active: number;
       created_at: string;
       updated_at: string;
     } | null;
@@ -60,6 +62,18 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
           },
         },
         401
+      );
+    }
+
+    if (user.is_active === 0) {
+      return c.json(
+        {
+          error: {
+            code: "ACCOUNT_INACTIVE",
+            message: "Akun Anda sedang dinonaktifkan oleh admin sekolah.",
+          },
+        },
+        403
       );
     }
 
@@ -134,8 +148,9 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
         .query(
           `SELECT id, name, grade_level, academic_year, homeroom_teacher_id, created_at
            FROM classes
-           WHERE homeroom_teacher_id = ?
-              OR id IN (SELECT DISTINCT class_id FROM schedules WHERE teacher_id = ?)
+           WHERE COALESCE(is_active, 1) = 1
+             AND (homeroom_teacher_id = ?
+                  OR id IN (SELECT DISTINCT class_id FROM schedules WHERE teacher_id = ?))
            ORDER BY grade_level ASC, name ASC`
         )
         .all(user.id, user.id);
@@ -152,6 +167,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
         .query(
           `SELECT id, name, grade_level, academic_year, homeroom_teacher_id, created_at
            FROM classes
+           WHERE COALESCE(is_active, 1) = 1
            ORDER BY grade_level ASC, name ASC`
         )
         .all();

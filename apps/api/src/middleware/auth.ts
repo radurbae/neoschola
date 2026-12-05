@@ -39,13 +39,13 @@ export function requireAuth(db: Database) {
       );
     }
 
-    const user = db
+    const userRow = db
       .query(
-        "SELECT id, email, name, role, phone, avatar_url, created_at, updated_at FROM users WHERE id = ?"
+        "SELECT id, email, name, role, phone, avatar_url, COALESCE(is_active, 1) AS is_active, created_at, updated_at FROM users WHERE id = ?"
       )
-      .get(payload.sub) as User | null;
+      .get(payload.sub) as (Omit<User, "is_active"> & { is_active: number }) | null;
 
-    if (!user) {
+    if (!userRow) {
       return c.json(
         {
           error: {
@@ -56,6 +56,23 @@ export function requireAuth(db: Database) {
         401
       );
     }
+
+    if (userRow.is_active === 0) {
+      return c.json(
+        {
+          error: {
+            code: "ACCOUNT_INACTIVE",
+            message: "Akun Anda sedang dinonaktifkan oleh admin sekolah.",
+          },
+        },
+        401
+      );
+    }
+
+    const user: User = {
+      ...userRow,
+      is_active: Boolean(userRow.is_active),
+    };
 
     c.set("user", user);
     await next();

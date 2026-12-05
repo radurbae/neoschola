@@ -27,6 +27,7 @@ import {
 } from "../../components/ui";
 import * as api from "../../lib/api";
 import { useAuth } from "../../store/auth";
+import { MasterDataSheet } from "../staff/MasterDataSheet";
 import {
   getActiveVariantConfig,
 } from "../../config/appVariant";
@@ -123,6 +124,7 @@ export function ProfileScreen() {
   const [schoolSubmitting, setSchoolSubmitting] = useState(false);
   const [schoolError, setSchoolError] = useState<string | null>(null);
   const [schoolSuccess, setSchoolSuccess] = useState<string | null>(null);
+  const [masterSheetVisible, setMasterSheetVisible] = useState(false);
 
   const openSchoolSheet = () => {
     setSchoolNameInput(school.school_name);
@@ -601,6 +603,15 @@ export function ProfileScreen() {
                         onPress={openSchoolSheet}
                         accessibilityLabel="Buka pengaturan profil sekolah dan rekening tujuan"
                       />
+                      <Separator />
+                      <DarkIconRow
+                        icon="library-outline"
+                        title="Master Data Kelas, Guru & Jadwal"
+                        subtitle="Kelola rombel, akun guru, jadwal pelajaran & unduh kredensial"
+                        rightPrimary="Kelola"
+                        onPress={() => setMasterSheetVisible(true)}
+                        accessibilityLabel="Buka pengelolaan master data kelas, guru, dan jadwal"
+                      />
                     </>
                   )}
                   <Separator />
@@ -941,6 +952,13 @@ export function ProfileScreen() {
           </View>
         </View>
       </Sheet>
+
+      {user?.role === Role.ADMIN && (
+        <MasterDataSheet
+          visible={masterSheetVisible}
+          onClose={() => setMasterSheetVisible(false)}
+        />
+      )}
     </Screen>
   );
 }

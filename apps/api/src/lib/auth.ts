@@ -201,3 +201,14 @@ export async function verifyJwt<T = any>(
     return null;
   }
 }
+
+const READABLE_PASSWORD_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+
+export function generateReadablePassword(length = 8): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += READABLE_PASSWORD_CHARSET[bytes[i] % READABLE_PASSWORD_CHARSET.length];
+  }
+  return out;
+}

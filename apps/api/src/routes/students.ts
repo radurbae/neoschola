@@ -11,13 +11,12 @@ import {
 } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole, assertStudentAccess } from "../middleware/auth";
-import { hashPassword } from "../lib/auth";
+import { generateReadablePassword, hashPassword } from "../lib/auth";
 import { buildStudentImportTemplateBuffer, parseStudentImportXlsx, XLSX_CONTENT_TYPE } from "../lib/excel";
 import { buildStudentAttendanceTrends } from "../lib/attendanceTrend";
 
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 const EMAIL_SCHEMA = z.string().email();
-const PASSWORD_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
 
 function isValidIsoDate(dateStr: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
@@ -28,15 +27,6 @@ function isValidIsoDate(dateStr: string): boolean {
     dt.getUTCMonth() === m - 1 &&
     dt.getUTCDate() === d
   );
-}
-
-function generateReadablePassword(length = 8): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  let out = "";
-  for (let i = 0; i < length; i++) {
-    out += PASSWORD_CHARSET[bytes[i] % PASSWORD_CHARSET.length];
-  }
-  return out;
 }
 
 function decodeBase64Xlsx(rawBase64: string): Uint8Array {

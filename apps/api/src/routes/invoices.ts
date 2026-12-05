@@ -2,18 +2,24 @@ import { Hono } from "hono";
 import type { Database } from "bun:sqlite";
 import {
   Role,
+  BulkInvoiceRequestSchema,
+  type BulkInvoicePreviewItem,
+  type BulkInvoiceResponse,
   CreateInvoiceRequestSchema,
+  INTERNAL_ATTACHMENT_PATH_REGEX,
   SubmitPaymentRequestSchema,
   VerifyInvoiceRequestSchema,
   InvoiceStatus,
   InvoiceStatusSchema,
   NotificationType,
   formatRupiah,
+  getWibTodayString,
 } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole, assertStudentAccess } from "../middleware/auth";
-import { createNotifications } from "../lib/notify";
+import { createNotification, createNotifications } from "../lib/notify";
 import { buildWorkbookBuffer, XLSX_CONTENT_TYPE } from "../lib/excel";
+import { deleteAttachmentFile, resolveUploadDir } from "../lib/attachments";
 
 const MONTH_PARAM_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -22,6 +28,16 @@ function getWibYearMonth(now: Date): string {
   const y = wib.getUTCFullYear();
   const m = String(wib.getUTCMonth() + 1).padStart(2, "0");
   return `${y}${m}`;
+}
+
+function syncOverdueInvoices(db: Database, now: Date): void {
+  const todayWib = getWibTodayString(now);
+  db.run(
+    `UPDATE invoices
+     SET status = 'OVERDUE'
+     WHERE status = 'UNPAID' AND due_date < ?`,
+    [todayWib]
+  );
 }
 
 function formatPaidAtWibDate(paidAt: string | null): string {
@@ -39,10 +55,11 @@ function formatPaidAtWibDate(paidAt: string | null): string {
 
 export function createInvoiceRoutes(
   db: Database,
-  options: { now?: () => Date } = {}
+  options: { now?: () => Date; uploadDir?: string } = {}
 ): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
   const getNow = options.now ?? (() => new Date());
+  const uploadDir = resolveUploadDir(db, options.uploadDir);
 
   // 1. GET /api/invoices
   router.get("/", requireAuth(db), (c) => {
@@ -60,6 +77,8 @@ export function createInvoiceRoutes(
         403
       );
     }
+
+    syncOverdueInvoices(db, getNow());
 
     const studentIdParam = c.req.query("student_id");
     const statusParam = c.req.query("status");
@@ -121,6 +140,7 @@ export function createInvoiceRoutes(
         i.payment_ref,
         i.proof_note,
         i.payment_proof_url,
+        i.billing_month,
         i.receipt_no,
         i.paid_at,
         i.verified_by,
@@ -146,6 +166,8 @@ export function createInvoiceRoutes(
     async (c) => {
       const monthParam = c.req.query("month")?.trim();
       const statusParam = c.req.query("status")?.trim();
+
+      syncOverdueInvoices(db, getNow());
 
       if (monthParam && !MONTH_PARAM_REGEX.test(monthParam)) {
         return c.json(
@@ -177,9 +199,9 @@ export function createInvoiceRoutes(
       if (monthParam) {
         const prefix = `${monthParam}-%`;
         whereClauses.push(
-          "(i.due_date LIKE ? OR strftime('%Y-%m', datetime(i.paid_at, '+7 hours')) = ?)"
+          "(i.billing_month = ? OR i.due_date LIKE ? OR strftime('%Y-%m', datetime(i.paid_at, '+7 hours')) = ?)"
         );
-        params.push(prefix, monthParam);
+        params.push(monthParam, prefix, monthParam);
       }
 
       if (statusParam) {
@@ -403,6 +425,257 @@ export function createInvoiceRoutes(
     return c.json({ invoice }, 201);
   });
 
+  // 2b. POST /api/invoices/bulk (P2: Penerbitan Tagihan SPP Massal per Kelas/Sekolah)
+  router.post("/bulk", async (c) => {
+    const authMw = requireAuth(db);
+    const authRes = await authMw(c, async () => {});
+    if (authRes) return authRes;
+
+    const user = c.get("user");
+    if (user.role !== Role.ADMIN) {
+      return c.json(
+        {
+          error: {
+            code: "FORBIDDEN",
+            message:
+              "Hanya Admin TU yang memiliki izin menerbitkan tagihan SPP massal.",
+          },
+        },
+        403
+      );
+    }
+
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json(
+        {
+          error: {
+            code: "BAD_REQUEST",
+            message: "Format JSON tidak valid.",
+          },
+        },
+        400
+      );
+    }
+
+    const parsed = BulkInvoiceRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message:
+              parsed.error.errors[0]?.message ||
+              "Data tagihan massal tidak valid.",
+          },
+        },
+        400
+      );
+    }
+
+    const data = parsed.data;
+    const classIds = Array.from(new Set(data.class_ids ?? []));
+
+    if (data.scope === "CLASSES") {
+      const placeholders = classIds.map(() => "?").join(", ");
+      const foundClasses = db
+        .query(
+          `SELECT id FROM classes WHERE id IN (${placeholders}) AND COALESCE(is_active, 1) = 1`
+        )
+        .all(...classIds) as { id: string }[];
+      if (foundClasses.length !== classIds.length) {
+        return c.json(
+          {
+            error: {
+              code: "CLASS_NOT_FOUND",
+              message: "Satu atau lebih kelas tujuan tidak ditemukan atau sudah diarsipkan.",
+            },
+          },
+          404
+        );
+      }
+    }
+
+    const studentSql =
+      data.scope === "SCHOOL"
+        ? `SELECT s.id AS student_id, s.nis, s.full_name AS student_name, s.class_id, c.name AS class_name
+           FROM students s
+           JOIN classes c ON s.class_id = c.id
+           WHERE s.is_active = 1 AND COALESCE(c.is_active, 1) = 1
+           ORDER BY c.grade_level ASC, c.name ASC, s.full_name ASC`
+        : `SELECT s.id AS student_id, s.nis, s.full_name AS student_name, s.class_id, c.name AS class_name
+           FROM students s
+           JOIN classes c ON s.class_id = c.id
+           WHERE s.is_active = 1
+             AND COALESCE(c.is_active, 1) = 1
+             AND s.class_id IN (${classIds.map(() => "?").join(", ")})
+           ORDER BY c.grade_level ASC, c.name ASC, s.full_name ASC`;
+
+    const targetStudents = (
+      data.scope === "SCHOOL"
+        ? db.query(studentSql).all()
+        : db.query(studentSql).all(...classIds)
+    ) as {
+      student_id: string;
+      nis: string;
+      student_name: string;
+      class_id: string;
+      class_name: string;
+    }[];
+
+    const existingRows = db
+      .query(
+        `SELECT student_id
+         FROM invoices
+         WHERE COALESCE(billing_month, substr(due_date, 1, 7)) = ?
+           AND LOWER(TRIM(title)) = LOWER(TRIM(?))`
+      )
+      .all(data.month, data.title) as { student_id: string }[];
+    const existingStudentIds = new Set(existingRows.map((r) => r.student_id));
+    const excludedIds = new Set(data.excluded_student_ids ?? []);
+    const overrides = data.amount_overrides ?? {};
+
+    const items: BulkInvoicePreviewItem[] = [];
+    let willCreateCount = 0;
+    let skippedCount = 0;
+    let excludedCount = 0;
+    let totalAmount = 0;
+
+    for (const student of targetStudents) {
+      if (excludedIds.has(student.student_id)) {
+        excludedCount += 1;
+        items.push({
+          ...student,
+          amount: 0,
+          status: "EXCLUDED",
+          reason: "Dikecualikan dari daftar penagihan",
+        });
+        continue;
+      }
+
+      if (existingStudentIds.has(student.student_id)) {
+        skippedCount += 1;
+        items.push({
+          ...student,
+          amount: 0,
+          status: "SKIPPED_DUPLICATE",
+          reason: "Sudah memiliki tagihan pada periode dan judul yang sama",
+        });
+        continue;
+      }
+
+      const finalAmount = overrides[student.student_id] ?? data.amount;
+      willCreateCount += 1;
+      totalAmount += finalAmount;
+      items.push({
+        ...student,
+        amount: finalAmount,
+        status: "WILL_CREATE",
+      });
+    }
+
+    if (data.dry_run) {
+      const previewResponse: BulkInvoiceResponse = {
+        dry_run: true,
+        month: data.month,
+        title: data.title,
+        due_date: data.due_date,
+        target_count: targetStudents.length,
+        will_create_count: willCreateCount,
+        created_count: 0,
+        skipped_count: skippedCount,
+        excluded_count: excludedCount,
+        total_amount: totalAmount,
+        items,
+      };
+      return c.json(previewResponse, 200);
+    }
+
+    const toCreate = items.filter((item) => item.status === "WILL_CREATE");
+    const todayWib = getWibTodayString(getNow());
+    const initialStatus = data.due_date < todayWib ? InvoiceStatus.OVERDUE : InvoiceStatus.UNPAID;
+
+    let createdCount = 0;
+    let finalTotalAmount = 0;
+
+    const commitBulk = db.transaction(() => {
+      const checkDuplicateStmt = db.prepare(
+        `SELECT 1 FROM invoices
+         WHERE student_id = ?
+           AND COALESCE(billing_month, substr(due_date, 1, 7)) = ?
+           AND LOWER(TRIM(title)) = LOWER(TRIM(?))
+         LIMIT 1`
+      );
+      const insertInvoiceStmt = db.prepare(
+        `INSERT INTO invoices (id, student_id, title, description, amount, due_date, billing_month, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`
+      );
+      const guardiansStmt = db.prepare(
+        "SELECT guardian_id FROM guardian_students WHERE student_id = ?"
+      );
+
+      for (const item of toCreate) {
+        // Double-check di dalam transaksi untuk mencegah duplikat akibat klik ganda paralel
+        const dup = checkDuplicateStmt.get(item.student_id, data.month, data.title);
+        if (dup) {
+          item.status = "SKIPPED_DUPLICATE";
+          item.amount = 0;
+          item.reason = "Sudah memiliki tagihan pada periode dan judul yang sama";
+          skippedCount += 1;
+          willCreateCount -= 1;
+          continue;
+        }
+
+        const invoiceId = `inv_${crypto.randomUUID().slice(0, 12)}`;
+        insertInvoiceStmt.run(
+          invoiceId,
+          item.student_id,
+          data.title,
+          data.description ?? null,
+          item.amount,
+          data.due_date,
+          data.month,
+          initialStatus
+        );
+        createdCount += 1;
+        finalTotalAmount += item.amount;
+
+        const guardians = guardiansStmt.all(item.student_id) as {
+          guardian_id: string;
+        }[];
+        for (const g of guardians) {
+          createNotification(db, {
+            userId: g.guardian_id,
+            title: `Tagihan Baru: ${data.title}`,
+            body: `Tagihan ${data.title} sebesar ${formatRupiah(item.amount)} untuk ${item.student_name} telah diterbitkan. Batas pembayaran: ${data.due_date}.`,
+            type: NotificationType.TAGIHAN,
+            referenceId: invoiceId,
+          });
+        }
+      }
+    });
+
+    commitBulk();
+
+    const response: BulkInvoiceResponse = {
+      dry_run: false,
+      month: data.month,
+      title: data.title,
+      due_date: data.due_date,
+      target_count: targetStudents.length,
+      will_create_count: willCreateCount,
+      created_count: createdCount,
+      skipped_count: skippedCount,
+      excluded_count: excludedCount,
+      total_amount: finalTotalAmount,
+      items,
+    };
+
+    return c.json(response, createdCount > 0 ? 201 : 200);
+  });
+
   // 3. POST /api/invoices/:id/submit-payment
   router.post(
     "/:id/submit-payment",
@@ -487,6 +760,30 @@ export function createInvoiceRoutes(
       }
 
       const data = parseResult.data;
+      const trimmedProofUrl = data.payment_proof_url?.trim() || null;
+
+      if (trimmedProofUrl && INTERNAL_ATTACHMENT_PATH_REGEX.test(trimmedProofUrl)) {
+        const attId = trimmedProofUrl.split("/").pop()!;
+        const attRow = db
+          .query("SELECT id, kind, student_id FROM attachments WHERE id = ?")
+          .get(attId) as { id: string; kind: string; student_id: string } | null;
+        if (!attRow || attRow.kind !== "PAYMENT" || attRow.student_id !== invoice.student_id) {
+          return c.json(
+            {
+              error: {
+                code: "INVALID_ATTACHMENT",
+                message: "Lampiran bukti pembayaran tidak valid atau bukan milik siswa terkait.",
+              },
+            },
+            400
+          );
+        }
+      }
+
+      const previousProofUrl =
+        typeof invoice.payment_proof_url === "string"
+          ? invoice.payment_proof_url.trim()
+          : null;
 
       db.run(
         `UPDATE invoices
@@ -501,10 +798,31 @@ export function createInvoiceRoutes(
           data.payment_method ?? null,
           data.payment_ref ?? null,
           data.proof_note ?? null,
-          data.payment_proof_url ?? null,
+          trimmedProofUrl,
           id,
         ]
       );
+
+      // Bersihkan lampiran lama apabila diganti (mis. unggah ulang setelah REJECTED)
+      if (
+        previousProofUrl &&
+        previousProofUrl !== trimmedProofUrl &&
+        INTERNAL_ATTACHMENT_PATH_REGEX.test(previousProofUrl)
+      ) {
+        const oldAttId = previousProofUrl.split("/").pop()!;
+        const stillReferenced = db
+          .query("SELECT 1 FROM invoices WHERE payment_proof_url = ? LIMIT 1")
+          .get(previousProofUrl);
+        if (!stillReferenced) {
+          const oldAtt = db
+            .query("SELECT storage_key FROM attachments WHERE id = ?")
+            .get(oldAttId) as { storage_key: string } | null;
+          if (oldAtt) {
+            db.run("DELETE FROM attachments WHERE id = ?", [oldAttId]);
+            deleteAttachmentFile(uploadDir, oldAtt.storage_key);
+          }
+        }
+      }
 
       // Notifikasi ke seluruh ADMIN
       const admins = db

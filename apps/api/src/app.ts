@@ -12,6 +12,12 @@ import { createMessageRoutes } from "./routes/messages";
 import { createInvoiceRoutes } from "./routes/invoices";
 import { createNotificationRoutes } from "./routes/notifications";
 import { createSchoolRoutes } from "./routes/school";
+import { createAttachmentRoutes } from "./routes/attachments";
+import {
+  createClassRoutes,
+  createCredentialExportRoutes,
+  createTeacherRoutes,
+} from "./routes/master";
 import { createRateLimiter } from "./middleware/rateLimit";
 
 export type AppEnv = {
@@ -26,6 +32,7 @@ export interface CreateAppOptions {
   loginRateLimit?: { windowMs: number; max: number };
   writeRateLimit?: { windowMs: number; max: number };
   now?: () => Date;
+  uploadDir?: string;
 }
 
 export function createApp(db: Database, options: CreateAppOptions = {}) {
@@ -110,9 +117,13 @@ export function createApp(db: Database, options: CreateAppOptions = {}) {
   app.route("/api/academic", createAcademicRoutes(db));
   app.route("/api/announcements", createAnnouncementRoutes(db));
   app.route("/api/threads", createMessageRoutes(db));
-  app.route("/api/invoices", createInvoiceRoutes(db, { now: options.now }));
+  app.route("/api/invoices", createInvoiceRoutes(db, { now: options.now, uploadDir: options.uploadDir }));
   app.route("/api/notifications", createNotificationRoutes(db));
   app.route("/api/school", createSchoolRoutes(db));
+  app.route("/api/attachments", createAttachmentRoutes(db, { uploadDir: options.uploadDir }));
+  app.route("/api/classes", createClassRoutes(db));
+  app.route("/api/teachers", createTeacherRoutes(db));
+  app.route("/api/credentials", createCredentialExportRoutes(db, { now: options.now }));
 
   return app;
 }

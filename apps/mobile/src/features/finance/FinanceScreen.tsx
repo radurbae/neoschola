@@ -33,6 +33,8 @@ import {
 import type { BadgeVariant } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
+import { AttachmentPickerField } from "../../components/AttachmentPickerField";
+import { AttachmentViewerModal } from "../../components/AttachmentViewerModal";
 import {
   bento,
   breakpoints,
@@ -174,6 +176,9 @@ export function FinanceScreen() {
   const [waitingDetailInvoice, setWaitingDetailInvoice] =
     useState<Invoice | null>(null);
   const [receiptModalInvoice, setReceiptModalInvoice] = useState<Invoice | null>(
+    null
+  );
+  const [previewAttachmentUrl, setPreviewAttachmentUrl] = useState<string | null>(
     null
   );
 
@@ -990,15 +995,16 @@ export function FinanceScreen() {
               />
             </View>
 
-            <View style={styles.formGroup}>
-              <Label>URL Bukti Transfer (Opsional)</Label>
-              <Input
-                placeholder="https://bukti-transfer.demo/foto.jpg"
-                value={paymentProofUrl}
-                onChangeText={setPaymentProofUrl}
-                accessibilityLabel="Input URL bukti transfer opsional"
-              />
-            </View>
+            <AttachmentPickerField
+              label="Foto / PDF Bukti Transfer (Opsional)"
+              kind="PAYMENT"
+              studentId={paymentModalInvoice.student_id}
+              value={paymentProofUrl}
+              onChange={setPaymentProofUrl}
+              onPreviewPress={(url) => setPreviewAttachmentUrl(url)}
+              urlPlaceholder="https://bukti-transfer.demo/foto.jpg"
+              helperText="Format JPG, PNG, WebP, atau PDF maks 5 MB. Data lokasi foto dihapus otomatis."
+            />
 
             {Boolean(paymentError) && (
               <Alert
@@ -1098,6 +1104,25 @@ export function FinanceScreen() {
                     <Text style={styles.receiptFieldValue}>
                       {waitingDetailInvoice.proof_note}
                     </Text>
+                  </View>
+                </>
+              )}
+              {Boolean(waitingDetailInvoice.payment_proof_url) && (
+                <>
+                  <Separator style={styles.rowSeparator} />
+                  <View style={styles.receiptRow}>
+                    <Text style={styles.receiptFieldLabel}>Bukti Foto/PDF</Text>
+                    <Button
+                      title="Lihat Lampiran"
+                      variant="outline"
+                      size="sm"
+                      onPress={() =>
+                        setPreviewAttachmentUrl(
+                          waitingDetailInvoice.payment_proof_url!
+                        )
+                      }
+                      accessibilityLabel="Lihat lampiran bukti transfer"
+                    />
                   </View>
                 </>
               )}
@@ -1270,6 +1295,12 @@ export function FinanceScreen() {
           </View>
         )}
       </Sheet>
+
+      <AttachmentViewerModal
+        url={previewAttachmentUrl}
+        title="Bukti Pembayaran SPP"
+        onClose={() => setPreviewAttachmentUrl(null)}
+      />
     </Screen>
   );
 }

@@ -38,6 +38,8 @@ import {
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
+import { AttachmentPickerField } from "../../components/AttachmentPickerField";
+import { AttachmentViewerModal } from "../../components/AttachmentViewerModal";
 import {
   bento,
   shadcn,
@@ -417,6 +419,9 @@ export default function AttendanceScreen() {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<"RIWAYAT" | "IZIN">("RIWAYAT");
+  const [previewAttachmentUrl, setPreviewAttachmentUrl] = useState<string | null>(
+    null
+  );
 
   const studentReqIdRef = useRef(0);
   const monthReqIdRef = useRef(0);
@@ -1973,6 +1978,24 @@ export default function AttendanceScreen() {
                                     }
                                     tone={statusTone}
                                   />
+                                  {Boolean(item.attachment_url) && (
+                                    <Button
+                                      title="Lihat Lampiran Surat"
+                                      variant="outline"
+                                      size="sm"
+                                      onPress={() =>
+                                        setPreviewAttachmentUrl(item.attachment_url!)
+                                      }
+                                      leftIcon={
+                                        <Ionicons
+                                          name="document-attach-outline"
+                                          size={15}
+                                          color={shadcn.foreground}
+                                        />
+                                      }
+                                      accessibilityLabel="Lihat lampiran surat izin"
+                                    />
+                                  )}
                                 </View>
                               );
                             })
@@ -2099,16 +2122,16 @@ export default function AttendanceScreen() {
             />
           </View>
 
-          <View style={styles.formGroup}>
-            <Label>Keterangan Surat atau Tautan Dokumen (Opsional)</Label>
-            <Input
-              value={attachmentUrl}
-              onChangeText={setAttachmentUrl}
-              placeholder="Tautan foto surat dokter atau keterangan..."
-              helperText="Opsional. Cantumkan keterangan surat dokter jika sakit lebih dari 2 hari."
-              accessibilityLabel="Input tautan dokumen atau surat dokter"
-            />
-          </View>
+          <AttachmentPickerField
+            label="Foto / PDF Surat Dokter atau Keterangan (Opsional)"
+            kind="LEAVE"
+            studentId={activeStudent?.id}
+            value={attachmentUrl}
+            onChange={setAttachmentUrl}
+            onPreviewPress={(url) => setPreviewAttachmentUrl(url)}
+            urlPlaceholder="https://surat-dokter.demo/foto.jpg"
+            helperText="Opsional. Unggah foto JPG/PNG/WebP atau PDF maks 5 MB jika sakit lebih dari 2 hari."
+          />
 
           {Boolean(formErrors.general) && (
             <Alert
@@ -2131,6 +2154,12 @@ export default function AttendanceScreen() {
           </View>
         </View>
       </Sheet>
+
+      <AttachmentViewerModal
+        url={previewAttachmentUrl}
+        title="Lampiran Surat Izin"
+        onClose={() => setPreviewAttachmentUrl(null)}
+      />
     </Screen>
   );
 }

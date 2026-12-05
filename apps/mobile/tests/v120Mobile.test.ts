@@ -1,0 +1,41 @@
+import { describe, test, expect, mock } from "bun:test";
+import {
+  isAllowedAttachmentRef,
+  getWibTodayString,
+  getWibYearMonthString,
+  getWibNextMonthTenthString,
+} from "@neoschola/shared";
+
+mock.module("react-native", () => ({
+  Platform: { OS: "ios" },
+}));
+
+const {
+  pickAttachmentFile,
+  ATTACHMENT_WEB_ONLY_MESSAGE,
+} = await import("../src/lib/attachmentFile");
+
+describe("NeoSchola v1.2.0 Mobile & Shared Helpers Tests", () => {
+  test("isAllowedAttachmentRef mengizinkan /api/attachments/:id dan URL http(s)://, menolak skema berbahaya", () => {
+    expect(isAllowedAttachmentRef("/api/attachments/att_abc123456")).toBe(true);
+    expect(isAllowedAttachmentRef("https://example.com/dokumen.pdf")).toBe(true);
+    expect(isAllowedAttachmentRef("/api/attachments/../secret")).toBe(false);
+    expect(isAllowedAttachmentRef("javascript:alert(1)")).toBe(false);
+    expect(isAllowedAttachmentRef("data:text/html,xss")).toBe(false);
+  });
+
+  test("WIB date helpers menjaga konsistensi tanggal Asia/Jakarta pada jam 00:15 WIB (17:15 UTC)", () => {
+    const earlyMorningWib = new Date("2026-12-05T17:15:00Z"); // 2026-12-06 00:15 WIB
+    expect(getWibTodayString(earlyMorningWib)).toBe("2026-12-06");
+    expect(getWibYearMonthString(earlyMorningWib)).toBe("2026-12");
+    expect(getWibNextMonthTenthString(earlyMorningWib)).toBe("2027-01-10");
+  });
+
+  test("pickAttachmentFile aman pada non-web tanpa unhandled exception", async () => {
+    const res = await pickAttachmentFile();
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.message).toBe(ATTACHMENT_WEB_ONLY_MESSAGE);
+    }
+  });
+});

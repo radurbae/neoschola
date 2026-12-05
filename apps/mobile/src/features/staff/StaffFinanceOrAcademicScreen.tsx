@@ -20,7 +20,7 @@ import {
   ASSESSMENT_TYPE_LABELS,
   buildSubjectReportSummary,
   formatRupiah,
-  isAllowedHttpUrl,
+  isAllowedAttachmentRef,
 } from "@neoschola/shared";
 import { useRouter } from "expo-router";
 import {
@@ -42,6 +42,8 @@ import {
   MorphingCopyButton,
 } from "../../components/ui";
 import { ReportCardPreviewSheet } from "../../components/ReportCardPreviewSheet";
+import { AttachmentViewerModal } from "../../components/AttachmentViewerModal";
+import { BulkInvoiceSheet } from "./BulkInvoiceSheet";
 import type { ReportCardPdfData } from "../../lib/reportCardPdf";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
@@ -199,6 +201,11 @@ export function StaffFinanceOrAcademicScreen() {
   const [creatingInvoice, setCreatingInvoice] = useState<boolean>(false);
   const [exportFinanceSheetOpen, setExportFinanceSheetOpen] =
     useState<boolean>(false);
+  const [bulkInvoiceSheetOpen, setBulkInvoiceSheetOpen] =
+    useState<boolean>(false);
+  const [previewAttachmentUrl, setPreviewAttachmentUrl] = useState<string | null>(
+    null
+  );
   const [exportFinanceUseMonth, setExportFinanceUseMonth] =
     useState<boolean>(false);
   const [exportFinanceMonth, setExportFinanceMonth] = useState<string>(() =>
@@ -684,6 +691,12 @@ export function StaffFinanceOrAcademicScreen() {
       icon: keyof typeof Ionicons.glyphMap;
       onPress: () => void;
     };
+    tertiaryAction?: {
+      label: string;
+      a11y: string;
+      icon: keyof typeof Ionicons.glyphMap;
+      onPress: () => void;
+    };
   }) => {
     if (isTablet) {
       return (
@@ -698,6 +711,23 @@ export function StaffFinanceOrAcademicScreen() {
           </View>
 
           <View style={styles.headerUtilityGroup}>
+            {opts.tertiaryAction && (
+              <SpringPressable
+                onPress={opts.tertiaryAction.onPress}
+                style={styles.secondaryHeaderPill}
+                accessibilityRole="button"
+                accessibilityLabel={opts.tertiaryAction.a11y}
+              >
+                <Ionicons
+                  name={opts.tertiaryAction.icon}
+                  size={16}
+                  color={shadcn.foreground}
+                />
+                <Text style={styles.secondaryHeaderText}>
+                  {opts.tertiaryAction.label}
+                </Text>
+              </SpringPressable>
+            )}
             {opts.secondaryAction && (
               <SpringPressable
                 onPress={opts.secondaryAction.onPress}
@@ -757,6 +787,23 @@ export function StaffFinanceOrAcademicScreen() {
                 />
                 <Text style={styles.secondaryHeaderText}>
                   {opts.secondaryAction.label}
+                </Text>
+              </SpringPressable>
+            )}
+            {opts.tertiaryAction && (
+              <SpringPressable
+                onPress={opts.tertiaryAction.onPress}
+                style={styles.secondaryHeaderPill}
+                accessibilityRole="button"
+                accessibilityLabel={opts.tertiaryAction.a11y}
+              >
+                <Ionicons
+                  name={opts.tertiaryAction.icon}
+                  size={16}
+                  color={shadcn.foreground}
+                />
+                <Text style={styles.secondaryHeaderText}>
+                  {opts.tertiaryAction.label}
                 </Text>
               </SpringPressable>
             )}
@@ -886,6 +933,12 @@ export function StaffFinanceOrAcademicScreen() {
             ctaA11y: "Buat tagihan SPP baru",
             onPressCta: handleOpenCreateInvoice,
             secondaryAction: {
+              label: "Tagihan Massal",
+              a11y: "Terbitkan tagihan SPP massal per kelas atau sekolah",
+              icon: "layers-outline",
+              onPress: () => setBulkInvoiceSheetOpen(true),
+            },
+            tertiaryAction: {
               label: "Ekspor Excel",
               a11y: "Ekspor buku kas SPP ke Excel",
               icon: "download-outline",
@@ -1284,10 +1337,14 @@ export function StaffFinanceOrAcademicScreen() {
                     <SpringPressable
                       onPress={() => {
                         const proofUrl = proofSheetInvoice.payment_proof_url!;
-                        if (!isAllowedHttpUrl(proofUrl)) {
+                        if (!isAllowedAttachmentRef(proofUrl)) {
                           setProofActionError(
-                            "Tautan berkas bukti bayar tidak valid (wajib http:// atau https://)."
+                            "Berkas bukti bayar tidak valid."
                           );
+                          return;
+                        }
+                        if (proofUrl.startsWith("/api/attachments/")) {
+                          setPreviewAttachmentUrl(proofUrl);
                           return;
                         }
                         Linking.openURL(proofUrl).catch(() => {
@@ -1306,7 +1363,7 @@ export function StaffFinanceOrAcademicScreen() {
                         color={bento.iceBlueText}
                       />
                       <Text style={styles.openProofLinkText}>
-                        Buka Berkas Lampiran Bukti
+                        Pratinjau Lampiran Bukti Transfer
                       </Text>
                     </SpringPressable>
                   )}
@@ -1656,6 +1713,26 @@ export function StaffFinanceOrAcademicScreen() {
               />
             </View>
           </Sheet>
+
+          <BulkInvoiceSheet
+            visible={bulkInvoiceSheetOpen}
+            classes={classes || []}
+            onClose={() => setBulkInvoiceSheetOpen(false)}
+            onCreated={async (res) => {
+              setFeedbackBanner({
+                variant: "info",
+                title: "Tagihan Massal Diterbitkan",
+                description: `${res.created_count} tagihan baru diterbitkan (${res.skipped_count} dilewati karena sudah ada).`,
+              });
+              await loadInvoices(true);
+            }}
+          />
+
+          <AttachmentViewerModal
+            url={previewAttachmentUrl}
+            title="Bukti Pembayaran SPP"
+            onClose={() => setPreviewAttachmentUrl(null)}
+          />
         </ScrollView>
       </View>
     );

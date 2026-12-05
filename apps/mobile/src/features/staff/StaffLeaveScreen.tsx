@@ -13,7 +13,7 @@ import {
   LeaveRequest,
   LeaveStatus,
   LeaveType,
-  isAllowedHttpUrl,
+  isAllowedAttachmentRef,
 } from "@neoschola/shared";
 import { useRouter } from "expo-router";
 import {
@@ -35,6 +35,7 @@ import {
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
+import { AttachmentViewerModal } from "../../components/AttachmentViewerModal";
 import {
   bento,
   breakpoints,
@@ -100,6 +101,9 @@ export function StaffLeaveScreen() {
   const [rejectTarget, setRejectTarget] = useState<LeaveRequest | null>(null);
   const [rejectNotes, setRejectNotes] = useState<string>("");
   const [rejectError, setRejectError] = useState<string | null>(null);
+  const [previewAttachmentUrl, setPreviewAttachmentUrl] = useState<string | null>(
+    null
+  );
   const [submittingReject, setSubmittingReject] = useState<boolean>(false);
   const [feedbackBanner, setFeedbackBanner] = useState<{
     variant: "info" | "destructive" | "warning";
@@ -204,12 +208,16 @@ export function StaffLeaveScreen() {
   };
 
   const handleOpenAttachment = (url: string) => {
-    if (!isAllowedHttpUrl(url)) {
+    if (!isAllowedAttachmentRef(url)) {
       setFeedbackBanner({
         variant: "warning",
         title: "Lampiran",
-        description: "Tautan lampiran tidak valid (wajib http:// atau https://).",
+        description: "Lampiran tidak valid atau tidak dapat dibuka.",
       });
+      return;
+    }
+    if (url.startsWith("/api/attachments/")) {
+      setPreviewAttachmentUrl(url);
       return;
     }
     Linking.openURL(url).catch(() => {
@@ -803,6 +811,12 @@ export function StaffLeaveScreen() {
           )}
         </Sheet>
       </ScrollView>
+
+      <AttachmentViewerModal
+        url={previewAttachmentUrl}
+        title="Lampiran Izin Siswa"
+        onClose={() => setPreviewAttachmentUrl(null)}
+      />
     </View>
   );
 }

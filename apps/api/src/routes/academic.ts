@@ -3,8 +3,10 @@ import type { Database } from "bun:sqlite";
 import {
   CreateAssignmentRequestSchema,
   CreateGradeNoteRequestSchema,
+  CreateScheduleRequestSchema,
   NotificationType,
   Role,
+  UpdateScheduleRequestSchema,
 } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole, assertStudentAccess } from "../middleware/auth";
@@ -542,9 +544,339 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     return c.json({ grade_note }, 201);
   };
 
+  const fetchScheduleRow = (scheduleId: string) =>
+    db
+      .query(
+        `SELECT s.id, s.class_id, c.name as class_name, s.day_of_week, s.start_time, s.end_time,
+                s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
+         FROM schedules s
+         LEFT JOIN classes c ON s.class_id = c.id
+         WHERE s.id = ?`
+      )
+      .get(scheduleId);
+
+  const validateAndCheckScheduleConflicts = (params: {
+    excludeId?: string;
+    class_id: string;
+    day_of_week: string;
+    start_time: string;
+    end_time: string;
+    teacher_id: string | null;
+    teacher_name?: string | null;
+  }):
+    | { ok: true; resolvedTeacherName: string }
+    | { ok: false; status: 400 | 404 | 409; code: string; message: string } => {
+    const classRow = db
+      .query(
+        `SELECT id, name FROM classes WHERE id = ? AND COALESCE(is_active, 1) = 1`
+      )
+      .get(params.class_id) as { id: string; name: string } | null;
+
+    if (!classRow) {
+      return {
+        ok: false,
+        status: 404,
+        code: "CLASS_NOT_FOUND",
+        message: "Kelas tidak ditemukan atau sudah diarsipkan.",
+      };
+    }
+
+    let resolvedTeacherName = params.teacher_name?.trim() || "";
+    if (params.teacher_id) {
+      const teacherRow = db
+        .query(
+          `SELECT id, name FROM users
+           WHERE id = ? AND role = 'TEACHER' AND COALESCE(is_active, 1) = 1`
+        )
+        .get(params.teacher_id) as { id: string; name: string } | null;
+
+      if (!teacherRow) {
+        return {
+          ok: false,
+          status: 400,
+          code: "INVALID_TEACHER",
+          message: "Guru pengajar harus merupakan akun guru aktif yang valid.",
+        };
+      }
+      resolvedTeacherName = teacherRow.name;
+    }
+
+    if (!resolvedTeacherName) {
+      return {
+        ok: false,
+        status: 400,
+        code: "VALIDATION_ERROR",
+        message: "Pilih guru pengajar atau isi nama guru.",
+      };
+    }
+
+    const excludeClause = params.excludeId ? "AND id != ?" : "";
+    const classConflictArgs = params.excludeId
+      ? [params.class_id, params.day_of_week, params.end_time, params.start_time, params.excludeId]
+      : [params.class_id, params.day_of_week, params.end_time, params.start_time];
+
+    const classConflict = db
+      .query(
+        `SELECT id, subject, start_time, end_time FROM schedules
+         WHERE class_id = ? AND day_of_week = ?
+           AND start_time < ? AND end_time > ?
+           ${excludeClause}
+         LIMIT 1`
+      )
+      .get(...classConflictArgs) as {
+      id: string;
+      subject: string;
+      start_time: string;
+      end_time: string;
+    } | null;
+
+    if (classConflict) {
+      return {
+        ok: false,
+        status: 409,
+        code: "SCHEDULE_CONFLICT",
+        message: `Bentrok jadwal kelas ${classRow.name} dengan ${classConflict.subject} (${classConflict.start_time}-${classConflict.end_time}).`,
+      };
+    }
+
+    if (params.teacher_id) {
+      const teacherConflictArgs = params.excludeId
+        ? [params.teacher_id, params.day_of_week, params.end_time, params.start_time, params.excludeId]
+        : [params.teacher_id, params.day_of_week, params.end_time, params.start_time];
+
+      const teacherConflict = db
+        .query(
+          `SELECT s.id, c.name AS class_name, s.subject, s.start_time, s.end_time
+           FROM schedules s
+           JOIN classes c ON s.class_id = c.id
+           WHERE s.teacher_id = ? AND s.day_of_week = ?
+             AND s.start_time < ? AND s.end_time > ?
+             ${params.excludeId ? "AND s.id != ?" : ""}
+           LIMIT 1`
+        )
+        .get(...teacherConflictArgs) as {
+        id: string;
+        class_name: string;
+        subject: string;
+        start_time: string;
+        end_time: string;
+      } | null;
+
+      if (teacherConflict) {
+        return {
+          ok: false,
+          status: 409,
+          code: "TEACHER_SCHEDULE_CONFLICT",
+          message: `Bentrok jadwal guru: sudah mengajar ${teacherConflict.subject} di ${teacherConflict.class_name} (${teacherConflict.start_time}-${teacherConflict.end_time}).`,
+        };
+      }
+    }
+
+    return { ok: true, resolvedTeacherName };
+  };
+
+  const postScheduleHandler = async (c: any) => {
+    const rawBody = await c.req.json().catch(() => null);
+    const parsed = CreateScheduleRequestSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: parsed.error.errors[0]?.message || "Data jadwal pelajaran tidak valid.",
+          },
+        },
+        400
+      );
+    }
+
+    const data = parsed.data;
+    const check = validateAndCheckScheduleConflicts({
+      class_id: data.class_id,
+      day_of_week: data.day_of_week,
+      start_time: data.start_time,
+      end_time: data.end_time,
+      teacher_id: data.teacher_id ?? null,
+      teacher_name: data.teacher_name,
+    });
+
+    if (!check.ok) {
+      return c.json({ error: { code: check.code, message: check.message } }, check.status);
+    }
+
+    const id = `sch_${crypto.randomUUID().slice(0, 10)}`;
+    db.run(
+      `INSERT INTO schedules (id, class_id, day_of_week, start_time, end_time, subject, teacher_id, teacher_name, room, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+      [
+        id,
+        data.class_id,
+        data.day_of_week,
+        data.start_time,
+        data.end_time,
+        data.subject,
+        data.teacher_id ?? null,
+        check.resolvedTeacherName,
+        data.room,
+      ]
+    );
+
+    return c.json({ schedule: fetchScheduleRow(id) }, 201);
+  };
+
+  const patchScheduleHandler = async (c: any) => {
+    const id = c.req.param("id");
+    const existing = fetchScheduleRow(id) as any;
+    if (!existing) {
+      return c.json(
+        { error: { code: "NOT_FOUND", message: "Jadwal tidak ditemukan." } },
+        404
+      );
+    }
+
+    const rawBody = await c.req.json().catch(() => null);
+    const parsed = UpdateScheduleRequestSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: parsed.error.errors[0]?.message || "Data pembaruan jadwal tidak valid.",
+          },
+        },
+        400
+      );
+    }
+
+    const data = parsed.data;
+    const nextClassId = data.class_id ?? existing.class_id;
+    const nextDay = data.day_of_week ?? existing.day_of_week;
+    const nextStart = data.start_time ?? existing.start_time;
+    const nextEnd = data.end_time ?? existing.end_time;
+    if (nextEnd <= nextStart) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Jam selesai harus lebih lambat dari jam mulai.",
+          },
+        },
+        400
+      );
+    }
+
+    const nextTeacherId =
+      data.teacher_id !== undefined ? data.teacher_id : existing.teacher_id;
+    const nextTeacherName =
+      data.teacher_name !== undefined ? data.teacher_name : existing.teacher_name;
+
+    const check = validateAndCheckScheduleConflicts({
+      excludeId: id,
+      class_id: nextClassId,
+      day_of_week: nextDay,
+      start_time: nextStart,
+      end_time: nextEnd,
+      teacher_id: nextTeacherId ?? null,
+      teacher_name: nextTeacherName,
+    });
+
+    if (!check.ok) {
+      return c.json({ error: { code: check.code, message: check.message } }, check.status);
+    }
+
+    db.run(
+      `UPDATE schedules
+       SET class_id = ?, day_of_week = ?, start_time = ?, end_time = ?,
+           subject = ?, teacher_id = ?, teacher_name = ?, room = ?
+       WHERE id = ?`,
+      [
+        nextClassId,
+        nextDay,
+        nextStart,
+        nextEnd,
+        data.subject ?? existing.subject,
+        nextTeacherId ?? null,
+        check.resolvedTeacherName,
+        data.room ?? existing.room,
+        id,
+      ]
+    );
+
+    return c.json({ schedule: fetchScheduleRow(id) });
+  };
+
+  const deleteScheduleHandler = (c: any) => {
+    const id = c.req.param("id");
+    const existing = fetchScheduleRow(id);
+    if (!existing) {
+      return c.json(
+        { error: { code: "NOT_FOUND", message: "Jadwal tidak ditemukan." } },
+        404
+      );
+    }
+
+    const hasAttendance = db
+      .query("SELECT 1 FROM session_attendances WHERE schedule_id = ? LIMIT 1")
+      .get(id);
+    if (hasAttendance) {
+      return c.json(
+        {
+          error: {
+            code: "SCHEDULE_HAS_ATTENDANCE",
+            message:
+              "Jadwal yang sudah memiliki riwayat presensi tidak dapat dihapus.",
+          },
+        },
+        409
+      );
+    }
+
+    db.run("DELETE FROM schedules WHERE id = ?", [id]);
+    return c.json({ ok: true });
+  };
+
   // Support both direct mount and sub-app path prefixes
   router.get("/schedule", requireAuth(db), getScheduleHandler);
   router.get("/api/academic/schedule", requireAuth(db), getScheduleHandler);
+
+  router.post(
+    "/schedules",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    postScheduleHandler
+  );
+  router.post(
+    "/api/academic/schedules",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    postScheduleHandler
+  );
+
+  router.patch(
+    "/schedules/:id",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    patchScheduleHandler
+  );
+  router.patch(
+    "/api/academic/schedules/:id",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    patchScheduleHandler
+  );
+
+  router.delete(
+    "/schedules/:id",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    deleteScheduleHandler
+  );
+  router.delete(
+    "/api/academic/schedules/:id",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    deleteScheduleHandler
+  );
 
   router.get("/assignments", requireAuth(db), getAssignmentsHandler);
   router.get("/api/academic/assignments", requireAuth(db), getAssignmentsHandler);

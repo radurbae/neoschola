@@ -41,6 +41,7 @@ import {
 import { useAuth } from "../../store/auth";
 import * as api from "../../lib/api";
 import { StudentImportSheet } from "./StudentImportSheet";
+import { MasterDataSheet } from "./MasterDataSheet";
 import {
   dismissAnnouncementId,
   getDismissedAnnouncementIds,
@@ -173,6 +174,7 @@ export function StaffDashboardScreen() {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [quickActionOpen, setQuickActionOpen] = useState<boolean>(false);
   const [importSheetOpen, setImportSheetOpen] = useState<boolean>(false);
+  const [masterSheetOpen, setMasterSheetOpen] = useState<boolean>(false);
 
   useEffect(() => {
     setDismissedIds(getDismissedAnnouncementIds(user?.id));
@@ -1453,44 +1455,84 @@ export function StaffDashboardScreen() {
           </SpringPressable>
 
           {isAdmin && (
-            <SpringPressable
-              onPress={() => {
-                setQuickActionOpen(false);
-                setImportSheetOpen(true);
-              }}
-              style={styles.quickSheetItem}
-              accessibilityRole="button"
-              accessibilityLabel="Impor siswa dari Excel"
-            >
-              <View
-                style={[
-                  styles.quickSheetIcon,
-                  { backgroundColor: bento.butter },
-                ]}
+            <>
+              <SpringPressable
+                onPress={() => {
+                  setQuickActionOpen(false);
+                  setImportSheetOpen(true);
+                }}
+                style={styles.quickSheetItem}
+                accessibilityRole="button"
+                accessibilityLabel="Impor siswa dari Excel"
               >
-                <Ionicons
-                  name="cloud-upload-outline"
-                  size={20}
-                  color={bento.butterText}
-                />
-              </View>
-              <View style={styles.quickSheetTextCol}>
-                <Text style={styles.quickSheetTitle}>Impor Siswa (.xlsx)</Text>
-                <Text style={styles.quickSheetSub}>
-                  Tambah siswa dan akun wali secara massal via template Excel
-                </Text>
-              </View>
-            </SpringPressable>
+                <View
+                  style={[
+                    styles.quickSheetIcon,
+                    { backgroundColor: bento.butter },
+                  ]}
+                >
+                  <Ionicons
+                    name="cloud-upload-outline"
+                    size={20}
+                    color={bento.butterText}
+                  />
+                </View>
+                <View style={styles.quickSheetTextCol}>
+                  <Text style={styles.quickSheetTitle}>Impor Siswa (.xlsx)</Text>
+                  <Text style={styles.quickSheetSub}>
+                    Tambah siswa dan akun wali secara massal via template Excel
+                  </Text>
+                </View>
+              </SpringPressable>
+
+              <SpringPressable
+                onPress={() => {
+                  setQuickActionOpen(false);
+                  setMasterSheetOpen(true);
+                }}
+                style={styles.quickSheetItem}
+                accessibilityRole="button"
+                accessibilityLabel="Kelola master data kelas, guru, dan jadwal"
+              >
+                <View
+                  style={[
+                    styles.quickSheetIcon,
+                    { backgroundColor: bento.mint },
+                  ]}
+                >
+                  <Ionicons
+                    name="library-outline"
+                    size={20}
+                    color={bento.mintText}
+                  />
+                </View>
+                <View style={styles.quickSheetTextCol}>
+                  <Text style={styles.quickSheetTitle}>
+                    Master Data (Kelas, Guru & Jadwal)
+                  </Text>
+                  <Text style={styles.quickSheetSub}>
+                    Atur rombel, akun guru, jadwal pelajaran, dan unduh kredensial
+                  </Text>
+                </View>
+              </SpringPressable>
+            </>
           )}
         </View>
       </Sheet>
 
       {isAdmin && (
-        <StudentImportSheet
-          visible={importSheetOpen}
-          onClose={() => setImportSheetOpen(false)}
-          onImported={loadDashboard}
-        />
+        <>
+          <StudentImportSheet
+            visible={importSheetOpen}
+            onClose={() => setImportSheetOpen(false)}
+            onImported={loadDashboard}
+          />
+          <MasterDataSheet
+            visible={masterSheetOpen}
+            onClose={() => setMasterSheetOpen(false)}
+            onUpdated={loadDashboard}
+          />
+        </>
       )}
     </View>
   );

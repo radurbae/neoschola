@@ -232,6 +232,18 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- 16. Attachments (P1 - Authenticated Upload Storage Metadata)
+CREATE TABLE IF NOT EXISTS attachments (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK(kind IN ('LEAVE', 'PAYMENT')),
+  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  uploaded_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mime_type TEXT NOT NULL,
+  byte_size INTEGER NOT NULL,
+  storage_key TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Indexes for performance & quick lookup
 CREATE INDEX IF NOT EXISTS idx_students_class ON students(class_id);
 CREATE INDEX IF NOT EXISTS idx_guardian_students_g ON guardian_students(guardian_id);
@@ -249,6 +261,7 @@ CREATE INDEX IF NOT EXISTS idx_messages_thread ON messages(thread_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_student ON invoices(student_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_receipt_no_unique ON invoices(receipt_no) WHERE receipt_no IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
+CREATE INDEX IF NOT EXISTS idx_attachments_student ON attachments(student_id, kind);
 `;
 
 export function ensureSchema(db: Database): void {
@@ -274,6 +287,27 @@ export function ensureSchema(db: Database): void {
   const scheduleColNames = new Set(scheduleColumns.map((col) => col.name));
   if (!scheduleColNames.has("teacher_id")) {
     db.exec("ALTER TABLE schedules ADD COLUMN teacher_id TEXT");
+  }
+
+  const userColumns = db
+    .query("PRAGMA table_info(users)")
+    .all() as { name: string }[];
+  if (!userColumns.some((col) => col.name === "is_active")) {
+    db.exec("ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1");
+  }
+
+  const classColumns = db
+    .query("PRAGMA table_info(classes)")
+    .all() as { name: string }[];
+  if (!classColumns.some((col) => col.name === "is_active")) {
+    db.exec("ALTER TABLE classes ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1");
+  }
+
+  const invoiceColumns = db
+    .query("PRAGMA table_info(invoices)")
+    .all() as { name: string }[];
+  if (!invoiceColumns.some((col) => col.name === "billing_month")) {
+    db.exec("ALTER TABLE invoices ADD COLUMN billing_month TEXT");
   }
 
   // Pastikan baris default school_settings tersedia (mengikuti env jika disetel)
@@ -320,6 +354,7 @@ export function ensureSchema(db: Database): void {
     "001_initial_schema",
     "002_grade_assessment_columns",
     "003_school_settings_v110",
+    "004_v120_attachments_master_bulk",
   ];
   const insertMig = db.query(
     "INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)"

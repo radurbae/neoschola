@@ -231,6 +231,34 @@ export function StudentImportSheet({
     }
   };
 
+  const handleDownloadCredentialsXlsx = async () => {
+    if (!commitResult || commitResult.created_guardians.length === 0) return;
+    setErrorText(null);
+    try {
+      const { bytes, filename } = await api.downloadCredentialsExportXlsx({
+        title: "Kredensial Wali Baru",
+        credentials: commitResult.created_guardians.map((g) => ({
+          role: "Wali Murid",
+          name: g.guardian_name,
+          email: g.guardian_email,
+          phone: g.guardian_phone,
+          temporary_password: g.temporary_password,
+          context: `Siswa: ${g.student_names.join(", ")}`,
+        })),
+      });
+      const downloadRes = downloadBinaryFile(bytes, filename);
+      if (!downloadRes.ok) {
+        setErrorText(
+          downloadRes.message || "Unduh file Excel saat ini tersedia di versi Web."
+        );
+        return;
+      }
+      setInfoText(`File kredensial Excel (${filename}) berhasil diunduh.`);
+    } catch (err: any) {
+      setErrorText(err?.message || "Gagal mengunduh file kredensial Excel.");
+    }
+  };
+
   const stepIndex = step === "FILE" ? 1 : step === "PREVIEW" ? 2 : 3;
   const canCommit = Boolean(
     previewResult &&
@@ -537,6 +565,19 @@ export function StudentImportSheet({
                   variant="warning"
                   title="Simpan Password Sementara Wali"
                   description={`Terbuat ${commitResult.created_guardians.length} akun wali baru. Unduh file CSV sekarang karena password sementara tidak ditampilkan ulang setelah sheet ditutup.`}
+                />
+
+                <Button
+                  title="Unduh Kredensial (.xlsx)"
+                  variant="default"
+                  onPress={handleDownloadCredentialsXlsx}
+                  leftIcon={
+                    <Ionicons
+                      name="document-text-outline"
+                      size={18}
+                      color={shadcn.primaryForeground}
+                    />
+                  }
                 />
 
                 <Button

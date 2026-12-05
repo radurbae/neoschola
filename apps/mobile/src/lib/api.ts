@@ -33,8 +33,20 @@ import type {
   SendMessageRequest,
   Invoice,
   CreateInvoiceRequest,
+  BulkInvoiceRequest,
+  BulkInvoiceResponse,
   SubmitPaymentRequest,
   VerifyInvoiceRequest,
+  AttachmentKind,
+  AttachmentMetadata,
+  CreateClassRequest,
+  UpdateClassRequest,
+  CreateTeacherRequest,
+  UpdateTeacherRequest,
+  MasterTeacherSummary,
+  CreateScheduleRequest,
+  UpdateScheduleRequest,
+  CredentialExportRequest,
   Notification,
   StaffAttendanceSummaryResponse,
   ImportStudentsRequest,
@@ -176,7 +188,8 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 
 async function requestBinary(
   endpoint: string,
-  params?: QueryParams
+  params?: QueryParams,
+  options?: { method?: "GET" | "POST"; body?: unknown }
 ): Promise<{ bytes: Uint8Array; filename: string | null }> {
   const url = buildUrl(endpoint, params);
   const headers: Record<string, string> = {};
@@ -188,10 +201,17 @@ async function requestBinary(
     );
   }
   headers["Authorization"] = `Bearer ${currentToken}`;
+  if (options?.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
 
   let response: Response;
   try {
-    response = await fetch(url, { method: "GET", headers });
+    response = await fetch(url, {
+      method: options?.method ?? "GET",
+      headers,
+      body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
   } catch {
     throw new ApiClientError(
       "Gagal terhubung ke server sekolah. Periksa koneksi internet Anda.",
@@ -213,6 +233,43 @@ async function requestBinary(
     bytes: new Uint8Array(arrayBuffer),
     filename,
   };
+}
+
+async function requestFormData<T>(
+  endpoint: string,
+  formData: FormData
+): Promise<T> {
+  const url = buildUrl(endpoint);
+  if (!currentToken) {
+    throw new ApiClientError(
+      "Sesi Anda telah berakhir. Silakan masuk kembali.",
+      "UNAUTHORIZED",
+      401
+    );
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${currentToken}`,
+      },
+      body: formData,
+    });
+  } catch {
+    throw new ApiClientError(
+      "Gagal mengunggah berkas ke server. Periksa koneksi internet Anda.",
+      "NETWORK_ERROR",
+      0
+    );
+  }
+
+  const responseData = await parseResponseJson(response);
+  if (!response.ok) {
+    throwApiClientError(response, responseData);
+  }
+  return responseData as T;
 }
 
 function getFallbackErrorMessage(status: number): string {
@@ -633,5 +690,188 @@ export async function downloadInvoicesExportXlsx(params?: {
   return {
     bytes: res.bytes,
     filename: res.filename || `buku-kas-spp-${params?.month || "semua"}.xlsx`,
+  };
+}
+
+// P1: Unggah & Pratinjau Lampiran Terautentikasi
+export async function uploadAttachment(params: {
+  file: Blob | File;
+  filename: string;
+  kind: AttachmentKind;
+  student_id: string;
+}): Promise<{ attachment: AttachmentMetadata }> {
+  const formData = new FormData();
+  formData.append("kind", params.kind);
+  formData.append("student_id", params.student_id);
+  formData.append("file", params.file, params.filename);
+  return requestFormData<{ attachment: AttachmentMetadata }>(
+    "/api/attachments",
+    formData
+  );
+}
+
+export async function fetchAuthenticatedAttachment(
+  attachmentPath: string
+): Promise<{ blob: Blob; mimeType: string; filename: string }> {
+  if (!currentToken) {
+    throw new ApiClientError(
+      "Sesi Anda telah berakhir. Silakan masuk kembali.",
+      "UNAUTHORIZED",
+      401
+    );
+  }
+  const url = attachmentPath.startsWith("http")
+    ? attachmentPath
+    : buildUrl(attachmentPath);
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${currentToken}` },
+    });
+  } catch {
+    throw new ApiClientError(
+      "Gagal memuat lampiran dari server sekolah.",
+      "NETWORK_ERROR",
+      0
+    );
+  }
+
+  if (!response.ok) {
+    const responseData = await parseResponseJson(response);
+    throwApiClientError(response, responseData);
+  }
+
+  const blob = await response.blob();
+  const mimeType =
+    response.headers.get("content-type") || blob.type || "application/octet-stream";
+  const filename =
+    extractFilenameFromDisposition(response.headers.get("content-disposition")) ||
+    "lampiran";
+
+  return { blob, mimeType, filename };
+}
+
+// P2: Terbit Tagihan SPP Massal
+export async function createBulkInvoices(
+  payload: BulkInvoiceRequest
+): Promise<BulkInvoiceResponse> {
+  return request<BulkInvoiceResponse>("/api/invoices/bulk", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+// P3: Master Data Kelas, Guru, Jadwal & Unduh Kredensial Excel
+export async function getClasses(options?: {
+  include_archived?: boolean;
+}): Promise<{ classes: Class[] }> {
+  return request<{ classes: Class[] }>("/api/classes", {
+    params: options?.include_archived ? { include_archived: "1" } : undefined,
+  });
+}
+
+export async function createClass(
+  payload: CreateClassRequest
+): Promise<{ class: Class }> {
+  return request<{ class: Class }>("/api/classes", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function updateClass(
+  id: string,
+  payload: UpdateClassRequest
+): Promise<{ class: Class }> {
+  return request<{ class: Class }>(`/api/classes/${id}`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export async function archiveClass(
+  id: string
+): Promise<{ ok: boolean; class: Class }> {
+  return request<{ ok: boolean; class: Class }>(`/api/classes/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function getTeachers(): Promise<{
+  teachers: MasterTeacherSummary[];
+}> {
+  return request<{ teachers: MasterTeacherSummary[] }>("/api/teachers");
+}
+
+export async function createTeacher(
+  payload: CreateTeacherRequest
+): Promise<{ teacher: MasterTeacherSummary; temporary_password: string }> {
+  return request<{ teacher: MasterTeacherSummary; temporary_password: string }>(
+    "/api/teachers",
+    {
+      method: "POST",
+      body: payload,
+    }
+  );
+}
+
+export async function updateTeacher(
+  id: string,
+  payload: UpdateTeacherRequest
+): Promise<{ teacher: MasterTeacherSummary }> {
+  return request<{ teacher: MasterTeacherSummary }>(`/api/teachers/${id}`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export async function resetTeacherPassword(
+  id: string
+): Promise<{ teacher: MasterTeacherSummary; temporary_password: string }> {
+  return request<{ teacher: MasterTeacherSummary; temporary_password: string }>(
+    `/api/teachers/${id}/reset-password`,
+    {
+      method: "POST",
+    }
+  );
+}
+
+export async function createSchedule(
+  payload: CreateScheduleRequest
+): Promise<{ schedule: Schedule }> {
+  return request<{ schedule: Schedule }>("/api/academic/schedules", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function updateSchedule(
+  id: string,
+  payload: UpdateScheduleRequest
+): Promise<{ schedule: Schedule }> {
+  return request<{ schedule: Schedule }>(`/api/academic/schedules/${id}`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
+
+export async function deleteSchedule(id: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>(`/api/academic/schedules/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function downloadCredentialsExportXlsx(
+  payload: CredentialExportRequest
+): Promise<{ bytes: Uint8Array; filename: string }> {
+  const res = await requestBinary("/api/credentials/export", undefined, {
+    method: "POST",
+    body: payload,
+  });
+  return {
+    bytes: res.bytes,
+    filename: res.filename || "kredensial-neoschola.xlsx",
   };
 }

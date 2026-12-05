@@ -88,6 +88,7 @@ export const UserSchema = z.object({
   role: RoleSchema,
   phone: z.string().nullable().optional(),
   avatar_url: z.string().nullable().optional(),
+  is_active: z.boolean().optional(),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
 });
@@ -99,6 +100,9 @@ export const ClassSchema = z.object({
   grade_level: z.number().int(),
   academic_year: z.string(),
   homeroom_teacher_id: z.string().nullable().optional(),
+  homeroom_teacher_name: z.string().nullable().optional(),
+  student_count: z.number().int().optional(),
+  is_active: z.boolean().optional(),
   created_at: z.string().optional(),
 });
 export type Class = z.infer<typeof ClassSchema>;
@@ -281,6 +285,7 @@ export const InvoiceSchema = z.object({
   payment_ref: z.string().nullable().optional(),
   proof_note: z.string().nullable().optional(),
   payment_proof_url: z.string().nullable().optional(),
+  billing_month: z.string().nullable().optional(),
   receipt_no: z.string().nullable().optional(),
   paid_at: z.string().nullable().optional(),
   verified_by: z.string().nullable().optional(),
@@ -564,6 +569,59 @@ export function isAllowedHttpUrl(rawUrl: string): boolean {
   }
 }
 
+export const INTERNAL_ATTACHMENT_PATH_REGEX = /^\/api\/attachments\/[a-zA-Z0-9_-]+$/;
+
+export function isAllowedAttachmentRef(rawRef: string): boolean {
+  const trimmed = rawRef.trim();
+  if (!trimmed) return false;
+  return isAllowedHttpUrl(trimmed) || INTERNAL_ATTACHMENT_PATH_REGEX.test(trimmed);
+}
+
+export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+export const ALLOWED_ATTACHMENT_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+] as const;
+export type AllowedAttachmentMimeType = (typeof ALLOWED_ATTACHMENT_MIME_TYPES)[number];
+
+export const AttachmentKindSchema = z.enum(["LEAVE", "PAYMENT"]);
+export type AttachmentKind = z.infer<typeof AttachmentKindSchema>;
+
+export interface AttachmentMetadata {
+  id: string;
+  kind: AttachmentKind;
+  student_id: string;
+  mime_type: string;
+  byte_size: number;
+  url: string;
+  created_at: string;
+}
+
+const YEAR_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
+const TIME_HH_MM_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// WIB (Asia/Jakarta, UTC+7) Date Helpers
+export function getWibTodayString(now: Date = new Date()): string {
+  const wib = new Date(now.getTime() + 7 * 3600_000);
+  return wib.toISOString().slice(0, 10);
+}
+
+export function getWibYearMonthString(now: Date = new Date()): string {
+  return getWibTodayString(now).slice(0, 7);
+}
+
+export function getWibNextMonthTenthString(now: Date = new Date()): string {
+  const wib = new Date(now.getTime() + 7 * 3600_000);
+  const year = wib.getUTCFullYear();
+  const month = wib.getUTCMonth(); // 0-11
+  const nextMonth = month === 11 ? 0 : month + 1;
+  const nextYear = month === 11 ? year + 1 : year;
+  return `${String(nextYear).padStart(4, "0")}-${String(nextMonth + 1).padStart(2, "0")}-10`;
+}
+
 // Leave Requests
 export const CreateLeaveRequestSchema = z.object({
   student_id: z.string(),
@@ -580,8 +638,8 @@ export const CreateLeaveRequestSchema = z.object({
     .nullable()
     .optional()
     .refine(
-      (val) => !val || !val.trim() || isAllowedHttpUrl(val),
-      "URL lampiran hanya mendukung protokol http:// atau https://"
+      (val) => !val || !val.trim() || isAllowedAttachmentRef(val),
+      "Lampiran harus berupa berkas terunggah yang valid atau URL http(s)://"
     ),
 });
 export type CreateLeaveRequest = z.infer<typeof CreateLeaveRequestSchema>;
@@ -673,8 +731,8 @@ export const SubmitPaymentRequestSchema = z
       .nullable()
       .optional()
       .refine(
-        (val) => !val || !val.trim() || isAllowedHttpUrl(val),
-        "URL bukti pembayaran hanya mendukung protokol http:// atau https://"
+        (val) => !val || !val.trim() || isAllowedAttachmentRef(val),
+        "Bukti pembayaran harus berupa berkas terunggah yang valid atau URL http(s)://"
       ),
   })
   .refine(
@@ -695,6 +753,194 @@ export const VerifyInvoiceRequestSchema = z.object({
   notes: z.string().optional(),
 });
 export type VerifyInvoiceRequest = z.infer<typeof VerifyInvoiceRequestSchema>;
+
+// Bulk Invoices (P2)
+export const BulkInvoiceScopeSchema = z.enum(["SCHOOL", "CLASSES"]);
+export type BulkInvoiceScope = z.infer<typeof BulkInvoiceScopeSchema>;
+
+export const BulkInvoiceRequestSchema = z
+  .object({
+    scope: BulkInvoiceScopeSchema,
+    class_ids: z.array(z.string().trim().min(1)).optional(),
+    title: z.string().trim().min(3, "Judul tagihan minimal 3 karakter").max(120),
+    month: z
+      .string()
+      .trim()
+      .regex(YEAR_MONTH_REGEX, "Format periode bulan wajib YYYY-MM (contoh: 2026-12)"),
+    amount: z
+      .number()
+      .int("Nominal harus berupa bilangan bulat Rupiah")
+      .positive("Nominal harus lebih besar dari 0"),
+    due_date: z
+      .string()
+      .trim()
+      .refine(isValidCalendarDate, "Tanggal jatuh tempo harus format YYYY-MM-DD yang valid"),
+    description: z.string().trim().max(400).optional(),
+    dry_run: z.boolean().optional().default(false),
+    excluded_student_ids: z.array(z.string().trim().min(1)).optional().default([]),
+    amount_overrides: z
+      .record(
+        z.string(),
+        z
+          .number()
+          .int("Nominal penyesuaian harus bilangan bulat Rupiah")
+          .positive("Nominal penyesuaian harus lebih besar dari 0")
+      )
+      .optional()
+      .default({}),
+  })
+  .refine(
+    (data) => data.scope !== "CLASSES" || (data.class_ids && data.class_ids.length > 0),
+    {
+      message: "Pilih minimal 1 kelas saat cakupan tagihan per kelas.",
+      path: ["class_ids"],
+    }
+  );
+export type BulkInvoiceRequest = z.input<typeof BulkInvoiceRequestSchema>;
+
+export interface BulkInvoicePreviewItem {
+  student_id: string;
+  nis: string;
+  student_name: string;
+  class_id: string;
+  class_name: string;
+  amount: number;
+  status: "WILL_CREATE" | "SKIPPED_DUPLICATE" | "EXCLUDED";
+  reason?: string;
+}
+
+export interface BulkInvoiceResponse {
+  dry_run: boolean;
+  month: string;
+  title: string;
+  due_date: string;
+  target_count: number;
+  will_create_count: number;
+  created_count: number;
+  skipped_count: number;
+  excluded_count: number;
+  total_amount: number;
+  items: BulkInvoicePreviewItem[];
+}
+
+// Master Data (P3): Classes, Teachers, Schedules & Credentials Export
+export const CreateClassRequestSchema = z.object({
+  name: z.string().trim().min(2, "Nama kelas minimal 2 karakter").max(60),
+  grade_level: z.number().int().min(1, "Tingkat kelas minimal 1").max(12, "Tingkat kelas maksimal 12"),
+  academic_year: z.string().trim().min(4, "Tahun ajaran wajib diisi").max(20),
+  homeroom_teacher_id: z.string().trim().min(1).nullable().optional(),
+});
+export type CreateClassRequest = z.infer<typeof CreateClassRequestSchema>;
+
+export const UpdateClassRequestSchema = z.object({
+  name: z.string().trim().min(2, "Nama kelas minimal 2 karakter").max(60).optional(),
+  grade_level: z.number().int().min(1).max(12).optional(),
+  academic_year: z.string().trim().min(4).max(20).optional(),
+  homeroom_teacher_id: z.string().trim().min(1).nullable().optional(),
+  is_active: z.boolean().optional(),
+});
+export type UpdateClassRequest = z.infer<typeof UpdateClassRequestSchema>;
+
+export const CreateTeacherRequestSchema = z.object({
+  name: z.string().trim().min(2, "Nama guru minimal 2 karakter").max(120),
+  email: z.string().trim().email("Format email guru tidak valid"),
+  phone: z.string().trim().max(30).nullable().optional(),
+  password: z
+    .string()
+    .min(8, "Kata sandi minimal 8 karakter")
+    .max(128)
+    .optional(),
+});
+export type CreateTeacherRequest = z.infer<typeof CreateTeacherRequestSchema>;
+
+export const UpdateTeacherRequestSchema = z.object({
+  name: z.string().trim().min(2, "Nama guru minimal 2 karakter").max(120).optional(),
+  phone: z.string().trim().max(30).nullable().optional(),
+  is_active: z.boolean().optional(),
+});
+export type UpdateTeacherRequest = z.infer<typeof UpdateTeacherRequestSchema>;
+
+export const CreateScheduleRequestSchema = z
+  .object({
+    class_id: z.string().trim().min(1, "Kelas wajib dipilih"),
+    day_of_week: DayOfWeekSchema,
+    start_time: z
+      .string()
+      .trim()
+      .regex(TIME_HH_MM_REGEX, "Jam mulai wajib format HH:MM (contoh: 07:30)"),
+    end_time: z
+      .string()
+      .trim()
+      .regex(TIME_HH_MM_REGEX, "Jam selesai wajib format HH:MM (contoh: 09:00)"),
+    subject: z.string().trim().min(2, "Mata pelajaran minimal 2 karakter").max(100),
+    teacher_id: z.string().trim().min(1).nullable().optional(),
+    teacher_name: z.string().trim().max(120).optional(),
+    room: z.string().trim().min(1, "Ruangan wajib diisi").max(60),
+  })
+  .refine((data) => data.end_time > data.start_time, {
+    message: "Jam selesai harus lebih lambat dari jam mulai.",
+    path: ["end_time"],
+  });
+export type CreateScheduleRequest = z.infer<typeof CreateScheduleRequestSchema>;
+
+export const UpdateScheduleRequestSchema = z
+  .object({
+    class_id: z.string().trim().min(1).optional(),
+    day_of_week: DayOfWeekSchema.optional(),
+    start_time: z
+      .string()
+      .trim()
+      .regex(TIME_HH_MM_REGEX, "Jam mulai wajib format HH:MM")
+      .optional(),
+    end_time: z
+      .string()
+      .trim()
+      .regex(TIME_HH_MM_REGEX, "Jam selesai wajib format HH:MM")
+      .optional(),
+    subject: z.string().trim().min(2).max(100).optional(),
+    teacher_id: z.string().trim().min(1).nullable().optional(),
+    teacher_name: z.string().trim().max(120).optional(),
+    room: z.string().trim().min(1).max(60).optional(),
+  })
+  .refine(
+    (data) =>
+      !data.start_time || !data.end_time || data.end_time > data.start_time,
+    {
+      message: "Jam selesai harus lebih lambat dari jam mulai.",
+      path: ["end_time"],
+    }
+  );
+export type UpdateScheduleRequest = z.infer<typeof UpdateScheduleRequestSchema>;
+
+export interface MasterTeacherSummary {
+  id: string;
+  email: string;
+  name: string;
+  phone: string | null;
+  is_active: boolean;
+  homeroom_classes: string[];
+  schedule_count: number;
+  created_at?: string;
+}
+
+export const CredentialExportItemSchema = z.object({
+  role: z.string().trim().min(1).max(40),
+  name: z.string().trim().min(1).max(120),
+  email: z.string().trim().email("Format email tidak valid"),
+  phone: z.string().trim().max(40).nullable().optional(),
+  temporary_password: z.string().trim().min(1).max(128),
+  context: z.string().trim().max(240).optional(),
+});
+export type CredentialExportItem = z.infer<typeof CredentialExportItemSchema>;
+
+export const CredentialExportRequestSchema = z.object({
+  title: z.string().trim().max(80).optional(),
+  credentials: z
+    .array(CredentialExportItemSchema)
+    .min(1, "Minimal 1 kredensial untuk diekspor")
+    .max(500, "Maksimal 500 kredensial per ekspor"),
+});
+export type CredentialExportRequest = z.infer<typeof CredentialExportRequestSchema>;
 
 // Student Excel Import
 export const ImportStudentsRequestSchema = z.object({

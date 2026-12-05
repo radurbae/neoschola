@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Database } from "bun:sqlite";
 import {
   CreateLeaveRequestSchema,
+  INTERNAL_ATTACHMENT_PATH_REGEX,
   NotificationType,
   ReviewLeaveRequestSchema,
   Role,
@@ -147,6 +148,25 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
       );
     }
 
+    const trimmedAttachment = data.attachment_url?.trim() || null;
+    if (trimmedAttachment && INTERNAL_ATTACHMENT_PATH_REGEX.test(trimmedAttachment)) {
+      const attId = trimmedAttachment.split("/").pop()!;
+      const attRow = db
+        .query("SELECT id, kind, student_id FROM attachments WHERE id = ?")
+        .get(attId) as { id: string; kind: string; student_id: string } | null;
+      if (!attRow || attRow.kind !== "LEAVE" || attRow.student_id !== data.student_id) {
+        return c.json(
+          {
+            error: {
+              code: "INVALID_ATTACHMENT",
+              message: "Lampiran izin tidak valid atau bukan milik siswa terkait.",
+            },
+          },
+          400
+        );
+      }
+    }
+
     const id = `lvr_${crypto.randomUUID().slice(0, 10)}`;
 
     db.prepare(`
@@ -160,7 +180,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
       data.start_date,
       data.end_date,
       data.reason,
-      data.attachment_url ?? null
+      trimmedAttachment
     );
 
     const inserted = db
