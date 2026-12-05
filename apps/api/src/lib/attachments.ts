@@ -155,12 +155,11 @@ function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
       break;
     }
 
-    // Strip APP1 (EXIF/XMP/GPS), APP2..APP15 (except keep APP0 JFIF & APP2 ICC if desired; strip APP1, APP12, APP13 IPTC, COM)
+    // Strip APP1 (EXIF/XMP/GPS), APP12, APP13 (IPTC), COM; keep APP0 (JFIF) & APP14 (Adobe color)
     const shouldStrip =
       marker === 0xe1 ||
       marker === 0xec ||
       marker === 0xed ||
-      marker === 0xee ||
       marker === 0xfe;
 
     if (!shouldStrip) {
@@ -249,7 +248,14 @@ function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
       return bytes;
     }
     if (fourcc !== "EXIF" && fourcc !== "XMP ") {
-      chunks.push(bytes.subarray(pos, end));
+      if (fourcc === "VP8X" && size >= 1 && pos + 8 < end) {
+        const chunkCopy = new Uint8Array(bytes.subarray(pos, end));
+        // Clear EXIF (0x08) and XMP (0x04) metadata flags in VP8X extended header
+        chunkCopy[8] &= ~(0x08 | 0x04);
+        chunks.push(chunkCopy);
+      } else {
+        chunks.push(bytes.subarray(pos, end));
+      }
     }
     pos = end;
   }

@@ -14,6 +14,7 @@ const {
   pickAttachmentFile,
   ATTACHMENT_WEB_ONLY_MESSAGE,
 } = await import("../src/lib/attachmentFile");
+const api = await import("../src/lib/api");
 
 describe("NeoSchola v1.2.0 Mobile & Shared Helpers Tests", () => {
   test("isAllowedAttachmentRef mengizinkan /api/attachments/:id dan URL http(s)://, menolak skema berbahaya", () => {
@@ -22,6 +23,29 @@ describe("NeoSchola v1.2.0 Mobile & Shared Helpers Tests", () => {
     expect(isAllowedAttachmentRef("/api/attachments/../secret")).toBe(false);
     expect(isAllowedAttachmentRef("javascript:alert(1)")).toBe(false);
     expect(isAllowedAttachmentRef("data:text/html,xss")).toBe(false);
+  });
+
+  test("Temuan #1: fetchAuthenticatedAttachment menolak URL eksternal agar JWT tidak bocor", async () => {
+    const originalFetch = globalThis.fetch;
+    let fetchCalled = false;
+    globalThis.fetch = (async () => {
+      fetchCalled = true;
+      return new Response("{}", { status: 200 });
+    }) as any;
+
+    try {
+      api.setAuthToken("secret-jwt-token");
+      await expect(
+        api.fetchAuthenticatedAttachment("https://evil.example/steal-jwt.png")
+      ).rejects.toMatchObject({
+        code: "INVALID_ATTACHMENT_PATH",
+        status: 400,
+      });
+      expect(fetchCalled).toBe(false);
+    } finally {
+      api.setAuthToken(null);
+      globalThis.fetch = originalFetch;
+    }
   });
 
   test("WIB date helpers menjaga konsistensi tanggal Asia/Jakarta pada jam 00:15 WIB (17:15 UTC)", () => {

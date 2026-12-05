@@ -718,6 +718,11 @@ export const CreateInvoiceRequestSchema = z.object({
   description: z.string().optional(),
   amount: z.number().positive("Nominal harus lebih besar dari 0"),
   due_date: z.string(),
+  billing_month: z
+    .string()
+    .trim()
+    .regex(YEAR_MONTH_REGEX, "Format periode bulan wajib YYYY-MM (contoh: 2026-12)")
+    .optional(),
 });
 export type CreateInvoiceRequest = z.infer<typeof CreateInvoiceRequestSchema>;
 

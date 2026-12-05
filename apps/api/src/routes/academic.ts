@@ -42,12 +42,14 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
              JOIN classes c ON s.class_id = c.id
              WHERE s.teacher_id = ?
                AND s.class_id = ?
+               AND COALESCE(c.is_active, 1) = 1
              ${orderByClause}`
           : `SELECT s.id, s.class_id, c.name as class_name, s.day_of_week, s.start_time, s.end_time,
                     s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
              FROM schedules s
              JOIN classes c ON s.class_id = c.id
              WHERE s.teacher_id = ?
+               AND COALESCE(c.is_active, 1) = 1
              ${orderByClause}`;
 
         const schedules = classIdQuery
@@ -63,11 +65,13 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
            FROM schedules s
            JOIN classes c ON s.class_id = c.id
            WHERE s.class_id = ?
+             AND COALESCE(c.is_active, 1) = 1
            ${orderByClause}`
         : `SELECT s.id, s.class_id, c.name as class_name, s.day_of_week, s.start_time, s.end_time,
                   s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
            FROM schedules s
            JOIN classes c ON s.class_id = c.id
+           WHERE COALESCE(c.is_active, 1) = 1
            ${orderByClause}`;
 
       const schedules = classIdQuery ? db.query(sql).all(classIdQuery) : db.query(sql).all();
@@ -650,6 +654,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
            FROM schedules s
            JOIN classes c ON s.class_id = c.id
            WHERE s.teacher_id = ? AND s.day_of_week = ?
+             AND COALESCE(c.is_active, 1) = 1
              AND s.start_time < ? AND s.end_time > ?
              ${params.excludeId ? "AND s.id != ?" : ""}
            LIMIT 1`

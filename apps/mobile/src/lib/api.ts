@@ -1,3 +1,4 @@
+import { INTERNAL_ATTACHMENT_PATH_REGEX } from "@neoschola/shared";
 import type {
   LoginRequest,
   LoginResponse,
@@ -713,6 +714,13 @@ export async function uploadAttachment(params: {
 export async function fetchAuthenticatedAttachment(
   attachmentPath: string
 ): Promise<{ blob: Blob; mimeType: string; filename: string }> {
+  if (!INTERNAL_ATTACHMENT_PATH_REGEX.test(attachmentPath)) {
+    throw new ApiClientError(
+      "Path lampiran internal tidak valid.",
+      "INVALID_ATTACHMENT_PATH",
+      400
+    );
+  }
   if (!currentToken) {
     throw new ApiClientError(
       "Sesi Anda telah berakhir. Silakan masuk kembali.",
@@ -720,9 +728,7 @@ export async function fetchAuthenticatedAttachment(
       401
     );
   }
-  const url = attachmentPath.startsWith("http")
-    ? attachmentPath
-    : buildUrl(attachmentPath);
+  const url = buildUrl(attachmentPath);
 
   let response: Response;
   try {

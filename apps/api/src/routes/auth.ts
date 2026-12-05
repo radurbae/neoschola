@@ -65,18 +65,6 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
       );
     }
 
-    if (user.is_active === 0) {
-      return c.json(
-        {
-          error: {
-            code: "ACCOUNT_INACTIVE",
-            message: "Akun Anda sedang dinonaktifkan oleh admin sekolah.",
-          },
-        },
-        403
-      );
-    }
-
     const isMatch = await verifyPassword(password, user.password_hash, user.password_salt);
     if (!isMatch) {
       return c.json(
@@ -87,6 +75,18 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
           },
         },
         401
+      );
+    }
+
+    if (user.is_active === 0) {
+      return c.json(
+        {
+          error: {
+            code: "ACCOUNT_INACTIVE",
+            message: "Akun Anda sedang dinonaktifkan oleh admin sekolah.",
+          },
+        },
+        403
       );
     }
 

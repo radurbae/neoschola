@@ -23,6 +23,31 @@ import { deleteAttachmentFile, resolveUploadDir } from "../lib/attachments";
 
 const MONTH_PARAM_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+const INDONESIAN_MONTH_MAP: Record<string, string> = {
+  januari: "01",
+  februari: "02",
+  maret: "03",
+  april: "04",
+  mei: "05",
+  juni: "06",
+  juli: "07",
+  agustus: "08",
+  september: "09",
+  oktober: "10",
+  november: "11",
+  desember: "12",
+};
+
+function inferBillingMonthFromTitle(title: string): string | null {
+  const match = /\b(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})\b/i.exec(
+    title
+  );
+  if (!match) return null;
+  const monthNum = INDONESIAN_MONTH_MAP[match[1].toLowerCase()];
+  if (!monthNum) return null;
+  return `${match[2]}-${monthNum}`;
+}
+
 function getWibYearMonth(now: Date): string {
   const wib = new Date(now.getTime() + 7 * 3600_000);
   const y = wib.getUTCFullYear();
@@ -361,9 +386,14 @@ export function createInvoiceRoutes(
     }
 
     const invoiceId = `inv_${crypto.randomUUID().slice(0, 12)}`;
+    const resolvedBillingMonth =
+      data.billing_month ??
+      inferBillingMonthFromTitle(data.title) ??
+      (/^\d{4}-(0[1-9]|1[0-2])/.test(data.due_date) ? data.due_date.slice(0, 7) : null);
+
     db.run(
-      `INSERT INTO invoices (id, student_id, title, description, amount, due_date, status, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'UNPAID', datetime('now'))`,
+      `INSERT INTO invoices (id, student_id, title, description, amount, due_date, billing_month, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'UNPAID', datetime('now'))`,
       [
         invoiceId,
         data.student_id,
@@ -371,6 +401,7 @@ export function createInvoiceRoutes(
         data.description ?? null,
         data.amount,
         data.due_date,
+        resolvedBillingMonth,
       ]
     );
 
@@ -410,6 +441,7 @@ export function createInvoiceRoutes(
           i.payment_ref,
           i.proof_note,
           i.payment_proof_url,
+          i.billing_month,
           i.receipt_no,
           i.paid_at,
           i.verified_by,
@@ -426,24 +458,11 @@ export function createInvoiceRoutes(
   });
 
   // 2b. POST /api/invoices/bulk (P2: Penerbitan Tagihan SPP Massal per Kelas/Sekolah)
-  router.post("/bulk", async (c) => {
-    const authMw = requireAuth(db);
-    const authRes = await authMw(c, async () => {});
-    if (authRes) return authRes;
-
-    const user = c.get("user");
-    if (user.role !== Role.ADMIN) {
-      return c.json(
-        {
-          error: {
-            code: "FORBIDDEN",
-            message:
-              "Hanya Admin TU yang memiliki izin menerbitkan tagihan SPP massal.",
-          },
-        },
-        403
-      );
-    }
+  router.post(
+    "/bulk",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    async (c) => {
 
     let body: unknown;
     try {
@@ -674,7 +693,8 @@ export function createInvoiceRoutes(
     };
 
     return c.json(response, createdCount > 0 ? 201 : 200);
-  });
+    }
+  );
 
   // 3. POST /api/invoices/:id/submit-payment
   router.post(

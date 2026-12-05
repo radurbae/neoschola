@@ -92,7 +92,13 @@ export async function buildWorkbookBuffer(
   workbook.creator = "NeoSchola";
   workbook.created = new Date();
 
-  const sheet = workbook.addWorksheet(options.sheetName);
+  const safeSheetName =
+    options.sheetName
+      .replace(/[*?:\\/[\]]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 31) || "Sheet1";
+  const sheet = workbook.addWorksheet(safeSheetName);
 
   const maxLengths = options.columns.map((col) => col.header.length);
 

@@ -71,7 +71,12 @@ function fetchTeacherById(db: Database, id: string) {
     .all(id) as { name: string }[];
 
   const schedCountRow = db
-    .query("SELECT COUNT(*) AS cnt FROM schedules WHERE teacher_id = ?")
+    .query(
+      `SELECT COUNT(*) AS cnt
+       FROM schedules s
+       JOIN classes c ON s.class_id = c.id
+       WHERE s.teacher_id = ? AND COALESCE(c.is_active, 1) = 1`
+    )
     .get(id) as { cnt: number };
 
   return {
@@ -436,6 +441,18 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
           404
         );
       }
+      if (!existing.is_active) {
+        return c.json(
+          {
+            error: {
+              code: "TEACHER_INACTIVE",
+              message:
+                "Akun guru sedang dinonaktifkan. Aktifkan akun terlebih dahulu sebelum mengatur ulang kata sandi.",
+            },
+          },
+          400
+        );
+      }
 
       const temporaryPassword = generateReadablePassword(8);
       const { hash, salt } = await hashPassword(temporaryPassword);
@@ -514,6 +531,8 @@ export function createCredentialExportRoutes(
     return c.body(buffer, 200, {
       "Content-Type": XLSX_CONTENT_TYPE,
       "Content-Disposition": `attachment; filename="kredensial-neoschola-${todayWib}.xlsx"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     });
   });
 

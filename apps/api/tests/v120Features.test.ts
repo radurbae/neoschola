@@ -625,4 +625,229 @@ describe("NeoSchola v1.2.0 Features (P1, P2, P3)", () => {
       expect(delRes.status).toBe(200);
     });
   });
+
+  describe("QA Review Regressions (Chani Review Fixes)", () => {
+    it("Temuan #2: Jadwal kelas terarsip tidak memicu bentrok guru, tidak muncul di mine=1, dan tidak dihitung di schedule_count", async () => {
+      // Buat kelas baru 5B dan jadwalkan Pak Bambang pada Sabtu 10:00-11:00
+      const cls5BRes = await (
+        await app.request("/api/classes", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: "Kelas 5B",
+            grade_level: 5,
+            academic_year: "2026/2027",
+          }),
+        })
+      ).json();
+      const cls5BId = cls5BRes.class.id;
+
+      const sOld = await app.request("/api/academic/schedules", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          class_id: cls5BId,
+          day_of_week: "SABTU",
+          start_time: "10:00",
+          end_time: "11:00",
+          subject: "Seni Budaya",
+          teacher_id: "usr_bambang",
+          room: "Ruang 5B",
+        }),
+      });
+      expect(sOld.status).toBe(201);
+
+      const teachersBefore = await (
+        await app.request("/api/teachers", { headers: { Authorization: `Bearer ${adminToken}` } })
+      ).json();
+      const bambangBefore = teachersBefore.teachers.find((t: any) => t.id === "usr_bambang");
+
+      // Arsipkan kelas 5B
+      const archRes = await app.request(`/api/classes/${cls5BId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      expect(archRes.status).toBe(200);
+
+      // schedule_count berkurang dan mine=1 tidak lagi menampilkan jadwal kelas terarsip
+      const teachersAfter = await (
+        await app.request("/api/teachers", { headers: { Authorization: `Bearer ${adminToken}` } })
+      ).json();
+      const bambangAfter = teachersAfter.teachers.find((t: any) => t.id === "usr_bambang");
+      expect(bambangAfter.schedule_count).toBe(bambangBefore.schedule_count - 1);
+
+      const mineRes = await (
+        await app.request("/api/academic/schedule?mine=1", {
+          headers: { Authorization: `Bearer ${bambangToken}` },
+        })
+      ).json();
+      expect(mineRes.schedules.some((s: any) => s.class_id === cls5BId)).toBe(false);
+
+      // Jadwal baru untuk Pak Bambang di kelas aktif cls_2b pada jam sama TIDAK bentrok
+      const sNew = await app.request("/api/academic/schedules", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          class_id: "cls_2b",
+          day_of_week: "SABTU",
+          start_time: "10:00",
+          end_time: "11:00",
+          subject: "Seni Budaya",
+          teacher_id: "usr_bambang",
+          room: "Ruang 2B",
+        }),
+      });
+      expect(sNew.status).toBe(201);
+    });
+
+    it("Temuan #3: Strip EXIF/XMP WebP VP8X membersihkan chunk dan bit flag header VP8X tanpa mutasi input", async () => {
+      // Bangun WebP RIFF + VP8X (flags = 0x0c = EXIF 0x08 | XMP 0x04) + VP8  + EXIF + XMP
+      const vp8xPayload = new Uint8Array([0x0c, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00]); // 10 bytes
+      const vp8Payload = new Uint8Array([0x00, 0x00]); // 2 bytes
+      const exifPayload = new Uint8Array([0x45, 0x78, 0x69, 0x66]); // 4 bytes
+      const xmpPayload = new Uint8Array([0x3c, 0x78, 0x3e, 0x20]); // 4 bytes
+
+      const makeChunk = (tag: string, payload: Uint8Array) => {
+        const buf = new Uint8Array(8 + payload.length);
+        for (let i = 0; i < 4; i++) buf[i] = tag.charCodeAt(i);
+        buf[4] = payload.length & 0xff;
+        buf.set(payload, 8);
+        return buf;
+      };
+      const c1 = makeChunk("VP8X", vp8xPayload);
+      const c2 = makeChunk("VP8 ", vp8Payload);
+      const c3 = makeChunk("EXIF", exifPayload);
+      const c4 = makeChunk("XMP ", xmpPayload);
+      const riffSize = 4 + c1.length + c2.length + c3.length + c4.length;
+      const webp = new Uint8Array(12 + riffSize - 4);
+      webp.set([0x52, 0x49, 0x46, 0x46], 0); // RIFF
+      webp[4] = riffSize & 0xff;
+      webp[5] = (riffSize >>> 8) & 0xff;
+      webp.set([0x57, 0x45, 0x42, 0x50], 8); // WEBP
+      let off = 12;
+      for (const ch of [c1, c2, c3, c4]) {
+        webp.set(ch, off);
+        off += ch.length;
+      }
+
+      const form = new FormData();
+      form.append("kind", "LEAVE");
+      form.append("student_id", "std_raka");
+      form.append("file", new File([webp], "foto.webp", { type: "image/webp" }));
+      const up = await app.request("/api/attachments", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${budiToken}` },
+        body: form,
+      });
+      expect(up.status).toBe(201);
+      const { attachment } = await up.json();
+
+      const dl = await app.request(attachment.url, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const out = new Uint8Array(await dl.arrayBuffer());
+      // Chunk VP8X berada di offset 12..30, byte flags di offset 20 (12 + 8)
+      expect(String.fromCharCode(out[12], out[13], out[14], out[15])).toBe("VP8X");
+      expect(out[20] & 0x0c).toBe(0);
+      // Chunk EXIF dan XMP tidak lagi ada
+      const outText = new TextDecoder().decode(out);
+      expect(outText).not.toContain("EXIF");
+      expect(outText).not.toContain("XMP ");
+    });
+
+    it("Temuan #4: POST /api/credentials/export menambahkan Cache-Control no-store dan men-sanitasi sheetName > 31 karakter", async () => {
+      const res = await app.request("/api/credentials/export", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: "Kredensial [Guru] *Baru* : Sangat Panjang Sekali 2026/2027",
+          credentials: [
+            {
+              role: "Guru",
+              name: "Ibu Sari",
+              email: "sari@guru.neoschola.id",
+              temporary_password: "Pass1234",
+              context: "Kelas 1A",
+            },
+          ],
+        }),
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await res.arrayBuffer());
+      expect(wb.worksheets[0].name.length).toBeLessThanOrEqual(31);
+      expect(wb.worksheets[0].name).not.toMatch(/[*?:\\/[\]]/);
+    });
+
+    it("Temuan #5 & #7: Login akun nonaktif dengan password salah mengembalikan 401 (anti-enumerasi) dan reset password guru nonaktif ditolak 400", async () => {
+      await app.request("/api/teachers/usr_bambang", {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: false }),
+      });
+
+      const wrongPass = await app.request("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "guru.bambang@neoschola.demo", password: "password-ngawur" }),
+      });
+      expect(wrongPass.status).toBe(401);
+      expect((await wrongPass.json()).error.code).toBe("INVALID_CREDENTIALS");
+
+      const rightPass = await app.request("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "guru.bambang@neoschola.demo", password: "neoschola123" }),
+      });
+      expect(rightPass.status).toBe(403);
+      expect((await rightPass.json()).error.code).toBe("ACCOUNT_INACTIVE");
+
+      const resetInactive = await app.request("/api/teachers/usr_bambang/reset-password", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      expect(resetInactive.status).toBe(400);
+      expect((await resetInactive.json()).error.code).toBe("TEACHER_INACTIVE");
+    });
+
+    it("Temuan #6: Guard duplikat SPP menutup celah tagihan satuan + bulk lintas bulan jatuh tempo", async () => {
+      // Tagihan satuan untuk Raka berjudul "SPP Desember 2026" namun jatuh tempo 2027-01-10
+      const singleRes = await app.request("/api/invoices", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_id: "std_raka",
+          title: "SPP Desember 2026",
+          amount: 250000,
+          due_date: "2027-01-10",
+        }),
+      });
+      expect(singleRes.status).toBe(201);
+
+      // Jalankan bulk untuk bulan 2026-12 dengan judul sama -> Raka harus dilewati!
+      const bulkRes = await app.request("/api/invoices/bulk", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scope: "CLASSES",
+          class_ids: ["cls_4a"],
+          title: "SPP Desember 2026",
+          month: "2026-12",
+          amount: 250000,
+          due_date: "2027-01-10",
+          dry_run: false,
+        }),
+      });
+      expect(bulkRes.status).toBe(201);
+      const bulkData = await bulkRes.json();
+      const rakaItem = bulkData.items.find((i: any) => i.student_id === "std_raka");
+      expect(rakaItem.status).toBe("SKIPPED_DUPLICATE");
+      // Di cls_4a ada Raka & Dimas -> Raka skipped, Dimas created
+      expect(bulkData.skipped_count).toBe(1);
+      expect(bulkData.created_count).toBe(1);
+    });
+  });
 });
