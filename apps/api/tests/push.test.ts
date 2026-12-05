@@ -76,6 +76,18 @@ describe("Web push subscriptions", () => {
     expect((await post(b, endpoint)).status).toBe(200);
     await del(b, variant);
   });
+  it("ignores fragments for endpoint ownership and legacy deletion", async () => {
+    const post = (token: string, url: string) => app.request("/api/push/subscriptions", { method: "POST", headers: headers(token), body: JSON.stringify({ ...subscription, endpoint: url }) });
+    const del = (token: string, url: string) => app.request("/api/push/subscriptions", { method: "DELETE", headers: headers(token), body: JSON.stringify({ endpoint: url }) });
+    db.run("INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)", [`${endpoint}#legacy`, "usr_budi", subscription.keys.p256dh, subscription.keys.auth]);
+    expect((await post(b, `${endpoint}#other`)).status).toBe(409);
+    await del(a, endpoint);
+    expect((await post(b, `${endpoint}#new`)).status).toBe(200);
+    expect(db.query("SELECT endpoint FROM push_subscriptions WHERE user_id = ?").get("usr_siti")).toEqual({ endpoint });
+    expect((await post(a, `${endpoint}#another`)).status).toBe(409);
+    await del(b, `${endpoint}#different`);
+    expect(db.query("SELECT endpoint FROM push_subscriptions WHERE user_id = ?").get("usr_siti")).toBeNull();
+  });
   it("limits legacy deliveries, passes a network timeout, and bounds scheduled notifications", async () => {
     for (let i = 0; i < 7; i++) db.run("INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)", [`${endpoint}legacy${i}`, "usr_budi", subscription.keys.p256dh, subscription.keys.auth]);
     db.run("INSERT INTO notifications (id, user_id, title, body, type) VALUES (?, ?, ?, ?, ?)", ["legacy", "usr_budi", "a", "b", "PENGUMUMAN"]);

@@ -6,6 +6,12 @@ import type { AppEnv } from "../app";
 import { requireAuth } from "../middleware/auth";
 import { isPushEndpoint, pushConfig } from "../lib/push";
 
+function canonicalEndpoint(value: string): string {
+  const url = new URL(value);
+  url.hash = "";
+  return url.href;
+}
+
 function validKey(value: string, length: number): boolean {
   try {
     const bytes = Buffer.from(value, "base64url");
@@ -31,13 +37,13 @@ export function createPushRoutes(db: Database): Hono<AppEnv> {
     const parsed = subscription.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: { code: "INVALID_SUBSCRIPTION", message: "Langganan notifikasi tidak valid." } }, 400);
     if (!pushConfig()) return c.json({ error: { code: "PUSH_UNAVAILABLE", message: "Notifikasi push belum tersedia." } }, 503);
-    const endpoint = new URL(parsed.data.endpoint).href;
+    const endpoint = canonicalEndpoint(parsed.data.endpoint);
     const { keys } = parsed.data;
     const userId = c.get("user").id;
     const result = db.transaction(() => {
       db.run("DELETE FROM push_subscriptions WHERE created_at < datetime('now', '-90 days')");
       const matches = (db.query("SELECT endpoint, user_id FROM push_subscriptions").all() as { endpoint: string; user_id: string }[])
-        .filter((row) => { try { return new URL(row.endpoint).href === endpoint; } catch { return false; } });
+        .filter((row) => { try { return canonicalEndpoint(row.endpoint) === endpoint; } catch { return false; } });
       if (matches.some((row) => row.user_id !== userId)) return "conflict";
       const owner = matches[0];
       const count = db.query("SELECT count(*) AS count FROM push_subscriptions WHERE user_id = ?").get(userId) as { count: number };
@@ -56,11 +62,11 @@ export function createPushRoutes(db: Database): Hono<AppEnv> {
     if (!body || typeof body.endpoint !== "string" || !isPushEndpoint(body.endpoint)) {
       return c.json({ error: { code: "INVALID_SUBSCRIPTION", message: "Langganan notifikasi tidak valid." } }, 400);
     }
-    const endpoint = new URL(body.endpoint).href;
+    const endpoint = canonicalEndpoint(body.endpoint);
     const userId = c.get("user").id;
     const rows = db.query("SELECT endpoint FROM push_subscriptions WHERE user_id = ?").all(userId) as { endpoint: string }[];
     for (const row of rows) {
-      try { if (new URL(row.endpoint).href === endpoint) db.run("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?", [row.endpoint, userId]); } catch {}
+      try { if (canonicalEndpoint(row.endpoint) === endpoint) db.run("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?", [row.endpoint, userId]); } catch {}
     }
     return c.json({ success: true });
   });
