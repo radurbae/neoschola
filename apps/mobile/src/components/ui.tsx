@@ -487,7 +487,8 @@ export function Chip({
       ]}
       onPress={onPress}
       accessibilityRole={accessibilityRole}
-      accessibilityState={accessibilityRole === "button" ? { selected } : { checked: selected }}
+      accessibilityState={accessibilityRole === "button" ? (Platform.OS === "web" ? undefined : { selected }) : { checked: selected }}
+      ariaPressed={accessibilityRole === "button" ? Boolean(selected) : undefined}
       accessibilityLabel={
         accessibilityLabel ||
         `${label}${count !== undefined ? ` (${count})` : ""}`

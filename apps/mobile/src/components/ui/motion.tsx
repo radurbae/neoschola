@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { handleChoiceKeyDown } from "./choiceKeyboard";
 import {
   AccessibilityInfo,
   Animated,
@@ -88,6 +89,7 @@ export interface SpringPressableProps {
   activeScale?: number;
   tooltip?: string;
   ariaCurrent?: "page" | boolean;
+  ariaPressed?: boolean;
   webDataAttrs?: Record<string, string>;
 }
 
@@ -108,6 +110,7 @@ export function SpringPressable({
   activeScale = 0.975,
   tooltip,
   ariaCurrent,
+  ariaPressed,
   webDataAttrs,
 }: SpringPressableProps) {
   const reducedMotion = useReducedMotion();
@@ -172,9 +175,17 @@ export function SpringPressable({
       testID={testID}
       {...(Platform.OS === "web"
         ? ({
-            ...(onKeyDown ? { onKeyDown } : {}),
+            ...(onKeyDown || accessibilityRole === "radio" || accessibilityRole === "checkbox" ? {
+              onKeyDown: (event: any) => {
+                onKeyDown?.(event);
+                if (!disabled && !event.defaultPrevented && (accessibilityRole === "radio" || accessibilityRole === "checkbox")) {
+                  handleChoiceKeyDown(event, accessibilityRole);
+                }
+              },
+            } : {}),
             ...(tooltip ? { title: tooltip } : {}),
             ...(ariaCurrent !== undefined ? { "aria-current": ariaCurrent } : {}),
+            ...(ariaPressed !== undefined ? { "aria-pressed": ariaPressed } : {}),
             ...(webDataAttrs ?? {}),
             ...(accessibilityState?.expanded !== undefined
               ? { "aria-expanded": accessibilityState.expanded }
