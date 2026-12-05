@@ -10,7 +10,7 @@ dials:
   app:
     ENERGY: calm       # 1 - ketenangan kerja harian mobile/web portal
     RHYTHM: breathing  # 2 - konsisten dengan ruang napas
-    MOTION: restrained # 1 - opacity + translateY <= 8px
+    MOTION: restrained-tactile # 1-2 - opacity + translateY <= 8px & mikro-interaksi taktil berbasis aksi (ui-moments), tanpa idle loop, tunduk useReducedMotion()
   landing:
     ENERGY: balanced   # 2 - portal simulasi interaktif di atas lipatan
     RHYTHM: varied     # 3 - variasi komposisi tiap seksi sesuai konten
@@ -102,14 +102,20 @@ dials:
 
 ## 3. Geometri, Elevasi, Tipografi, dan Tata Letak
 
-### Radius Sudut (Border Radius)
-Sistem radius diperluas untuk mendukung estetika Bento modern:
-- `sm: 6pt`: Lencana status (Badge), tag kecil, trigger tabs, batang sparkline MiniTrendChart.
-- `md: 8pt`: Kolom input formulir, container tabs, kotak peringatan (Alert).
-- `lg: 12pt`: Kartu konten hairline standar, wadah grup item, logo badge samping.
-- `xl: 20pt`: Kartu statistik pastel (PastelStatCard) borderless dan Card standar.
-- `xxl: 24pt`: Modul bento besar (MiniTrendChart, DarkActionCard), kanvas tablet, dan dock bawah.
-- `full: 9999pt`: Tombol pill CTA, avatar, tombol lingkaran utilitas, titik status.
+### Radius Sudut & Hierarki Bentuk Konsentris (`shapes` & `surfaces`)
+Aturan konsentris (`Outer Radius = Inner Radius + Padding`) wajib dipakai di seluruh menu, kartu, dan pop-up card melalui token `shapes` & `surfaces` di `apps/mobile/src/theme/tokens.ts` (dilarang memakai angka `borderRadius` hardcoded di luar skala):
+
+| Layer / Komponen | Token `shapes` | Nilai | Permukaan, Border & Elevasi |
+|---|---|---|---|
+| **Pop-up Card / ModalSheet / Drawer / Floating Dock** | `shapes.popup` | `24pt` (`radius.xxl`) | `#FFFFFF` (`surfaces.popupCard`), border `1px #E4E4E7`, `shadows.popup`, scrim `rgba(9,9,11,0.45)`, padding header/body `20pt`, tombol tutup bundar `44x44pt` (`pillSurface`) |
+| **Bento Hero / Chart / Dark Action Card** | `shapes.bentoHero` | `24pt` (`radius.xxl`) | Borderless pastel / Obsidian `#141416`, padding `24pt` |
+| **Kartu Konten & List Item Card** (`Card`, `PastelStatCard`, kartu izin/tagihan) | `shapes.card` | `20pt` (`radius.xl`) | `#FFFFFF` (`surfaces.contentCard`), border `1px #E4E4E7`, jarak antar kartu `layout.cardGap` (`16pt`), padding `20pt` |
+| **Container Menu / Segmented Rail** (`Tabs`, tray menu, popover) | `shapes.menuContainer` | `12pt` (`radius.lg`) | `warmTray` / `#E8E8E3`, padding `4pt` |
+| **Item Aktif di dalam Menu Rail** (konsentris `12 - 4`) | `shapes.menuItem` | `8pt` (`radius.md`) | `#FFFFFF` dengan `shadows.xs`, teks `#09090B` |
+| **Elemen Dalam Kartu** (`Input`, `Alert`, sub-box, kotak ikon `40x40`) | `shapes.inset` / `shapes.input` | `12pt` (`radius.lg`) | Konsentris terhadap kartu `20pt` (`20 - 8`), border input `#76767E` |
+| **Kontrol Aksi Pill** (`Button` pill, chip filter, `ChildSwitcher`, tombol tutup) | `shapes.control` | `9999pt` (`radius.full`) | Tap target `>= 44pt`, transisi `SpringPressable` |
+| **Badge / Sparkline Bar** | `shapes.badge` | `6pt` (`radius.sm`) | Warna semantik kontras AA `>= 4.5:1` |
+| **Indikator Mikro / Progress Bar** | `shapes.micro` | `4pt` (`radius.xs`) | Track & indikator tipis tanpa border |
 
 ### Elevasi Halus (Whisper Shadow)
 - **None**: Tanpa bayangan untuk kartu pastel borderless dan bingkai obsidian datar.
@@ -160,6 +166,14 @@ Untuk menjaga konsistensi jarak antar komponen di berbagai ukuran layar:
 - **SpringPressable**: Feedback sentuhan responsif dengan animasi pegas alami (`scale: 1 -> 0.975 -> 1`) dan opasitas `0.94` saat disentuh, tanpa jeda visual.
 - **FadeSlideView**: Transisi perpindahan halaman dan modul dengan kombinasi fade (`opacity: 0.2 -> 1`) dan slide halus vertikal (`translateY: 8 -> 0`) berdurasi `220ms` menggunakan kurva `Easing.out(Easing.cubic)`.
 - **Navigasi Layar**: Stack navigasi berpindah dengan animasi `fade` `220ms`, sementara layar detail seperti notifikasi, pengumuman, dan obrolan menggunakan transisi geser dari kanan (`slide_from_right`).
+- **Primitif Interaksi Taktil (`apps/mobile/src/components/ui/interactions.tsx`, adaptasi MIT `guanmo-ai/ui-moments`)**:
+  - `HoldToConfirmButton`: konfirmasi tahan `800ms` dengan progress fill untuk aksi massal berisiko (mis. *"Tandai Semua Hadir"*), lengkap dengan fallback keyboard `Enter`/`Space`.
+  - `SwipeToConfirm`: geser horizontal dengan *rubber-band* `PanResponder` untuk pengesahan finansial SPP, lengkap dengan fallback keyboard & `reducedMotion`.
+  - `MorphingCopyButton`: tombol salin yang bermorfosis ke ikon centang `"Tersalin"` lalu kembali otomatis.
+  - `ShakeView`: getaran horizontal teredam saat validasi/login gagal.
+  - `StepTrack`: pelacak status 3 tahap (`Diajukan -> Ditinjau -> Disetujui/Ditolak`) dengan spring fill.
+  - `AckConfirmButton`: konfirmasi baca pengumuman resmi yang bermorfosis ke status `mint` terkonfirmasi.
+  - Upgrade `MiniTrendChart` (pointer/touch scrub antar batang) & `TopUtilityBar` (ayunan lonceng 1-kali saat `unreadCount` bertambah). Seluruh gerak berhenti total saat `useReducedMotion()` aktif.
 
 ---
 
