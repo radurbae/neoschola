@@ -1,0 +1,1512 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Proposal Kemitraan Portal Operasional Sekolah — NeoSchola</title>
+<style>
+  @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/400Regular/PlusJakartaSans_400Regular.ttf"); font-weight: 400; }
+  @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/500Medium/PlusJakartaSans_500Medium.ttf"); font-weight: 500; }
+  @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/600SemiBold/PlusJakartaSans_600SemiBold.ttf"); font-weight: 600; }
+  @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/700Bold/PlusJakartaSans_700Bold.ttf"); font-weight: 700; }
+  @font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/800ExtraBold/PlusJakartaSans_800ExtraBold.ttf"); font-weight: 800; }
+
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #141416;
+    background: #FFFFFF;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 13mm 14mm 11mm;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+    gap: 5.5mm;
+    background: #FFFFFF;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  /* Cover Page (Page 1) */
+  .page.cover-page {
+    padding: 0;
+    background: #141416;
+    color: #FAFAFA;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .cover-top {
+    padding: 15mm 16mm 10mm;
+    display: flex;
+    flex-direction: column;
+    gap: 9mm;
+  }
+  .cover-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+  .brand-name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #FAF3DF;
+  }
+  .brand-sub {
+    font-size: 10px;
+    color: #A1A1AA;
+    font-weight: 500;
+    margin-top: 1px;
+  }
+  .ver-pill {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(250, 243, 223, 0.12);
+    border: 1px solid rgba(250, 243, 223, 0.22);
+    color: #FAF3DF;
+    text-transform: uppercase;
+  }
+  .cover-accent-line {
+    width: 48px;
+    height: 4px;
+    border-radius: 999px;
+    background: #3B82F6;
+  }
+  .cover-headline {
+    display: flex;
+    flex-direction: column;
+    gap: 5mm;
+    margin-top: 4mm;
+  }
+  .cover-kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #60A5FA;
+  }
+  .cover-headline h1 {
+    font-size: 33px;
+    line-height: 1.14;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #FFFFFF;
+    max-width: 172mm;
+  }
+  .cover-headline p {
+    font-size: 12.5px;
+    line-height: 1.62;
+    color: #D4D4D8;
+    max-width: 162mm;
+  }
+
+  .cover-highlights {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin-top: 2mm;
+  }
+  .cover-stat {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 12px;
+    padding: 11px 13px;
+  }
+  .cover-stat-val {
+    font-size: 17px;
+    font-weight: 800;
+    color: #FAF3DF;
+    letter-spacing: -0.02em;
+    margin-bottom: 3px;
+  }
+  .cover-stat-label {
+    font-size: 9.8px;
+    line-height: 1.42;
+    color: #A1A1AA;
+  }
+
+  .cover-toc-wrap {
+    margin: 0 16mm;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 14px;
+    padding: 13px 16px;
+  }
+  .cover-toc-title {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #FAF3DF;
+    margin-bottom: 9px;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 18px;
+  }
+  .toc-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.12);
+    font-size: 10px;
+    color: #E4E4E7;
+  }
+  .toc-item strong {
+    color: #60A5FA;
+    font-weight: 700;
+    margin-right: 5px;
+  }
+  .toc-page {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #FAF3DF;
+    white-space: nowrap;
+  }
+
+  .cover-bottom {
+    background: #1C1C21;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 11mm 16mm 12mm;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1.1fr;
+    gap: 14px;
+  }
+  .meta-block-label {
+    font-size: 8.8px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #A1A1AA;
+    margin-bottom: 4px;
+  }
+  .meta-block-val {
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: #FAFAFA;
+    font-weight: 600;
+  }
+  .meta-block-sub {
+    font-size: 9.5px;
+    line-height: 1.45;
+    color: #D4D4D8;
+    font-weight: 400;
+  }
+
+  /* Running Header & Footer */
+  .page-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 3.5mm;
+    border-bottom: 1px solid #E4E4E7;
+    flex-shrink: 0;
+  }
+  .page-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #141416;
+  }
+  .page-head-right {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #71717A;
+  }
+  .page-foot {
+    margin-top: auto;
+    padding-top: 3mm;
+    border-top: 1px solid #E4E4E7;
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    color: #71717A;
+    flex-shrink: 0;
+  }
+
+  /* Section Headings */
+  .sec-eyebrow {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #2563EB;
+    margin-bottom: 3px;
+  }
+  .sec-title {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #141416;
+    margin-bottom: 4px;
+    line-height: 1.22;
+  }
+  .sec-desc {
+    font-size: 10.2px;
+    line-height: 1.52;
+    color: #52525B;
+  }
+
+  /* Callout / Executive Summary Box */
+  .exec-box {
+    background: #141416;
+    color: #FAFAFA;
+    border-radius: 12px;
+    padding: 12px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .exec-box-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #FAF3DF;
+    letter-spacing: -0.01em;
+  }
+  .exec-box p {
+    font-size: 10px;
+    line-height: 1.54;
+    color: #E4E4E7;
+  }
+
+  /* Grids & Cards */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .card {
+    background: #F8F9FA;
+    border: 1px solid #E4E4E7;
+    border-radius: 11px;
+    padding: 10px 12px;
+  }
+  .card h3 {
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 3px;
+    color: #141416;
+  }
+  .card p {
+    font-size: 9.7px;
+    line-height: 1.48;
+    color: #52525B;
+  }
+  .card-num {
+    display: inline-block;
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #2563EB;
+    background: #DBEAFE;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-bottom: 5px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Role Cards */
+  .role-card {
+    border-radius: 11px;
+    padding: 10px 11px;
+    border: 1px solid #E4E4E7;
+  }
+  .role-card.blue { background: #EDF5FE; border-color: #C9E0FA; }
+  .role-card.mint { background: #ECF9F1; border-color: #C7EBD6; }
+  .role-card.butter { background: #FDF6E2; border-color: #EFE0B1; }
+  .role-pill {
+    display: inline-block;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2.5px 8px;
+    border-radius: 999px;
+    background: #141416;
+    color: #FAF3DF;
+    margin-bottom: 6px;
+  }
+  .role-card h4 {
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 5px;
+    color: #141416;
+  }
+  .role-card ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .role-card li {
+    font-size: 9.2px;
+    line-height: 1.4;
+    color: #27272A;
+    padding-left: 11px;
+    position: relative;
+  }
+  .role-card li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    font-weight: 800;
+    color: #141416;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.2px;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th {
+    background: #141416;
+    color: #FAF3DF;
+    font-weight: 700;
+    text-align: left;
+    padding: 7px 9px;
+    font-size: 9px;
+  }
+  td {
+    padding: 6.5px 9px;
+    border-bottom: 1px solid #E4E4E7;
+    color: #27272A;
+    vertical-align: top;
+    line-height: 1.42;
+  }
+  tr:nth-child(even) td { background: #F8F9FA; }
+  tr.row-highlight td { background: #EDF5FE; font-weight: 700; }
+  .td-strong { font-weight: 800; color: #141416; white-space: nowrap; }
+  .td-save { font-weight: 800; color: #166534; }
+  .badge-ok {
+    display: inline-block;
+    font-size: 8.3px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: #DCFCE7;
+    color: #166534;
+    white-space: nowrap;
+  }
+  .badge-ro {
+    display: inline-block;
+    font-size: 8.3px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: #E0F2FE;
+    color: #075985;
+    white-space: nowrap;
+  }
+  .badge-no {
+    display: inline-block;
+    font-size: 8.3px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: #F4F4F5;
+    color: #71717A;
+    white-space: nowrap;
+  }
+
+  /* Screenshot Showcase Cards */
+  .shot-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .shot-card {
+    background: #F8F9FA;
+    border: 1px solid #E4E4E7;
+    border-radius: 12px;
+    padding: 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .shot-frame {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #D4D4D8;
+    background: #FFFFFF;
+    height: 76mm;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .shot-frame.web-frame {
+    height: 55mm;
+  }
+  .shot-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+  .shot-frame.phone-fit img {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .shot-cap strong {
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    color: #141416;
+    margin-bottom: 2px;
+  }
+  .shot-cap span {
+    font-size: 8.9px;
+    color: #52525B;
+    line-height: 1.4;
+    display: block;
+  }
+
+  /* Info Strip */
+  .info-strip {
+    background: #FDF6E2;
+    border: 1px solid #EFE0B1;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 9.4px;
+    line-height: 1.48;
+    color: #27272A;
+  }
+  .info-strip strong { color: #141416; }
+
+  .info-strip.blue-strip {
+    background: #EDF5FE;
+    border-color: #C9E0FA;
+  }
+  .info-strip.mint-strip {
+    background: #ECF9F1;
+    border-color: #C7EBD6;
+  }
+
+  /* Pilot Banner */
+  .pilot-banner {
+    background: #141416;
+    color: #FAFAFA;
+    border-radius: 12px;
+    padding: 11px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .pilot-banner h3 {
+    font-size: 13px;
+    font-weight: 800;
+    color: #FAF3DF;
+    margin-bottom: 3px;
+  }
+  .pilot-banner p {
+    font-size: 9.4px;
+    line-height: 1.45;
+    color: #D4D4D8;
+  }
+  .pilot-price {
+    background: #FAF3DF;
+    color: #141416;
+    border-radius: 10px;
+    padding: 8px 13px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .pilot-price strong {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .pilot-price span {
+    font-size: 8.8px;
+    font-weight: 700;
+  }
+
+  /* FAQ List */
+  .faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .faq-item {
+    background: #F8F9FA;
+    border: 1px solid #E4E4E7;
+    border-radius: 9px;
+    padding: 7.5px 11px;
+  }
+  .faq-q {
+    font-size: 9.6px;
+    font-weight: 800;
+    color: #141416;
+    margin-bottom: 2px;
+  }
+  .faq-a {
+    font-size: 9.1px;
+    line-height: 1.44;
+    color: #52525B;
+  }
+
+  /* Steps & CTA */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .step {
+    background: #F8F9FA;
+    border: 1px solid #E4E4E7;
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+  .step-num {
+    display: inline-flex;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: #141416;
+    color: #FAF3DF;
+    font-size: 9.5px;
+    font-weight: 800;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+  .step h4 {
+    font-size: 10px;
+    font-weight: 800;
+    margin-bottom: 2px;
+    color: #141416;
+  }
+  .step p {
+    font-size: 8.9px;
+    line-height: 1.42;
+    color: #52525B;
+  }
+
+  .cta-box {
+    background: #141416;
+    color: #FAFAFA;
+    border-radius: 12px;
+    padding: 11px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .cta-box h4 {
+    font-size: 12px;
+    font-weight: 800;
+    color: #FAF3DF;
+    margin-bottom: 3px;
+  }
+  .cta-box p {
+    font-size: 9.2px;
+    color: #D4D4D8;
+    line-height: 1.45;
+  }
+  .cta-contact {
+    text-align: right;
+    font-size: 9.5px;
+    line-height: 1.55;
+    color: #FAFAFA;
+    flex-shrink: 0;
+  }
+  .cta-contact strong { color: #FAF3DF; }
+
+  .sig-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 2px;
+  }
+  .sig-box {
+    border: 1px solid #E4E4E7;
+    border-radius: 10px;
+    padding: 9px 12px;
+    background: #FFFFFF;
+    font-size: 9px;
+    color: #52525B;
+    line-height: 1.45;
+  }
+  .sig-box strong {
+    display: block;
+    color: #141416;
+    font-size: 9.8px;
+    margin-bottom: 2px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== HALAMAN 1: SAMPUL EKSEKUTIF ==================== -->
+<section class="page cover-page">
+  <div class="cover-top">
+    <div class="cover-bar">
+      <div class="brand">
+        <svg width="40" height="40" viewBox="0 0 128 128" fill="none">
+          <rect width="128" height="128" rx="30" fill="#23232A" stroke="#3F3F46" stroke-width="3"/>
+          <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+          <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+          <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+          <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+        </svg>
+        <div>
+          <div class="brand-name">NeoSchola</div>
+          <div class="brand-sub">Portal Operasional Sekolah · FLOC Creative</div>
+        </div>
+      </div>
+      <div class="ver-pill">Proposal Kemitraan Sekolah</div>
+    </div>
+
+    <div class="cover-headline">
+      <div class="cover-accent-line"></div>
+      <div class="cover-kicker">Transformasi Administrasi &amp; Komunikasi Sekolah</div>
+      <h1>Satu Portal Web Sekolah untuk Guru, Tata Usaha, dan Wali Murid.</h1>
+      <p>
+        Proposal penawaran kemitraan dan program uji coba (Pilot) 1 bulan gratis untuk merapikan presensi per jam pelajaran, pengajuan izin digital, surat edaran berstatus terbaca, manajemen nilai &amp; rapor PDF, hingga verifikasi dan kuitansi SPP digital — langsung diakses lewat browser HP maupun komputer tanpa mewajibkan orang tua menginstal aplikasi tambahan.
+      </p>
+    </div>
+
+    <div class="cover-highlights">
+      <div class="cover-stat">
+        <div class="cover-stat-val">Rp 0 · 30 Hari</div>
+        <div class="cover-stat-label">Program Pilot untuk 1–2 kelas percontohan tanpa kontrak paksa &amp; tanpa perpanjangan otomatis.</div>
+      </div>
+      <div class="cover-stat">
+        <div class="cover-stat-val">Tanpa Instal App</div>
+        <div class="cover-stat-label">Berbasis Web &amp; PWA ringan; langsung terbuka di browser HP wali murid, guru, dan laptop TU.</div>
+      </div>
+      <div class="cover-stat">
+        <div class="cover-stat-val">Tarif Flat RAPBS</div>
+        <div class="cover-stat-label">Mulai Rp 499.000/bulan per sekolah — hemat 50%–75% dibanding skema per siswa di pasaran.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-toc-wrap">
+    <div class="cover-toc-title">Daftar Isi Dokumen</div>
+    <div class="toc-grid">
+      <div class="toc-item"><span><strong>01</strong> Ringkasan Eksekutif &amp; Masalah Operasional</span><span class="toc-page">Hal. 2</span></div>
+      <div class="toc-item"><span><strong>04</strong> Keamanan Sistem &amp; Kepatuhan UU PDP</span><span class="toc-page">Hal. 6</span></div>
+      <div class="toc-item"><span><strong>02</strong> Arsitektur Solusi &amp; Matriks Hak Akses</span><span class="toc-page">Hal. 3</span></div>
+      <div class="toc-item"><span><strong>05</strong> Rencana Implementasi Pilot 4 Minggu &amp; FAQ</span><span class="toc-page">Hal. 7</span></div>
+      <div class="toc-item"><span><strong>03A</strong> Tur Visual: Pengalaman Wali Murid</span><span class="toc-page">Hal. 4</span></div>
+      <div class="toc-item"><span><strong>06</strong> Skema Investasi, Efisiensi RAPBS &amp; Mulai</span><span class="toc-page">Hal. 8</span></div>
+      <div class="toc-item"><span><strong>03B</strong> Tur Visual: Operasional Guru &amp; Admin TU</span><span class="toc-page">Hal. 5</span></div>
+      <div class="toc-item"><span><strong>Lamp.</strong> Kesiapan MoU / DPA &amp; Portal Uji Mandiri</span><span class="toc-page">Hal. 8</span></div>
+    </div>
+  </div>
+
+  <div class="cover-bottom">
+    <div>
+      <div class="meta-block-label">Diajukan Kepada</div>
+      <div class="meta-block-val">Yth. Kepala Sekolah &amp; Pengurus Yayasan</div>
+      <div class="meta-block-sub">Jenjang SD / MI · SMP / MTs · SMA / SMK / MA</div>
+    </div>
+    <div>
+      <div class="meta-block-label">Disiapkan Oleh</div>
+      <div class="meta-block-val">Raditya Adyatma Ogya</div>
+      <div class="meta-block-sub">FLOC Creative · Pengembang NeoSchola<br/>Tanggal: 1 Desember 2026</div>
+    </div>
+    <div>
+      <div class="meta-block-label">Narahubung &amp; Portal Resmi</div>
+      <div class="meta-block-val">neoschola@floc.site</div>
+      <div class="meta-block-sub">WhatsApp: +62 857-9170-2218<br/>Web &amp; Demo: neoschola.floc.site</div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== HALAMAN 2: RINGKASAN EKSEKUTIF & MASALAH ==================== -->
+<section class="page">
+  <div class="page-head">
+    <div class="page-head-left">
+      <svg width="20" height="20" viewBox="0 0 128 128" fill="none">
+        <rect width="128" height="128" rx="30" fill="#141416"/>
+        <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+        <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+        <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+        <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+      </svg>
+      <span>NeoSchola — Proposal Kemitraan Sekolah</span>
+    </div>
+    <div class="page-head-right">neoschola.floc.site</div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">01 · Ringkasan Eksekutif</div>
+    <div class="sec-title">Mengembalikan Fokus Guru &amp; TU pada Pendidikan, Bukan Administrasi Tercecer</div>
+    <div class="exec-box" style="margin-top:6px;">
+      <div class="exec-box-title">Mengapa Proposal Ini Diajukan</div>
+      <p>
+        Operasional harian sekolah di Indonesia saat ini sangat bergantung pada grup obrolan pribadi dan pencatatan manual di kertas atau berkas Excel terpisah. Akibatnya, surat izin siswa mudah tenggelam, guru menghabiskan waktu berulang untuk rekap presensi bulanan, staf Tata Usaha kewalahan mencocokkan ratusan tangkapan layar transfer SPP, dan kepala sekolah tidak memiliki visibilitas pasti atas keterbacaan surat edaran resmi.
+      </p>
+      <p>
+        <strong>NeoSchola</strong> dirancang khusus sebagai portal web dan PWA ringan yang menyatukan tiga peran utama sekolah (Wali Murid, Guru/Wali Kelas, dan Admin TU) dalam satu sistem dengan hak akses tegas, kepatuhan prinsip UU PDP No. 27 Tahun 2022, serta skema <strong>tarif flat per sekolah</strong> yang stabil di anggaran RAPBS. Untuk menghilangkan risiko adopsi, kami mengundang sekolah memulai melalui <strong>Program Pilot Gratis 1 Bulan (Rp 0)</strong> pada 1–2 kelas percontohan.
+      </p>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">Analisis Masalah Operasional Harian</div>
+    <div class="sec-title">4 Sumber Kebocoran Waktu &amp; Miskomunikasi di Sekolah</div>
+    <div class="grid-2" style="margin-top:6px;">
+      <div class="card">
+        <span class="card-num">MASALAH 01</span>
+        <h3>Izin Sakit &amp; Edaran Tenggelam di Grup WA</h3>
+        <p>Permohonan izin siswa, lampiran surat dokter, dan pengumuman penting bercampur dengan ratusan pesan obrolan harian di grup WhatsApp. Wali kelas berisiko melewatkan izin, dan sekolah tidak tahu wali murid mana yang benar-benar sudah membaca edaran.</p>
+      </div>
+      <div class="card">
+        <span class="card-num">MASALAH 02</span>
+        <h3>Pencatatan &amp; Rekap Presensi Berulang</h3>
+        <p>Presensi dicatat manual di buku kelas lalu direkap ulang ke komputer di akhir pekan atau akhir bulan. Orang tua tidak dapat memantau kehadiran anak per jam pelajaran secara tepat waktu ketika terjadi ketidakhadiran.</p>
+      </div>
+      <div class="card">
+        <span class="card-num">MASALAH 03</span>
+        <h3>Rekonsiliasi SPP &amp; Kuitansi Kertas Rawan Selisih</h3>
+        <p>Staf TU menerima bukti transfer melalui pesan pribadi yang tercecer. Pencocokan dengan buku kas berjalan lambat, pembuatan laporan yayasan memakan hari kerja, dan kuitansi kertas rawan hilang saat dibutuhkan kembali oleh wali murid.</p>
+      </div>
+      <div class="card">
+        <span class="card-num">MASALAH 04</span>
+        <h3>Hambatan Adopsi Aplikasi Berat &amp; Tarif Per Anak</h3>
+        <p>Banyak sistem sekolah gagal dipakai karena mewajibkan wali murid mengunduh aplikasi besar di Play Store/App Store, sementara skema harga per siswa membuat tagihan bulanan membengkak dan sulit diprediksi dalam RAPBS.</p>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">Dampak Transisi Operasional</div>
+    <div class="sec-title">Perbandingan Alur Kerja: Sebelum vs Sesudah NeoSchola</div>
+    <table style="margin-top:6px;">
+      <thead>
+        <tr>
+          <th style="width:22%;">Alur Kerja Harian</th>
+          <th style="width:38%;">Pola Manual &amp; Grup Chat Saat Ini</th>
+          <th style="width:40%;">Dengan Portal Terpadu NeoSchola</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-strong">Presensi per Jam</td>
+          <td>Catat di buku fisik, rekap ulang manual tiap akhir bulan.</td>
+          <td>1-tap <strong>Semua Hadir</strong> per jam pelajaran (WIB); rekap harian &amp; ekspor Excel otomatis.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Izin &amp; Sakit Siswa</td>
+          <td>Kirim pesan ke WA pribadi/grup; rawan terlewat saat input absen.</td>
+          <td>Formulir digital + surat dokter; begitu disetujui guru, otomatis terisi ke lembar presensi.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Surat Edaran Resmi</td>
+          <td>Kirim foto/PDF di grup; tidak tahu siapa yang sudah membaca.</td>
+          <td>Publikasi edaran resmi (bisa disematkan/darurat) lengkap dengan <strong>Read Receipts</strong> per wali murid.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">SPP &amp; Kuitansi</td>
+          <td>Bukti transfer tercecer di chat TU; tulis kuitansi kertas manual.</td>
+          <td>Verifikasi terpusat; <strong>kuitansi digital bernomor unik</strong> terbit otomatis &amp; ekspor laporan `.xlsx`.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Nilai &amp; Rapor</td>
+          <td>Format nilai tersebar; distribusi rapor lambat dan rawan salah ketik.</td>
+          <td>Input nilai (`UH`, `UTS`, `UAS`, `Tugas`) terstruktur + pratinjau &amp; unduh <strong>Rapor PDF</strong> langsung.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Akses Orang Tua</td>
+          <td>Harus unduh aplikasi berat atau menanyakan satu per satu ke guru.</td>
+          <td>Buka langsung di browser HP (Web/PWA) + <strong>switcher multi-anak</strong> dalam satu akun.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="page-foot">
+    <span>NeoSchola · FLOC Creative · neoschola@floc.site</span>
+    <span>Halaman 2 dari 8</span>
+  </div>
+</section>
+
+<!-- ==================== HALAMAN 3: ARSITEKTUR SOLUSI & RBAC ==================== -->
+<section class="page">
+  <div class="page-head">
+    <div class="page-head-left">
+      <svg width="20" height="20" viewBox="0 0 128 128" fill="none">
+        <rect width="128" height="128" rx="30" fill="#141416"/>
+        <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+        <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+        <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+        <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+      </svg>
+      <span>NeoSchola — Arsitektur Solusi &amp; Hak Akses</span>
+    </div>
+    <div class="page-head-right">neoschola.floc.site</div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">02 · Ekosistem Tiga Peran Terpadu</div>
+    <div class="sec-title">Dirancang Sesuai Tanggung Jawab Nyata Wali Murid, Guru, dan Tata Usaha</div>
+    <p class="sec-desc">
+      Setiap pengguna masuk melalui satu tautan portal sekolah menggunakan browser ponsel, tablet, maupun komputer (Web/PWA). Antarmuka otomatis menyesuaikan peran sehingga tidak membingungkan pengguna non-teknis dan mencegah kebocoran data lintas peran.
+    </p>
+
+    <div class="grid-3" style="margin-top:8px;">
+      <div class="role-card blue">
+        <span class="role-pill">Peran 1 · Wali Murid</span>
+        <h4>Pantau Anak Tanpa Ribet</h4>
+        <ul>
+          <li><strong>Beranda &amp; Multi-Anak:</strong> Ringkasan kehadiran hari ini, grafik tren, jadwal, tugas, edaran, dan SPP dengan pemilih profil anak (<em>switcher</em>).</li>
+          <li><strong>Kalender Presensi WIB:</strong> Navigasi bulanan, filter status cepat, dan detail kehadiran per jam pelajaran beserta catatan guru.</li>
+          <li><strong>Izin Digital Terlacak:</strong> Ajukan izin/sakit + lampiran surat dokter; pantau status <em>Menunggu / Disetujui / Ditolak</em>.</li>
+          <li><strong>Akademik &amp; Rapor PDF:</strong> Jadwal mingguan, tugas aktif, rekap nilai (<code>UH</code>, <code>UTS</code>, <code>UAS</code>, <code>Tugas</code>), serta unduh Rapor PDF.</li>
+          <li><strong>Edaran, SPP &amp; Pesan 1-on-1:</strong> Konfirmasi baca otomatis, kuitansi SPP bernomor unik, dan pesan resmi ke wali kelas.</li>
+        </ul>
+      </div>
+
+      <div class="role-card mint">
+        <span class="role-pill">Peran 2 · Guru &amp; Wali Kelas</span>
+        <h4>Cepat Input, Bebas Rekap Manual</h4>
+        <ul>
+          <li><strong>Presensi per Jam Pelajaran:</strong> Tombol 1-tap <em>Semua Hadir</em>, auto-isi siswa berizin yang sudah disetujui, catatan per siswa, dan notifikasi otomatis.</li>
+          <li><strong>Persetujuan Izin Terpusat:</strong> Tinjau pengajuan izin/sakit (<code>Setujui</code> / <code>Tolak</code> + catatan) yang langsung sinkron ke daftar hadir.</li>
+          <li><strong>Akademik &amp; Rapor Digital:</strong> Kelola tugas/PR, input nilai per kategori penilaian, lalu pratinjau dan cetak Rapor PDF siswa.</li>
+          <li><strong>Edaran + Read Receipts:</strong> Publikasikan pengumuman kelas dan lihat daftar wali murid yang sudah atau belum membaca.</li>
+          <li><strong>Impor &amp; Ekspor Excel (<code>.xlsx</code>):</strong> Unggah data siswa lewat template bawaan (dengan pratinjau validasi) &amp; unduh rekap presensi bulanan.</li>
+        </ul>
+      </div>
+
+      <div class="role-card butter">
+        <span class="role-pill">Peran 3 · Staf Admin TU</span>
+        <h4>Kendali Sekolah &amp; Keuangan Rapi</h4>
+        <ul>
+          <li><strong>Dashboard Kehadiran Sekolah:</strong> Pantau tren presensi harian seluruh kelas secara <em>real-time</em> dalam mode hanya-baca untuk menjaga integritas catatan guru.</li>
+          <li><strong>Verifikasi SPP &amp; Kuitansi Unik:</strong> Cek bukti transfer secara terstruktur; saat disetujui, nomor kuitansi resmi terbit otomatis di arsip sekolah &amp; wali murid.</li>
+          <li><strong>Laporan Keuangan Excel (<code>.xlsx</code>):</strong> Ekspor rekap tagihan dan pembayaran SPP bulanan siap pakai untuk laporan Kepala Sekolah &amp; Yayasan.</li>
+          <li><strong>Impor Data Massal (<code>.xlsx</code>):</strong> Percepat pendataan siswa &amp; wali murid baru lewat unggah Excel bertemplate.</li>
+          <li><strong>Edaran Resmi Tingkat Sekolah:</strong> Penandaan <em>Darurat</em> &amp; <em>Disematkan</em> lengkap dengan pantauan statistik keterbacaan.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">Matriks Kontrol Akses Berbasis Peran (RBAC)</div>
+    <div class="sec-title">Pemisahan Wewenang Tegas untuk Integritas Data Akademik &amp; Keuangan</div>
+    <table style="margin-top:6px;">
+      <thead>
+        <tr>
+          <th style="width:28%;">Modul &amp; Data Operasional</th>
+          <th style="width:24%;">Wali Murid</th>
+          <th style="width:24%;">Guru / Wali Kelas</th>
+          <th style="width:24%;">Admin Tata Usaha (TU)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-strong">Presensi per Jam Pelajaran</td>
+          <td><span class="badge-ro">Baca Anak Sendiri</span></td>
+          <td><span class="badge-ok">Input &amp; Ekspor Kelas Binaan</span></td>
+          <td><span class="badge-ro">Pantau &amp; Ekspor (Hanya-Baca)</span></td>
+        </tr>
+        <tr>
+          <td class="td-strong">Pengajuan Izin &amp; Surat Dokter</td>
+          <td><span class="badge-ok">Ajukan &amp; Lacak Status</span></td>
+          <td><span class="badge-ok">Setujui / Tolak + Catatan</span></td>
+          <td><span class="badge-ro">Rekap Administrasi</span></td>
+        </tr>
+        <tr>
+          <td class="td-strong">Jadwal, Tugas, Nilai &amp; Rapor PDF</td>
+          <td><span class="badge-ro">Baca &amp; Unduh Rapor Anak</span></td>
+          <td><span class="badge-ok">Kelola Nilai &amp; Cetak Rapor</span></td>
+          <td><span class="badge-ro">Supervisi Akademik</span></td>
+        </tr>
+        <tr>
+          <td class="td-strong">Surat Edaran &amp; Read Receipts</td>
+          <td><span class="badge-ro">Baca (Tercatat Otomatis)</span></td>
+          <td><span class="badge-ok">Terbit Tingkat Kelas + Pantau</span></td>
+          <td><span class="badge-ok">Terbit Tingkat Sekolah + Pantau</span></td>
+        </tr>
+        <tr>
+          <td class="td-strong">Tagihan SPP &amp; Kuitansi Digital</td>
+          <td><span class="badge-ro">Cek Tagihan &amp; Unduh Kuitansi</span></td>
+          <td><span class="badge-no">Tidak Ada Akses Keuangan</span></td>
+          <td><span class="badge-ok">Verifikasi, Kuitansi &amp; Ekspor</span></td>
+        </tr>
+        <tr>
+          <td class="td-strong">Impor Data Siswa Massal (<code>.xlsx</code>)</td>
+          <td><span class="badge-no">Tidak Ada Akses</span></td>
+          <td><span class="badge-ok">Impor Siswa Kelas Binaan</span></td>
+          <td><span class="badge-ok">Impor Massal Seluruh Sekolah</span></td>
+        </tr>
+        <tr>
+          <td class="td-strong">Pesan Resmi 1-on-1</td>
+          <td><span class="badge-ok">Kirim ke Wali Kelas</span></td>
+          <td><span class="badge-ok">Balas Wali Murid Binaan</span></td>
+          <td><span class="badge-no">Terpisah dari Obrolan Kelas</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="info-strip blue-strip">
+    <strong>Keunggulan Pemisahan Peran:</strong> Pengisian presensi per jam dan nilai akademis dikunci khusus pada guru pengampu agar akuntabilitas belajar tetap terjaga, sementara data keuangan SPP terisolasi pada Admin TU dan wali murid terkait sehingga guru tidak terbebani urusan tagihan.
+  </div>
+
+  <div class="page-foot">
+    <span>NeoSchola · FLOC Creative · neoschola@floc.site</span>
+    <span>Halaman 3 dari 8</span>
+  </div>
+</section>
+
+<!-- ==================== HALAMAN 4: TUR VISUAL — WALI MURID ==================== -->
+<section class="page" style="gap:4.8mm;">
+  <div class="page-head">
+    <div class="page-head-left">
+      <svg width="20" height="20" viewBox="0 0 128 128" fill="none">
+        <rect width="128" height="128" rx="30" fill="#141416"/>
+        <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+        <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+        <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+        <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+      </svg>
+      <span>NeoSchola — Tur Visual Aplikasi: Wali Murid</span>
+    </div>
+    <div class="page-head-right">neoschola.floc.site</div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">03A · Pratinjau Antarmuka Nyata — Peran Wali Murid</div>
+    <div class="sec-title">Nyaman Dibuka di Browser Ponsel Orang Tua, Tanpa Perlu Unduh Aplikasi</div>
+    <p class="sec-desc">
+      Seluruh tampilan di bawah ini adalah tangkapan layar langsung dari sistem NeoSchola yang sudah berjalan dan dapat diuji secara interaktif oleh manajemen sekolah melalui portal demo <strong>app.neoschola.floc.site</strong>.
+    </p>
+  </div>
+
+  <div class="shot-grid-2">
+    <div class="shot-card">
+      <div class="shot-frame phone-fit"><img src="/shots/01-wali-beranda.png" alt="Beranda Wali Murid" /></div>
+      <div class="shot-cap">
+        <strong>1. Beranda Terpadu &amp; Pemilih Multi-Anak</strong>
+        <span>Orang tua yang memiliki lebih dari satu anak cukup berpindah profil dari satu layar untuk memantau kehadiran hari ini, jadwal, tugas, edaran, dan ringkasan SPP.</span>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <div class="shot-frame phone-fit"><img src="/shots/02-wali-presensi-kalender.png" alt="Kalender Presensi Wali Murid" /></div>
+      <div class="shot-cap">
+        <strong>2. Kalender Presensi Bulanan (WIB) &amp; Detail per Jam</strong>
+        <span>Ringkasan Hadir/Sakit/Izin/Alpa per bulan. Ketuk tanggal mana pun untuk melihat detail per jam pelajaran, catatan guru, hingga tombol pengajuan izin langsung.</span>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <div class="shot-frame phone-fit"><img src="/shots/03-wali-akademik.png" alt="Akademik dan Rapor PDF Wali Murid" /></div>
+      <div class="shot-cap">
+        <strong>3. Akademik, Rekap Nilai &amp; Rapor Digital (PDF)</strong>
+        <span>Wali murid dapat memantau jadwal mingguan, tugas/PR aktif, nilai per jenis penilaian (<code>UH</code>, <code>UTS</code>, <code>UAS</code>, <code>Tugas</code>), serta mengunduh Rapor PDF resmi.</span>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <div class="shot-frame phone-fit"><img src="/shots/05-wali-spp.png" alt="Tagihan dan Kuitansi SPP Wali Murid" /></div>
+      <div class="shot-cap">
+        <strong>4. Transparansi Tagihan &amp; Kuitansi SPP Bernomor Unik</strong>
+        <span>Status pembayaran tampil jelas per bulan. Begitu diverifikasi Admin TU, kuitansi digital resmi bernomor unik tersimpan permanen dan tidak pernah hilang.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-strip">
+    <strong>Surat Edaran &amp; Pesan Resmi 1-on-1:</strong> Di samping keempat modul di atas, wali murid juga menerima edaran resmi sekolah/kelas dengan pencatatan status terbaca otomatis serta saluran pesan terarah langsung ke wali kelas tanpa tercampur obrolan grup.
+  </div>
+
+  <div class="page-foot">
+    <span>NeoSchola · FLOC Creative · neoschola@floc.site</span>
+    <span>Halaman 4 dari 8</span>
+  </div>
+</section>
+
+<!-- ==================== HALAMAN 5: TUR VISUAL — GURU & ADMIN TU ==================== -->
+<section class="page" style="gap:4.8mm;">
+  <div class="page-head">
+    <div class="page-head-left">
+      <svg width="20" height="20" viewBox="0 0 128 128" fill="none">
+        <rect width="128" height="128" rx="30" fill="#141416"/>
+        <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+        <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+        <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+        <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+      </svg>
+      <span>NeoSchola — Tur Visual Aplikasi: Guru &amp; Admin TU</span>
+    </div>
+    <div class="page-head-right">neoschola.floc.site</div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">03B · Pratinjau Antarmuka Nyata — Peran Guru &amp; Staf Tata Usaha</div>
+    <div class="sec-title">Alur Kerja Cepat di Kelas dan Meja Administrasi Tata Usaha</div>
+    <p class="sec-desc">
+      Antarmuka desktop dan tablet dirancang agar guru dapat menyelesaikan presensi dalam hitungan detik di sela jam mengajar, sementara staf TU memperoleh rekap keuangan dan presensi siap lapor dalam format Excel (<code>.xlsx</code>).
+    </p>
+  </div>
+
+  <div class="shot-grid-2">
+    <div class="shot-card">
+      <div class="shot-frame web-frame"><img src="/shots/06-guru-dashboard.png" alt="Dashboard Guru" /></div>
+      <div class="shot-cap">
+        <strong>1. Dashboard Guru &amp; Wali Kelas</strong>
+        <span>Ringkasan cepat jadwal mengajar hari ini, status pengisian presensi per kelas, serta antrean pengajuan izin wali murid yang menunggu persetujuan.</span>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <div class="shot-frame web-frame"><img src="/shots/07-guru-presensi.png" alt="Presensi per Jam Guru" /></div>
+      <div class="shot-cap">
+        <strong>2. Presensi per Jam Pelajaran (1-Tap Semua Hadir)</strong>
+        <span>Cukup satu ketukan untuk menandai seluruh kelas hadir lalu ubah siswa yang berhalangan. Izin/sakit yang sudah disetujui otomatis terisi ke lembar presensi.</span>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <div class="shot-frame web-frame"><img src="/shots/08-guru-pengumuman.png" alt="Pengumuman Read Receipts" /></div>
+      <div class="shot-cap">
+        <strong>3. Edaran Sekolah/Kelas &amp; Status Terbaca (Read Receipts)</strong>
+        <span>Pantau langsung jumlah dan daftar wali murid yang sudah atau belum membuka edaran resmi, sehingga tindak lanjut lebih tepat sasaran.</span>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <div class="shot-frame web-frame"><img src="/shots/10-admin-spp-excel.png" alt="Verifikasi SPP dan Ekspor Excel Admin TU" /></div>
+      <div class="shot-cap">
+        <strong>4. Verifikasi SPP, Kuitansi Unik &amp; Ekspor Excel (<code>.xlsx</code>)</strong>
+        <span>Staf TU memverifikasi bukti transfer terpusat, menerbitkan kuitansi bernomor unik otomatis, dan mengunduh rekap bulanan siap kirim ke yayasan.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>Manajemen Nilai &amp; Cetak Rapor Digital (PDF)</h3>
+      <p>Guru menginput nilai per jenis penilaian (<code>UH</code>, <code>UTS</code>, <code>UAS</code>, <code>Tugas</code>) dan melakukan pratinjau langsung sebelum mencetak atau membagikan <strong>Rapor PDF</strong> yang rapi dan konsisten.</p>
+    </div>
+    <div class="card">
+      <h3>Impor Data Massal Excel (<code>.xlsx</code>) Tervalidasi</h3>
+      <p>Tidak perlu input siswa satu per satu. Sekolah cukup mengunggah daftar siswa dari template Excel bawaan, meninjau pratinjau validasi baris demi baris, lalu menyimpan secara massal.</p>
+    </div>
+  </div>
+
+  <div class="info-strip mint-strip">
+    <strong>Integritas Catatan Guru:</strong> Admin TU dapat memantau tren kehadiran seluruh kelas secara <em>real-time</em> dan mengekspor rekap bulanan ke <code>.xlsx</code> dalam mode hanya-baca, sehingga catatan presensi per jam yang diinput guru tetap autentik.
+  </div>
+
+  <div class="page-foot">
+    <span>NeoSchola · FLOC Creative · neoschola@floc.site</span>
+    <span>Halaman 5 dari 8</span>
+  </div>
+</section>
+
+<!-- ==================== HALAMAN 6: KEAMANAN & KEPATUHAN UU PDP ==================== -->
+<section class="page">
+  <div class="page-head">
+    <div class="page-head-left">
+      <svg width="20" height="20" viewBox="0 0 128 128" fill="none">
+        <rect width="128" height="128" rx="30" fill="#141416"/>
+        <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+        <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+        <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+        <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+      </svg>
+      <span>NeoSchola — Keamanan &amp; Kepatuhan UU PDP</span>
+    </div>
+    <div class="page-head-right">neoschola.floc.site</div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">04 · Keamanan Sistem &amp; Tata Kelola Data Siswa</div>
+    <div class="sec-title">Dirancang Selaras dengan Prinsip UU PDP No. 27 Tahun 2022</div>
+    <p class="sec-desc">
+      Data peserta didik, wali murid, dan keuangan sekolah adalah amanah sensitif. NeoSchola menerapkan standar pengamanan teknis modern sekaligus menyediakan naskah resmi <strong>Perjanjian Kerja Sama (MoU) &amp; Perjanjian Pemrosesan Data (DPA)</strong> sebelum data siswa asli dimasukkan.
+    </p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <span class="card-num">KEAMANAN 01</span>
+      <h3>Isolasi Multi-Tenant &amp; RBAC Ketat</h3>
+      <p>Setiap sekolah diisolasi secara logis pada basis data sehingga data antarlembaga tidak pernah tercampur. Kontrol akses berbasis peran (RBAC) memastikan wali murid hanya melihat data anak perwaliannya sendiri.</p>
+    </div>
+    <div class="card">
+      <span class="card-num">KEAMANAN 02</span>
+      <h3>Enkripsi Transmisi HTTPS/TLS Modern</h3>
+      <p>Seluruh lalu lintas data antara browser ponsel/komputer pengguna dan server NeoSchola dilindungi enkripsi saluran HTTPS/TLS untuk mencegah penyadapan di jaringan publik maupun Wi-Fi sekolah.</p>
+    </div>
+    <div class="card">
+      <span class="card-num">KEAMANAN 03</span>
+      <h3>Hashing PBKDF2 &amp; Sesi JWT HMAC-SHA256</h3>
+      <p>Kata sandi pengguna tidak pernah disimpan dalam bentuk teks biasa, melainkan di-hash menggunakan algoritma PBKDF2 berbasis salt. Token sesi diamankan dengan penandatanganan kriptografis JWT HMAC-SHA256.</p>
+    </div>
+    <div class="card">
+      <span class="card-num">KEAMANAN 04</span>
+      <h3>Salinan Cadangan (Backup) Rutin Terenkripsi</h3>
+      <p>Basis data dicadangkan secara berkala dalam format terenkripsi untuk melindungi arsip presensi, nilai, dan kuitansi SPP sekolah dari risiko kehilangan data akibat gangguan teknis.</p>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">Komitmen Hukum &amp; Hak Sekolah dalam MoU / DPA</div>
+    <div class="sec-title">Kepemilikan Data 100% Tetap Berada di Tangan Sekolah</div>
+    <table style="margin-top:6px;">
+      <thead>
+        <tr>
+          <th style="width:28%;">Aspek Tata Kelola</th>
+          <th style="width:72%;">Komitmen Resmi NeoSchola (Tertuang dalam Draf MoU &amp; DPA)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-strong">Kedudukan Hukum</td>
+          <td><strong>Sekolah / Yayasan</strong> adalah Pengendali Data Pribadi (<em>Data Controller</em>); <strong>FLOC Creative / NeoSchola</strong> bertindak sebagai Prosesor Data (<em>Data Processor</em>) semata-mata atas mandat operasional sekolah.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Larangan Komersialisasi</td>
+          <td>Dilarang keras menjual, membagikan, meminjamkan, atau memanfaatkan data siswa, wali murid, maupun staf kepada pihak ketiga, biro iklan, atau layanan telemarketing.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Notifikasi Insiden Data</td>
+          <td>Selaras Pasal 46 UU PDP No. 27 Tahun 2022, pemberitahuan tertulis disampaikan selambat-lambatnya <strong>3 × 24 jam</strong> sejak insiden keamanan terkonfirmasi, beserta langkah remediasi.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Hak Ekspor Mandiri</td>
+          <td>Sekolah berhak mengekspor rekap presensi, data operasional, dan laporan keuangan SPP ke format terbuka (<code>.xlsx</code> / CSV) kapan pun selama layanan aktif.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Penghapusan Permanen</td>
+          <td>Apabila masa pilot atau kerja sama berakhir dan sekolah memilih tidak melanjutkan, seluruh data pribadi sekolah dihapus permanen maksimal <strong>14 hari kerja</strong> setelah konfirmasi tertulis.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="info-strip">
+    <strong>Transparansi &amp; Batasan Jujur Produk:</strong> Seluruh akses NeoSchola saat ini berbasis <strong>Web &amp; PWA</strong> (buka langsung di browser tanpa perlu unduh di Play Store/App Store). Fasilitas tambahan seperti kuota notifikasi <strong>WhatsApp Business API resmi</strong> (berbasis pemakaian/top-up) dan <strong>custom domain sekolah</strong> (<code>.sch.id</code>) tersedia sebagai opsi terpisah di luar paket dasar.
+  </div>
+
+  <div class="page-foot">
+    <span>NeoSchola · FLOC Creative · neoschola@floc.site</span>
+    <span>Halaman 6 dari 8</span>
+  </div>
+</section>
+
+<!-- ==================== HALAMAN 7: RENCANA PILOT 4 MINGGU & FAQ ==================== -->
+<section class="page">
+  <div class="page-head">
+    <div class="page-head-left">
+      <svg width="20" height="20" viewBox="0 0 128 128" fill="none">
+        <rect width="128" height="128" rx="30" fill="#141416"/>
+        <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+        <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+        <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+        <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+      </svg>
+      <span>NeoSchola — Rencana Pilot 4 Minggu &amp; FAQ</span>
+    </div>
+    <div class="page-head-right">neoschola.floc.site</div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">05 · Program Uji Coba (Pilot) Terpandu</div>
+    <div class="sec-title">Implementasi Bertahap 4 Minggu Tanpa Mengganggu Jam Mengajar</div>
+    <div class="pilot-banner" style="margin-top:6px;">
+      <div>
+        <h3>Program Pilot Sekolah Perintis (1–3 Sekolah)</h3>
+        <p>Uji coba langsung pada 1–2 kelas percontohan selama 30 hari kalender. Mencakup penyesuaian logo &amp; identitas sekolah, bantuan impor Excel awal, pelatihan daring guru &amp; TU (30–45 menit), serta evaluasi mingguan 15 menit. <strong>Tanpa kewajiban lanjut &amp; tanpa perpanjangan otomatis.</strong></p>
+      </div>
+      <div class="pilot-price">
+        <strong>Rp 0</strong>
+        <span>30 Hari Penuh</span>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:15%;">Tahap</th>
+          <th style="width:24%;">Fokus Utama</th>
+          <th style="width:39%;">Aktivitas Kunci Bersama Tim NeoSchola</th>
+          <th style="width:22%;">Target Selesai</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-strong">Pra-Mulai<br/><span style="font-weight:500;color:#71717A;">Hari ke-0</span></td>
+          <td><strong>Persiapan &amp; Identitas</strong></td>
+          <td>Penyesuaian nama resmi, logo, dan kontak sekolah; pemilihan 1–2 kelas percontohan; penyiapan daftar siswa Excel (<code>.xlsx</code>) setelah MoU/DPA disepakati.</td>
+          <td>Portal siap pakai dengan identitas sekolah.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Minggu 1</td>
+          <td><strong>Impor Data &amp; Pelatihan</strong></td>
+          <td>Impor data siswa, akun guru, dan Admin TU via Excel tervalidasi; pelatihan daring 30–45 menit untuk Guru &amp; TU; uji login &amp; edaran perdana; Evaluasi 15 menit #1.</td>
+          <td>Akun aktif; Guru &amp; TU siap operasional.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Minggu 2</td>
+          <td><strong>Presensi, Izin &amp; Edaran</strong></td>
+          <td>Guru mulai presensi per jam (WIB); wali murid mengajukan izin/sakit lewat browser HP; sekolah memantau <em>Read Receipts</em> edaran resmi; Evaluasi 15 menit #2.</td>
+          <td>Izin &amp; edaran berpindah rapi dari grup WA.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Minggu 3</td>
+          <td><strong>SPP &amp; Rapor Digital</strong></td>
+          <td>Admin TU memverifikasi bukti SPP dan menerbitkan kuitansi bernomor unik; guru menginput nilai (<code>UH/UTS/UAS/Tugas</code>) &amp; uji pratinjau Rapor PDF; Evaluasi #3.</td>
+          <td>Kuitansi digital &amp; pratinjau rapor teruji.</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Minggu 4</td>
+          <td><strong>Rekap &amp; Keputusan</strong></td>
+          <td>Ekspor rekap presensi dan laporan SPP bulanan ke Excel (<code>.xlsx</code>); Evaluasi Penutup 15 menit #4; sekolah bebas memutuskan lanjut ke paket flat atau berhenti tanpa biaya.</td>
+          <td>Laporan bulanan utuh &amp; keputusan tercatat.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">Pertanyaan yang Sering Diajukan (FAQ)</div>
+    <div class="sec-title">Jawaban Singkat untuk Kepala Sekolah, Guru, dan Staf TU</div>
+    <div class="faq-list" style="margin-top:5px;">
+      <div class="faq-item">
+        <div class="faq-q">1. Apakah grup WhatsApp kelas/sekolah harus langsung dihapus saat mulai pilot?</div>
+        <div class="faq-a">Tidak harus. Selama masa pilot, grup WA tetap dapat dipakai untuk koordinasi ringan, sementara izin resmi, presensi, edaran penting, dan bukti SPP diarahkan ke NeoSchola agar tidak tenggelam dan mudah direkap.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">2. Apakah wali murid dan guru harus menginstal aplikasi di Play Store / App Store?</div>
+        <div class="faq-a">Tidak perlu. NeoSchola berbasis Web &amp; PWA sehingga langsung terbuka di browser HP, tablet, atau komputer tanpa membebani memori perangkat orang tua.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">3. Apakah TU harus menginput data siswa satu per satu secara manual?</div>
+        <div class="faq-a">Tidak. Cukup siapkan daftar siswa dalam format Excel (<code>.xlsx</code>) menggunakan template bawaan. Selama masa pilot, tim NeoSchola mendampingi proses impor awal hingga akun siap dipakai.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q">4. Apakah ada biaya tersembunyi atau tagihan otomatis setelah masa Pilot 1 Bulan selesai?</div>
+        <div class="faq-a">Tidak ada. Program Pilot Rp 0 berlaku tanpa perpanjangan otomatis (<em>no auto-renewal trap</em>). Jika sekolah memilih tidak melanjutkan, kerja sama berakhir tanpa denda atau penalti apa pun.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-foot">
+    <span>NeoSchola · FLOC Creative · neoschola@floc.site</span>
+    <span>Halaman 7 dari 8</span>
+  </div>
+</section>
+
+<!-- ==================== HALAMAN 8: INVESTASI, RAPBS & LANGKAH MULAI ==================== -->
+<section class="page" style="gap:4.6mm;">
+  <div class="page-head">
+    <div class="page-head-left">
+      <svg width="20" height="20" viewBox="0 0 128 128" fill="none">
+        <rect width="128" height="128" rx="30" fill="#141416"/>
+        <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+        <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+        <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+        <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+      </svg>
+      <span>NeoSchola — Skema Investasi &amp; Langkah Memulai</span>
+    </div>
+    <div class="page-head-right">neoschola.floc.site</div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">06 · Rincian Investasi Pasca-Pilot</div>
+    <div class="sec-title">Paket Tier Flat per Ukuran Sekolah — Stabil &amp; Pasti di RAPBS</div>
+    <table style="margin-top:5px;">
+      <thead>
+        <tr>
+          <th style="width:18%;">Paket</th>
+          <th style="width:17%;">Kapasitas</th>
+          <th style="width:33%;">Cakupan Layanan</th>
+          <th style="width:16%;">Tarif / Bulan</th>
+          <th style="width:16%;">Setara / Anak</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="row-highlight">
+          <td class="td-strong">Pilot Uji Coba</td>
+          <td>1–2 kelas</td>
+          <td>Akses penuh, impor Excel awal, pelatihan daring, evaluasi mingguan 15 menit (30 hari)</td>
+          <td class="td-strong">Gratis (Rp 0)</td>
+          <td class="td-save">Rp 0</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Starter</td>
+          <td>≤ 100 siswa</td>
+          <td>Seluruh modul inti (Web/PWA multi-tenant), akun guru &amp; TU tanpa batas, backup harian, dukungan WA</td>
+          <td class="td-strong">Rp 499.000</td>
+          <td>Mulai Rp 4.990</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Reguler</td>
+          <td>101 – 250 siswa</td>
+          <td>Seluruh fasilitas paket Starter untuk operasional sekolah skala menengah</td>
+          <td class="td-strong">Rp 999.000</td>
+          <td>Rp 3.996 – 9.891</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Growth</td>
+          <td>251 – 500 siswa</td>
+          <td>Seluruh fasilitas paket Starter + prioritas pendampingan operasional</td>
+          <td class="td-strong">Rp 1.499.000</td>
+          <td>Rp 2.998 – 5.972</td>
+        </tr>
+        <tr>
+          <td class="td-strong">Scale</td>
+          <td>501 – 1.000 siswa</td>
+          <td>Seluruh fasilitas paket Growth + alokasi kapasitas server lebih besar</td>
+          <td class="td-strong">Rp 2.499.000</td>
+          <td>Rp 2.499 – 4.988</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="font-size:8.6px;color:#52525B;margin-top:4px;line-height:1.45;">
+      <strong>Diskon &amp; Fleksibilitas:</strong> Pembayaran per semester (6 bulan) <strong>diskon 10%</strong> · Pembayaran tahunan (12 bulan) <strong>gratis 2 bulan</strong> (setara mulai <strong>Rp 2.083/anak/bulan</strong>) · Toleransi pertumbuhan siswa hingga <strong>±5%</strong> di atas batas paket tetap mengikuti paket berjalan hingga evaluasi semester berikutnya · Sekolah/Yayasan &gt; 1.000 siswa tersedia skema <strong>Custom Yayasan</strong> (&lt; Rp 2.499/anak/bulan).
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">Analisis Efisiensi Anggaran RAPBS</div>
+    <div class="sec-title">Perbandingan Paket Flat NeoSchola vs Tarif Per Anak di Pasaran (Rp 10.000/siswa)</div>
+    <table style="margin-top:5px;">
+      <thead>
+        <tr>
+          <th style="width:17%;">Ukuran Sekolah</th>
+          <th style="width:14%;">Paket</th>
+          <th style="width:18%;">Tarif Flat / Bln</th>
+          <th style="width:16%;">Setara / Anak</th>
+          <th style="width:18%;">Tarif Per Anak</th>
+          <th style="width:17%;">Penghematan / Bln</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="td-strong">100 siswa</td>
+          <td>Starter</td>
+          <td class="td-strong">Rp 499.000</td>
+          <td>Rp 4.990</td>
+          <td>Rp 1.000.000</td>
+          <td class="td-save">Hemat Rp 501rb (50%)</td>
+        </tr>
+        <tr>
+          <td class="td-strong">250 siswa</td>
+          <td>Reguler</td>
+          <td class="td-strong">Rp 999.000</td>
+          <td>Rp 3.996</td>
+          <td>Rp 2.500.000</td>
+          <td class="td-save">Hemat Rp 1,5jt+ (60%)</td>
+        </tr>
+        <tr>
+          <td class="td-strong">500 siswa</td>
+          <td>Growth</td>
+          <td class="td-strong">Rp 1.499.000</td>
+          <td>Rp 2.998</td>
+          <td>Rp 5.000.000</td>
+          <td class="td-save">Hemat Rp 3,5jt+ (70%)</td>
+        </tr>
+        <tr>
+          <td class="td-strong">1.000 siswa</td>
+          <td>Scale</td>
+          <td class="td-strong">Rp 2.499.000</td>
+          <td>Rp 2.499</td>
+          <td>Rp 10.000.000</td>
+          <td class="td-save">Hemat Rp 7,5jt+ (75%)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    <div class="sec-eyebrow">Langkah Selanjutnya</div>
+    <div class="sec-title">3 Langkah Sederhana Memulai Kemitraan</div>
+    <div class="steps" style="margin-top:5px;">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h4>Uji Portal Demo Mandiri</h4>
+        <p>Kunjungi <strong>neoschola.floc.site</strong> atau langsung ke <strong>app.neoschola.floc.site</strong> untuk mencoba akun demo Wali Murid, Guru, dan Admin TU kapan saja.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h4>Sesi Demo Daring 15 Menit</h4>
+        <p>Jadwalkan pertemuan singkat (Google Meet / Zoom) via WhatsApp atau email untuk mencocokkan alur NeoSchola dengan kebutuhan sekolah Bapak/Ibu.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h4>Aktivasi Pilot 1 Bulan (Rp 0)</h4>
+        <p>Sepakati draf MoU/DPA, serahkan daftar Excel 1–2 kelas percontohan, dan sistem langsung aktif dengan pendampingan penuh tim kami.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="cta-box">
+    <div>
+      <h4>Jadwalkan Demo 15 Menit atau Minta Draf MoU/DPA</h4>
+      <p>Tim kami siap mendampingi Kepala Sekolah, Waka Kurikulum, dan Staf TU dari tahap uji coba hingga operasional penuh.</p>
+    </div>
+    <div class="cta-contact">
+      <div><strong>WhatsApp:</strong> +62 857-9170-2218</div>
+      <div><strong>Email:</strong> neoschola@floc.site</div>
+      <div><strong>Web:</strong> neoschola.floc.site</div>
+    </div>
+  </div>
+
+  <div class="sig-row">
+    <div class="sig-box">
+      <strong>Hormat kami, Penyedia Layanan</strong>
+      Raditya Adyatma Ogya · FLOC Creative<br/>
+      Pengembang Portal Operasional Sekolah NeoSchola<br/>
+      Email: neoschola@floc.site · WA: +62 857-9170-2218
+    </div>
+    <div class="sig-box">
+      <strong>Dokumen Pendukung Tersedia</strong>
+      • Draf Perjanjian Kerja Sama (MoU) &amp; DPA UU PDP<br/>
+      • Paket Onboarding Pilot 4 Minggu &amp; Panduan 3 Peran<br/>
+      • Template Impor Data Siswa Excel (<code>.xlsx</code>)
+    </div>
+  </div>
+
+  <div class="page-foot">
+    <span>NeoSchola · FLOC Creative · neoschola@floc.site</span>
+    <span>Halaman 8 dari 8</span>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,6 +1,8 @@
 # Perjanjian Kerja Sama Uji Coba Layanan (MoU) dan Perjanjian Pemrosesan Data (DPA)
 ## Portal Tata Kelola Sekolah NeoSchola
 
+**Status Dokumen:** DRAF SIAP REVIEW & TANDA TANGAN MANUSIA
+
 Dokumen Perjanjian Kerja Sama ini (selanjutnya disebut "Perjanjian") dibuat pada hari ini, [HARI], tanggal [TANGGAL] [BULAN] 2026, oleh dan antara pihak-pihak di bawah ini:
 
 1. **Pihak Pertama (Sekolah / Pengendali Data)**:
@@ -12,7 +14,7 @@ Dokumen Perjanjian Kerja Sama ini (selanjutnya disebut "Perjanjian") dibuat pada
 2. **Pihak Kedua (Penyedia Layanan / Prosesor Data)**:
    - Pengembang / Penyedia: Raditya Adyatma Ogya / FLOC Creative - Pengembang Portal NeoSchola
    - WhatsApp Kontak: +62-857-9170-2218
-   - Email Resmi: floccreativeid@gmail.com
+   - Email Resmi: neoschola@floc.site
    - Bertindak selaku pemilik platform NeoSchola, selanjutnya disebut **"Pihak Kedua"**.
 
 Pihak Pertama dan Pihak Kedua secara bersama-sama disebut **"Para Pihak"**, dan masing-masing disebut **"Pihak"**. Para Pihak bersepakat mengikatkan diri dalam ketentuan berikut:
@@ -41,11 +43,14 @@ Pihak Pertama dan Pihak Kedua secara bersama-sama disebut **"Para Pihak"**, dan 
 3. Para Pihak mengadakan evaluasi berkala mingguan (15 menit) via daring atau pesan instan guna meninjau efektivitas penggunaan serta catatan perbaikan sistem.
 
 ### Pasal 4: Opsi Kelanjutan Pasca-Pilot
-1. Apabila Pihak Pertama memutuskan melanjutkan pemanfaatan platform untuk seluruh kelas setelah masa uji coba selesai, berlaku tarif kemitraan sekolah perintis:
-   - Tarif: **Rp 4.000 / siswa / bulan**.
-   - Jaminan tarif terkunci selama 1 (satu) tahun ajaran dari tarif umum Rp 6.000 / siswa / bulan.
-   - Batas minimum tagihan: Rp 400.000 / bulan untuk sekolah dengan jumlah siswa hingga 100 orang.
-   - Potongan harga sebesar 10% diberikan untuk skema pembayaran langsung per semester (6 bulan di muka).
+1. Apabila Pihak Pertama memutuskan melanjutkan pemanfaatan platform untuk seluruh kelas setelah masa uji coba selesai, berlaku skema **paket tier flat per ukuran sekolah** sesuai Proposal resmi NeoSchola:
+   - **Starter (≤ 100 siswa):** **Rp 499.000 / bulan**
+   - **Reguler (101 – 250 siswa):** **Rp 999.000 / bulan**
+   - **Growth (251 – 500 siswa):** **Rp 1.499.000 / bulan**
+   - **Scale (501 – 1.000 siswa):** **Rp 2.499.000 / bulan**
+   - **Custom Yayasan (> 1.000 siswa):** Skema khusus sesuai kesepakatan tertulis.
+   - **Diskon Pembayaran Berkala:** Pembayaran per semester (6 bulan) mendapat **diskon 10%**; pembayaran tahunan (12 bulan) mendapat **gratis 2 bulan** (bayar 10 bulan untuk 12 bulan layanan).
+   - **Toleransi Pertumbuhan:** Kenaikan jumlah siswa hingga ±5% di atas batas paket tetap mengikuti paket berjalan hingga periode evaluasi semester berikutnya.
 2. Apabila Pihak Pertama memilih tidak melanjutkan, kerja sama berakhir tanpa denda, penalti, maupun kewajiban finansial apa pun.
 
 ### Pasal 5: Persetujuan Studi Kasus (Opsional)

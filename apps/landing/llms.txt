@@ -22,10 +22,10 @@ Dikembangkan dan dikelola oleh FLOC Creative (Raditya Adyatma Ogya) di Indonesia
 - **Fitur Inti**: Presensi per jam pelajaran (WIB) dengan 1-tap Semua Hadir dan roll-up otomatis ke TU, pengajuan izin digital berlampiran, input nilai UH/UTS/UAS & cetak Rapor Digital PDF, impor/ekspor data Excel (.xlsx), pengumuman sekolah dengan konfirmasi baca resmi, komunikasi guru-wali sesuai batas jam dinas, serta verifikasi SPP dan penerbitan kuitansi bernomor seri unik + ekspor Buku Kas (.xlsx).
 - **Skema Tarif Flat per Sekolah (Bulanan Reguler)**:
   - Pilot Uji Coba 1 Bulan (1-2 kelas, khusus 1-3 sekolah perintis): Rp 0 (tanpa perpanjangan otomatis).
-  - Starter (<= 100 siswa): Rp 500.000/bulan.
-  - Reguler (101 - 250 siswa): Rp 1.000.000/bulan.
-  - Growth (251 - 500 siswa): Rp 1.500.000/bulan.
-  - Scale (501 - 1.000 siswa): Rp 2.500.000/bulan.
-  - Custom Yayasan (> 1.000 siswa): setara < Rp 2.500/anak/bulan.
+  - Starter (<= 100 siswa): Rp 499.000/bulan.
+  - Reguler (101 - 250 siswa): Rp 999.000/bulan.
+  - Growth (251 - 500 siswa): Rp 1.499.000/bulan.
+  - Scale (501 - 1.000 siswa): Rp 2.499.000/bulan.
+  - Custom Yayasan (> 1.000 siswa): setara < Rp 2.499/anak/bulan.
   - Diskon periode: Semester (6 bulan) hemat 10%, Tahunan (12 bulan) gratis 2 bulan (efektif mulai Rp 2.083/anak/bulan pada skala 1.000 siswa).
-- **Kontak Resmi**: WhatsApp +62-857-9170-2218 | Email floccreativeid@gmail.com | Web https://neoschola.floc.site
+- **Kontak Resmi**: WhatsApp +62-857-9170-2218 | Email neoschola@floc.site | Web https://neoschola.floc.site

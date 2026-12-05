@@ -1,7 +1,7 @@
 window.NEOSCHOLA_CONFIG = {
   demoUrl: "https://app.neoschola.floc.site",
   whatsappNumber: "6285791702218",
-  contactEmail: "floccreativeid@gmail.com"
+  contactEmail: "neoschola@floc.site"
 };
 
 var DEMO_CHILDREN = {
@@ -1263,38 +1263,38 @@ function initPricingAndCalculator() {
     starter: {
       name: "Starter",
       planLabel: "Starter (<= 100 siswa)",
-      monthlyBase: 500000,
+      monthlyBase: 499000,
       minStudents: 100,
       maxStudents: 100,
       singlePoint: true,
-      monthlyRateText: "Mulai Rp 5.000/anak/bln (di 100 siswa)"
+      monthlyRateText: "Mulai Rp 4.990/anak/bln (di 100 siswa)"
     },
     reguler: {
       name: "Reguler",
       planLabel: "Reguler (101 - 250 siswa)",
-      monthlyBase: 1000000,
+      monthlyBase: 999000,
       minStudents: 101,
       maxStudents: 250,
       singlePoint: false,
-      monthlyRateText: "Rp 4.000 - Rp 9.900/anak/bln (Rp 4.000 di 250 siswa)"
+      monthlyRateText: "Rp 3.996 - Rp 9.891/anak/bln (Rp 3.996 di 250 siswa)"
     },
     growth: {
       name: "Growth",
       planLabel: "Growth (251 - 500 siswa)",
-      monthlyBase: 1500000,
+      monthlyBase: 1499000,
       minStudents: 251,
       maxStudents: 500,
       singlePoint: false,
-      monthlyRateText: "Rp 3.000 - Rp 6.000/anak/bln (Rp 3.000 di 500 siswa)"
+      monthlyRateText: "Rp 2.998 - Rp 5.972/anak/bln (Rp 2.998 di 500 siswa)"
     },
     scale: {
       name: "Scale",
       planLabel: "Scale (501 - 1.000 siswa)",
-      monthlyBase: 2500000,
+      monthlyBase: 2499000,
       minStudents: 501,
       maxStudents: 1000,
       singlePoint: false,
-      monthlyRateText: "Rp 2.500 - Rp 5.000/anak/bln (Rp 2.500 di 1.000 siswa)"
+      monthlyRateText: "Rp 2.499 - Rp 4.988/anak/bln (Rp 2.499 di 1.000 siswa)"
     }
   };
 
@@ -1418,7 +1418,7 @@ function initPricingAndCalculator() {
   var ctaEl = document.getElementById("savings-cta");
 
   var studentOdo = ui && studentOdoEl ? ui.createOdometer(studentOdoEl, "250") : null;
-  var savingsOdo = ui && savingsOdoEl ? ui.createOdometer(savingsOdoEl, "Rp 1.500.000") : null;
+  var savingsOdo = ui && savingsOdoEl ? ui.createOdometer(savingsOdoEl, "Rp 1.501.000") : null;
 
   function resolveTierKey(students) {
     if (students <= 100) return "starter";
@@ -1511,7 +1511,7 @@ function initPricingAndCalculator() {
           "Dibanding rata-rata tarif pasaran Rp 10.000/siswa/bln (" + formatRupiah(marketMonthly) + "/bln). Efisiensi anggaran tahunan " + formatRupiah(savingsMonthly * 12) + "/tahun.";
       } else {
         detailEl.textContent =
-          "Tarif flat Rp 500.000/bln mencakup hingga 100 siswa tanpa kenaikan biaya saat sekolah bertumbuh.";
+          "Tarif flat Rp 499.000/bln mencakup hingga 100 siswa tanpa kenaikan biaya saat sekolah bertumbuh.";
       }
     }
     if (ctaEl) {
@@ -1909,7 +1909,7 @@ function initDemoLinks() {
 
   var linkContactEmail = document.getElementById("link-contact-email");
   if (linkContactEmail) {
-    var contactEmail = cfg.contactEmail || "floccreativeid@gmail.com";
+    var contactEmail = cfg.contactEmail || "neoschola@floc.site";
     linkContactEmail.setAttribute("href", "mailto:" + contactEmail);
     linkContactEmail.textContent = contactEmail;
   }

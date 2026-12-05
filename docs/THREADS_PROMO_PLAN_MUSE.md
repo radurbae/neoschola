@@ -11,10 +11,10 @@ Dokumen ini adalah panduan operasional siap eksekusi bagi **Muse** untuk menjala
 - **URL Demo App**: `https://app.neoschola.floc.site`
 - **Kontak Eskalasi / Demo**:
   - WhatsApp: `+62 857-9170-2218` (`https://wa.me/6285791702218`)
-  - Email: `floccreativeid@gmail.com`
+  - Email: `neoschola@floc.site`
 - **Penawaran Resmi** (mengacu `docs/PROPOSAL_SEKOLAH.md`):
   - **Program Pilot 1 Bulan**: **Gratis (`Rp 0`)** khusus 1-3 sekolah perintis (Founding School), sudah termasuk bantuan input data awal 1-2 kelas percontohan, pendampingan guru/TU, dan evaluasi mingguan 15 menit. Tanpa kewajiban kontrak panjang.
-  - **Skema Pasca-Pilot** (tarif perintis dikunci 1 tahun dari tarif normal Rp 6.000/siswa/bulan): mulai **Rp 4.000/siswa/bulan** (minimum **Rp 400.000/bulan** untuk `<= 100` siswa; diskon 10% untuk pembayaran per semester / 6 bulan).
+  - **Skema Pasca-Pilot** (paket tier flat per ukuran sekolah, pasti di anggaran RAPBS): **Starter** (`<= 100` siswa) **Rp 499.000/bln**, **Reguler** (`101–250` siswa) **Rp 999.000/bln**, **Growth** (`251–500` siswa) **Rp 1.499.000/bln**, **Scale** (`501–1.000` siswa) **Rp 2.499.000/bln** (diskon 10% bayar 6 bulan / gratis 2 bulan untuk pembayaran tahunan).
 - **Akun Demo Publik** (studi kasus sintetis `SDN Nusantara Harapan`, kata sandi semua akun: `neoschola123`):
   - Wali Murid (2 anak): `wali.budi@neoschola.demo`
   - Wali Kelas 4A: `guru.ani@neoschola.demo`
@@ -342,7 +342,7 @@ Untuk 1-3 sekolah perintis pertama, kami buat transparan:
 - Pilot 1 bulan penuh: GRATIS (Rp 0)
 - Input data awal 1-2 kelas & pelatihan guru/TU: sudah termasuk
 - Tanpa kewajiban kontrak panjang
-- Jika lanjut pasca-pilot: mulai Rp 4.000/siswa/bulan (min. Rp 400.000/bln)
+- Jika lanjut pasca-pilot: paket flat per ukuran sekolah — Starter (<=100 siswa) Rp 499rb/bln, Reguler (101–250) Rp 999rb/bln, Growth (251–500) Rp 1,499jt/bln, Scale (501–1.000) Rp 2,499jt/bln (diskon 10% per 6 bulan / gratis 2 bln tahunan)
 ```
 
 **Self-Reply (+2 menit)**:
@@ -439,7 +439,7 @@ Bisa langsung dicoba tanpa registrasi lewat browser HP atau laptop di https://ne
 
 **Template `INTENT_HARGA`**:
 ```text
-Program Pilot 1 bulan pertama Rp 0 (gratis, tanpa kontrak panjang) untuk 1-3 sekolah perintis, sudah termasuk bantuan input data awal. Jika sekolah cocok dan lanjut setelah pilot, tarif khusus sekolah perintis mulai Rp 4.000/siswa/bulan (min. Rp 400.000/bln untuk <= 100 siswa, diskon 10% bayar per semester). Info detail ada di https://neoschola.floc.site ya.
+Program Pilot 1 bulan pertama Rp 0 (gratis, tanpa kontrak panjang) untuk 1-3 sekolah perintis, sudah termasuk bantuan input data awal. Jika sekolah cocok dan lanjut setelah pilot, tarifnya pakai paket flat per ukuran sekolah: Starter (<=100 siswa) Rp 499rb/bln, Reguler (101–250) Rp 999rb/bln, Growth (251–500) Rp 1,499jt/bln, dan Scale (501–1.000) Rp 2,499jt/bln (diskon 10% bayar 6 bulan / gratis 2 bulan tahunan). Info detail ada di https://neoschola.floc.site ya.
 ```
 
 **Template `INTENT_PRIVASI_INSTAL`**:
