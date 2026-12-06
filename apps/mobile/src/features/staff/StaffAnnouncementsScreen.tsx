@@ -1082,7 +1082,7 @@ const styles = StyleSheet.create({
     color: bento.pastelMutedText,
   },
   filterSection: {
-    width: "100%",
+    alignSelf: "stretch",
   },
   filterScrollView: {
     flexGrow: 0,

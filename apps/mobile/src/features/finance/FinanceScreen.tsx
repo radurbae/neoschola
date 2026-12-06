@@ -1576,7 +1576,7 @@ const styles = StyleSheet.create({
     gap: layout.bentoGap,
   },
   filterSection: {
-    width: "100%",
+    alignSelf: "stretch",
   },
   filterScrollView: {
     flexGrow: 0,

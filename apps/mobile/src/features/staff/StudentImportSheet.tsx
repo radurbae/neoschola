@@ -2,13 +2,16 @@ import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type {
+  GenericImportResponse,
+  ImportAccountCredential,
+  ImportEntityType,
   ImportStudentsResponse,
-  StudentImportCredential,
 } from "@neoschola/shared";
 import {
   Sheet,
   Button,
   Badge,
+  Chip,
   Alert,
   Separator,
   SpringPressable,
@@ -44,24 +47,127 @@ function escapeCsvCell(value: string): string {
   return `"${safe}"`;
 }
 
-function buildCredentialsCsv(items: StudentImportCredential[]): string {
+interface NormalizedImportResult {
+  dry_run: boolean;
+  total_rows: number;
+  valid_count: number;
+  imported_count: number;
+  error_count: number;
+  preview: Array<{
+    row: number;
+    primary: string;
+    secondary: string;
+    badgeLabel: string;
+    badgeVariant: "info" | "success";
+  }>;
+  errors: Array<{ row: number; field?: string; message: string }>;
+  created_accounts: ImportAccountCredential[];
+}
+
+const ENTITY_META: Record<
+  ImportEntityType,
+  { label: string; unit: string; guide: string; roleLabel: string }
+> = {
+  students: {
+    label: "Siswa",
+    unit: "siswa",
+    guide:
+      "Gunakan template resmi agar kolom NIS, NISN, nama siswa, rombel, dan data wali murid terbaca otomatis. Ukuran maksimal 5 MB.",
+    roleLabel: "Wali Murid",
+  },
+  teachers: {
+    label: "Guru",
+    unit: "guru",
+    guide:
+      "Impor data guru beserta email login dan penugasan wali kelas (opsional). Password sementara dibuat otomatis untuk setiap akun guru baru.",
+    roleLabel: "Guru",
+  },
+  guardians: {
+    label: "Orang Tua",
+    unit: "tautan wali",
+    guide:
+      "Tautkan akun orang tua/wali ke siswa aktif berdasarkan NIS. Jika email wali belum terdaftar, akun baru dibuat otomatis.",
+    roleLabel: "Wali Murid",
+  },
+  schedules: {
+    label: "Jadwal",
+    unit: "jadwal",
+    guide:
+      "Impor jadwal pelajaran per kelas, hari (SENIN-SABTU), jam WIB (HH:MM), mata pelajaran, dan email/nama guru pengampu.",
+    roleLabel: "Jadwal",
+  },
+};
+
+function normalizeImportResult(
+  entity: ImportEntityType,
+  res: ImportStudentsResponse | GenericImportResponse
+): NormalizedImportResult {
+  if ("created_guardians" in res) {
+    return {
+      dry_run: res.dry_run,
+      total_rows: res.total_rows,
+      valid_count: res.valid_count,
+      imported_count: res.imported_count,
+      error_count: res.error_count,
+      preview: res.preview.map((r) => ({
+        row: r.row,
+        primary: `${r.full_name} (${r.class_name})`,
+        secondary: `NIS ${r.nis} · Wali: ${r.guardian_name} (${r.guardian_email})`,
+        badgeLabel: r.guardian_action === "CREATE" ? "Wali Baru" : "Wali Terdaftar",
+        badgeVariant: r.guardian_action === "CREATE" ? "info" : "success",
+      })),
+      errors: res.errors,
+      created_accounts: res.created_guardians.map((g) => ({
+        name: g.guardian_name,
+        email: g.guardian_email,
+        phone: g.guardian_phone,
+        temporary_password: g.temporary_password,
+        context: `Siswa: ${g.student_names.join(", ")}`,
+      })),
+    };
+  }
+  const badgeForCreate =
+    entity === "teachers"
+      ? "Guru Baru"
+      : entity === "schedules"
+      ? "Jadwal Baru"
+      : "Wali Baru";
+  return {
+    dry_run: res.dry_run,
+    total_rows: res.total_rows,
+    valid_count: res.valid_count,
+    imported_count: res.imported_count,
+    error_count: res.error_count,
+    preview: res.preview.map((r) => ({
+      row: r.row,
+      primary: r.primary,
+      secondary: r.secondary,
+      badgeLabel: r.action === "CREATE" ? badgeForCreate : "Wali Terdaftar",
+      badgeVariant: r.action === "CREATE" ? "info" : "success",
+    })),
+    errors: res.errors,
+    created_accounts: res.created_accounts,
+  };
+}
+
+function buildCredentialsCsv(items: ImportAccountCredential[]): string {
   const header = [
-    "Nama Wali",
+    "Nama",
     "Email",
     "No. HP",
     "Password Sementara",
-    "Nama Siswa",
+    "Keterangan",
   ]
     .map(escapeCsvCell)
     .join(",");
 
   const rows = items.map((item) =>
     [
-      item.guardian_name,
-      item.guardian_email,
-      item.guardian_phone || "-",
+      item.name,
+      item.email,
+      item.phone || "-",
       item.temporary_password,
-      item.student_names.join("; "),
+      item.context || "-",
     ]
       .map(escapeCsvCell)
       .join(",")
@@ -80,12 +186,13 @@ export function StudentImportSheet({
   onClose,
   onImported,
 }: StudentImportSheetProps) {
+  const [entity, setEntity] = useState<ImportEntityType>("students");
   const [step, setStep] = useState<ImportStep>("FILE");
   const [pickedFile, setPickedFile] = useState<PickedXlsxFile | null>(null);
   const [previewResult, setPreviewResult] =
-    useState<ImportStudentsResponse | null>(null);
+    useState<NormalizedImportResult | null>(null);
   const [commitResult, setCommitResult] =
-    useState<ImportStudentsResponse | null>(null);
+    useState<NormalizedImportResult | null>(null);
 
   const [downloadingTemplate, setDownloadingTemplate] = useState(false);
   const [pickingFile, setPickingFile] = useState(false);
@@ -119,7 +226,7 @@ export function StudentImportSheet({
     setInfoText(null);
     setDownloadingTemplate(true);
     try {
-      const { bytes, filename } = await api.downloadStudentImportTemplate();
+      const { bytes, filename } = await api.downloadImportTemplate(entity);
       const downloadRes = downloadBinaryFile(bytes, filename);
       if (!downloadRes.ok) {
         setErrorText(
@@ -167,11 +274,11 @@ export function StudentImportSheet({
     setInfoText(null);
     setCheckingData(true);
     try {
-      const res = await api.importStudentsXlsx({
+      const res = await api.importDataXlsx(entity, {
         file_base64: pickedFile.base64,
         dry_run: true,
       });
-      setPreviewResult(res);
+      setPreviewResult(normalizeImportResult(entity, res));
       setStep("PREVIEW");
     } catch (err: any) {
       setErrorText(
@@ -189,21 +296,25 @@ export function StudentImportSheet({
     setInfoText(null);
     setImportingData(true);
     try {
-      const res = await api.importStudentsXlsx({
+      const res = await api.importDataXlsx(entity, {
         file_base64: pickedFile.base64,
         dry_run: false,
       });
-      setCommitResult(res);
+      setCommitResult(normalizeImportResult(entity, res));
       setStep("DONE");
       onImported?.();
     } catch (err: any) {
-      const maybeData = err?.data as ImportStudentsResponse | undefined;
+      const maybeData = err?.data as
+        | ImportStudentsResponse
+        | GenericImportResponse
+        | undefined;
       if (maybeData && Array.isArray(maybeData.errors)) {
-        setPreviewResult(maybeData);
+        setPreviewResult(normalizeImportResult(entity, maybeData));
         setStep("PREVIEW");
       }
       setErrorText(
-        err?.message || "Gagal mengimpor data siswa. Silakan periksa data kembali."
+        err?.message ||
+          `Gagal mengimpor data ${ENTITY_META[entity].label.toLowerCase()}. Silakan periksa data kembali.`
       );
     } finally {
       setImportingData(false);
@@ -211,13 +322,13 @@ export function StudentImportSheet({
   };
 
   const handleDownloadCredentialsCsv = () => {
-    if (!commitResult || commitResult.created_guardians.length === 0) return;
+    if (!commitResult || commitResult.created_accounts.length === 0) return;
     setErrorText(null);
     try {
-      const csv = buildCredentialsCsv(commitResult.created_guardians);
+      const csv = buildCredentialsCsv(commitResult.created_accounts);
       const downloadRes = downloadUtf8Csv(
         csv,
-        "kredensial-wali-baru-neoschola.csv"
+        `kredensial-${entity}-baru-neoschola.csv`
       );
       if (!downloadRes.ok) {
         setErrorText(
@@ -225,25 +336,25 @@ export function StudentImportSheet({
         );
         return;
       }
-      setInfoText("File kredensial wali (.csv) berhasil diunduh.");
+      setInfoText("File kredensial akun (.csv) berhasil diunduh.");
     } catch (err: any) {
       setErrorText(err?.message || "Gagal mengunduh file kredensial CSV.");
     }
   };
 
   const handleDownloadCredentialsXlsx = async () => {
-    if (!commitResult || commitResult.created_guardians.length === 0) return;
+    if (!commitResult || commitResult.created_accounts.length === 0) return;
     setErrorText(null);
     try {
       const { bytes, filename } = await api.downloadCredentialsExportXlsx({
-        title: "Kredensial Wali Baru",
-        credentials: commitResult.created_guardians.map((g) => ({
-          role: "Wali Murid",
-          name: g.guardian_name,
-          email: g.guardian_email,
-          phone: g.guardian_phone,
+        title: `Kredensial ${ENTITY_META[entity].roleLabel} Baru`,
+        credentials: commitResult.created_accounts.map((g) => ({
+          role: ENTITY_META[entity].roleLabel,
+          name: g.name,
+          email: g.email,
+          phone: g.phone,
           temporary_password: g.temporary_password,
-          context: `Siswa: ${g.student_names.join(", ")}`,
+          context: g.context || "-",
         })),
       });
       const downloadRes = downloadBinaryFile(bytes, filename);
@@ -267,14 +378,33 @@ export function StudentImportSheet({
   );
   const previewRows = previewResult?.preview.slice(0, 10) || [];
 
+  const meta = ENTITY_META[entity];
+
   return (
     <Sheet
       visible={visible}
       onClose={handleClose}
-      title="Impor Master Siswa (.xlsx)"
+      title="Impor & Migrasi Data (.xlsx)"
       variant="floating"
     >
       <View style={styles.container}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
+          {(["students", "teachers", "guardians", "schedules"] as ImportEntityType[]).map(
+            (item) => (
+              <Chip
+                key={item}
+                label={ENTITY_META[item].label}
+                selected={entity === item}
+                onPress={() => {
+                  if (downloadingTemplate || checkingData || importingData) return;
+                  setEntity(item);
+                  resetWorkflow();
+                }}
+              />
+            )
+          )}
+        </View>
+
         {/* Indikator 3 Langkah */}
         <View style={styles.stepperRow}>
           {[
@@ -320,8 +450,8 @@ export function StudentImportSheet({
           <View style={styles.stepSection}>
             <Alert
               variant="info"
-              title="Panduan Singkat"
-              description="Gunakan template resmi agar kolom NIS, NISN, nama siswa, rombel, dan data wali murid terbaca otomatis. Ukuran maksimal 5 MB."
+              title={`Panduan Impor ${meta.label}`}
+              description={meta.guide}
             />
 
             <View style={styles.actionStack}>
@@ -485,27 +615,20 @@ export function StudentImportSheet({
                   )}
                 </View>
                 {previewRows.map((row, idx) => (
-                  <React.Fragment key={`${row.row}-${row.nis}`}>
+                  <React.Fragment key={`${row.row}-${row.primary}`}>
                     {idx > 0 && <Separator />}
                     <View style={styles.previewRow}>
                       <View style={styles.previewRowTextCol}>
                         <Text style={styles.previewStudentName} numberOfLines={1}>
-                          {row.full_name} ({row.class_name})
+                          {row.primary}
                         </Text>
                         <Text style={styles.previewMeta} numberOfLines={1}>
-                          NIS {row.nis} · Wali: {row.guardian_name} (
-                          {row.guardian_email})
+                          {row.secondary}
                         </Text>
                       </View>
                       <Badge
-                        label={
-                          row.guardian_action === "CREATE"
-                            ? "Wali Baru"
-                            : "Wali Terdaftar"
-                        }
-                        variant={
-                          row.guardian_action === "CREATE" ? "info" : "success"
-                        }
+                        label={row.badgeLabel}
+                        variant={row.badgeVariant}
                       />
                     </View>
                   </React.Fragment>
@@ -528,7 +651,7 @@ export function StudentImportSheet({
                 title={
                   importingData
                     ? "Mengimpor..."
-                    : `Impor ${previewResult.valid_count} Siswa`
+                    : `Impor ${previewResult.valid_count} ${meta.label}`
                 }
                 variant="default"
                 loading={importingData}
@@ -551,20 +674,20 @@ export function StudentImportSheet({
                 />
               </View>
               <View style={styles.successTextCol}>
-                <Text style={styles.successTitle}>Impor Siswa Berhasil</Text>
+                <Text style={styles.successTitle}>Impor {meta.label} Berhasil</Text>
                 <Text style={styles.successSub}>
-                  {commitResult.imported_count} siswa berhasil ditambahkan ke
+                  {commitResult.imported_count} {meta.unit} berhasil ditambahkan ke
                   database sekolah.
                 </Text>
               </View>
             </View>
 
-            {commitResult.created_guardians.length > 0 ? (
+            {commitResult.created_accounts.length > 0 ? (
               <View style={styles.credentialsSection}>
                 <Alert
                   variant="warning"
-                  title="Simpan Password Sementara Wali"
-                  description={`Terbuat ${commitResult.created_guardians.length} akun wali baru. Unduh file CSV sekarang karena password sementara tidak ditampilkan ulang setelah sheet ditutup.`}
+                  title={`Simpan Password Sementara ${meta.roleLabel}`}
+                  description={`Terbuat ${commitResult.created_accounts.length} akun baru. Unduh file kredensial sekarang karena password sementara tidak ditampilkan ulang setelah sheet ditutup.`}
                 />
 
                 <Button
@@ -594,22 +717,24 @@ export function StudentImportSheet({
                 />
 
                 <View style={styles.previewCard}>
-                  {commitResult.created_guardians.map((cred, idx) => (
-                    <React.Fragment key={`${cred.guardian_email}-${idx}`}>
+                  {commitResult.created_accounts.map((cred, idx) => (
+                    <React.Fragment key={`${cred.email}-${idx}`}>
                       {idx > 0 && <Separator />}
                       <View style={styles.credRow}>
                         <Text style={styles.credName} numberOfLines={1}>
-                          {cred.guardian_name}
+                          {cred.name}
                         </Text>
                         <Text style={styles.credMeta}>
-                          Email: {cred.guardian_email}
+                          Email: {cred.email}
                         </Text>
                         <Text style={styles.credPassword}>
                           Password: {cred.temporary_password}
                         </Text>
-                        <Text style={styles.credStudents} numberOfLines={2}>
-                          Siswa: {cred.student_names.join(", ")}
-                        </Text>
+                        {Boolean(cred.context) && (
+                          <Text style={styles.credStudents} numberOfLines={2}>
+                            {cred.context}
+                          </Text>
+                        )}
                       </View>
                     </React.Fragment>
                   ))}
@@ -618,7 +743,11 @@ export function StudentImportSheet({
             ) : (
               <Alert
                 variant="info"
-                description="Semua siswa terhubung ke akun wali murid yang sudah terdaftar sebelumnya."
+                description={
+                  entity === "schedules"
+                    ? "Seluruh jadwal pelajaran telah ditambahkan ke sistem."
+                    : "Seluruh data terhubung ke akun yang sudah terdaftar sebelumnya."
+                }
               />
             )}
 

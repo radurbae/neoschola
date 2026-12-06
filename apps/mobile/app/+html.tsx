@@ -15,11 +15,11 @@ export default function Root({ children }: PropsWithChildren) {
           name="description"
           content="Portal sekolah terpadu untuk wali murid, guru, dan tata usaha: presensi, izin, pengumuman, pesan, dan SPP."
         />
-        <meta name="theme-color" content="#141416" />
+        <meta name="theme-color" content="#FAFAFA" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta
           name="apple-mobile-web-app-status-bar-style"
-          content="black-translucent"
+          content="default"
         />
         <meta name="apple-mobile-web-app-title" content="NeoSchola" />
         <link rel="manifest" href="/manifest.json" />

@@ -19,6 +19,7 @@ import { createAuditRoutes } from "./routes/audit";
 import {
   createClassRoutes,
   createCredentialExportRoutes,
+  createGuardianRoutes,
   createTeacherRoutes,
 } from "./routes/master";
 import { createRateLimiter } from "./middleware/rateLimit";
@@ -129,6 +130,7 @@ export function createApp(db: Database, options: CreateAppOptions = {}) {
   app.route("/api/audit-logs", createAuditRoutes(db));
   app.route("/api/classes", createClassRoutes(db));
   app.route("/api/teachers", createTeacherRoutes(db));
+  app.route("/api/guardians", createGuardianRoutes(db));
   app.route("/api/credentials", createCredentialExportRoutes(db, { now: options.now }));
 
   return app;

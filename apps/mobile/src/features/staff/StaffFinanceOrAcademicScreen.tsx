@@ -2721,7 +2721,7 @@ const styles = StyleSheet.create({
     minHeight: 152,
   },
   filterSection: {
-    width: "100%",
+    alignSelf: "stretch",
   },
   filterScrollView: {
     flexGrow: 0,

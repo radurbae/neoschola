@@ -137,7 +137,7 @@ function evaluateSessionWindow(
 
 function authorizeScheduleSession(
   db: Database,
-  user: { id: string; role: Role },
+  user: { id: string; role: Role; name?: string },
   scheduleId: string
 ):
   | { ok: true; schedule: ScheduleRow }
@@ -160,7 +160,13 @@ function authorizeScheduleSession(
     };
   }
 
-  if (user.role === Role.TEACHER && row.teacher_id !== user.id) {
+  const matchesTeacherName =
+    !row.teacher_id &&
+    Boolean(row.teacher_name) &&
+    Boolean(user.name) &&
+    row.teacher_name!.trim().toLowerCase() === user.name!.trim().toLowerCase();
+
+  if (user.role === Role.TEACHER && row.teacher_id !== user.id && !matchesTeacherName) {
     return {
       ok: false,
       status: 403,

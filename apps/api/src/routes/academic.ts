@@ -5,13 +5,21 @@ import {
   CreateAssignmentRequestSchema,
   CreateGradeNoteRequestSchema,
   CreateScheduleRequestSchema,
+  ImportStudentsRequestSchema,
   NotificationType,
   Role,
   UpdateScheduleRequestSchema,
+  type GenericImportPreviewRow,
+  type GenericImportResponse,
 } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole, assertStudentAccess } from "../middleware/auth";
 import { createNotifications, type CreateNotificationParams } from "../lib/notify";
+import {
+  buildScheduleImportTemplateBuffer,
+  parseScheduleImportXlsx,
+  XLSX_CONTENT_TYPE,
+} from "../lib/excel";
 
 export function createAcademicRoutes(db: Database): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
@@ -41,7 +49,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
                     s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
              FROM schedules s
              JOIN classes c ON s.class_id = c.id
-             WHERE s.teacher_id = ?
+             WHERE (s.teacher_id = ? OR (s.teacher_id IS NULL AND LOWER(TRIM(s.teacher_name)) = LOWER(TRIM(?))))
                AND s.class_id = ?
                AND COALESCE(c.is_active, 1) = 1
              ${orderByClause}`
@@ -49,13 +57,13 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
                     s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
              FROM schedules s
              JOIN classes c ON s.class_id = c.id
-             WHERE s.teacher_id = ?
+             WHERE (s.teacher_id = ? OR (s.teacher_id IS NULL AND LOWER(TRIM(s.teacher_name)) = LOWER(TRIM(?))))
                AND COALESCE(c.is_active, 1) = 1
              ${orderByClause}`;
 
         const schedules = classIdQuery
-          ? db.query(sql).all(user.id, classIdQuery)
-          : db.query(sql).all(user.id);
+          ? db.query(sql).all(user.id, user.name, classIdQuery)
+          : db.query(sql).all(user.id, user.name);
 
         return c.json({ schedules });
       }
@@ -936,6 +944,236 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     requireAuth(db),
     requireRole(Role.TEACHER, Role.ADMIN),
     postGradeHandler
+  );
+
+  const getScheduleImportTemplateHandler = async (c: any) => {
+    const buffer = await buildScheduleImportTemplateBuffer();
+    return c.body(buffer, 200, {
+      "Content-Type": XLSX_CONTENT_TYPE,
+      "Content-Disposition": 'attachment; filename="template-impor-jadwal-neoschola.xlsx"',
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+  };
+
+  const postScheduleImportHandler = async (c: any) => {
+    const rawBody = await c.req.json().catch(() => null);
+    const parsedBody = ImportStudentsRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "File Excel wajib diunggah." } },
+        400
+      );
+    }
+
+    let bytes: Uint8Array;
+    try {
+      const cleaned = parsedBody.data.file_base64
+        .replace(/^data:[^;]+;base64,/, "")
+        .trim();
+      const buf = Buffer.from(cleaned, "base64");
+      if (buf.length === 0 || buf.length > 5 * 1024 * 1024) {
+        throw new Error("invalid");
+      }
+      bytes = new Uint8Array(buf);
+    } catch {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak valid atau melebihi 5 MB." } },
+        400
+      );
+    }
+
+    let parsedRows;
+    try {
+      parsedRows = await parseScheduleImportXlsx(bytes);
+    } catch (err: any) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: err?.message || "Gagal membaca file Excel jadwal." } },
+        400
+      );
+    }
+
+    if (parsedRows.length === 0) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak berisi baris jadwal." } },
+        400
+      );
+    }
+
+    const activeClasses = db
+      .query("SELECT id, name FROM classes WHERE COALESCE(is_active, 1) = 1")
+      .all() as { id: string; name: string }[];
+    const classByName = new Map(activeClasses.map((cl) => [cl.name.trim().toLowerCase(), cl]));
+
+    const activeTeachers = db
+      .query("SELECT id, name, email FROM users WHERE role = 'TEACHER' AND COALESCE(is_active, 1) = 1")
+      .all() as { id: string; name: string; email: string }[];
+    const teacherByEmail = new Map(activeTeachers.map((t) => [t.email.trim().toLowerCase(), t]));
+    const teacherByName = new Map(activeTeachers.map((t) => [t.name.trim().toLowerCase(), t]));
+
+    const VALID_DAYS = new Set(["SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU"]);
+    const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+    const errors: Array<{ row: number; field?: string; message: string }> = [];
+    const preview: GenericImportPreviewRow[] = [];
+    const validRows: Array<{
+      class_id: string;
+      class_name: string;
+      day_of_week: string;
+      start_time: string;
+      end_time: string;
+      subject: string;
+      teacher_id: string;
+      teacher_name: string;
+      room: string;
+    }> = [];
+
+    for (const r of parsedRows) {
+      const classNameRaw = r.class_name.trim();
+      const dayRaw = r.day_of_week.trim().toUpperCase();
+      const start = r.start_time.trim();
+      const end = r.end_time.trim();
+      const subject = r.subject.trim();
+      const teacherIdent = r.teacher_identifier.trim();
+      const room = r.room.trim() || "-";
+      let rowHasError = false;
+
+      const cls = classByName.get(classNameRaw.toLowerCase());
+      if (!cls) {
+        errors.push({ row: r.row, field: "class_name", message: `Kelas '${classNameRaw}' tidak ditemukan.` });
+        rowHasError = true;
+      }
+      if (!VALID_DAYS.has(dayRaw)) {
+        errors.push({ row: r.row, field: "day_of_week", message: `Hari '${r.day_of_week}' harus SENIN-SABTU.` });
+        rowHasError = true;
+      }
+      if (!TIME_REGEX.test(start) || !TIME_REGEX.test(end) || start >= end) {
+        errors.push({
+          row: r.row,
+          field: "start_time",
+          message: "Jam mulai/selesai harus format HH:MM dan jam selesai > jam mulai.",
+        });
+        rowHasError = true;
+      }
+      if (subject.length < 2) {
+        errors.push({ row: r.row, field: "subject", message: "Nama mata pelajaran minimal 2 karakter." });
+        rowHasError = true;
+      }
+
+      const teacher =
+        teacherByEmail.get(teacherIdent.toLowerCase()) ??
+        teacherByName.get(teacherIdent.toLowerCase());
+      if (!teacher) {
+        errors.push({
+          row: r.row,
+          field: "teacher_identifier",
+          message: `Guru '${teacherIdent}' tidak ditemukan.`,
+        });
+        rowHasError = true;
+      }
+
+      if (rowHasError || !cls || !teacher) continue;
+
+      validRows.push({
+        class_id: cls.id,
+        class_name: cls.name,
+        day_of_week: dayRaw,
+        start_time: start,
+        end_time: end,
+        subject,
+        teacher_id: teacher.id,
+        teacher_name: teacher.name,
+        room,
+      });
+      preview.push({
+        row: r.row,
+        primary: `${cls.name} · ${subject}`,
+        secondary: `${dayRaw} ${start}-${end} WIB · ${teacher.name}`,
+        action: "CREATE",
+      });
+    }
+
+    const dryRun = parsedBody.data.dry_run;
+    const baseResponse: GenericImportResponse = {
+      dry_run: dryRun,
+      total_rows: parsedRows.length,
+      valid_count: validRows.length,
+      imported_count: 0,
+      error_count: errors.length,
+      preview,
+      errors,
+      created_accounts: [],
+    };
+
+    if (dryRun) return c.json(baseResponse, 200);
+    if (errors.length > 0) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: `Terdapat ${errors.length} kesalahan validasi pada data impor jadwal.`,
+          },
+          ...baseResponse,
+        },
+        400
+      );
+    }
+
+    const insertStmt = db.prepare(`
+      INSERT INTO schedules (id, class_id, day_of_week, start_time, end_time, subject, teacher_id, teacher_name, room, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    `);
+
+    db.transaction(() => {
+      for (const row of validRows) {
+        const id = `sch_${crypto.randomUUID().slice(0, 12)}`;
+        insertStmt.run(
+          id,
+          row.class_id,
+          row.day_of_week,
+          row.start_time,
+          row.end_time,
+          row.subject,
+          row.teacher_id,
+          row.teacher_name,
+          row.room
+        );
+        recordAudit(db, c.get("user").id, "SCHEDULE_IMPORT", id);
+      }
+    })();
+
+    return c.json(
+      {
+        ...baseResponse,
+        imported_count: validRows.length,
+      },
+      201
+    );
+  };
+
+  router.get(
+    "/schedule/import/template",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    getScheduleImportTemplateHandler
+  );
+  router.get(
+    "/api/academic/schedule/import/template",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    getScheduleImportTemplateHandler
+  );
+  router.post(
+    "/schedule/import",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    postScheduleImportHandler
+  );
+  router.post(
+    "/api/academic/schedule/import",
+    requireAuth(db),
+    requireRole(Role.ADMIN),
+    postScheduleImportHandler
   );
 
   return router;

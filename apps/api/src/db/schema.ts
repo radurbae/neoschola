@@ -310,6 +310,16 @@ export function ensureSchema(db: Database): void {
   if (!scheduleColNames.has("teacher_id")) {
     db.exec("ALTER TABLE schedules ADD COLUMN teacher_id TEXT");
   }
+  db.exec(`
+    UPDATE schedules
+    SET teacher_id = (
+      SELECT u.id FROM users u
+      WHERE u.role = 'TEACHER'
+        AND LOWER(TRIM(u.name)) = LOWER(TRIM(schedules.teacher_name))
+      LIMIT 1
+    )
+    WHERE teacher_id IS NULL AND teacher_name IS NOT NULL
+  `);
 
   const userColumns = db
     .query("PRAGMA table_info(users)")

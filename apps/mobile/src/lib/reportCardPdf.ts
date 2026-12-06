@@ -322,19 +322,46 @@ export async function exportReportCardPdf(
 ): Promise<{ ok: boolean; message?: string }> {
   if (Platform.OS === "web" && typeof document !== "undefined") {
     const html = buildReportCardHtml(data);
+    const safeName = (data.studentName || "Siswa")
+      .replace(/[^a-zA-Z0-9_-]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+    const downloadHtmlFallback = (): boolean => {
+      try {
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Rapor-Digital-${safeName || "Siswa"}.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
     const iframe = document.createElement("iframe");
     iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
+    iframe.style.left = "-9999px";
+    iframe.style.top = "0";
+    iframe.style.width = "794px";
+    iframe.style.height = "1123px";
     iframe.style.border = "0";
+    iframe.style.opacity = "0";
+    iframe.style.pointerEvents = "none";
     iframe.setAttribute("aria-hidden", "true");
     document.body.appendChild(iframe);
 
-    const doc = iframe.contentWindow?.document;
-    if (!doc || !iframe.contentWindow) {
+    const win = iframe.contentWindow;
+    const doc = win?.document;
+    if (!doc || !win) {
       document.body.removeChild(iframe);
+      if (downloadHtmlFallback()) {
+        return { ok: true };
+      }
       return { ok: false, message: "Gagal membuka dialog cetak PDF pada browser." };
     }
 
@@ -342,20 +369,31 @@ export async function exportReportCardPdf(
     doc.write(html);
     doc.close();
 
-    setTimeout(() => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } finally {
-        setTimeout(() => {
-          if (iframe.parentNode) {
-            iframe.parentNode.removeChild(iframe);
-          }
-        }, 1500);
+    const cleanup = () => {
+      if (iframe.parentNode) {
+        iframe.parentNode.removeChild(iframe);
       }
-    }, 150);
+    };
 
-    return { ok: true };
+    try {
+      if (typeof win.print !== "function") {
+        cleanup();
+        return downloadHtmlFallback()
+          ? { ok: true }
+          : { ok: false, message: "Browser tidak mendukung cetak PDF." };
+      }
+      win.addEventListener?.("afterprint", cleanup, { once: true });
+      win.focus();
+      win.print();
+      setTimeout(cleanup, 60_000);
+      return { ok: true };
+    } catch {
+      cleanup();
+      if (downloadHtmlFallback()) {
+        return { ok: true };
+      }
+      return { ok: false, message: "Gagal membuka dialog cetak PDF pada browser." };
+    }
   }
 
   // Fallback native (iOS / Android) tanpa dependency native tambahan

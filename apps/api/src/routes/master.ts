@@ -4,16 +4,50 @@ import {
   CreateClassRequestSchema,
   CreateTeacherRequestSchema,
   CredentialExportRequestSchema,
+  ImportStudentsRequestSchema,
   Role,
   UpdateClassRequestSchema,
   UpdateTeacherRequestSchema,
   getWibTodayString,
+  type GenericImportPreviewRow,
+  type GenericImportResponse,
+  type ImportAccountCredential,
 } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole } from "../middleware/auth";
 import { generateReadablePassword, hashPassword } from "../lib/auth";
-import { buildWorkbookBuffer, XLSX_CONTENT_TYPE } from "../lib/excel";
+import {
+  buildGuardianImportTemplateBuffer,
+  buildTeacherImportTemplateBuffer,
+  buildWorkbookBuffer,
+  parseGuardianImportXlsx,
+  parseTeacherImportXlsx,
+  XLSX_CONTENT_TYPE,
+} from "../lib/excel";
 import { recordAudit } from "../lib/audit";
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+
+function decodeBase64Xlsx(fileBase64: string): Uint8Array | null {
+  try {
+    const cleaned = fileBase64.replace(/^data:[^;]+;base64,/, "").trim();
+    const buf = Buffer.from(cleaned, "base64");
+    if (buf.length === 0 || buf.length > MAX_IMPORT_BYTES) return null;
+    return new Uint8Array(buf);
+  } catch {
+    return null;
+  }
+}
+
+function xlsxAttachmentHeaders(filename: string): Record<string, string> {
+  return {
+    "Content-Type": XLSX_CONTENT_TYPE,
+    "Content-Disposition": `attachment; filename="${filename}"`,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+}
 
 function mapClassRow(row: any) {
   return {
@@ -488,6 +522,469 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
       });
     }
   );
+
+  // GET /api/teachers/import/template (ADMIN only)
+  router.get("/import/template", requireAuth(db), requireRole(Role.ADMIN), async (c) => {
+    const buffer = await buildTeacherImportTemplateBuffer();
+    return c.body(buffer, 200, xlsxAttachmentHeaders("template-impor-guru-neoschola.xlsx"));
+  });
+
+  // POST /api/teachers/import (ADMIN only)
+  router.post("/import", requireAuth(db), requireRole(Role.ADMIN), async (c) => {
+    const rawBody = await c.req.json().catch(() => null);
+    const parsedBody = ImportStudentsRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "File Excel wajib diunggah." } },
+        400
+      );
+    }
+
+    const bytes = decodeBase64Xlsx(parsedBody.data.file_base64);
+    if (!bytes) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak valid atau melebihi 5 MB." } },
+        400
+      );
+    }
+
+    let parsedRows;
+    try {
+      parsedRows = await parseTeacherImportXlsx(bytes);
+    } catch (err: any) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: err?.message || "Gagal membaca file Excel guru." } },
+        400
+      );
+    }
+
+    if (parsedRows.length === 0) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak berisi baris data guru." } },
+        400
+      );
+    }
+
+    const existingUsers = db
+      .query("SELECT LOWER(email) AS email FROM users")
+      .all() as { email: string }[];
+    const existingEmails = new Set(existingUsers.map((u) => u.email));
+    const activeClasses = db
+      .query("SELECT id, name FROM classes WHERE COALESCE(is_active, 1) = 1")
+      .all() as { id: string; name: string }[];
+    const classByName = new Map(activeClasses.map((cl) => [cl.name.trim().toLowerCase(), cl]));
+    const seenEmails = new Set<string>();
+
+    const errors: Array<{ row: number; field?: string; message: string }> = [];
+    const preview: GenericImportPreviewRow[] = [];
+    const validRows: Array<{
+      full_name: string;
+      email: string;
+      phone: string | null;
+      homeroom_class_id: string | null;
+      homeroom_class_name: string | null;
+    }> = [];
+
+    for (const r of parsedRows) {
+      const name = r.full_name.trim();
+      const email = r.email.trim().toLowerCase();
+      const phone = r.phone.trim() || null;
+      const classNameRaw = r.homeroom_class_name.trim();
+      let rowHasError = false;
+
+      if (name.length < 2) {
+        errors.push({ row: r.row, field: "full_name", message: "Nama guru minimal 2 karakter." });
+        rowHasError = true;
+      }
+      if (!EMAIL_REGEX.test(email)) {
+        errors.push({ row: r.row, field: "email", message: "Format email guru tidak valid." });
+        rowHasError = true;
+      } else if (seenEmails.has(email)) {
+        errors.push({ row: r.row, field: "email", message: `Email ${email} duplikat dalam file.` });
+        rowHasError = true;
+      } else if (existingEmails.has(email)) {
+        errors.push({ row: r.row, field: "email", message: `Email ${email} sudah terdaftar.` });
+        rowHasError = true;
+      }
+      seenEmails.add(email);
+
+      let homeroomClass: { id: string; name: string } | undefined;
+      if (classNameRaw) {
+        homeroomClass = classByName.get(classNameRaw.toLowerCase());
+        if (!homeroomClass) {
+          errors.push({
+            row: r.row,
+            field: "homeroom_class_name",
+            message: `Kelas wali '${classNameRaw}' tidak ditemukan.`,
+          });
+          rowHasError = true;
+        }
+      }
+
+      if (rowHasError) continue;
+
+      validRows.push({
+        full_name: name,
+        email,
+        phone,
+        homeroom_class_id: homeroomClass?.id ?? null,
+        homeroom_class_name: homeroomClass?.name ?? null,
+      });
+      preview.push({
+        row: r.row,
+        primary: name,
+        secondary: homeroomClass ? `${email} · Wali ${homeroomClass.name}` : email,
+        action: "CREATE",
+      });
+    }
+
+    const dryRun = parsedBody.data.dry_run;
+    const baseResponse: GenericImportResponse = {
+      dry_run: dryRun,
+      total_rows: parsedRows.length,
+      valid_count: validRows.length,
+      imported_count: 0,
+      error_count: errors.length,
+      preview,
+      errors,
+      created_accounts: [],
+    };
+
+    if (dryRun) return c.json(baseResponse, 200);
+    if (errors.length > 0) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: `Terdapat ${errors.length} kesalahan validasi pada data impor guru.`,
+          },
+          ...baseResponse,
+        },
+        400
+      );
+    }
+
+    const prepared: Array<{
+      id: string;
+      name: string;
+      email: string;
+      phone: string | null;
+      homeroom_class_id: string | null;
+      homeroom_class_name: string | null;
+      temporary_password: string;
+      hash: string;
+      salt: string;
+    }> = [];
+
+    for (const row of validRows) {
+      const temporary_password = generateReadablePassword(8);
+      const { hash, salt } = await hashPassword(temporary_password);
+      prepared.push({
+        id: `usr_${crypto.randomUUID().slice(0, 12)}`,
+        name: row.full_name,
+        email: row.email,
+        phone: row.phone,
+        homeroom_class_id: row.homeroom_class_id,
+        homeroom_class_name: row.homeroom_class_name,
+        temporary_password,
+        hash,
+        salt,
+      });
+    }
+
+    const insertTeacherStmt = db.prepare(`
+      INSERT INTO users (id, email, password_hash, password_salt, name, role, phone, is_active, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 'TEACHER', ?, 1, datetime('now'), datetime('now'))
+    `);
+    const updateHomeroomStmt = db.prepare(`
+      UPDATE classes SET homeroom_teacher_id = ? WHERE id = ?
+    `);
+
+    db.transaction(() => {
+      for (const t of prepared) {
+        insertTeacherStmt.run(t.id, t.email, t.hash, t.salt, t.name, t.phone);
+        if (t.homeroom_class_id) {
+          updateHomeroomStmt.run(t.id, t.homeroom_class_id);
+        }
+        recordAudit(db, c.get("user").id, "TEACHER_IMPORT", t.id);
+      }
+    })();
+
+    const created_accounts: ImportAccountCredential[] = prepared.map((t) => ({
+      name: t.name,
+      email: t.email,
+      phone: t.phone,
+      temporary_password: t.temporary_password,
+      context: t.homeroom_class_name ? `Wali ${t.homeroom_class_name}` : "Guru",
+    }));
+
+    return c.json(
+      {
+        ...baseResponse,
+        imported_count: prepared.length,
+        created_accounts,
+      },
+      201
+    );
+  });
+
+  return router;
+}
+
+export function createGuardianRoutes(db: Database): Hono<AppEnv> {
+  const router = new Hono<AppEnv>();
+
+  // GET /api/guardians/import/template (ADMIN only)
+  router.get("/import/template", requireAuth(db), requireRole(Role.ADMIN), async (c) => {
+    const buffer = await buildGuardianImportTemplateBuffer();
+    return c.body(buffer, 200, xlsxAttachmentHeaders("template-impor-orangtua-neoschola.xlsx"));
+  });
+
+  // POST /api/guardians/import (ADMIN only)
+  router.post("/import", requireAuth(db), requireRole(Role.ADMIN), async (c) => {
+    const rawBody = await c.req.json().catch(() => null);
+    const parsedBody = ImportStudentsRequestSchema.safeParse(rawBody);
+    if (!parsedBody.success) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "File Excel wajib diunggah." } },
+        400
+      );
+    }
+
+    const bytes = decodeBase64Xlsx(parsedBody.data.file_base64);
+    if (!bytes) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak valid atau melebihi 5 MB." } },
+        400
+      );
+    }
+
+    let parsedRows;
+    try {
+      parsedRows = await parseGuardianImportXlsx(bytes);
+    } catch (err: any) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: err?.message || "Gagal membaca file Excel orang tua." } },
+        400
+      );
+    }
+
+    if (parsedRows.length === 0) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak berisi baris data orang tua." } },
+        400
+      );
+    }
+
+    const existingUsers = db
+      .query("SELECT id, LOWER(email) AS email, role FROM users")
+      .all() as { id: string; email: string; role: string }[];
+    const userByEmail = new Map(existingUsers.map((u) => [u.email, u]));
+
+    const activeStudents = db
+      .query("SELECT id, nis, full_name FROM students WHERE is_active = 1")
+      .all() as { id: string; nis: string; full_name: string }[];
+    const studentByNis = new Map(activeStudents.map((s) => [s.nis.trim().toLowerCase(), s]));
+
+    const existingLinks = new Set(
+      (
+        db.query("SELECT guardian_id, student_id FROM guardian_students").all() as {
+          guardian_id: string;
+          student_id: string;
+        }[]
+      ).map((l) => `${l.guardian_id}:${l.student_id}`)
+    );
+
+    const errors: Array<{ row: number; field?: string; message: string }> = [];
+    const preview: GenericImportPreviewRow[] = [];
+    const validRows: Array<{
+      guardian_name: string;
+      guardian_email: string;
+      guardian_phone: string | null;
+      existing_guardian_id: string | null;
+      student_id: string;
+      student_name: string;
+      relationship: string;
+    }> = [];
+    const seenPairs = new Set<string>();
+
+    for (const r of parsedRows) {
+      const name = r.guardian_name.trim();
+      const email = r.guardian_email.trim().toLowerCase();
+      const phone = r.guardian_phone.trim() || null;
+      const nis = r.student_nis.trim();
+      const relationship = r.relationship.trim() || "Wali Murid";
+      let rowHasError = false;
+
+      if (name.length < 2) {
+        errors.push({ row: r.row, field: "guardian_name", message: "Nama wali murid minimal 2 karakter." });
+        rowHasError = true;
+      }
+      if (!EMAIL_REGEX.test(email)) {
+        errors.push({ row: r.row, field: "guardian_email", message: "Format email wali tidak valid." });
+        rowHasError = true;
+      }
+      const student = studentByNis.get(nis.toLowerCase());
+      if (!student) {
+        errors.push({ row: r.row, field: "student_nis", message: `Siswa dengan NIS '${nis}' tidak ditemukan.` });
+        rowHasError = true;
+      }
+
+      const existingUser = userByEmail.get(email);
+      if (existingUser && existingUser.role !== Role.GUARDIAN) {
+        errors.push({
+          row: r.row,
+          field: "guardian_email",
+          message: `Email ${email} sudah digunakan oleh akun non-wali.`,
+        });
+        rowHasError = true;
+      }
+
+      if (student && existingUser && existingLinks.has(`${existingUser.id}:${student.id}`)) {
+        errors.push({
+          row: r.row,
+          field: "student_nis",
+          message: `Wali ${email} sudah tertaut dengan siswa NIS ${nis}.`,
+        });
+        rowHasError = true;
+      }
+
+      const pairKey = `${email}:${nis.toLowerCase()}`;
+      if (seenPairs.has(pairKey)) {
+        errors.push({
+          row: r.row,
+          field: "student_nis",
+          message: `Pasangan wali ${email} & NIS ${nis} duplikat dalam file.`,
+        });
+        rowHasError = true;
+      }
+      seenPairs.add(pairKey);
+
+      if (rowHasError || !student) continue;
+
+      validRows.push({
+        guardian_name: name,
+        guardian_email: email,
+        guardian_phone: phone,
+        existing_guardian_id: existingUser?.id ?? null,
+        student_id: student.id,
+        student_name: student.full_name,
+        relationship,
+      });
+      preview.push({
+        row: r.row,
+        primary: `${name} (${email})`,
+        secondary: `Tautkan ke ${student.full_name} · ${relationship}`,
+        action: existingUser ? "EXISTING" : "CREATE",
+      });
+    }
+
+    const dryRun = parsedBody.data.dry_run;
+    const baseResponse: GenericImportResponse = {
+      dry_run: dryRun,
+      total_rows: parsedRows.length,
+      valid_count: validRows.length,
+      imported_count: 0,
+      error_count: errors.length,
+      preview,
+      errors,
+      created_accounts: [],
+    };
+
+    if (dryRun) return c.json(baseResponse, 200);
+    if (errors.length > 0) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: `Terdapat ${errors.length} kesalahan validasi pada data impor orang tua.`,
+          },
+          ...baseResponse,
+        },
+        400
+      );
+    }
+
+    const newGuardiansByEmail = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        email: string;
+        phone: string | null;
+        temporary_password: string;
+        hash: string;
+        salt: string;
+        students: string[];
+      }
+    >();
+
+    for (const row of validRows) {
+      if (row.existing_guardian_id) continue;
+      let entry = newGuardiansByEmail.get(row.guardian_email);
+      if (!entry) {
+        const temporary_password = generateReadablePassword(8);
+        const { hash, salt } = await hashPassword(temporary_password);
+        entry = {
+          id: `usr_${crypto.randomUUID().slice(0, 12)}`,
+          name: row.guardian_name,
+          email: row.guardian_email,
+          phone: row.guardian_phone,
+          temporary_password,
+          hash,
+          salt,
+          students: [],
+        };
+        newGuardiansByEmail.set(row.guardian_email, entry);
+      }
+      entry.students.push(row.student_name);
+    }
+
+    const insertUserStmt = db.prepare(`
+      INSERT INTO users (id, email, password_hash, password_salt, name, role, phone, is_active, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 'GUARDIAN', ?, 1, datetime('now'), datetime('now'))
+    `);
+    const insertLinkStmt = db.prepare(`
+      INSERT INTO guardian_students (id, guardian_id, student_id, relationship, is_primary, created_at)
+      VALUES (?, ?, ?, ?, 0, datetime('now'))
+    `);
+
+    db.transaction(() => {
+      for (const g of newGuardiansByEmail.values()) {
+        insertUserStmt.run(g.id, g.email, g.hash, g.salt, g.name, g.phone);
+      }
+      for (const row of validRows) {
+        const guardianId =
+          row.existing_guardian_id ?? newGuardiansByEmail.get(row.guardian_email)!.id;
+        insertLinkStmt.run(
+          `gs_${crypto.randomUUID().slice(0, 12)}`,
+          guardianId,
+          row.student_id,
+          row.relationship
+        );
+        recordAudit(db, c.get("user").id, "GUARDIAN_IMPORT", guardianId);
+      }
+    })();
+
+    const created_accounts: ImportAccountCredential[] = Array.from(
+      newGuardiansByEmail.values()
+    ).map((g) => ({
+      name: g.name,
+      email: g.email,
+      phone: g.phone,
+      temporary_password: g.temporary_password,
+      context: `Wali dari: ${g.students.join(", ")}`,
+    }));
+
+    return c.json(
+      {
+        ...baseResponse,
+        imported_count: validRows.length,
+        created_accounts,
+      },
+      201
+    );
+  });
 
   return router;
 }

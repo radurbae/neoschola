@@ -672,6 +672,55 @@ export async function importStudentsXlsx(
   });
 }
 
+const IMPORT_ENDPOINTS: Record<
+  import("@neoschola/shared").ImportEntityType,
+  { template: string; importUrl: string; defaultFilename: string }
+> = {
+  students: {
+    template: "/api/students/import/template",
+    importUrl: "/api/students/import",
+    defaultFilename: "template-impor-siswa-neoschola.xlsx",
+  },
+  teachers: {
+    template: "/api/teachers/import/template",
+    importUrl: "/api/teachers/import",
+    defaultFilename: "template-impor-guru-neoschola.xlsx",
+  },
+  guardians: {
+    template: "/api/guardians/import/template",
+    importUrl: "/api/guardians/import",
+    defaultFilename: "template-impor-orangtua-neoschola.xlsx",
+  },
+  schedules: {
+    template: "/api/academic/schedule/import/template",
+    importUrl: "/api/academic/schedule/import",
+    defaultFilename: "template-impor-jadwal-neoschola.xlsx",
+  },
+};
+
+export async function downloadImportTemplate(
+  entity: import("@neoschola/shared").ImportEntityType
+): Promise<{ bytes: Uint8Array; filename: string }> {
+  const cfg = IMPORT_ENDPOINTS[entity];
+  const res = await requestBinary(cfg.template);
+  return {
+    bytes: res.bytes,
+    filename: res.filename || cfg.defaultFilename,
+  };
+}
+
+export async function importDataXlsx(
+  entity: import("@neoschola/shared").ImportEntityType,
+  payload: ImportStudentsRequest
+): Promise<
+  ImportStudentsResponse | import("@neoschola/shared").GenericImportResponse
+> {
+  return request(IMPORT_ENDPOINTS[entity].importUrl, {
+    method: "POST",
+    body: payload,
+  });
+}
+
 export async function downloadAttendanceExportXlsx(params?: {
   month?: string;
   class_id?: string;

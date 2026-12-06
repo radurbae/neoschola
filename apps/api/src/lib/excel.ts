@@ -20,6 +20,34 @@ export interface BuildWorkbookOptions {
   summaryRow?: Record<string, string | number | null | undefined>;
 }
 
+export interface ParsedScheduleImportRow {
+  row: number;
+  class_name: string;
+  day_of_week: string;
+  start_time: string;
+  end_time: string;
+  subject: string;
+  teacher_identifier: string;
+  room: string;
+}
+
+export interface ParsedTeacherImportRow {
+  row: number;
+  full_name: string;
+  email: string;
+  phone: string;
+  homeroom_class_name: string;
+}
+
+export interface ParsedGuardianImportRow {
+  row: number;
+  guardian_name: string;
+  guardian_email: string;
+  guardian_phone: string;
+  student_nis: string;
+  relationship: string;
+}
+
 export interface ParsedStudentImportRow {
   row: number;
   nis: string;
@@ -479,4 +507,350 @@ export async function parseStudentImportXlsx(
   }
 
   return rows;
+}
+
+async function buildImportTemplateWithGuide(
+  sheetName: string,
+  columns: ExcelColumnSpec[],
+  sampleRows: Record<string, string>[],
+  guideRows: Array<{ kolom: string; status: string; format: string; keterangan: string }>
+): Promise<Uint8Array<ArrayBuffer>> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "NeoSchola";
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet(sheetName);
+  sheet.columns = columns.map((col) => ({
+    header: col.header,
+    key: col.key,
+    width: col.width ?? 22,
+  }));
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+
+  const headerRow = sheet.getRow(1);
+  headerRow.height = 24;
+  columns.forEach((col, idx) => {
+    applyCellStyle(headerRow.getCell(idx + 1), col, {
+      bold: true,
+      fillArgb: "FFE2E8F0",
+    });
+  });
+
+  for (const sample of sampleRows) {
+    const added = sheet.addRow(sample);
+    columns.forEach((col, idx) => {
+      applyCellStyle(added.getCell(idx + 1), col);
+    });
+  }
+
+  const guideSheet = workbook.addWorksheet("Petunjuk");
+  const guideCols: ExcelColumnSpec[] = [
+    { header: "kolom", key: "kolom", width: 22 },
+    { header: "status", key: "status", width: 12 },
+    { header: "contoh_format", key: "format", width: 28 },
+    { header: "keterangan", key: "keterangan", width: 52 },
+  ];
+  guideSheet.columns = guideCols.map((col) => ({
+    header: col.header,
+    key: col.key,
+    width: col.width,
+  }));
+  const guideHeader = guideSheet.getRow(1);
+  guideCols.forEach((col, idx) => {
+    applyCellStyle(guideHeader.getCell(idx + 1), col, {
+      bold: true,
+      fillArgb: "FFF1F5F9",
+    });
+  });
+  for (const row of guideRows) {
+    const added = guideSheet.addRow(row);
+    guideCols.forEach((col, idx) => {
+      applyCellStyle(added.getCell(idx + 1), col);
+    });
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return new Uint8Array(buffer as ArrayBuffer);
+}
+
+async function parseImportSheet<T extends { row: number }>(
+  buffer: Uint8Array,
+  aliases: Record<string, keyof Omit<T, "row">>,
+  requiredAny: Array<keyof Omit<T, "row">>,
+  createEmptyRow: (rowNumber: number) => T,
+  notRecognizedMessage: string
+): Promise<T[]> {
+  const workbook = new ExcelJS.Workbook();
+  try {
+    await workbook.xlsx.load(Buffer.from(buffer) as unknown as ArrayBuffer);
+  } catch {
+    throw new Error("File bukan dokumen Excel (.xlsx) yang valid atau file rusak.");
+  }
+
+  const sheet = workbook.worksheets[0];
+  if (!sheet || sheet.rowCount < 1) {
+    throw new Error("File Excel tidak memiliki lembar kerja atau kosong.");
+  }
+
+  const headerRow = sheet.getRow(1);
+  const colToField = new Map<number, keyof Omit<T, "row">>();
+
+  headerRow.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+    const rawHeader = extractCellString(cell.value)
+      .toLowerCase()
+      .replace(/[\s-]+/g, "_");
+    const mapped = aliases[rawHeader];
+    if (mapped && !Array.from(colToField.values()).includes(mapped)) {
+      colToField.set(colNumber, mapped);
+    }
+  });
+
+  if (!Array.from(colToField.values()).some((f) => requiredAny.includes(f))) {
+    throw new Error(notRecognizedMessage);
+  }
+
+  const rows: T[] = [];
+  for (let r = 2; r <= sheet.rowCount; r++) {
+    const excelRow = sheet.getRow(r);
+    const record = createEmptyRow(r);
+    let hasAnyCellValue = false;
+
+    excelRow.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+      const text = extractCellString(cell.value);
+      if (text !== "") hasAnyCellValue = true;
+      const field = colToField.get(colNumber);
+      if (field) {
+        (record as Record<string, unknown>)[String(field)] = text;
+      }
+    });
+
+    if (!hasAnyCellValue) continue;
+    rows.push(record);
+    if (rows.length > MAX_STUDENT_IMPORT_ROWS) {
+      throw new Error(
+        `Jumlah baris data melebihi batas maksimal ${MAX_STUDENT_IMPORT_ROWS} baris per impor.`
+      );
+    }
+  }
+
+  return rows;
+}
+
+export async function buildTeacherImportTemplateBuffer(): Promise<
+  Uint8Array<ArrayBuffer>
+> {
+  return buildImportTemplateWithGuide(
+    "Template Impor Guru",
+    [
+      { header: "full_name", key: "full_name", width: 28 },
+      { header: "email", key: "email", width: 30 },
+      { header: "phone", key: "phone", width: 18 },
+      { header: "homeroom_class_name", key: "homeroom_class_name", width: 22 },
+    ],
+    [
+      {
+        full_name: "Budi Santoso, S.Pd.",
+        email: "budi.santoso@contoh.sch.id",
+        phone: "081234500111",
+        homeroom_class_name: "Kelas 4A",
+      },
+    ],
+    [
+      { kolom: "full_name", status: "Wajib", format: "Budi Santoso, S.Pd.", keterangan: "Nama lengkap guru beserta gelar." },
+      { kolom: "email", status: "Wajib", format: "budi.santoso@contoh.sch.id", keterangan: "Email unik untuk login akun guru." },
+      { kolom: "phone", status: "Opsional", format: "081234500111", keterangan: "Nomor HP/WhatsApp guru." },
+      { kolom: "homeroom_class_name", status: "Opsional", format: "Kelas 4A", keterangan: "Nama kelas jika sekaligus ditugaskan sebagai wali kelas." },
+    ]
+  );
+}
+
+const TEACHER_HEADER_ALIASES: Record<
+  string,
+  keyof Omit<ParsedTeacherImportRow, "row">
+> = {
+  full_name: "full_name",
+  nama_lengkap: "full_name",
+  nama_guru: "full_name",
+  nama: "full_name",
+  email: "email",
+  email_guru: "email",
+  phone: "phone",
+  no_hp: "phone",
+  telepon: "phone",
+  hp: "phone",
+  homeroom_class_name: "homeroom_class_name",
+  wali_kelas: "homeroom_class_name",
+  kelas_wali: "homeroom_class_name",
+  kelas: "homeroom_class_name",
+};
+
+export async function parseTeacherImportXlsx(
+  buffer: Uint8Array
+): Promise<ParsedTeacherImportRow[]> {
+  return parseImportSheet<ParsedTeacherImportRow>(
+    buffer,
+    TEACHER_HEADER_ALIASES,
+    ["full_name", "email"],
+    (row) => ({ row, full_name: "", email: "", phone: "", homeroom_class_name: "" }),
+    "Header kolom tidak dikenali. Gunakan template impor guru NeoSchola."
+  );
+}
+
+export async function buildGuardianImportTemplateBuffer(): Promise<
+  Uint8Array<ArrayBuffer>
+> {
+  return buildImportTemplateWithGuide(
+    "Template Impor Orang Tua",
+    [
+      { header: "guardian_name", key: "guardian_name", width: 26 },
+      { header: "guardian_email", key: "guardian_email", width: 30 },
+      { header: "guardian_phone", key: "guardian_phone", width: 18 },
+      { header: "student_nis", key: "student_nis", width: 18 },
+      { header: "relationship", key: "relationship", width: 16 },
+    ],
+    [
+      {
+        guardian_name: "Siti Aminah",
+        guardian_email: "siti.aminah@contoh.sch.id",
+        guardian_phone: "081234500222",
+        student_nis: "202404002",
+        relationship: "Ibu",
+      },
+    ],
+    [
+      { kolom: "guardian_name", status: "Wajib", format: "Siti Aminah", keterangan: "Nama lengkap orang tua / wali murid." },
+      { kolom: "guardian_email", status: "Wajib", format: "siti.aminah@contoh.sch.id", keterangan: "Email aktif wali. Jika belum terdaftar, akun baru dibuat otomatis." },
+      { kolom: "guardian_phone", status: "Opsional", format: "081234500222", keterangan: "Nomor HP/WhatsApp wali murid." },
+      { kolom: "student_nis", status: "Wajib", format: "202404002", keterangan: "NIS siswa aktif yang akan ditautkan ke wali murid ini." },
+      { kolom: "relationship", status: "Opsional", format: "Ayah / Ibu / Wali", keterangan: "Hubungan dengan siswa. Default: Wali Murid." },
+    ]
+  );
+}
+
+const GUARDIAN_HEADER_ALIASES: Record<
+  string,
+  keyof Omit<ParsedGuardianImportRow, "row">
+> = {
+  guardian_name: "guardian_name",
+  nama_wali: "guardian_name",
+  nama_orang_tua: "guardian_name",
+  nama_ortu: "guardian_name",
+  nama: "guardian_name",
+  guardian_email: "guardian_email",
+  email_wali: "guardian_email",
+  email_orang_tua: "guardian_email",
+  email: "guardian_email",
+  guardian_phone: "guardian_phone",
+  no_hp: "guardian_phone",
+  no_hp_wali: "guardian_phone",
+  phone: "guardian_phone",
+  student_nis: "student_nis",
+  nis_siswa: "student_nis",
+  nis: "student_nis",
+  relationship: "relationship",
+  hubungan: "relationship",
+};
+
+export async function parseGuardianImportXlsx(
+  buffer: Uint8Array
+): Promise<ParsedGuardianImportRow[]> {
+  return parseImportSheet<ParsedGuardianImportRow>(
+    buffer,
+    GUARDIAN_HEADER_ALIASES,
+    ["guardian_email", "student_nis"],
+    (row) => ({
+      row,
+      guardian_name: "",
+      guardian_email: "",
+      guardian_phone: "",
+      student_nis: "",
+      relationship: "",
+    }),
+    "Header kolom tidak dikenali. Gunakan template impor orang tua NeoSchola."
+  );
+}
+
+export async function buildScheduleImportTemplateBuffer(): Promise<
+  Uint8Array<ArrayBuffer>
+> {
+  return buildImportTemplateWithGuide(
+    "Template Impor Jadwal",
+    [
+      { header: "class_name", key: "class_name", width: 18 },
+      { header: "day_of_week", key: "day_of_week", width: 14 },
+      { header: "start_time", key: "start_time", width: 14 },
+      { header: "end_time", key: "end_time", width: 14 },
+      { header: "subject", key: "subject", width: 26 },
+      { header: "teacher_identifier", key: "teacher_identifier", width: 28 },
+      { header: "room", key: "room", width: 18 },
+    ],
+    [
+      {
+        class_name: "Kelas 4A",
+        day_of_week: "SENIN",
+        start_time: "07:30",
+        end_time: "09:00",
+        subject: "Matematika",
+        teacher_identifier: "guru.ani@neoschola.demo",
+        room: "Ruang 4A",
+      },
+    ],
+    [
+      { kolom: "class_name", status: "Wajib", format: "Kelas 4A", keterangan: "Nama kelas aktif yang terdaftar di sistem." },
+      { kolom: "day_of_week", status: "Wajib", format: "SENIN / SELASA / ... / SABTU", keterangan: "Hari pelajaran dalam huruf kapital (SENIN-SABTU)." },
+      { kolom: "start_time", status: "Wajib", format: "07:30", keterangan: "Jam mulai pelajaran format HH:MM (WIB)." },
+      { kolom: "end_time", status: "Wajib", format: "09:00", keterangan: "Jam selesai pelajaran format HH:MM (WIB), harus setelah start_time." },
+      { kolom: "subject", status: "Wajib", format: "Matematika", keterangan: "Nama mata pelajaran." },
+      { kolom: "teacher_identifier", status: "Wajib", format: "guru.ani@neoschola.demo", keterangan: "Email atau nama lengkap guru pengampu yang terdaftar." },
+      { kolom: "room", status: "Opsional", format: "Ruang 4A", keterangan: "Nama ruang kelas." },
+    ]
+  );
+}
+
+const SCHEDULE_HEADER_ALIASES: Record<
+  string,
+  keyof Omit<ParsedScheduleImportRow, "row">
+> = {
+  class_name: "class_name",
+  kelas: "class_name",
+  rombel: "class_name",
+  day_of_week: "day_of_week",
+  hari: "day_of_week",
+  start_time: "start_time",
+  jam_mulai: "start_time",
+  mulai: "start_time",
+  end_time: "end_time",
+  jam_selesai: "end_time",
+  selesai: "end_time",
+  subject: "subject",
+  mata_pelajaran: "subject",
+  mapel: "subject",
+  teacher_identifier: "teacher_identifier",
+  email_guru: "teacher_identifier",
+  nama_guru: "teacher_identifier",
+  guru: "teacher_identifier",
+  room: "room",
+  ruang: "room",
+  ruangan: "room",
+};
+
+export async function parseScheduleImportXlsx(
+  buffer: Uint8Array
+): Promise<ParsedScheduleImportRow[]> {
+  return parseImportSheet<ParsedScheduleImportRow>(
+    buffer,
+    SCHEDULE_HEADER_ALIASES,
+    ["class_name", "day_of_week", "subject"],
+    (row) => ({
+      row,
+      class_name: "",
+      day_of_week: "",
+      start_time: "",
+      end_time: "",
+      subject: "",
+      teacher_identifier: "",
+      room: "",
+    }),
+    "Header kolom tidak dikenali. Gunakan template impor jadwal NeoSchola."
+  );
 }

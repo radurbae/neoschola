@@ -860,7 +860,7 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   filterSection: {
-    width: "100%",
+    alignSelf: "stretch",
     paddingVertical: spacing.xs,
   },
   filterScrollView: {

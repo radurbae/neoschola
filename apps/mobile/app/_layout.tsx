@@ -145,12 +145,8 @@ export default function RootLayout() {
             outline: 2px solid #3B82F6;
             outline-offset: 2px;
           }
-          input:focus:not(:focus-visible), textarea:focus:not(:focus-visible) {
+          input:focus, input:focus-visible, textarea:focus, textarea:focus-visible {
             outline: none;
-          }
-          input:focus-visible, textarea:focus-visible {
-            outline: 2px solid #3B82F6;
-            outline-offset: 1px;
           }
           @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {

@@ -993,6 +993,34 @@ export interface ImportStudentsResponse {
   created_guardians: StudentImportCredential[];
 }
 
+export type ImportEntityType = "students" | "teachers" | "guardians" | "schedules";
+
+export interface ImportAccountCredential {
+  name: string;
+  email: string;
+  phone: string | null;
+  temporary_password: string;
+  context?: string;
+}
+
+export interface GenericImportPreviewRow {
+  row: number;
+  primary: string;
+  secondary: string;
+  action: "CREATE" | "EXISTING";
+}
+
+export interface GenericImportResponse {
+  dry_run: boolean;
+  total_rows: number;
+  valid_count: number;
+  imported_count: number;
+  error_count: number;
+  preview: GenericImportPreviewRow[];
+  errors: Array<{ row: number; field?: string; message: string }>;
+  created_accounts: ImportAccountCredential[];
+}
+
 // ==========================================
 // 4. Utility Formatters (Indonesian Context)
 // ==========================================
