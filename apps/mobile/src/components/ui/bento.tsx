@@ -811,7 +811,7 @@ export function PastelStatCard({
             </View>
             {Boolean(trendText) && (
               <Text
-                numberOfLines={compact ? 2 : 1}
+                numberOfLines={2}
                 style={[
                   styles.statCardTrendText,
                   compact && styles.statCardTrendTextCompact,
@@ -863,7 +863,7 @@ export function PastelStatCard({
         </View>
         {Boolean(trendText) && (
           <Text
-            numberOfLines={compact ? 2 : 1}
+            numberOfLines={2}
             style={[
               styles.statCardTrendText,
               compact && styles.statCardTrendTextCompact,

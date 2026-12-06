@@ -368,6 +368,7 @@ export default function LoginScreen() {
                 ? layout.tabletPaddingX
                 : layout.mobilePaddingX,
               paddingVertical: isTablet ? 40 : 28,
+              paddingBottom: Platform.OS === "web" && !isTablet ? 160 : isTablet ? 40 : 28,
             },
           ]}
           showsVerticalScrollIndicator={false}

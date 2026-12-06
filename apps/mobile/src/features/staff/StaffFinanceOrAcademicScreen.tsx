@@ -2609,6 +2609,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   headerMobileActionsRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
