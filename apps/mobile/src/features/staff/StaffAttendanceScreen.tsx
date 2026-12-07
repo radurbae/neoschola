@@ -2270,6 +2270,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
+    flexShrink: 1,
+    maxWidth: "100%",
+    minWidth: 0,
     gap: spacing.xs,
   },
   fallbackExportRow: {
