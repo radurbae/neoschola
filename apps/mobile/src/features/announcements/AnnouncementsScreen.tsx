@@ -854,7 +854,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   unreadHeaderPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     color: bento.obsidianForeground,
     fontVariant: ["tabular-nums"],
@@ -897,7 +897,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   emergencyCreamBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.obsidian,
   },
@@ -929,7 +929,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   emergencyDateText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.regular,
     color: bento.obsidianMuted,
     fontVariant: ["tabular-nums"],
@@ -1020,8 +1020,9 @@ const styles = StyleSheet.create({
     backgroundColor: bento.pillSurface,
   },
   readStatusText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
   },
   readStatusTextNew: {
     color: bento.obsidianForeground,
@@ -1051,7 +1052,7 @@ const styles = StyleSheet.create({
   cardMetaText: {
     flex: 1,
     minWidth: 0,
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
     fontVariant: ["tabular-nums"],

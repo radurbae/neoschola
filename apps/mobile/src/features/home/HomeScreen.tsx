@@ -104,6 +104,7 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [partialError, setPartialError] = useState<string | null>(null);
   const [childSheetOpen, setChildSheetOpen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -126,6 +127,7 @@ export default function HomeScreen() {
         setLoading(true);
       }
       setErrorMessage(null);
+      setPartialError(null);
 
       try {
         const [dashRes, annRes, invRes, gradeRes] = await Promise.all([
@@ -133,16 +135,24 @@ export default function HomeScreen() {
           api.getAnnouncements({ class_id: activeStudent.class_id }),
           api
             .getInvoices({ student_id: activeStudent.id })
-            .catch(() => ({ invoices: [] })),
+            .then((res) => ({ ok: true as const, invoices: res.invoices || [] }))
+            .catch(() => ({ ok: false as const, invoices: [] as Invoice[] })),
           api
             .getGrades({ student_id: activeStudent.id })
-            .catch(() => ({ grades: [] })),
+            .then((res) => ({ ok: true as const, grades: res.grades || [] }))
+            .catch(() => ({ ok: false as const, grades: [] as GradeNote[] })),
         ]);
 
         setDashboardData(dashRes);
         setAnnouncements(annRes.announcements || []);
         setInvoices(invRes.invoices || []);
         setGrades(gradeRes.grades || []);
+        const partial: string[] = [];
+        if (!invRes.ok) partial.push("tagihan");
+        if (!gradeRes.ok) partial.push("nilai");
+        if (partial.length > 0) {
+          setPartialError(`Sebagian data belum dimuat (${partial.join(", ")}). Tarik untuk muat ulang.`);
+        }
       } catch (err: any) {
         setErrorMessage(
           err?.message ||
@@ -600,6 +610,13 @@ export default function HomeScreen() {
                 }
               />
             )}
+
+            {partialError ? (
+              <View style={styles.partialErrorBanner}>
+                <Ionicons name="cloud-offline-outline" size={16} color={bento.butterText} />
+                <Text style={styles.partialErrorText}>{partialError}</Text>
+              </View>
+            ) : null}
 
             {/* Banner Prioritas ALPA dengan 2 tombol aksi 1-tap sejajar */}
             {dashboardData?.attendance_today?.status ===
@@ -1320,7 +1337,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   childHeaderDotText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     color: bento.obsidianForeground,
   },
@@ -1368,6 +1385,24 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
     maxWidth: 90,
   },
+  partialErrorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    backgroundColor: bento.butter,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderWidth: 1,
+    borderColor: shadcn.status.warning.border,
+  },
+  partialErrorText: {
+    flex: 1,
+    fontSize: typography.size.sm,
+    fontFamily: typography.family.medium,
+    color: bento.butterText,
+    lineHeight: typography.lineHeight.sm,
+  },
   alpaBannerCard: {
     backgroundColor: bento.obsidian,
     borderRadius: radius.xxl,
@@ -1385,7 +1420,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   alpaBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.obsidian,
   },
@@ -1497,7 +1532,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   countBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
     color: bento.obsidianForeground,
@@ -1570,7 +1605,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   todoTagText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
   },
   kabarRow: {

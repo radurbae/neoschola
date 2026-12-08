@@ -1017,7 +1017,7 @@ export default function AttendanceScreen() {
                       <Text style={styles.rateBadgeText}>
                         {summary.percentage !== null
                           ? `${summary.percentage}% Hadir`
-                          : "—"}
+                          : "-" }
                       </Text>
                     </View>
                   </View>
@@ -2257,7 +2257,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   childHeaderDotText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     color: bento.obsidianForeground,
   },
@@ -2317,7 +2317,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   priorityBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.obsidian,
   },
@@ -2430,7 +2430,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   rateBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
     color: bento.obsidianForeground,
@@ -2467,6 +2467,7 @@ const styles = StyleSheet.create({
     fontSize: typography.size.xs,
     fontFamily: typography.family.semibold,
     flexShrink: 1,
+    fontVariant: ["tabular-nums"],
   },
   metricValue: {
     fontSize: typography.size.xl,
@@ -2476,8 +2477,9 @@ const styles = StyleSheet.create({
     letterSpacing: typography.tracking.tight,
   },
   metricSub: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.medium,
+    fontVariant: ["tabular-nums"],
   },
   todayStatusCard: {
     backgroundColor: bento.surface,
@@ -2498,6 +2500,7 @@ const styles = StyleSheet.create({
     fontSize: typography.size.xs,
     fontFamily: typography.family.semibold,
     color: bento.pastelMutedText,
+    fontVariant: ["tabular-nums"],
   },
   todayStatusPill: {
     paddingHorizontal: 10,
@@ -2506,14 +2509,16 @@ const styles = StyleSheet.create({
     backgroundColor: bento.pillSurface,
   },
   todayStatusPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     color: shadcn.foreground,
+    fontVariant: ["tabular-nums"],
   },
   todayStatusDetail: {
     fontSize: typography.size.xs,
     fontFamily: typography.family.regular,
     color: shadcn.mutedForeground,
+    fontVariant: ["tabular-nums"],
   },
   leaveList: {
     width: "100%",
@@ -2601,7 +2606,7 @@ const styles = StyleSheet.create({
     borderColor: shadcn.border,
   },
   todayJumpPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.obsidian,
   },
@@ -2667,7 +2672,7 @@ const styles = StyleSheet.create({
     borderColor: shadcn.status.danger.border,
   },
   monthRetryText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     color: shadcn.status.danger.text,
   },
@@ -2686,7 +2691,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   calendarWeekdayText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.pastelMutedText,
   },
@@ -2737,6 +2742,7 @@ const styles = StyleSheet.create({
   calendarDayNumSelected: {
     color: bento.obsidianForeground,
     fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
   },
   calendarDotSlot: {
     height: 6,
@@ -2769,7 +2775,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   calendarLegendText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.medium,
     color: bento.pastelMutedText,
   },
@@ -2821,8 +2827,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   detailStatusPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
   },
   detailMetaStack: {
     gap: spacing.sm,
@@ -2864,7 +2871,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   detailNoteLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.pastelMutedText,
   },
@@ -2914,8 +2921,9 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.bold,
   },
   detailLeaveStatus: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
+    fontVariant: ["tabular-nums"],
   },
   detailLeaveReason: {
     fontSize: typography.size.xs,
@@ -2924,7 +2932,7 @@ const styles = StyleSheet.create({
     color: shadcn.foreground,
   },
   detailLeaveReview: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     fontFamily: typography.family.medium,
     color: bento.pastelMutedText,
@@ -2960,11 +2968,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   detailSessionPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
   },
   detailSessionMeta: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
   },
@@ -3034,7 +3042,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   studentTargetLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
   },

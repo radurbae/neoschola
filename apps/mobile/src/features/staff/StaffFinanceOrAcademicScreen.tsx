@@ -1343,15 +1343,7 @@ export function StaffFinanceOrAcademicScreen() {
                           );
                           return;
                         }
-                        if (proofUrl.startsWith("/api/attachments/")) {
-                          setPreviewAttachmentUrl(proofUrl);
-                          return;
-                        }
-                        Linking.openURL(proofUrl).catch(() => {
-                          setProofActionError(
-                            "Tautan berkas bukti bayar tidak dapat dibuka pada perangkat ini."
-                          );
-                        });
+                        setPreviewAttachmentUrl(proofUrl);
                       }}
                       style={styles.openProofLinkBtn}
                       accessibilityRole="button"
@@ -2681,6 +2673,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
     marginTop: 2,
+    fontVariant: ["tabular-nums"],
   },
   desktopMetricBottomRow: {
     flexDirection: "row",
@@ -3280,7 +3273,7 @@ const styles = StyleSheet.create({
   },
   receiptLabel: {
     fontFamily: typography.family.regular,
-    fontSize: 11,
+    fontSize: 12,
     color: bento.pastelMutedText,
     marginBottom: 2,
   },

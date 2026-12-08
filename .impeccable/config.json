@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "files": [
+          "apps/landing/styles.css"
+        ],
+        "createdAt": "2026-12-08T07:13:47.030Z",
+        "reason": "NeoSchola brand font per design system"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "apps/landing/index.html"
+        ],
+        "createdAt": "2026-12-08T07:14:42.072Z",
+        "reason": "Media/interactive containers (video frame, swipe track) are intentionally edge-to-edge; flagged elements are not text containers"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "files": [
+          "apps/landing/index.html"
+        ],
+        "createdAt": "2026-12-08T07:15:53.192Z",
+        "reason": "NeoSchola brand font per design system"
+      }
+    ]
+  }
+}

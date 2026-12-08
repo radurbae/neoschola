@@ -216,17 +216,7 @@ export function StaffLeaveScreen() {
       });
       return;
     }
-    if (url.startsWith("/api/attachments/")) {
-      setPreviewAttachmentUrl(url);
-      return;
-    }
-    Linking.openURL(url).catch(() => {
-      setFeedbackBanner({
-        variant: "warning",
-        title: "Lampiran",
-        description: "Tautan lampiran tidak dapat dibuka pada perangkat ini.",
-      });
-    });
+    setPreviewAttachmentUrl(url);
   };
 
   const pendingCount = items.filter((i) => i.status === LeaveStatus.PENDING).length;

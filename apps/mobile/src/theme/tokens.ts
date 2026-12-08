@@ -76,27 +76,27 @@ export const shadcn = {
     success: {
       bg: "#F0FDF4",
       text: "#15803D",
-      border: "#BBF7D0",
+      border: "#16A34A",
     },
     warning: {
       bg: "#FFFBEB",
       text: "#92400E",
-      border: "#FDE68A",
+      border: "#D97706",
     },
     info: {
       bg: "#EFF6FF",
       text: "#1D4ED8",
-      border: "#BFDBFE",
+      border: "#3B82F6",
     },
     danger: {
       bg: "#FEF2F2",
       text: "#B91C1C",
-      border: "#FECACA",
+      border: "#DC2626",
     },
     neutral: {
       bg: "#F4F4F5",
       text: "#3F3F46",
-      border: "#E4E4E7",
+      border: "#8E8E98",
     },
   },
 } as const;
@@ -196,16 +196,16 @@ export const radius = {
  * Menjamin konsistensi rounded rectangle lintas menu, kartu, dan pop-up card.
  */
 export const shapes = {
-  popup: radius.xxl,          // 24pt — ModalSheet floating, bottom sheet, side drawer, floating dock
-  bentoHero: radius.xxl,      // 24pt — MiniTrendChart, DarkActionCard, hero bento besar
-  card: radius.xl,            // 20pt — Kartu konten standar, PastelStatCard, list item card
-  menuContainer: radius.lg,   // 12pt — Segmented Tabs rail, dropdown/popover menu container
-  menuItem: radius.md,        // 8pt  — Item aktif konsentris di dalam menuContainer (12 - 4)
-  inset: radius.lg,           // 12pt — Sub-kartu, kotak ikon 40x40, alert/banner di dalam kartu
-  input: radius.lg,           // 12pt — Field formulir, textarea, select trigger
-  control: radius.full,       // 9999pt — Tombol aksi pill, chip filter, ChildSwitcher, close button
-  badge: radius.sm,           // 6pt  — Tag kecil, batang sparkline, status chip kotak
-  micro: radius.xs,           // 4pt  — Indikator bar tipis, progress track, dot kotak
+  popup: radius.xxl,          // 24pt - ModalSheet floating, bottom sheet, side drawer, floating dock
+  bentoHero: radius.xxl,      // 24pt - MiniTrendChart, DarkActionCard, hero bento besar
+  card: radius.xl,            // 20pt - Kartu konten standar, PastelStatCard, list item card
+  menuContainer: radius.lg,   // 12pt - Segmented Tabs rail, dropdown/popover menu container
+  menuItem: radius.md,        // 8pt  - Item aktif konsentris di dalam menuContainer (12 - 4)
+  inset: radius.lg,           // 12pt - Sub-kartu, kotak ikon 40x40, alert/banner di dalam kartu
+  input: radius.lg,           // 12pt - Field formulir, textarea, select trigger
+  control: radius.full,       // 9999pt - Tombol aksi pill, chip filter, ChildSwitcher, close button
+  badge: radius.sm,           // 6pt  - Tag kecil, batang sparkline, status chip kotak
+  micro: radius.xs,           // 4pt  - Indikator bar tipis, progress track, dot kotak
 } as const;
 
 /**

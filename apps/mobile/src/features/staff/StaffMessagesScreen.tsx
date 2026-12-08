@@ -866,7 +866,7 @@ const styles = StyleSheet.create({
   },
   unreadObsidianText: {
     fontFamily: typography.family.bold,
-    fontSize: 11,
+    fontSize: 12,
     fontVariant: ["tabular-nums"],
     color: bento.obsidianForeground,
   },

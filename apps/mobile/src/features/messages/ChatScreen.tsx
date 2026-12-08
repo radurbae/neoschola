@@ -438,6 +438,7 @@ export function ChatScreen() {
             >
               <View style={styles.composerInputCol}>
                 <Input
+                  label={isStaff ? "Balasan" : "Pesan"}
                   placeholder={
                     isStaff
                       ? "Ketik balasan untuk wali murid..."
@@ -627,7 +628,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   messageTimeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.regular,
     fontVariant: ["tabular-nums"],
   },

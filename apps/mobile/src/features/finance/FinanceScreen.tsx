@@ -1398,7 +1398,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   childHeaderDotText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     color: bento.obsidianForeground,
   },
@@ -1459,7 +1459,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   obsidianBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.obsidian,
   },
@@ -1569,7 +1569,7 @@ const styles = StyleSheet.create({
     color: shadcn.foreground,
   },
   summaryTileSub: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.medium,
   },
   listSectionStack: {
@@ -1660,9 +1660,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   invoiceAmountLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
+    fontVariant: ["tabular-nums"],
   },
   invoiceAmountValue: {
     fontSize: typography.size.lg,
@@ -1897,6 +1898,7 @@ const styles = StyleSheet.create({
   receiptAmount: {
     fontFamily: typography.family.semibold,
     color: shadcn.foreground,
+    fontVariant: ["tabular-nums"],
   },
   receiptAlert: {
     marginBottom: 0,
