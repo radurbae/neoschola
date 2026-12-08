@@ -13,21 +13,30 @@
         "reason": "NeoSchola brand font per design system"
       },
       {
-        "rule": "cramped-padding",
-        "value": "*",
-        "files": [
-          "apps/landing/index.html"
-        ],
-        "createdAt": "2026-12-08T07:14:42.072Z",
-        "reason": "Media/interactive containers (video frame, swipe track) are intentionally edge-to-edge; flagged elements are not text containers"
-      },
-      {
         "rule": "overused-font",
         "value": "plus jakarta sans",
         "files": [
           "apps/landing/index.html"
         ],
         "createdAt": "2026-12-08T07:15:53.192Z",
+        "reason": "NeoSchola brand font per design system"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "files": [
+          "apps/landing/ketentuan.html"
+        ],
+        "createdAt": "2026-12-08T11:02:23.124Z",
+        "reason": "NeoSchola brand font per design system"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "files": [
+          "apps/landing/privasi.html"
+        ],
+        "createdAt": "2026-12-08T11:02:23.142Z",
         "reason": "NeoSchola brand font per design system"
       }
     ]

@@ -1017,7 +1017,7 @@ export default function AttendanceScreen() {
                       <Text style={styles.rateBadgeText}>
                         {summary.percentage !== null
                           ? `${summary.percentage}% Hadir`
-                          : "-" }
+                          : "-"}
                       </Text>
                     </View>
                   </View>
