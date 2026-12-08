@@ -1313,6 +1313,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.semibold,
     color: shadcn.foreground,
     textAlign: "right",
+    fontVariant: ["tabular-nums"],
   },
   confirmText: {
     fontSize: typography.size.sm,

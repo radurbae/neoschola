@@ -596,7 +596,7 @@ export function StudentImportSheet({
                       style={styles.errorRowText}
                     >
                       • Baris {errItem.row}
-                      {errItem.field ? ` — [${errItem.field}]` : ""}:{" "}
+                      {errItem.field ? ` - [${errItem.field}]` : ""}:{" "}
                       {errItem.message}
                     </Text>
                   ))}
@@ -875,6 +875,7 @@ const styles = StyleSheet.create({
     fontSize: typography.size.lg,
     fontFamily: typography.family.bold,
     color: shadcn.foreground,
+    fontVariant: ["tabular-nums"],
   },
   summaryLabel: {
     fontSize: typography.size.xs,

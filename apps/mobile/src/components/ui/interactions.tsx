@@ -1,7 +1,7 @@
 /**
  * Tactile interaction primitives for NeoSchola App (Expo / React Native / RN Web).
  * Adapted from guanmo-ai/ui-moments (MIT License, Copyright (c) 2026 guanmo-ai).
- * Pure React Native Animated + PanResponder — zero extra dependencies.
+ * Pure React Native Animated + PanResponder - zero extra dependencies.
  * All primitives honor useReducedMotion(), WCAG 2.1 AA contrast, and >= 44pt tap targets.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";

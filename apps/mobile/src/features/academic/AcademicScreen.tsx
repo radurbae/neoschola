@@ -1331,7 +1331,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   examChipLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.medium,
     color: bento.pastelMutedText,
   },
@@ -1453,8 +1453,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   gradeItemStatusText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
+    fontVariant: ["tabular-nums"],
   },
   gradeProgressTrack: {
     height: 8,

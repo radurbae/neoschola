@@ -464,6 +464,7 @@ const styles = StyleSheet.create({
     fontSize: typography.size.sm,
     fontFamily: typography.family.bold,
     color: shadcn.foreground,
+    fontVariant: ["tabular-nums"],
   },
   studentList: {
     maxHeight: 240,

@@ -1147,7 +1147,7 @@ const styles = StyleSheet.create({
   },
   pinBadgeText: {
     fontFamily: typography.family.semibold,
-    fontSize: 11,
+    fontSize: 12,
     color: bento.butterText,
   },
   announcementTitle: {
@@ -1185,7 +1185,7 @@ const styles = StyleSheet.create({
   },
   readStatusPillText: {
     fontFamily: typography.family.semibold,
-    fontSize: 11,
+    fontSize: 12,
     fontVariant: ["tabular-nums"],
   },
   footerMetaText: {
@@ -1291,7 +1291,7 @@ const styles = StyleSheet.create({
   },
   readerTime: {
     fontFamily: typography.family.regular,
-    fontSize: 11,
+    fontSize: 12,
     fontVariant: ["tabular-nums"],
     color: shadcn.mutedForeground,
   },

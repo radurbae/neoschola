@@ -1876,6 +1876,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.semibold,
     fontSize: typography.size.xs,
     lineHeight: typography.lineHeight.xs,
+    fontVariant: ["tabular-nums"],
   },
   scheduleCardChipSelected: {
     backgroundColor: bento.obsidian,
@@ -2051,6 +2052,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.semibold,
     fontSize: typography.size.xs,
     lineHeight: typography.lineHeight.xs,
+    fontVariant: ["tabular-nums"],
   },
   notesToggleButton: {
     width: touchTarget.minWidth,

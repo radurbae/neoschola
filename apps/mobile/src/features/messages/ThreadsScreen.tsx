@@ -821,7 +821,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.bold,
   },
   threadTimeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.regular,
     color: bento.pastelMutedText,
     fontVariant: ["tabular-nums"],
@@ -860,7 +860,7 @@ const styles = StyleSheet.create({
   },
   unreadPillText: {
     color: bento.obsidianForeground,
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
   },

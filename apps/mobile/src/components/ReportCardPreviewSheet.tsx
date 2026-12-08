@@ -66,7 +66,7 @@ export function ReportCardPreviewSheet({
           <View style={styles.headerBox}>
             <View style={styles.headerTopRow}>
               <Text style={styles.schoolName} numberOfLines={1}>
-                {data.schoolName || "SDN Nusantara Harapan"}
+                {data.schoolName || "[Nama sekolah belum diatur]"}
               </Text>
               <Badge
                 label={`Sem ${data.semester} · ${data.academicYear}`}

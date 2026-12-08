@@ -416,13 +416,13 @@ export function Badge({
         return {
           bg: shadcn.secondary,
           text: shadcn.secondaryForeground,
-          border: shadcn.border,
+          border: shadcn.input,
         };
       case "outline":
         return {
           bg: shadcn.background,
           text: shadcn.foreground,
-          border: shadcn.border,
+          border: shadcn.input,
         };
       case "destructive":
       case "danger":

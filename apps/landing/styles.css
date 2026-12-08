@@ -641,7 +641,7 @@ div[id="skema-pilot"] {
 }
 
 .section-desc {
-  font-size: clamp(0.96rem, 1.35vw, 1.06rem);
+  font-size: clamp(1rem, 1.45vw, 1.12rem);
   color: var(--muted-fg);
   line-height: 1.62;
 }
@@ -948,6 +948,14 @@ div[id="skema-pilot"] {
   color: var(--fg);
 }
 
+.child-tab:focus-visible,
+.rail-tab:focus-visible,
+.btn-hamburger:focus-visible,
+.mobile-drawer-close:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .portal-views-stage {
   display: block;
 }
@@ -1154,6 +1162,12 @@ div[id="skema-pilot"] {
 }
 
 .scrub-bar-btn:hover {
+  background-color: rgba(29, 78, 216, 0.08);
+}
+
+.scrub-bar-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
   background-color: rgba(29, 78, 216, 0.08);
 }
 
@@ -1996,7 +2010,7 @@ div[id="skema-pilot"] {
 }
 
 .sandbox-title {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 800;
   color: var(--fg);
 }
@@ -2432,12 +2446,13 @@ div[id="skema-pilot"] {
 .swipe-confirm {
   position: relative;
   width: 100%;
-  height: 54px;
+  min-height: 54px;
   border-radius: var(--radius-pill);
   background-color: var(--warm-tray);
   border: 1px solid var(--control-border);
   display: flex;
   align-items: center;
+  padding: 4px;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -2620,6 +2635,7 @@ div[id="skema-pilot"] {
   border-radius: 16px;
   overflow: hidden;
   background-color: #09090B;
+  padding: 8px;
 }
 
 .motion-video {
@@ -2627,6 +2643,7 @@ div[id="skema-pilot"] {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
+  border-radius: 10px;
 }
 
 .video-control-strip {
@@ -3609,7 +3626,7 @@ div[id="skema-pilot"] {
 }
 
 .account-title {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 800;
   color: var(--fg);
   margin-bottom: 2px;
@@ -3662,6 +3679,11 @@ div[id="skema-pilot"] {
 
 .btn-copy:hover {
   background-color: var(--pill-surface);
+}
+
+.btn-copy:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .btn-copy:active {
@@ -3890,7 +3912,7 @@ div[id="skema-pilot"] {
 }
 
 .lead-direct-title {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 800;
   color: var(--fg);
 }

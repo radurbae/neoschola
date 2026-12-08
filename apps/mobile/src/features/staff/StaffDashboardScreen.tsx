@@ -1742,7 +1742,7 @@ const styles = StyleSheet.create({
     backgroundColor: bento.mintText,
   },
   focusBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.obsidianForeground,
   },
@@ -1980,7 +1980,7 @@ const styles = StyleSheet.create({
     backgroundColor: bento.obsidian,
   },
   weekDayHeaderText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.bold,
     color: shadcn.foreground,
   },
@@ -1992,7 +1992,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   weekSlotEmptyText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.regular,
     color: shadcn.mutedForeground,
   },
@@ -2010,7 +2010,7 @@ const styles = StyleSheet.create({
     borderColor: bento.obsidian,
   },
   weekSlotTime: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     fontVariant: ["tabular-nums"],
     color: bento.pastelMutedText,
@@ -2021,7 +2021,7 @@ const styles = StyleSheet.create({
     color: shadcn.foreground,
   },
   weekSlotRoom: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.regular,
     color: shadcn.mutedForeground,
   },
@@ -2096,7 +2096,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   warningPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.butterText,
   },
@@ -2108,7 +2108,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   infoPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.iceBlueText,
   },
