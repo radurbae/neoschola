@@ -133,6 +133,7 @@ document.addEventListener("DOMContentLoaded", function () {
   initPlanPrefill();
   initLeadForm();
   initDemoLinks();
+  document.addEventListener("neoschola:langchange", initDemoLinks);
   initScrollReveal();
   initMagneticScroll();
 });
@@ -159,6 +160,12 @@ function announceToScreenReader(message) {
 function formatRupiah(amount) {
   var rounded = Math.round(amount);
   return "Rp " + String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+// Strings that never reach a text node (WhatsApp payloads, prefilled form
+// values) still need the active language, so route them through the runtime.
+function translateUi(text) {
+  return window.NS_I18N ? window.NS_I18N.t(text) : text;
 }
 
 function formatNumberId(num) {
@@ -1704,6 +1711,42 @@ function initPlanPrefill() {
   };
 
   var highlightTimer = 0;
+  var lastPrefill = null;
+
+  function planLineFor(planName, billingLabel, students) {
+    if (studentCountInput && students) {
+      studentCountInput.value = translateUi(students);
+    }
+    if (!notesInput || !planName) return;
+    var isSpecialPlan = planName.indexOf("Pilot") === 0 || planName.indexOf("Custom") === 0;
+    var planLine = isSpecialPlan
+      ? translateUi("Pilihan paket:") + " " + translateUi(planName) + "."
+      : translateUi("Pilihan paket:") + " " + translateUi(planName) + translateUi(", periode bayar:") + " " + translateUi(billingLabel) + ".";
+    var planPrefix = translateUi("Pilihan paket:");
+    var lines = notesInput.value.trim() ? notesInput.value.trim().split("\n") : [];
+    var firstLine = lines.length ? lines[0] : "";
+    var isPlanLine = firstLine === planLine ||
+      firstLine.indexOf("Pilihan paket:") === 0 ||
+      firstLine.indexOf(planPrefix) === 0 ||
+      (lastPrefill && firstLine === lastPrefill.line);
+    if (lines.length && isPlanLine) {
+      lines[0] = planLine;
+    } else {
+      lines.unshift(planLine);
+    }
+    notesInput.value = lines.join("\n");
+    if (lastPrefill) lastPrefill.line = planLine;
+  }
+
+  // The prefilled note lives in a textarea value, which the runtime cannot
+  // observe, so rewrite it whenever the language changes.
+  document.addEventListener("neoschola:langchange", function () {
+    if (!lastPrefill) return;
+    planLineFor(lastPrefill.planName, lastPrefill.billingLabel, lastPrefill.students);
+    if (prefillNotice && !prefillNotice.hidden) {
+      prefillNotice.textContent = "Formulir siap diisi untuk: " + lastPrefill.planName + ".";
+    }
+  });
 
   for (var i = 0; i < planButtons.length; i++) {
     planButtons[i].addEventListener("click", function (e) {
@@ -1714,24 +1757,9 @@ function initPlanPrefill() {
       var activePeriod = window.NEOSCHOLA_ACTIVE_BILLING || "monthly";
       var billingLabel = BILLING_LABELS[activePeriod] || "Bulanan";
 
-      if (studentCountInput && students) {
-        studentCountInput.value = students;
-      }
+      lastPrefill = { planName: planName, billingLabel: billingLabel, students: students };
 
-      if (notesInput && planName) {
-        var isSpecialPlan = planName.indexOf("Pilot") === 0 || planName.indexOf("Custom") === 0;
-        var planLine = isSpecialPlan
-          ? "Pilihan paket: " + planName + "."
-          : "Pilihan paket: " + planName + ", periode bayar: " + billingLabel + ".";
-
-        var lines = notesInput.value.trim() ? notesInput.value.trim().split("\n") : [];
-        if (lines.length && lines[0].indexOf("Pilihan paket:") === 0) {
-          lines[0] = planLine;
-        } else {
-          lines.unshift(planLine);
-        }
-        notesInput.value = lines.join("\n");
-      }
+      planLineFor(planName, billingLabel, students);
 
       if (prefillNotice && planName) {
         prefillNotice.textContent = "Formulir siap diisi untuk: " + planName + ".";
@@ -1852,15 +1880,15 @@ function initLeadForm() {
     var notes = notesInput.value.trim() || "Tidak ada catatan tambahan";
 
     var waLines = [
-      "Halo Tim NeoSchola, saya ingin menjadwalkan demo dan konsultasi implementasi portal sekolah:",
+      translateUi("Halo Tim NeoSchola, saya ingin menjadwalkan demo dan konsultasi implementasi portal sekolah:"),
       "",
-      "* Nama Sekolah: " + schoolName,
-      "* Jenjang: " + level,
-      "* Perkiraan Siswa: " + studentCount,
-      "* Nama & Jabatan: " + contactName,
-      "* Catatan Kebutuhan: " + notes,
+      translateUi("* Nama Sekolah:") + " " + schoolName,
+      translateUi("* Jenjang:") + " " + translateUi(level),
+      translateUi("* Perkiraan Siswa:") + " " + studentCount,
+      translateUi("* Nama & Jabatan:") + " " + contactName,
+      translateUi("* Catatan Kebutuhan:") + " " + translateUi(notes),
       "",
-      "Mohon informasi ketersediaan jadwal demo daring atau paparan di sekolah kami. Terima kasih."
+      translateUi("Mohon informasi ketersediaan jadwal demo daring atau paparan di sekolah kami. Terima kasih.")
     ];
 
     var waMessage = waLines.join("\n");
@@ -1896,14 +1924,14 @@ function initDemoLinks() {
   var btnWaConsult = document.getElementById("btn-wa-consult");
   if (btnWaConsult) {
     var waNumber = cfg.whatsappNumber || "6285791702218";
-    var consultText = encodeURIComponent("Halo Tim NeoSchola, saya ingin berkonsultasi mengenai portal sekolah.");
+    var consultText = encodeURIComponent(translateUi("Halo Tim NeoSchola, saya ingin berkonsultasi mengenai portal sekolah."));
     btnWaConsult.setAttribute("href", "https://wa.me/" + waNumber + "?text=" + consultText);
   }
 
   var btnWaDirect = document.getElementById("btn-wa-direct");
   if (btnWaDirect) {
     var defaultWaNumber = cfg.whatsappNumber || "6285791702218";
-    var defaultDirectText = encodeURIComponent("Halo Tim NeoSchola, saya ingin menjadwalkan demo portal sekolah.");
+    var defaultDirectText = encodeURIComponent(translateUi("Halo Tim NeoSchola, saya ingin menjadwalkan demo portal sekolah."));
     btnWaDirect.setAttribute("href", "https://wa.me/" + defaultWaNumber + "?text=" + defaultDirectText);
   }
 

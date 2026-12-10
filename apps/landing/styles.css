@@ -4463,3 +4463,68 @@ div[id="skema-pilot"] {
     transform: none;
   }
 }
+
+/* Language switcher (ID / EN) */
+html[data-ns-booting] body {
+  visibility: hidden;
+}
+
+.lang-switch {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background-color: var(--obsidian-card);
+  border: 1px solid var(--control-border-dark);
+  border-radius: var(--radius-pill);
+}
+
+@media (min-width: 640px) {
+  .lang-switch {
+    display: inline-flex;
+  }
+}
+
+.lang-option {
+  min-width: 42px;
+  min-height: 38px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--obsidian-muted);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s var(--ease-snappy);
+}
+
+.lang-option:hover {
+  color: var(--obsidian-fg);
+}
+
+.lang-option:active {
+  transform: scale(0.96);
+}
+
+.lang-option.is-active {
+  background-color: var(--surface);
+  color: var(--fg);
+}
+
+.lang-option:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.lang-switch-drawer {
+  display: flex;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.lang-switch-drawer .lang-option {
+  flex: 1;
+}
