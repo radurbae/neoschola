@@ -4528,3 +4528,26 @@ html[data-ns-booting] body {
 .lang-switch-drawer .lang-option {
   flex: 1;
 }
+
+/* Legal document notice (privasi.html, ketentuan.html) */
+.legal-disclaimer {
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background-color: var(--obsidian-card);
+  border: 1px solid var(--obsidian-border);
+  color: var(--obsidian-muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.legal-disclaimer strong {
+  color: var(--ice-blue-cta);
+  font-weight: 700;
+}
+
+@media (min-width: 640px) {
+  .legal-disclaimer {
+    padding: 18px 22px;
+  }
+}

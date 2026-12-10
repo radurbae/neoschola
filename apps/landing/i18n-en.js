@@ -798,7 +798,194 @@ window.NS_EN = {
   "* Jenjang:": "* School Level:",
   "* Perkiraan Siswa:": "* Estimated Students:",
   "* Nama & Jabatan:": "* Name & Role:",
-  "* Catatan Kebutuhan:": "* Requirement Notes:"
+  "* Catatan Kebutuhan:": "* Requirement Notes:",
+
+  // ---- Shared legal chrome (privasi.html, ketentuan.html) ----
+  "Kembali ke Beranda": "Back to Home",
+  "Pemberitahuan Hukum:": "Legal Notice:",
+  "Dokumen ini disusun berdasarkan hukum Republik Indonesia, termasuk Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP). Versi Bahasa Indonesia adalah rujukan resmi; terjemahan English disediakan untuk kemudahan dan tidak mengubah hak maupun kewajiban para pihak.":
+    "This document is drafted under the laws of the Republic of Indonesia, including Law No. 27 of 2022 on Personal Data Protection (UU PDP). The Indonesian version is the official reference; the English translation is provided for convenience and does not change the rights or obligations of either party.",
+
+  // ---- privasi.html ----
+  "Kebijakan Privasi & Kepatuhan UU PDP - NeoSchola":
+    "Privacy Policy & PDP Law Compliance - NeoSchola",
+  "Kebijakan Privasi Portal Tata Kelola Sekolah NeoSchola selaras dengan Undang-Undang Pelindungan Data Pribadi (UU PDP No. 27 Tahun 2022), peran Data Controller vs Data Processor, isolasi RBAC, dan retensi data.":
+    "NeoSchola's school governance portal privacy policy aligned with Indonesia's Personal Data Protection Law (PDP Law No. 27/2022), Data Controller vs Data Processor roles, RBAC isolation, and data retention.",
+  "Tata kelola data pribadi siswa, wali murid, dan staf sekolah di NeoSchola sesuai UU PDP No. 27 Tahun 2022.":
+    "Personal data governance for students, guardians, and school staff at NeoSchola under PDP Law No. 27/2022.",
+  "Tata kelola data pribadi portal sekolah NeoSchola selaras UU PDP No. 27 Tahun 2022.":
+    "Personal data governance for the NeoSchola school portal, aligned with PDP Law No. 27/2022.",
+  "Dokumen Resmi Tata Kelola Data": "Official Data Governance Document",
+  "Kebijakan Privasi NeoSchola": "NeoSchola Privacy Policy",
+  "Berlaku efektif sejak:": "Effective from:",
+  "1. Pendahuluan dan Komitmen Kami": "1. Introduction and Our Commitment",
+  "Selamat datang di NeoSchola. Kami menghormati hak privasi peserta didik, wali murid, tenaga pendidik, dan staf administrasi sekolah. Kebijakan Privasi ini menjelaskan bagaimana platform NeoSchola (dikembangkan dan dikelola oleh FLOC Creative) mengumpulkan, memproses, menyimpan, dan melindungi data pribadi sesuai dengan Undang-Undang Republik Indonesia Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP).":
+    "Welcome to NeoSchola. We respect the privacy rights of students, guardians, teaching staff, and school administrative staff. This Privacy Policy explains how the NeoSchola platform (developed and operated by FLOC Creative) collects, processes, stores, and protects personal data in accordance with Law of the Republic of Indonesia No. 27 of 2022 on Personal Data Protection (UU PDP).",
+  "2. Identitas Pengelola dan Kontak Resmi": "2. Operator Identity and Official Contact",
+  "Penyedia platform tata kelola sekolah NeoSchola adalah:":
+    "The provider of the NeoSchola school governance platform is:",
+  "Pengembang / Pengelola:": "Developer / Operator:",
+  "Alamat Email Resmi:": "Official Email Address:",
+  "Layanan WhatsApp / Kontak:": "WhatsApp Service / Contact:",
+  "Situs Resmi:": "Official Website:",
+  "3. Peran Hukum: Pengendali vs Prosesor Data":
+    "3. Legal Roles: Data Controller vs Data Processor",
+  "Dalam penyelenggaraan layanan portal sekolah NeoSchola:":
+    "In operating the NeoSchola school portal service:",
+  "Pihak Sekolah bertindak sebagai Pengendali Data Pribadi (Data Controller):":
+    "The School acts as the Personal Data Controller:",
+  "Sekolah menentukan tujuan, dasar hukum, dan ruang lingkup pemrosesan data peserta didik, wali murid, serta pendidik di lembaganya.":
+    "The school determines the purpose, legal basis, and scope of processing student, guardian, and teaching staff data within its institution.",
+  "NeoSchola bertindak sebagai Prosesor Data Pribadi (Data Processor):":
+    "NeoSchola acts as the Personal Data Processor:",
+  "Kami hanya memproses data berdasarkan penugasan operasional dan instruksi sah dari sekolah demi kelancaran administrasi sekolah.":
+    "We only process data under operational assignment and lawful instruction from the school, for the smooth running of school administration.",
+  "4. Penegasan Portal Demo Publik": "4. Public Demo Portal Notice",
+  "Pada portal demonstrasi daring (app.neoschola.floc.site atau demo tertera):":
+    "On the online demonstration portal (app.neoschola.floc.site or the demo shown):",
+  "Seluruh data yang ditampilkan (nama siswa, sekolah SDN Nusantara Harapan, riwayat transaksi, catatan absensi, nomor identitas) merupakan":
+    "All data shown (student names, the SDN Nusantara Harapan school, transaction history, attendance records, identity numbers) is",
+  "data sintetis / rekaan": "synthetic / fictional data",
+  "untuk keperluan evaluasi antarmuka.": "for interface evaluation purposes.",
+  "Pengunjung, calon mitra, dan pengguna publik":
+    "Visitors, prospective partners, and public users",
+  "dilarang keras mengunggah atau memasukkan data pribadi nyata":
+    "are strictly forbidden from uploading or entering real personal data",
+  ", data rahasia, maupun dokumen asli pada portal demo tersebut.":
+    ", confidential data, or original documents on that demo portal.",
+  "Data pada lingkungan demo direset secara periodik dan tidak dijadikan rujukan legal apa pun.":
+    "Data in the demo environment is reset periodically and is not a legal reference of any kind.",
+  "5. Kategori Data Pribadi yang Diproses pada Portal Sekolah Resmi":
+    "5. Categories of Personal Data Processed on the Official School Portal",
+  "Pada instansi sekolah resmi yang telah mengaktifkan portal NeoSchola, jenis data yang diproses mencakup:":
+    "At an official school institution that has activated the NeoSchola portal, the types of data processed include:",
+  "Data Identitas Siswa:": "Student Identity Data:",
+  "Nama lengkap, nomor induk siswa (NIS/NISN), tingkatan kelas, jenis kelamin, serta catatan riwayat presensi harian.":
+    "Full name, student ID number (NIS/NISN), grade level, gender, and daily attendance history.",
+  "Data Wali Murid:": "Guardian Data:",
+  "Nama orang tua/wali, nomor telepon/WhatsApp aktif, relasi perwalian, dan status pemenuhan iuran sekolah/SPP.":
+    "Parent/guardian name, active phone/WhatsApp number, guardianship relation, and school fee/tuition payment status.",
+  "Data Tenaga Pendidik dan Staf:": "Teaching Staff and Employee Data:",
+  "Nama guru, NIP/identitas staf pengajar, kelas binaan, dan nomor kontak penugasan sekolah.":
+    "Teacher name, staff ID/employee identity, assigned classes, and school duty contact number.",
+  "Data Dokumen Izin:": "Leave Document Data:",
+  "Lampiran foto/berkas surat keterangan sakit atau izin keluarga yang diajukan oleh wali murid secara sukarela.":
+    "Photo/file attachments of medical certificates or family leave submitted voluntarily by guardians.",
+  "6. Pembatasan Akses dan Keamanan Teknis":
+    "6. Access Restriction and Technical Security",
+  "Kami menerapkan prinsip pelindungan data sejak perancangan (Data Protection by Design):":
+    "We apply data protection by design:",
+  "Isolasi Berbasis Peran (RBAC):": "Role-Based Access Isolation (RBAC):",
+  "Akun wali murid hanya memiliki akses pada data anak di bawah perwaliannya sendiri. Staf TU hanya menangani data administrasi dan keuangan, sedangkan guru mengelola catatan absensi dan evaluasi kelas.":
+    "Guardian accounts can only access data for the children under their own guardianship. Admin staff handle administrative and financial data only, while teachers manage attendance records and class assessments.",
+  "Enkripsi Jaringan:": "Network Encryption:",
+  "Seluruh komunikasi antara peramban pengguna dan server dienkripsi menggunakan protokol HTTPS/TLS.":
+    "All communication between the user's browser and the server is encrypted using HTTPS/TLS.",
+  "Pengamanan Sandi dan Sesi:": "Password and Session Protection:",
+  "Kredensial kata sandi pengguna dilindungi melalui fungsi derivasi kunci berkekuatan tinggi (PBKDF2 dengan salt unik), serta otentikasi sesi via JSON Web Token (JWT) dengan penandatanganan HMAC-SHA256.":
+    "User password credentials are protected with a strong key derivation function (PBKDF2 with a unique salt), and session authentication uses JSON Web Tokens (JWT) signed with HMAC-SHA256.",
+  "Larangan Monetisasi Data:": "No Data Monetisation:",
+  "Kami tidak pernah menjual, menyewakan, atau memanfaatkan data pribadi siswa kepada biro periklanan, broker data, atau pihak ketiga komersial.":
+    "We never sell, rent, or exploit student personal data to advertising agencies, data brokers, or commercial third parties.",
+  "7. Retensi dan Penghapusan Data": "7. Data Retention and Deletion",
+  "Data pribadi disimpan selama masa kemitraan aktif antara sekolah dan NeoSchola:":
+    "Personal data is stored for the duration of the active partnership between the school and NeoSchola:",
+  "Sekolah memiliki hak untuk mengekspor seluruh salinan data operasional dalam format spreadsheet Excel (.xlsx) maupun CSV kapan pun dibutuhkan.":
+    "The school has the right to export a full copy of its operational data as an Excel (.xlsx) or CSV spreadsheet whenever needed.",
+  "Apabila masa kerja sama berakhir atau dihentikan, seluruh data pribadi sekolah pada server operasional kami akan dihapus permanen selambat-lambatnya 14 (empat belas) hari kerja setelah instruksi tertulis diterima.":
+    "If the partnership ends or is terminated, all school personal data on our operational servers is permanently deleted no later than 14 (fourteen) working days after written instruction is received.",
+  "8. Notifikasi Insiden Keamanan": "8. Security Incident Notification",
+  "Sesuai Pasal 46 UU PDP No. 27 Tahun 2022, apabila terjadi kegagalan pelindungan data pribadi yang terkonfirmasi pada sistem NeoSchola, kami wajib menyampaikan pemberitahuan resmi secara tertulis kepada pihak sekolah sebagai Pengendali Data dalam waktu paling lambat 3 x 24 jam terhitung sejak insiden diketahui.":
+    "Under Article 46 of PDP Law No. 27/2022, if a confirmed personal data protection failure occurs in the NeoSchola system, we must send official written notification to the school as Data Controller no later than 3 x 24 hours from the moment the incident is known.",
+  "9. Hak Subjek Data dan Perubahan Kebijakan":
+    "9. Data Subject Rights and Policy Changes",
+  "Wali murid atau staf yang bermaksud menggunakan hak akses, perbaikan, atau pembaruan data pribadi dapat menghubungi administrator sekolah terkait atau mengirimkan surat elektronik ke narahubung kami di neoschola@floc.site. Pembaruan terhadap Kebijakan Privasi ini akan diumumkan melalui portal resmi dengan tanggal efektif yang diperbarui.":
+    "Guardians or staff who wish to exercise their rights to access, correct, or update personal data may contact the relevant school administrator or email our contact at neoschola@floc.site. Updates to this Privacy Policy are announced through the official portal with a revised effective date.",
+
+  // ---- ketentuan.html ----
+  "Syarat dan Ketentuan Layanan - NeoSchola":
+    "Terms and Conditions of Service - NeoSchola",
+  "Syarat dan Ketentuan Penggunaan Layanan Portal Tata Kelola Sekolah NeoSchola mencakup portal demo publik, program Pilot Uji Coba Gratis 1 bulan, dan ketentuan langganan tarif flat pasca-pilot.":
+    "Terms and conditions for using the NeoSchola school governance portal, covering the public demo portal, the free 1-month pilot program, and post-pilot flat-rate subscriptions.",
+  "Ketentuan operasional, Pilot Uji Coba Rp 0, dan langganan tarif flat portal tata kelola sekolah NeoSchola.":
+    "Operating terms, the Rp 0 pilot program, and flat-rate subscriptions for the NeoSchola school governance portal.",
+  "Ketentuan penggunaan dan kemitraan portal tata kelola sekolah NeoSchola.":
+    "Usage and partnership terms for the NeoSchola school governance portal.",
+  "Ketentuan Operasional & Kemitraan": "Operating Terms & Partnership",
+  "Syarat dan Ketentuan Layanan": "Terms and Conditions of Service",
+  "1. Ketentuan Umum dan Ruang Lingkup": "1. General Provisions and Scope",
+  "Syarat dan Ketentuan ini mengatur akses serta pemanfaatan platform aplikasi peramban Web dan Progressive Web App (PWA) NeoSchola yang dikembangkan oleh FLOC Creative. Dengan mengakses situs web, mencoba portal demonstrasi, atau mendaftarkan sekolah dalam program kemitraan kami, Anda menyetujui untuk terikat oleh ketentuan di bawah ini.":
+    "These Terms and Conditions govern access to and use of the NeoSchola Web browser and Progressive Web App (PWA) platform developed by FLOC Creative. By accessing the website, trying the demonstration portal, or registering a school in our partnership program, you agree to be bound by the terms below.",
+  "2. Penggunaan Portal Demonstrasi Daring":
+    "2. Use of the Online Demonstration Portal",
+  "NeoSchola menyediakan lingkungan demonstrasi publik (seperti app.neoschola.floc.site) dengan ketentuan sebagai berikut:":
+    "NeoSchola provides a public demonstration environment (such as app.neoschola.floc.site) under the following terms:",
+  "Portal demo disediakan semata-mata untuk tujuan pengujian pengalaman pengguna dan demonstrasi alur kerja tiga peran sekolah.":
+    "The demo portal is provided solely to test the user experience and demonstrate the school's three-role workflow.",
+  "Seluruh data yang ada merupakan data sintetis (nama anak, sekolah, transaksi pembayaran, absensi).":
+    "All data in it is synthetic (child names, school, payment transactions, attendance).",
+  "Pengguna tidak diperkenankan mengunggah data identitas asli atau menyalahgunakan hak akses simulasi.":
+    "Users may not upload real identity data or misuse the simulated access rights.",
+  "Sistem demo dapat mengalami reset berkala harian tanpa pemberitahuan sebelumnya.":
+    "The demo system may be reset periodically, including daily, without prior notice.",
+  "3. Ketentuan Program Pilot Uji Coba (1 Bulan)":
+    "3. Pilot Program Terms (1 Month)",
+  "Bagi lembaga pendidikan sekolah yang bermitra dalam masa uji coba percontohan:":
+    "For school institutions partnering during the pilot period:",
+  "Biaya:": "Cost:",
+  "Program pilot 1 bulan diberikan dengan nilai investasi":
+    "The 1-month pilot program is provided at",
+  "tanpa biaya": "no cost",
+  "khusus 1 sampai 3 sekolah perintis terpilih.":
+    "exclusively for 1 to 3 selected founding schools.",
+  "Cakupan:": "Scope:",
+  "Berlaku untuk 1-2 kelas percontohan mencakup modul Presensi, Izin Berdokumen, Pengumuman, Pesan Terarah, dan Keuangan SPP TU.":
+    "Covers 1-2 pilot classes across the Attendance, Documented Leave, Announcements, Focused Messaging, and Admin Tuition modules.",
+  "Fasilitas:": "Included Support:",
+  "Bantuan migrasi data awal dan pendampingan daring untuk guru serta staf TU sudah termasuk di dalam program.":
+    "Initial data migration help and online assistance for teachers and admin staff are included in the program.",
+  "Evaluasi:": "Review:",
+  "Sekolah bersedia meluangkan waktu evaluasi berkala mingguan (kurang lebih 15 menit) guna meninjau efektivitas sistem.":
+    "The school is willing to set aside a short weekly review (about 15 minutes) to assess how well the system is working.",
+  "Tanpa Jebakan Otomatis:": "No Automatic Renewal Trap:",
+  "Tidak ada perpanjangan otomatis berbayar. Bila sekolah memutuskan tidak melanjutkan setelah 30 hari, program berakhir tanpa denda.":
+    "There is no automatic paid renewal. If the school decides not to continue after 30 days, the program ends with no penalty.",
+  "4. Ketentuan Langganan Pasca-Pilot": "4. Post-Pilot Subscription Terms",
+  "Apabila pihak sekolah memilih melanjutkan implementasi layanan secara penuh setelah masa evaluasi pilot berakhir, skema kemitraan dan penawaran berlangganan disepakati secara tertulis bersama pihak sekolah sesuai jumlah siswa dan kebutuhan operasional:":
+    "If the school chooses to continue with full implementation after the pilot review period ends, the partnership scheme and subscription offer are agreed in writing with the school according to its student count and operational needs:",
+  "Skema Tarif Flat Bertingkat:": "Tiered Flat-Rate Scheme:",
+  "Paket berlangganan disusun berbasis skala jumlah siswa (Starter, Reguler, Growth, Scale, dan Custom Yayasan) dengan opsi pembayaran Bulanan, Semester (hemat 10%), atau Tahunan (gratis 2 bulan), serta toleransi pertumbuhan siswa hingga ±5% hingga evaluasi semester berikutnya.":
+    "Subscription plans are set by student-count band (Starter, Regular, Growth, Scale, and Foundation Custom) with Monthly, Semester (10% off), or Annual (2 months free) payment options, plus tolerance for student growth of up to ±5% until the next semester review.",
+  "Kesepakatan Tertulis:": "Written Agreement:",
+  "Seluruh ketentuan kerja sama dituangkan dalam perjanjian tertulis tanpa kontrak jangka panjang mengikat atau biaya tersembunyi.":
+    "All partnership terms are set out in a written agreement, with no binding long-term contract or hidden fees.",
+  "Fasilitas Paket:": "Plan Facilities:",
+  "Server dan basis data terisolasi, pencadangan data harian teratur, pembaruan aplikasi rutin, dan konsultasi bantuan teknis via WhatsApp. Layanan opsional seperti kuota WhatsApp Business API resmi (top-up) dan custom domain .sch.id disediakan terpisah sesuai kebutuhan.":
+    "Isolated servers and databases, regular daily backups, routine application updates, and technical support via WhatsApp. Optional services such as official WhatsApp Business API quota (top-up) and a custom .sch.id domain are provided separately as needed.",
+  "5. Hak dan Kewajiban Para Pihak": "5. Rights and Obligations of the Parties",
+  "Dalam kerja sama operasional sekolah:": "In the school operating partnership:",
+  "Kewajiban Pengelola (NeoSchola):": "Operator Obligations (NeoSchola):",
+  "Menjaga ketersediaan sistem, menjamin integritas dan isolasi data antar lembaga sekolah, serta memberikan pendampingan teknis tanggap darurat.":
+    "Maintain system availability, guarantee data integrity and isolation between school institutions, and provide emergency technical assistance.",
+  "Kewajiban Sekolah:": "School Obligations:",
+  "Bertanggung jawab atas keabsahan data siswa yang dimasukkan, menjaga kerahasiaan kredensial akun staf, serta memberikan edukasi kepada wali murid mengenai pemanfaatan portal.":
+    "Be responsible for the validity of the student data entered, keep staff account credentials confidential, and educate guardians on how to use the portal.",
+  "6. Hak Kekayaan Intelektual": "6. Intellectual Property Rights",
+  "Seluruh kode sumber, desain antarmuka, tata letak, merek dagang, dan logo NeoSchola merupakan hak kekayaan intelektual milik Raditya Adyatma Ogya / FLOC Creative. Sekolah memegang hak milik penuh atas data identitas lembaga dan data siswa yang dimasukkan ke dalam sistem.":
+    "All source code, interface design, layouts, trademarks, and logos of NeoSchola are the intellectual property of Raditya Adyatma Ogya / FLOC Creative. The school holds full ownership of its institution identity data and the student data entered into the system.",
+  "7. Batasan Tanggung Jawab": "7. Limitation of Liability",
+  "NeoSchola berupaya optimal menyediakan layanan dengan tingkat keandalan tinggi. Namun demikian, kami tidak bertanggung jawab atas kerugian tidak langsung yang diakibatkan oleh kelalaian pihak pengguna dalam menjaga kerahasiaan kata sandi, gangguan koneksi jaringan internet pihak ketiga, atau peristiwa keadaan kahar (force majeure).":
+    "NeoSchola makes every effort to provide a highly reliable service. However, we are not liable for indirect losses caused by a user's failure to keep their password confidential, third-party internet connection disruptions, or force majeure events.",
+  "8. Hukum yang Berlaku dan Penyelesaian Sengketa":
+    "8. Governing Law and Dispute Resolution",
+  "Syarat dan Ketentuan ini diatur dan ditafsirkan berdasarkan hukum Negara Kesatuan Republik Indonesia. Setiap perselisihan yang timbul akan diupayakan untuk diselesaikan secara musyawarah untuk mufakat terlebih dahulu sebelum menempuh jalur hukum formal.":
+    "These Terms and Conditions are governed by and interpreted under the laws of the Republic of Indonesia. Any dispute arising will first be pursued through deliberation to reach consensus before taking any formal legal route.",
+  "9. Narahubung dan Kontak Resmi": "9. Contact and Official Channels",
+  "Untuk informasi lebih lanjut mengenai kemitraan sekolah dan pertanyaan seputar ketentuan layanan, silakan menghubungi:":
+    "For more information about school partnerships and questions about these service terms, please contact:",
+  "Penanggung Jawab:": "Person in Charge:",
+  "WhatsApp Resmi:": "Official WhatsApp:",
+  "Email Dukungan:": "Support Email:"
 };
 
 /* Parameterised strings. A rule is [RegExp, replacement] and the replacement may
