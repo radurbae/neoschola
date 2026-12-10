@@ -12,6 +12,7 @@ import {
 } from "@expo-google-fonts/plus-jakarta-sans";
 import { Role } from "@neoschola/shared";
 import { AuthProvider, useAuth } from "../src/store/auth";
+import { LanguageProvider } from "../src/i18n";
 import { getHomeRouteForRole } from "../src/config/appVariant";
 import { colors } from "../src/theme/tokens";
 
@@ -78,7 +79,6 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
-      document.documentElement.lang = "id";
       const styleId = "neoschola-web-polish";
       const existing = document.getElementById(styleId) as HTMLStyleElement | null;
       const style = existing ?? document.createElement("style");
@@ -163,10 +163,12 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <StatusBar style="dark" />
-        <RootNavigator />
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </AuthProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

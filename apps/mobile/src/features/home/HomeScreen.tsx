@@ -11,7 +11,6 @@ import {
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  formatTanggalId,
   formatRupiah,
   AttendanceStatus,
   InvoiceStatus,
@@ -37,6 +36,7 @@ import {
   type PeriodOption,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import { useI18n } from "../../i18n";
 import * as api from "../../lib/api";
 import {
   dismissAnnouncementId,
@@ -55,20 +55,24 @@ import {
   shapes,
 } from "../../theme/tokens";
 
-const PERIODS: PeriodOption[] = [
-  { key: "7H", label: "7H" },
-  { key: "30H", label: "30H" },
-  { key: "Sem", label: "Sem" },
-];
+const PERIOD_LABEL_KEYS: Record<"7H" | "30H" | "Sem", "home.period.label.7d" | "home.period.label.30d" | "home.period.label.semester"> = {
+  "7H": "home.period.label.7d",
+  "30H": "home.period.label.30d",
+  Sem: "home.period.label.semester",
+};
 
-function getWibGreeting(): string {
+function getWibGreetingKey():
+  | "home.greeting.morning"
+  | "home.greeting.noon"
+  | "home.greeting.afternoon"
+  | "home.greeting.evening" {
   const now = new Date();
   const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
   const wibHour = new Date(utcMs + 7 * 3600000).getHours();
-  if (wibHour >= 4 && wibHour < 11) return "Selamat pagi";
-  if (wibHour >= 11 && wibHour < 15) return "Selamat siang";
-  if (wibHour >= 15 && wibHour < 18) return "Selamat sore";
-  return "Selamat malam";
+  if (wibHour >= 4 && wibHour < 11) return "home.greeting.morning";
+  if (wibHour >= 11 && wibHour < 15) return "home.greeting.noon";
+  if (wibHour >= 15 && wibHour < 18) return "home.greeting.afternoon";
+  return "home.greeting.evening";
 }
 
 interface ActionTodoItem {
@@ -83,6 +87,7 @@ interface ActionTodoItem {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { t, formatShortDate, formatLongDate } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
 
@@ -148,51 +153,52 @@ export default function HomeScreen() {
         setInvoices(invRes.invoices || []);
         setGrades(gradeRes.grades || []);
         const partial: string[] = [];
-        if (!invRes.ok) partial.push("tagihan");
-        if (!gradeRes.ok) partial.push("nilai");
+        if (!invRes.ok) partial.push(t("home.partialError.invoices"));
+        if (!gradeRes.ok) partial.push(t("home.partialError.grades"));
         if (partial.length > 0) {
-          setPartialError(`Sebagian data belum dimuat (${partial.join(", ")}). Tarik untuk muat ulang.`);
+          setPartialError(
+            t("home.partialError", { fields: partial.join(", ") })
+          );
         }
       } catch (err: any) {
-        setErrorMessage(
-          err?.message ||
-            "Gagal memuat ringkasan beranda. Periksa koneksi internet Anda."
-        );
+        setErrorMessage(err?.message || t("home.error.load"));
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [activeStudent?.id, activeStudent?.class_id]
+    [activeStudent?.id, activeStudent?.class_id, t]
   );
 
   useEffect(() => {
     fetchDashboard();
   }, [fetchDashboard]);
 
-  const hariIni = formatTanggalId(new Date().toISOString(), {
+  const hariIni = formatLongDate(new Date().toISOString(), {
     includeDay: true,
   });
 
-  const firstName = (user?.name || "Wali Murid").trim().split(/\s+/)[0];
-  const greetingTitle = `${getWibGreeting()}, ${firstName}`;
+  const firstName = (user?.name || t("roles.guardian")).trim().split(/\s+/)[0];
+  const greetingTitle = `${t(getWibGreetingKey())}, ${firstName}`;
 
   const getAttendanceCallout = () => {
     if (!dashboardData?.attendance_today) {
-      return "Belum Tercatat";
+      return t("home.attendance.notRecorded");
     }
     const att = dashboardData.attendance_today;
     switch (att.status) {
       case AttendanceStatus.HADIR:
-        return att.check_in_time ? `Hadir ${att.check_in_time}` : "Hadir";
+        return att.check_in_time
+          ? t("home.attendance.presentAt", { time: att.check_in_time })
+          : t("home.attendance.present");
       case AttendanceStatus.SAKIT:
-        return "Sakit";
+        return t("home.attendance.sick");
       case AttendanceStatus.IZIN:
-        return "Izin";
+        return t("home.attendance.leave");
       case AttendanceStatus.ALPA:
-        return "Alpa";
+        return t("home.attendance.absent");
       default:
-        return "Belum Tercatat";
+        return t("home.attendance.notRecorded");
     }
   };
 
@@ -217,10 +223,15 @@ export default function HomeScreen() {
 
   const heroLabel =
     periodKey === "7H"
-      ? "Kehadiran 7 Hari Terakhir"
+      ? t("home.period.7d")
       : periodKey === "30H"
-      ? "Kehadiran 30 Hari"
-      : "Kehadiran Semester";
+      ? t("home.period.30d")
+      : t("home.period.semester");
+
+  const periods: PeriodOption[] = (["7H", "30H", "Sem"] as const).map((key) => ({
+    key,
+    label: t(PERIOD_LABEL_KEYS[key]),
+  }));
 
   const points = currentTrend?.points ?? [];
 
@@ -252,16 +263,15 @@ export default function HomeScreen() {
     ...unpaidInvoices.map((inv) => ({
       id: `inv-${inv.id}`,
       title: inv.title,
-      subtitle: `${formatRupiah(inv.amount)} · Jatuh tempo ${formatTanggalId(
-        inv.due_date,
-        { shortMonth: true }
-      )}`,
+      subtitle: `${formatRupiah(inv.amount)} · ${t("home.todo.due", {
+        date: formatShortDate(inv.due_date),
+      })}`,
       badge:
         inv.status === InvoiceStatus.OVERDUE
-          ? "Terlambat"
+          ? t("home.todo.badge.overdue")
           : inv.status === InvoiceStatus.REJECTED
-          ? "Ditolak"
-          : "Tagihan",
+          ? t("home.todo.badge.rejected")
+          : t("home.todo.badge.invoice"),
       tone: (inv.status === InvoiceStatus.OVERDUE ||
       inv.status === InvoiceStatus.REJECTED
         ? "danger"
@@ -272,7 +282,7 @@ export default function HomeScreen() {
     ...unreadAnnouncements.map((ann) => ({
       id: `ann-${ann.id}`,
       title: ann.title,
-      subtitle: formatTanggalId(ann.created_at, { shortMonth: true }),
+      subtitle: formatShortDate(ann.created_at),
       badge: ann.category,
       tone: (ann.category === "DARURAT"
         ? "danger"
@@ -285,11 +295,10 @@ export default function HomeScreen() {
     ...activeAssignments.slice(0, 2).map((assign) => ({
       id: `assign-${assign.id}`,
       title: assign.title,
-      subtitle: `${assign.subject} · Tenggat ${formatTanggalId(
-        assign.due_date,
-        { shortMonth: true }
-      )}`,
-      badge: "Tugas",
+      subtitle: `${assign.subject} · ${t("home.todo.deadline", {
+        date: formatShortDate(assign.due_date),
+      })}`,
+      badge: t("home.todo.badge.assignment"),
       tone: "lavender" as const,
       icon: "document-text-outline" as const,
       onPress: () =>
@@ -330,7 +339,7 @@ export default function HomeScreen() {
   const childNickname =
     activeStudent?.nickname ||
     activeStudent?.full_name.trim().split(/\s+/)[0] ||
-    "Anak";
+    t("home.childFallback");
   const hadirDays = dashboardData?.attendance_summary?.hadir ?? 0;
   const sakitIzinDays =
     (dashboardData?.attendance_summary?.sakit ?? 0) +
@@ -358,10 +367,13 @@ export default function HomeScreen() {
       : null;
   const gradeNoteSummary =
     grades.length === 0
-      ? "Belum ada nilai dirilis"
+      ? t("home.kabar.grade.summary.none")
       : lowestGrade && lowestGrade.score < 80
-      ? `Perlu perhatian: ${lowestGrade.subject} (${lowestGrade.score})`
-      : `Stabil di ${grades.length} mapel`;
+      ? t("home.kabar.grade.summary.low", {
+          subject: lowestGrade.subject,
+          score: lowestGrade.score,
+        })
+      : t("home.kabar.grade.summary.stable", { count: grades.length });
 
   const childDisplayLabel = activeStudent
     ? activeStudent.nickname || activeStudent.full_name
@@ -435,8 +447,10 @@ export default function HomeScreen() {
                     accessibilityRole={students.length > 1 ? "button" : "text"}
                     accessibilityLabel={
                       students.length > 1
-                        ? `Anak aktif ${childDisplayLabel}. Ketuk untuk mengganti anak.`
-                        : `Anak aktif ${childDisplayLabel}`
+                        ? t("home.childHeader.a11ySwitch", {
+                            name: childDisplayLabel,
+                          })
+                        : t("home.childHeader.a11y", { name: childDisplayLabel })
                     }
                   >
                     <View style={styles.childHeaderDot}>
@@ -464,7 +478,7 @@ export default function HomeScreen() {
                   onPress={() => router.push("/notifications")}
                   style={styles.utilityIconButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Notifikasi"
+                  accessibilityLabel={t("home.a11y.notifications")}
                 >
                   <Ionicons
                     name="notifications-outline"
@@ -491,8 +505,10 @@ export default function HomeScreen() {
                     accessibilityRole={students.length > 1 ? "button" : "text"}
                     accessibilityLabel={
                       students.length > 1
-                        ? `Anak aktif ${childDisplayLabel}. Ketuk untuk mengganti anak.`
-                        : `Anak aktif ${childDisplayLabel}`
+                        ? t("home.childHeader.a11ySwitch", {
+                            name: childDisplayLabel,
+                          })
+                        : t("home.childHeader.a11y", { name: childDisplayLabel })
                     }
                   >
                     <View style={styles.childHeaderDot}>
@@ -523,7 +539,7 @@ export default function HomeScreen() {
                     onPress={() => router.push("/(tabs)/pengumuman")}
                     style={styles.utilityIconButton}
                     accessibilityRole="button"
-                    accessibilityLabel="Pengumuman sekolah"
+                    accessibilityLabel={t("home.a11y.announcements")}
                   >
                     <Ionicons
                       name="megaphone-outline"
@@ -536,7 +552,7 @@ export default function HomeScreen() {
                     onPress={() => router.push("/notifications")}
                     style={styles.utilityIconButton}
                     accessibilityRole="button"
-                    accessibilityLabel="Notifikasi"
+                    accessibilityLabel={t("home.a11y.notifications")}
                   >
                     <Ionicons
                       name="notifications-outline"
@@ -569,22 +585,22 @@ export default function HomeScreen() {
         {loading ? (
           <StateView
             type="loading"
-            message="Memuat ringkasan beranda sekolah..."
+            message={t("home.loading")}
           />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Beranda"
+            title={t("home.error.title")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("home.retry")}
             onAction={() => fetchDashboard()}
           />
         ) : !activeStudent ? (
           <StateView
             type="empty"
-            title="Tidak Ada Siswa Terhubung"
-            message="Akun Anda belum terhubung dengan data peserta didik aktif. Silakan hubungi Tata Usaha sekolah."
-            actionLabel="Muat Ulang"
+            title={t("home.empty.title")}
+            message={t("home.empty.body")}
+            actionLabel={t("home.reload")}
             onAction={() => fetchDashboard()}
           />
         ) : (
@@ -599,9 +615,7 @@ export default function HomeScreen() {
                 content={highlightAnnouncement.content}
                 category={highlightAnnouncement.category}
                 isUrgent={highlightAnnouncement.category === "DARURAT"}
-                dateLabel={formatTanggalId(highlightAnnouncement.created_at, {
-                  shortMonth: true,
-                })}
+                dateLabel={formatShortDate(highlightAnnouncement.created_at)}
                 onPress={() => router.push("/(tabs)/pengumuman")}
                 onDismiss={() =>
                   setDismissedIds(
@@ -629,14 +643,13 @@ export default function HomeScreen() {
                       size={14}
                       color={bento.obsidian}
                     />
-                    <Text style={styles.alpaBadgeText}>Perlu Tindakan</Text>
+                    <Text style={styles.alpaBadgeText}>
+                      {t("home.alpa.badge")}
+                    </Text>
                   </View>
-                  <Text style={styles.alpaTitle}>
-                    Ananda Tercatat Alpa Hari Ini
-                  </Text>
+                  <Text style={styles.alpaTitle}>{t("home.alpa.title")}</Text>
                   <Text style={styles.alpaDescription}>
-                    Kirim keterangan izin/sakit atau hubungi wali kelas sekarang
-                    agar catatan presensi segera diperbarui.
+                    {t("home.alpa.description")}
                   </Text>
                   <View style={styles.alpaActionRow}>
                     <SpringPressable
@@ -648,7 +661,7 @@ export default function HomeScreen() {
                       }
                       style={styles.alpaPrimaryButton}
                       accessibilityRole="button"
-                      accessibilityLabel="Kirim alasan ketidakhadiran"
+                      accessibilityLabel={t("home.alpa.a11y.sendReason")}
                     >
                       <Ionicons
                         name="document-text-outline"
@@ -656,7 +669,7 @@ export default function HomeScreen() {
                         color={bento.obsidian}
                       />
                       <Text style={styles.alpaPrimaryButtonText}>
-                        Kirim Alasan
+                        {t("home.alpa.sendReason")}
                       </Text>
                     </SpringPressable>
 
@@ -664,7 +677,7 @@ export default function HomeScreen() {
                       onPress={() => router.push("/(tabs)/pesan")}
                       style={styles.alpaSecondaryButton}
                       accessibilityRole="button"
-                      accessibilityLabel="Hubungi guru wali kelas"
+                      accessibilityLabel={t("home.alpa.a11y.contactTeacher")}
                     >
                       <Ionicons
                         name="chatbubble-ellipses-outline"
@@ -672,7 +685,7 @@ export default function HomeScreen() {
                         color={bento.obsidianForeground}
                       />
                       <Text style={styles.alpaSecondaryButtonText}>
-                        Hubungi Guru
+                        {t("home.alpa.contactTeacher")}
                       </Text>
                     </SpringPressable>
                   </View>
@@ -696,7 +709,7 @@ export default function HomeScreen() {
                 <StaggerItem index={0} style={styles.sectionBlock}>
                   <View style={styles.sectionHeaderRow}>
                     <Text {...headingAria(2)} style={styles.sectionHeading}>
-                      Perlu Dilakukan
+                      {t("home.todo.heading")}
                     </Text>
                     {todoItems.length > 0 && (
                       <View style={styles.countBadge}>
@@ -720,7 +733,7 @@ export default function HomeScreen() {
                               />
                             </View>
                             <Text style={styles.calmDoneText}>
-                              Semua agenda dan tagihan hari ini sudah beres.
+                              {t("home.todo.empty")}
                             </Text>
                           </View>
                         </View>
@@ -798,7 +811,7 @@ export default function HomeScreen() {
                             />
                           </View>
                           <Text style={styles.calmDoneText}>
-                            Semua agenda dan tagihan hari ini sudah beres.
+                            {t("home.todo.empty")}
                           </Text>
                         </View>
                       ) : (
@@ -871,7 +884,7 @@ export default function HomeScreen() {
                 <StaggerItem index={1} style={styles.sectionBlock}>
                   <View style={styles.sectionHeaderRow}>
                     <Text {...headingAria(2)} style={styles.sectionHeading}>
-                      Kabar {childNickname}
+                      {t("home.kabar.heading", { name: childNickname })}
                     </Text>
                   </View>
 
@@ -886,7 +899,10 @@ export default function HomeScreen() {
                       onPress={() => router.push("/(tabs)/presensi")}
                       style={styles.kabarRow}
                       accessibilityRole="button"
-                      accessibilityLabel={`Kehadiran ${childNickname}: ${attendancePctDisplay}`}
+                      accessibilityLabel={t("home.kabar.attendance.a11y", {
+                        name: childNickname,
+                        value: attendancePctDisplay,
+                      })}
                     >
                       <View
                         style={[
@@ -901,9 +917,14 @@ export default function HomeScreen() {
                         />
                       </View>
                       <View style={styles.kabarTextCol}>
-                        <Text style={styles.kabarLabel}>Kehadiran</Text>
+                        <Text style={styles.kabarLabel}>
+                          {t("home.kabar.attendance.label")}
+                        </Text>
                         <Text style={styles.kabarDetail} numberOfLines={1}>
-                          Hadir {hadirDays} hari · {sakitIzinDays} sakit/izin
+                          {t("home.kabar.attendance.detail", {
+                            present: hadirDays,
+                            sickLeave: sakitIzinDays,
+                          })}
                         </Text>
                       </View>
                       <Text style={styles.kabarValue}>
@@ -928,7 +949,10 @@ export default function HomeScreen() {
                       }
                       style={styles.kabarRow}
                       accessibilityRole="button"
-                      accessibilityLabel={`Nilai rata-rata ${childNickname}: ${avgGradeDisplay}`}
+                      accessibilityLabel={t("home.kabar.grade.a11y", {
+                        name: childNickname,
+                        value: avgGradeDisplay,
+                      })}
                     >
                       <View
                         style={[
@@ -943,7 +967,9 @@ export default function HomeScreen() {
                         />
                       </View>
                       <View style={styles.kabarTextCol}>
-                        <Text style={styles.kabarLabel}>Nilai</Text>
+                        <Text style={styles.kabarLabel}>
+                          {t("home.kabar.grade.label")}
+                        </Text>
                         <Text style={styles.kabarDetail} numberOfLines={1}>
                           {gradeNoteSummary}
                         </Text>
@@ -968,7 +994,10 @@ export default function HomeScreen() {
                       }
                       style={styles.kabarRow}
                       accessibilityRole="button"
-                      accessibilityLabel={`Tugas dan PR ${childNickname}: ${activeAssignments.length} aktif`}
+                      accessibilityLabel={t("home.kabar.assignments.a11y", {
+                        name: childNickname,
+                        count: activeAssignments.length,
+                      })}
                     >
                       <View
                         style={[
@@ -983,16 +1012,20 @@ export default function HomeScreen() {
                         />
                       </View>
                       <View style={styles.kabarTextCol}>
-                        <Text style={styles.kabarLabel}>Tugas & PR</Text>
+                        <Text style={styles.kabarLabel}>
+                          {t("home.kabar.assignments.label")}
+                        </Text>
                         <Text style={styles.kabarDetail} numberOfLines={1}>
                           {activeAssignments[0]?.title ||
-                            "Tidak ada tugas aktif"}
+                            t("home.kabar.assignments.none")}
                         </Text>
                       </View>
                       <Text style={styles.kabarValue}>
                         {activeAssignments.length > 0
-                          ? `${activeAssignments.length} aktif`
-                          : "Beres"}
+                          ? t("home.kabar.assignments.active", {
+                              count: activeAssignments.length,
+                            })
+                          : t("home.kabar.assignments.done")}
                       </Text>
                       <Ionicons
                         name="chevron-forward"
@@ -1016,7 +1049,7 @@ export default function HomeScreen() {
                     heroLabel={heroLabel}
                     calloutText={getAttendanceCallout()}
                     points={points}
-                    periods={PERIODS}
+                    periods={periods}
                     activePeriod={activePeriod}
                     onPeriodChange={(key) => setActivePeriod(key)}
                     style={isTablet ? styles.desktopCardShadow : undefined}
@@ -1025,16 +1058,20 @@ export default function HomeScreen() {
                   {isTablet && points.length > 0 && (
                     <View
                       style={[styles.streakCard, styles.desktopCardShadow]}
-                      accessibilityLabel={`Streak kehadiran ${heroLabel}`}
+                      accessibilityLabel={t("home.streak.a11y", {
+                        label: heroLabel,
+                      })}
                     >
                       <View style={styles.streakHeaderRow}>
-                        <Text style={styles.streakTitle}>Streak Kehadiran</Text>
+                        <Text style={styles.streakTitle}>
+                          {t("home.streak.title")}
+                        </Text>
                         <Text style={styles.streakPeriodLabel}>
                           {periodKey === "7H"
-                            ? "7 hari terakhir"
+                            ? t("home.streak.period.7d")
                             : periodKey === "30H"
-                            ? "30 hari terakhir"
-                            : "Semester ini"}
+                            ? t("home.streak.period.30d")
+                            : t("home.streak.period.semester")}
                         </Text>
                       </View>
                       <View style={styles.streakSquaresRow}>
@@ -1074,15 +1111,17 @@ export default function HomeScreen() {
                 <StaggerItem index={3} style={styles.sectionBlock}>
                   <View style={styles.sectionHeaderRow}>
                     <Text {...headingAria(2)} style={styles.sectionHeading}>
-                      Jadwal Hari Ini
+                      {t("home.schedule.heading")}
                     </Text>
                     <SpringPressable
                       onPress={() => router.push("/(tabs)/akademik")}
                       style={styles.sectionLinkButton}
                       accessibilityRole="button"
-                      accessibilityLabel="Lihat semua jadwal pelajaran"
+                      accessibilityLabel={t("home.schedule.allA11y")}
                     >
-                      <Text style={styles.sectionLinkText}>Semua</Text>
+                      <Text style={styles.sectionLinkText}>
+                        {t("home.schedule.all")}
+                      </Text>
                     </SpringPressable>
                   </View>
 
@@ -1098,8 +1137,7 @@ export default function HomeScreen() {
                           <View style={styles.desktopInnerCard}>
                             <View style={styles.emptyInlineRow}>
                               <Text style={styles.emptyInlineText}>
-                                Tidak ada jadwal kegiatan belajar di kelas hari
-                                ini.
+                                {t("home.schedule.empty")}
                               </Text>
                             </View>
                           </View>
@@ -1110,7 +1148,7 @@ export default function HomeScreen() {
                               ? ""
                               : /^ruang\b/i.test(rawRoom)
                               ? rawRoom
-                              : `Ruang ${rawRoom}`;
+                              : t("home.schedule.room", { room: rawRoom });
                             return (
                               <View
                                 key={schedule.id}
@@ -1129,7 +1167,11 @@ export default function HomeScreen() {
                                   onPress={() =>
                                     router.push("/(tabs)/akademik")
                                   }
-                                  accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                                  accessibilityLabel={t("home.schedule.a11y", {
+                                    subject: schedule.subject,
+                                    start: schedule.start_time,
+                                    end: schedule.end_time,
+                                  })}
                                 />
                               </View>
                             );
@@ -1147,8 +1189,7 @@ export default function HomeScreen() {
                         dashboardData.schedules_today.length === 0 ? (
                           <View style={styles.emptyInlineRow}>
                             <Text style={styles.emptyInlineText}>
-                              Tidak ada jadwal kegiatan belajar di kelas hari
-                              ini.
+                              {t("home.schedule.empty")}
                             </Text>
                           </View>
                         ) : (
@@ -1158,7 +1199,7 @@ export default function HomeScreen() {
                               ? ""
                               : /^ruang\b/i.test(rawRoom)
                               ? rawRoom
-                              : `Ruang ${rawRoom}`;
+                              : t("home.schedule.room", { room: rawRoom });
                             return (
                               <React.Fragment key={schedule.id}>
                                 {idx > 0 && <Separator />}
@@ -1175,7 +1216,11 @@ export default function HomeScreen() {
                                   onPress={() =>
                                     router.push("/(tabs)/akademik")
                                   }
-                                  accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                                  accessibilityLabel={t("home.schedule.a11y", {
+                                    subject: schedule.subject,
+                                    start: schedule.start_time,
+                                    end: schedule.end_time,
+                                  })}
                                 />
                               </React.Fragment>
                             );
@@ -1195,7 +1240,7 @@ export default function HomeScreen() {
       <Sheet
         visible={childSheetOpen}
         onClose={() => setChildSheetOpen(false)}
-        title="Pilih Anak"
+        title={t("home.childSheet.title")}
       >
         <View style={styles.childSheetList}>
           {students.map((student) => {
@@ -1213,13 +1258,19 @@ export default function HomeScreen() {
                 ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`Pilih ${student.full_name}`}
+                accessibilityLabel={t("home.childSheet.selectA11y", {
+                  name: student.full_name,
+                })}
               >
                 <Avatar name={student.full_name} size="sm" />
                 <View style={styles.childSheetInfo}>
                   <Text style={styles.childSheetName}>{student.full_name}</Text>
                   <Text style={styles.childSheetMeta}>
-                    {student.class_name || "Siswa"} · NIS {student.nis}
+                    {t("home.childSheet.meta", {
+                      className:
+                        student.class_name || t("home.childSheet.classFallback"),
+                      nis: student.nis,
+                    })}
                   </Text>
                 </View>
                 {isSelected && (

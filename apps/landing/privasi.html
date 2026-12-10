@@ -72,6 +72,19 @@
     ]
   }
   </script>
+  <script>
+    (function () {
+      var lang = null;
+      try { lang = localStorage.getItem("neoschola.landing.lang"); } catch (err) {}
+      if (lang === "en") {
+        document.documentElement.lang = "en";
+        document.documentElement.setAttribute("data-ns-booting", "");
+        window.setTimeout(function () {
+          document.documentElement.removeAttribute("data-ns-booting");
+        }, 1200);
+      }
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
@@ -94,6 +107,10 @@
         </nav>
 
         <div class="header-actions">
+          <div class="lang-switch" role="group" aria-label="Bahasa / Language">
+            <button type="button" class="lang-option is-active" data-lang-option="id" lang="id" aria-pressed="true">ID</button>
+            <button type="button" class="lang-option" data-lang-option="en" lang="en" aria-pressed="false">EN</button>
+          </div>
           <a href="index.html" class="btn btn-light btn-header-cta">Kembali ke Beranda</a>
           <button type="button" class="btn-hamburger" id="btn-hamburger" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Buka menu navigasi">
             <span class="hamburger-icon" aria-hidden="true">
@@ -116,6 +133,10 @@
         <a href="index.html#faq" class="nav-mobile-link">Tanya Jawab</a>
         <a href="index.html#kontak" class="nav-mobile-link">Kontak</a>
       </nav>
+      <div class="lang-switch lang-switch-drawer" role="group" aria-label="Bahasa / Language">
+        <button type="button" class="lang-option is-active" data-lang-option="id" lang="id" aria-pressed="true">ID</button>
+        <button type="button" class="lang-option" data-lang-option="en" lang="en" aria-pressed="false">EN</button>
+      </div>
       <a href="index.html" class="btn btn-light btn-mobile-full">Kembali ke Beranda</a>
     </div>
   </header>
@@ -126,6 +147,10 @@
         <span class="legal-badge">Dokumen Resmi Tata Kelola Data</span>
         <h1 class="legal-title">Kebijakan Privasi NeoSchola</h1>
         <div class="legal-meta">Berlaku efektif sejak: <time datetime="2026-11-25">25 November 2026</time></div>
+      </div>
+
+      <div class="legal-disclaimer" role="note">
+        <strong>Pemberitahuan Hukum:</strong> Dokumen ini disusun berdasarkan hukum Republik Indonesia, termasuk Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP). Versi Bahasa Indonesia adalah rujukan resmi; terjemahan English disediakan untuk kemudahan dan tidak mengubah hak maupun kewajiban para pihak.
       </div>
 
       <div class="legal-card">
@@ -276,6 +301,8 @@
     </div>
   </footer>
 
+  <script src="i18n-en.js" defer></script>
+  <script src="i18n.js" defer></script>
   <script src="script.js" defer></script>
 </body>
 </html>

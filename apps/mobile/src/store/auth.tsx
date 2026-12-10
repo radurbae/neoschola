@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
 } from "react";
 import {
   DEFAULT_SCHOOL_CONFIG,
@@ -15,43 +16,15 @@ import {
 } from "@neoschola/shared";
 import * as api from "../lib/api";
 import { disablePush } from "../lib/push";
+import { storageGet, storageRemove, storageSet } from "../lib/storage";
+import { getVariantWrongRoleMessage, useI18n } from "../i18n";
 import {
-  getActiveVariantConfig,
+  ACTIVE_APP_VARIANT,
   isRoleAllowedInCurrentVariant,
 } from "../config/appVariant";
 
 const TOKEN_STORAGE_KEY = "neoschola_auth_token";
 const ACTIVE_STUDENT_STORAGE_KEY = "neoschola_active_student_id";
-
-// Penyimpanan platform-agnostic: localStorage jika Web, in-memory jika Native
-const memoryStorage: Record<string, string> = {};
-
-function storageGet(key: string): string | null {
-  try {
-    if (typeof window !== "undefined" && window.localStorage) {
-      return window.localStorage.getItem(key);
-    }
-  } catch {}
-  return memoryStorage[key] ?? null;
-}
-
-function storageSet(key: string, value: string): void {
-  try {
-    if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.setItem(key, value);
-    }
-  } catch {}
-  memoryStorage[key] = value;
-}
-
-function storageRemove(key: string): void {
-  try {
-    if (typeof window !== "undefined" && window.localStorage) {
-      window.localStorage.removeItem(key);
-    }
-  } catch {}
-  delete memoryStorage[key];
-}
 
 export interface AuthContextType {
   token: string | null;
@@ -75,6 +48,7 @@ export interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { language } = useI18n();
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [school, setSchool] = useState<SchoolConfig>(DEFAULT_SCHOOL_CONFIG);
@@ -84,6 +58,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [unreadNotificationCount, setUnreadNotificationCount] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isReady, setIsReady] = useState<boolean>(false);
+  const clearingSessionRef = useRef<boolean>(false);
+  const languageRef = useRef(language);
+
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
+
+  const clearLocalSession = useCallback(async () => {
+    api.setAuthToken(null);
+    await Promise.all([
+      storageRemove(TOKEN_STORAGE_KEY),
+      storageRemove(ACTIVE_STUDENT_STORAGE_KEY),
+    ]);
+    setToken(null);
+    setUser(null);
+    setStudents([]);
+    setClasses([]);
+    setActiveStudentIdState(null);
+    setUnreadNotificationCount(0);
+  }, []);
+
+  useEffect(() => {
+    api.setUnauthorizedHandler(() => {
+      if (clearingSessionRef.current) return;
+      clearingSessionRef.current = true;
+      void clearLocalSession().finally(() => {
+        clearingSessionRef.current = false;
+      });
+    });
+    return () => {
+      api.setUnauthorizedHandler(null);
+    };
+  }, [clearLocalSession]);
 
   const refreshUnreadNotifications = useCallback(async () => {
     try {
@@ -102,14 +109,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { students: fetchedStudents } = await api.getStudents();
         setStudents(fetchedStudents);
 
-        const savedStudentId = storageGet(ACTIVE_STUDENT_STORAGE_KEY);
+        const savedStudentId = await storageGet(ACTIVE_STUDENT_STORAGE_KEY);
         const matchingSaved = fetchedStudents.find((s) => s.id === savedStudentId);
 
         if (matchingSaved) {
           setActiveStudentIdState(matchingSaved.id);
         } else if (fetchedStudents.length > 0) {
           setActiveStudentIdState(fetchedStudents[0].id);
-          storageSet(ACTIVE_STUDENT_STORAGE_KEY, fetchedStudents[0].id);
+          await storageSet(ACTIVE_STUDENT_STORAGE_KEY, fetchedStudents[0].id);
         } else {
           setActiveStudentIdState(null);
         }
@@ -129,14 +136,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     async function initSession() {
       setIsLoading(true);
-      const savedToken = storageGet(TOKEN_STORAGE_KEY);
+      const savedToken = await storageGet(TOKEN_STORAGE_KEY);
 
       if (savedToken) {
         try {
           api.setAuthToken(savedToken);
           const meRes = await api.getMe();
           if (!isRoleAllowedInCurrentVariant(meRes.user.role)) {
-            throw new Error(getActiveVariantConfig().wrongRoleMessage);
+            await api.logout(savedToken).catch(() => {});
+            throw new Error(
+              getVariantWrongRoleMessage(languageRef.current, ACTIVE_APP_VARIANT)
+            );
           }
           if (isMounted) {
             setToken(savedToken);
@@ -152,15 +162,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch (error) {
           // Token kedaluwarsa, ditolak server, atau tidak cocok dengan varian aplikasi
           if (isMounted) {
-            api.setAuthToken(null);
-            storageRemove(TOKEN_STORAGE_KEY);
-            storageRemove(ACTIVE_STUDENT_STORAGE_KEY);
-            setToken(null);
-            setUser(null);
-            setStudents([]);
-            setClasses([]);
-            setActiveStudentIdState(null);
-            setUnreadNotificationCount(0);
+            await clearLocalSession();
           }
         }
       }
@@ -176,22 +178,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, [refreshUnreadNotifications]);
+  }, [refreshUnreadNotifications, clearLocalSession]);
 
   const login = useCallback(
     async (email: string, password: string) => {
       setIsLoading(true);
       try {
-        const res = await api.login({ email, password });
+        const res = await api.login({ email: email.trim(), password });
         if (!isRoleAllowedInCurrentVariant(res.user.role)) {
-          api.setAuthToken(null);
-          storageRemove(TOKEN_STORAGE_KEY);
-          storageRemove(ACTIVE_STUDENT_STORAGE_KEY);
-          throw new Error(getActiveVariantConfig().wrongRoleMessage);
+          await api.logout(res.token).catch(() => {});
+          await clearLocalSession();
+          throw new Error(
+            getVariantWrongRoleMessage(languageRef.current, ACTIVE_APP_VARIANT)
+          );
         }
 
         api.setAuthToken(res.token);
-        storageSet(TOKEN_STORAGE_KEY, res.token);
+        await storageSet(TOKEN_STORAGE_KEY, res.token);
 
         setToken(res.token);
         setUser(res.user);
@@ -208,27 +211,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [refreshUnreadNotifications]
+    [refreshUnreadNotifications, clearLocalSession]
   );
 
   const logout = useCallback(async () => {
     setIsLoading(true);
     try {
       await disablePush().catch(() => {});
-      api.setAuthToken(null);
-      storageRemove(TOKEN_STORAGE_KEY);
-      storageRemove(ACTIVE_STUDENT_STORAGE_KEY);
-
-      setToken(null);
-      setUser(null);
-      setStudents([]);
-      setClasses([]);
-      setActiveStudentIdState(null);
-      setUnreadNotificationCount(0);
+      await api.logout().catch(() => {});
+      await clearLocalSession();
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [clearLocalSession]);
 
   const refreshSession = useCallback(async () => {
     if (!token) return;
@@ -249,7 +244,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setActiveStudentId = useCallback((id: string) => {
     setActiveStudentIdState(id);
-    storageSet(ACTIVE_STUDENT_STORAGE_KEY, id);
+    void storageSet(ACTIVE_STUDENT_STORAGE_KEY, id);
   }, []);
 
   const activeStudent = useMemo(() => {

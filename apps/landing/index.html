@@ -384,6 +384,19 @@
     ]
   }
   </script>
+  <script>
+    (function () {
+      var lang = null;
+      try { lang = localStorage.getItem("neoschola.landing.lang"); } catch (err) {}
+      if (lang === "en") {
+        document.documentElement.lang = "en";
+        document.documentElement.setAttribute("data-ns-booting", "");
+        window.setTimeout(function () {
+          document.documentElement.removeAttribute("data-ns-booting");
+        }, 1200);
+      }
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
@@ -406,6 +419,10 @@
         </nav>
 
         <div class="header-actions">
+          <div class="lang-switch" role="group" aria-label="Bahasa / Language">
+            <button type="button" class="lang-option is-active" data-lang-option="id" lang="id" aria-pressed="true">ID</button>
+            <button type="button" class="lang-option" data-lang-option="en" lang="en" aria-pressed="false">EN</button>
+          </div>
           <a href="https://app.neoschola.floc.site" class="btn btn-light btn-header-cta btn-open-demo">Buka Demo</a>
           <button type="button" class="btn-hamburger" id="btn-hamburger" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Buka menu navigasi">
             <span class="hamburger-icon" aria-hidden="true">
@@ -428,6 +445,10 @@
         <a href="#faq" class="nav-mobile-link">Tanya Jawab</a>
         <a href="#kontak" class="nav-mobile-link">Kontak</a>
       </nav>
+      <div class="lang-switch lang-switch-drawer" role="group" aria-label="Bahasa / Language">
+        <button type="button" class="lang-option is-active" data-lang-option="id" lang="id" aria-pressed="true">ID</button>
+        <button type="button" class="lang-option" data-lang-option="en" lang="en" aria-pressed="false">EN</button>
+      </div>
       <a href="https://app.neoschola.floc.site" class="btn btn-light btn-open-demo btn-mobile-full">Buka Demo Interaktif</a>
     </div>
   </header>
@@ -2024,6 +2045,8 @@
     </div>
   </footer>
 
+  <script src="i18n-en.js" defer></script>
+  <script src="i18n.js" defer></script>
   <script src="interaction.js" defer></script>
   <script src="script.js" defer></script>
 </body>

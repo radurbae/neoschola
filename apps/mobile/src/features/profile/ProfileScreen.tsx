@@ -28,6 +28,12 @@ import {
 import * as api from "../../lib/api";
 import { downloadBinaryFile } from "../../lib/excelFile";
 import { useAuth } from "../../store/auth";
+import {
+  formatShortDateWib,
+  getLanguageLabel,
+  useI18n,
+} from "../../i18n";
+import { LanguageOptions } from "../../components/LanguageSwitcher";
 import { MasterDataSheet } from "../staff/MasterDataSheet";
 import {
   getActiveVariantConfig,
@@ -43,42 +49,9 @@ import {
   touchTarget,
 } from "../../theme/tokens";
 
-const BULAN_PENDEK_ID = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
-
-function normalizeTimestamp(raw: string): string {
-  const trimmed = raw.trim();
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(trimmed)) {
-    return `${trimmed.replace(" ", "T")}Z`;
-  }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return `${trimmed}T00:00:00+07:00`;
-  }
-  return trimmed;
-}
-
-function formatWibShortDate(dateStr: string): string {
-  if (!dateStr) return "-";
-  const parsed = new Date(normalizeTimestamp(dateStr));
-  if (isNaN(parsed.getTime())) return dateStr;
-  const wib = new Date(parsed.getTime() + 7 * 3600000);
-  return `${wib.getUTCDate()} ${BULAN_PENDEK_ID[wib.getUTCMonth()]} ${wib.getUTCFullYear()}`;
-}
-
 export function ProfileScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const isWideDesktop = width >= 1040;
@@ -96,6 +69,8 @@ export function ProfileScreen() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutSheetVisible, setLogoutSheetVisible] = useState(false);
   const [appInfoSheetVisible, setAppInfoSheetVisible] = useState(false);
+  const [languageSheetVisible, setLanguageSheetVisible] = useState(false);
+  const [languageNote, setLanguageNote] = useState<"id" | "en" | null>(null);
   const [childSelectedNote, setChildSelectedNote] = useState<string | null>(
     null
   );
@@ -135,9 +110,13 @@ export function ProfileScreen() {
     try {
       const { bytes, filename } = await api.downloadSchoolExport();
       const result = downloadBinaryFile(bytes, filename, "application/zip");
-      setExportMessage(result.ok ? `File ${filename} berhasil diunduh.` : result.message || "Unduhan tersedia melalui browser Web.");
+      setExportMessage(
+        result.ok
+          ? t("profile.export.done", { filename })
+          : result.message || t("profile.export.webOnly")
+      );
     } catch (error: any) {
-      setExportMessage(error?.message || "Gagal mengunduh data sekolah.");
+      setExportMessage(error?.message || t("profile.export.error"));
     } finally {
       setExportingSchool(false);
     }
@@ -158,15 +137,15 @@ export function ProfileScreen() {
     setPasswordError(null);
     setPasswordSuccess(null);
     if (!currentPassword || !newPassword) {
-      setPasswordError("Kata sandi saat ini dan kata sandi baru wajib diisi.");
+      setPasswordError(t("profile.password.error.required"));
       return;
     }
     if (newPassword.length < 8) {
-      setPasswordError("Kata sandi baru minimal 8 karakter.");
+      setPasswordError(t("profile.password.error.min"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError("Konfirmasi kata sandi baru tidak cocok.");
+      setPasswordError(t("profile.password.error.mismatch"));
       return;
     }
     setPasswordSubmitting(true);
@@ -180,7 +159,7 @@ export function ProfileScreen() {
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: any) {
-      setPasswordError(err?.message || "Gagal memperbarui kata sandi.");
+      setPasswordError(err?.message || t("profile.password.error.failed"));
     } finally {
       setPasswordSubmitting(false);
     }
@@ -200,9 +179,9 @@ export function ProfileScreen() {
         receipt_footer_note: receiptFooterInput.trim(),
       });
       setSchool(res.school);
-      setSchoolSuccess("Profil sekolah & rekening tujuan berhasil disimpan.");
+      setSchoolSuccess(t("profile.school.saved"));
     } catch (err: any) {
-      setSchoolError(err?.message || "Gagal menyimpan pengaturan sekolah.");
+      setSchoolError(err?.message || t("profile.school.error.save"));
     } finally {
       setSchoolSubmitting(false);
     }
@@ -225,81 +204,15 @@ export function ProfileScreen() {
   const getRoleName = (role?: string) => {
     switch (role) {
       case Role.GUARDIAN:
-        return "Wali Murid";
+        return t("roles.guardian");
       case Role.TEACHER:
-        return "Guru / Wali Kelas";
+        return t("roles.teacher");
       case Role.ADMIN:
-        return "Admin Tata Usaha";
+        return t("roles.admin");
       default:
-        return "Pengguna";
+        return t("roles.unknown");
     }
   };
-
-  const getRoleSummary = (role?: string) => {
-    switch (role) {
-      case Role.TEACHER:
-        return "Mengelola presensi kelas, persetujuan izin siswa, nilai, jadwal, dan pesan wali murid.";
-      case Role.ADMIN:
-        return "Mengelola verifikasi pembayaran tagihan, pengumuman resmi sekolah, dan administrasi.";
-      default:
-        return "Terhubung langsung dengan perkembangan kehadiran, akademik, tagihan, dan wali kelas.";
-    }
-  };
-
-  const staffQuickRoutes =
-    user?.role === Role.ADMIN
-      ? [
-          {
-            label: "Ringkasan Staf",
-            subtitle: "Pantau operasional harian sekolah",
-            icon: "grid-outline" as const,
-            route: "/(staff)",
-          },
-          {
-            label: "Keuangan & Tagihan",
-            subtitle: "Verifikasi pembayaran dan kuitansi",
-            icon: "wallet-outline" as const,
-            route: "/(staff)/keuangan",
-          },
-          {
-            label: "Pengumuman Sekolah",
-            subtitle: "Terbitkan pengumuman resmi",
-            icon: "megaphone-outline" as const,
-            route: "/(staff)/pengumuman",
-          },
-          {
-            label: "Presensi & Izin",
-            subtitle: "Pantau absensi dan layanan izin",
-            icon: "calendar-outline" as const,
-            route: "/(staff)/izin",
-          },
-        ]
-      : [
-          {
-            label: "Ringkasan Staf",
-            subtitle: "Pantau presensi dan tugas kelas",
-            icon: "grid-outline" as const,
-            route: "/(staff)",
-          },
-          {
-            label: "Presensi Kelas",
-            subtitle: "Catat kehadiran harian siswa",
-            icon: "calendar-outline" as const,
-            route: "/(staff)/presensi",
-          },
-          {
-            label: "Persetujuan Izin",
-            subtitle: "Tinjau permohonan izin dari wali",
-            icon: "document-text-outline" as const,
-            route: "/(staff)/izin",
-          },
-          {
-            label: "Pesan Wali Murid",
-            subtitle: "Balas percakapan orang tua",
-            icon: "chatbubbles-outline" as const,
-            route: "/(staff)/pesan",
-          },
-        ];
 
   const isGuardian = user?.role === Role.GUARDIAN;
 
@@ -338,10 +251,10 @@ export function ProfileScreen() {
                 style={styles.headerTitle}
                 numberOfLines={1}
               >
-                Profil
+                {t("profile.title")}
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
-                Identitas akun dan layanan sekolah
+                {t("profile.subtitle")}
               </Text>
             </View>
           </View>
@@ -361,13 +274,13 @@ export function ProfileScreen() {
                 isTablet && styles.profileIdentitySideTablet,
               ]}
             >
-              <Avatar name={user?.name || "Pengguna"} size="lg" />
+              <Avatar name={user?.name || t("roles.unknown")} size="lg" />
               <View style={styles.profileInfoCol}>
                 <Text style={styles.profileName} numberOfLines={1}>
-                  {user?.name || "Nama Pengguna"}
+                  {user?.name || t("profile.nameFallback")}
                 </Text>
                 <Text style={styles.profileEmail} numberOfLines={1}>
-                  {user?.email || "email@sekolah.id"}
+                  {user?.email || t("profile.emailFallback")}
                 </Text>
                 <View style={styles.roleBadgeRow}>
                   <Badge label={getRoleName(user?.role)} variant="default" />
@@ -396,7 +309,7 @@ export function ProfileScreen() {
                   />
                 </View>
                 <View style={styles.metaTextCol}>
-                  <Text style={styles.metaLabel}>Sekolah</Text>
+                  <Text style={styles.metaLabel}>{t("profile.schoolLabel")}</Text>
                   <Text style={styles.metaValue} numberOfLines={1}>
                     {school.school_name}
                   </Text>
@@ -411,7 +324,7 @@ export function ProfileScreen() {
                   />
                 </View>
                 <View style={styles.metaTextCol}>
-                  <Text style={styles.metaLabel}>Telepon</Text>
+                  <Text style={styles.metaLabel}>{t("profile.phoneLabel")}</Text>
                   <Text style={styles.metaValue} numberOfLines={1}>
                     {user?.phone || "-"}
                   </Text>
@@ -422,19 +335,27 @@ export function ProfileScreen() {
         </StaggerItem>
 
         <StaggerItem index={1}>
-          <View style={isWideDesktop ? styles.twoColTablet : styles.oneColStack}>
-            {/* Kolom Kiri: Anak Terhubung (Wali) atau Peran & Tautan Cepat (Staf) */}
-            <View style={[styles.sectionColumn, isWideDesktop && styles.colLeft]}>
-              {isGuardian ? (
+          <View
+            style={
+              isGuardian && isWideDesktop
+                ? styles.twoColTablet
+                : styles.oneColStack
+            }
+          >
+            {/* Kolom Kiri: Anak Terhubung (khusus wali) */}
+            {isGuardian && (
+              <View
+                style={[styles.sectionColumn, isWideDesktop && styles.colLeft]}
+              >
                 <View style={styles.sectionBlock}>
                   <View style={styles.sectionHeaderRow}>
                     <Text {...headingAria(2)} style={styles.sectionHeading}>
-                      Anak Terhubung
+                      {t("profile.children.heading")}
                     </Text>
                     <Text style={styles.sectionSubheading}>
                       {students.length > 1
-                        ? "Ketuk untuk memilih anak aktif"
-                        : `${students.length} siswa terhubung`}
+                        ? t("profile.children.hint.multi")
+                        : t("profile.children.count", { count: students.length })}
                     </Text>
                   </View>
 
@@ -460,8 +381,7 @@ export function ProfileScreen() {
                     {students.length === 0 ? (
                       <View style={styles.emptyInlineRow}>
                         <Text style={styles.emptyInlineText}>
-                          Belum ada data anak yang terhubung. Hubungi Tata Usaha
-                          jika data anak Anda belum muncul.
+                          {t("profile.children.empty")}
                         </Text>
                       </View>
                     ) : (
@@ -474,15 +394,20 @@ export function ProfileScreen() {
                               onPress={() => {
                                 setActiveStudentId(student.id);
                                 setChildSelectedNote(
-                                  `${student.nickname || student.full_name} dipilih sebagai anak aktif`
+                                  t("profile.children.selected", {
+                                    name: student.nickname || student.full_name,
+                                  })
                                 );
                               }}
                               style={styles.childSelectRow}
                               accessibilityRole="button"
                               accessibilityState={{ selected: isActive }}
-                              accessibilityLabel={`Pilih ${student.full_name}, ${
-                                student.class_name || "Siswa"
-                              }`}
+                              accessibilityLabel={t("profile.children.selectA11y", {
+                                name: student.full_name,
+                                className:
+                                  student.class_name ||
+                                  t("profile.children.classFallback"),
+                              })}
                             >
                               <Avatar name={student.full_name} size="sm" />
                               <View style={styles.childSelectInfo}>
@@ -496,9 +421,16 @@ export function ProfileScreen() {
                                   style={styles.childSelectMeta}
                                   numberOfLines={2}
                                 >
-                                  {student.class_name || "Peserta Didik"} · NIS{" "}
-                                  {student.nis} · Lahir{" "}
-                                  {formatWibShortDate(student.birth_date)}
+                                  {t("profile.children.meta", {
+                                    className:
+                                      student.class_name ||
+                                      t("profile.children.classFallback"),
+                                    nis: student.nis,
+                                    date: formatShortDateWib(
+                                      language,
+                                      student.birth_date
+                                    ),
+                                  })}
                                 </Text>
                               </View>
                               {isActive ? (
@@ -509,11 +441,13 @@ export function ProfileScreen() {
                                     color={bento.obsidianForeground}
                                   />
                                   <Text style={styles.activeChildBadgeText}>
-                                    Aktif
+                                    {t("profile.children.active")}
                                   </Text>
                                 </View>
                               ) : (
-                                <Text style={styles.selectHintText}>Pilih</Text>
+                                <Text style={styles.selectHintText}>
+                                  {t("profile.children.select")}
+                                </Text>
                               )}
                             </SpringPressable>
                           </React.Fragment>
@@ -522,170 +456,23 @@ export function ProfileScreen() {
                     )}
                   </View>
                 </View>
-              ) : (
-                <View style={styles.sectionBlock}>
-                  <View style={styles.sectionHeaderRow}>
-                    <Text {...headingAria(2)} style={styles.sectionHeading}>
-                      Peran & Tautan Cepat
-                    </Text>
-                    <Text style={styles.sectionSubheading}>
-                      {getRoleSummary(user?.role)}
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[
-                      styles.listCard,
-                      isTablet && styles.desktopCardShadow,
-                    ]}
-                  >
-                    {staffQuickRoutes.map((item, idx) => (
-                      <React.Fragment key={item.route}>
-                        {idx > 0 && <Separator />}
-                        <DarkIconRow
-                          icon={item.icon}
-                          title={item.label}
-                          subtitle={item.subtitle}
-                          onPress={() => router.push(item.route as any)}
-                          accessibilityLabel={`Buka ${item.label}`}
-                        />
-                      </React.Fragment>
-                    ))}
-                  </View>
-                </View>
-              )}
-            </View>
-
-            {/* Kolom Kanan: Kelompok Aksi Terstruktur + Kontak Sekolah */}
-            <View style={[styles.sectionColumn, isWideDesktop && styles.colRight]}>
-              <View style={styles.sectionBlock}>
-                <View style={styles.sectionHeaderRow}>
-                  <Text {...headingAria(2)} style={styles.sectionHeading}>
-                    Aksi & Pengaturan
-                  </Text>
-                  <Text style={styles.sectionSubheading}>
-                    Notifikasi, informasi aplikasi, dan sesi akun
-                  </Text>
-                </View>
-
-                <View
-                  style={[
-                    styles.listCard,
-                    isTablet && styles.desktopCardShadow,
-                  ]}
-                >
-                  <DarkIconRow
-                    icon="notifications-outline"
-                    title="Notifikasi"
-                    subtitle={
-                      unreadNotificationCount > 0
-                        ? `${unreadNotificationCount} kabar belum dibaca`
-                        : "Semua notifikasi sudah dibaca"
-                    }
-                    rightPrimary={
-                      unreadNotificationCount > 0
-                        ? `${unreadNotificationCount}`
-                        : "Buka"
-                    }
-                    rightSecondary={
-                      unreadNotificationCount > 0 ? "Baru" : "Terbaca"
-                    }
-                    rightSecondaryTone={
-                      unreadNotificationCount > 0 ? "info" : "neutral"
-                    }
-                    onPress={() => router.push("/notifications")}
-                    accessibilityLabel="Buka halaman notifikasi"
-                  />
-                  <Separator />
-                  <DarkIconRow
-                    icon="key-outline"
-                    title="Ubah Kata Sandi"
-                    subtitle="Perbarui kata sandi akun Anda secara berkala"
-                    rightPrimary="Atur"
-                    onPress={() => {
-                      setPasswordError(null);
-                      setPasswordSuccess(null);
-                      setPasswordSheetVisible(true);
-                    }}
-                    accessibilityLabel="Buka formulir ubah kata sandi"
-                  />
-                  {user?.role === Role.ADMIN && (
-                    <>
-                      <Separator />
-                      <DarkIconRow
-                        icon="business-outline"
-                        title="Pengaturan Sekolah & Rekening"
-                        subtitle={`${school.school_name} · ${school.bank_name}`}
-                        rightPrimary="Edit"
-                        onPress={openSchoolSheet}
-                        accessibilityLabel="Buka pengaturan profil sekolah dan rekening tujuan"
-                      />
-                      <Separator />
-                      <DarkIconRow
-                        icon="download-outline"
-                        title="Ekspor Data Sekolah"
-                        subtitle={exportMessage || "Unduh spreadsheet dan lampiran. Simpan dengan aman."}
-                        rightPrimary={exportingSchool ? "Menyiapkan..." : "Unduh"}
-                        onPress={() => { if (!exportingSchool) void handleSchoolExport(); }}
-                        accessibilityLabel="Unduh seluruh data sekolah dan lampiran"
-                      />
-                      <Separator />
-                      <DarkIconRow
-                        icon="library-outline"
-                        title="Master Data Kelas, Guru & Jadwal"
-                        subtitle="Kelola rombel, akun guru, jadwal pelajaran & unduh kredensial"
-                        rightPrimary="Kelola"
-                        onPress={() => setMasterSheetVisible(true)}
-                        accessibilityLabel="Buka pengelolaan master data kelas, guru, dan jadwal"
-                      />
-                    </>
-                  )}
-                  <Separator />
-                  <DarkIconRow
-                    icon="information-circle-outline"
-                    title="Informasi Aplikasi"
-                    subtitle={`${variantConfig.appName} · ${school.school_name}`}
-                    rightPrimary="Lihat"
-                    onPress={() => setAppInfoSheetVisible(true)}
-                    accessibilityLabel="Lihat informasi aplikasi"
-                  />
-                  <Separator />
-                  <SpringPressable
-                    onPress={() => setLogoutSheetVisible(true)}
-                    style={styles.logoutActionRow}
-                    accessibilityRole="button"
-                    accessibilityLabel="Keluar dari akun"
-                  >
-                    <View style={styles.logoutIconBox}>
-                      <Ionicons
-                        name="log-out-outline"
-                        size={19}
-                        color={shadcn.status.danger.text}
-                      />
-                    </View>
-                    <View style={styles.logoutTextCol}>
-                      <Text style={styles.logoutRowTitle}>Keluar</Text>
-                      <Text style={styles.logoutRowSubtitle}>
-                        Akhiri sesi akun saat ini di perangkat ini
-                      </Text>
-                    </View>
-                    <Ionicons
-                      name="chevron-forward"
-                      size={16}
-                      color={shadcn.status.danger.text}
-                    />
-                  </SpringPressable>
-                </View>
               </View>
+            )}
 
-              {/* Kontak Resmi Sekolah */}
+            {/* Kolom Kanan: Kontak Sekolah + Aksi & Pengaturan */}
+            <View
+              style={[
+                styles.sectionColumn,
+                isGuardian && isWideDesktop && styles.colRight,
+              ]}
+            >
               <View style={styles.sectionBlock}>
                 <View style={styles.sectionHeaderRow}>
                   <Text {...headingAria(2)} style={styles.sectionHeading}>
-                    Kontak Resmi Sekolah
+                    {t("profile.contact.heading")}
                   </Text>
                   <Text style={styles.sectionSubheading}>
-                    Jam layanan Senin - Jumat, 07.00 - 15.00 WIB
+                    {t("profile.contact.subheading")}
                   </Text>
                 </View>
 
@@ -697,31 +484,187 @@ export function ProfileScreen() {
                 >
                   <DarkIconRow
                     icon="call-outline"
-                    title="Tata Usaha & Administrasi"
-                    subtitle="Layanan surat & administrasi sekolah"
+                    title={t("profile.contact.admin.title")}
+                    subtitle={t("profile.contact.admin.subtitle")}
                     rightPrimary="(021) 765-4321"
-                    rightSecondary="Aktif"
-                    accessibilityLabel="Telepon Tata Usaha: (021) 765-4321"
+                    rightSecondary={t("profile.contact.admin.status")}
+                    accessibilityLabel={t("profile.contact.admin.a11y", {
+                      phone: "(021) 765-4321",
+                    })}
                   />
                   <Separator />
                   <DarkIconRow
                     icon="medkit-outline"
-                    title="UKS (Unit Kesehatan Sekolah)"
-                    subtitle="Layanan kesehatan peserta didik"
+                    title={t("profile.contact.health.title")}
+                    subtitle={t("profile.contact.health.subtitle")}
                     rightPrimary="0812-3456-7890"
-                    rightSecondary="Darurat"
+                    rightSecondary={t("profile.contact.health.status")}
                     rightSecondaryTone="danger"
-                    accessibilityLabel="Telepon UKS: 0812-3456-7890"
+                    accessibilityLabel={t("profile.contact.health.a11y", {
+                      phone: "0812-3456-7890",
+                    })}
                   />
                   <Separator />
                   <DarkIconRow
                     icon="shield-checkmark-outline"
-                    title="Pos Satpam & Keamanan"
-                    subtitle="Keamanan gerbang dan penjemputan"
+                    title={t("profile.contact.security.title")}
+                    subtitle={t("profile.contact.security.subtitle")}
                     rightPrimary="0813-9876-5432"
-                    rightSecondary="24 Jam"
-                    accessibilityLabel="Telepon Satpam: 0813-9876-5432"
+                    rightSecondary={t("profile.contact.security.status")}
+                    accessibilityLabel={t("profile.contact.security.a11y", {
+                      phone: "0813-9876-5432",
+                    })}
                   />
+                </View>
+              </View>
+
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionHeaderRow}>
+                  <Text {...headingAria(2)} style={styles.sectionHeading}>
+                    {t("profile.actions.heading")}
+                  </Text>
+                  <Text style={styles.sectionSubheading}>
+                    {t("profile.actions.subheading")}
+                  </Text>
+                </View>
+
+                <View
+                  style={[
+                    styles.listCard,
+                    isTablet && styles.desktopCardShadow,
+                  ]}
+                >
+                  <DarkIconRow
+                    icon="notifications-outline"
+                    title={t("profile.notifications.title")}
+                    subtitle={
+                      unreadNotificationCount > 0
+                        ? t("profile.notifications.subtitle.unread", {
+                            count: unreadNotificationCount,
+                          })
+                        : t("profile.notifications.subtitle.read")
+                    }
+                    rightPrimary={
+                      unreadNotificationCount > 0
+                        ? `${unreadNotificationCount}`
+                        : t("profile.notifications.open")
+                    }
+                    rightSecondary={
+                      unreadNotificationCount > 0
+                        ? t("profile.notifications.new")
+                        : t("profile.notifications.read")
+                    }
+                    rightSecondaryTone={
+                      unreadNotificationCount > 0 ? "info" : "neutral"
+                    }
+                    onPress={() => router.push("/notifications")}
+                    accessibilityLabel={t("profile.notifications.a11y")}
+                  />
+                  <Separator />
+                  <DarkIconRow
+                    icon="key-outline"
+                    title={t("profile.password.title")}
+                    subtitle={t("profile.password.subtitle")}
+                    rightPrimary={t("profile.password.action")}
+                    onPress={() => {
+                      setPasswordError(null);
+                      setPasswordSuccess(null);
+                      setPasswordSheetVisible(true);
+                    }}
+                    accessibilityLabel={t("profile.password.a11y")}
+                  />
+                  {user?.role === Role.ADMIN && (
+                    <>
+                      <Separator />
+                      <DarkIconRow
+                        icon="business-outline"
+                        title={t("profile.school.title")}
+                        subtitle={t("profile.school.subtitle", {
+                          school: school.school_name,
+                          bank: school.bank_name,
+                        })}
+                        rightPrimary={t("profile.school.action")}
+                        onPress={openSchoolSheet}
+                        accessibilityLabel={t("profile.school.a11y")}
+                      />
+                      <Separator />
+                      <DarkIconRow
+                        icon="download-outline"
+                        title={t("profile.export.title")}
+                        subtitle={exportMessage || t("profile.export.subtitle")}
+                        rightPrimary={
+                          exportingSchool
+                            ? t("profile.export.actionLoading")
+                            : t("profile.export.action")
+                        }
+                        onPress={() => { if (!exportingSchool) void handleSchoolExport(); }}
+                        accessibilityLabel={t("profile.export.a11y")}
+                      />
+                      <Separator />
+                      <DarkIconRow
+                        icon="library-outline"
+                        title={t("profile.master.title")}
+                        subtitle={t("profile.master.subtitle")}
+                        rightPrimary={t("profile.master.action")}
+                        onPress={() => setMasterSheetVisible(true)}
+                        accessibilityLabel={t("profile.master.a11y")}
+                      />
+                    </>
+                  )}
+                  <Separator />
+                  <DarkIconRow
+                    icon="information-circle-outline"
+                    title={t("profile.appInfo.title")}
+                    subtitle={t("profile.appInfo.subtitle", {
+                      appName: variantConfig.appName,
+                      school: school.school_name,
+                    })}
+                    rightPrimary={t("profile.appInfo.action")}
+                    onPress={() => setAppInfoSheetVisible(true)}
+                    accessibilityLabel={t("profile.appInfo.a11y")}
+                  />
+                  <Separator />
+                  <DarkIconRow
+                    icon="language-outline"
+                    title={t("common.language")}
+                    subtitle={t("language.rowSubtitle", {
+                      language: getLanguageLabel(language, language),
+                    })}
+                    rightPrimary={t("profile.language.action")}
+                    onPress={() => {
+                      setLanguageNote(null);
+                      setLanguageSheetVisible(true);
+                    }}
+                    accessibilityLabel={t("language.sheetTitle")}
+                  />
+                  <Separator />
+                  <SpringPressable
+                    onPress={() => setLogoutSheetVisible(true)}
+                    style={styles.logoutActionRow}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("profile.logout.a11y")}
+                  >
+                    <View style={styles.logoutIconBox}>
+                      <Ionicons
+                        name="log-out-outline"
+                        size={19}
+                        color={shadcn.status.danger.text}
+                      />
+                    </View>
+                    <View style={styles.logoutTextCol}>
+                      <Text style={styles.logoutRowTitle}>
+                        {t("profile.logout.title")}
+                      </Text>
+                      <Text style={styles.logoutRowSubtitle}>
+                        {t("profile.logout.subtitle")}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={16}
+                      color={shadcn.status.danger.text}
+                    />
+                  </SpringPressable>
                 </View>
               </View>
             </View>
@@ -734,37 +677,83 @@ export function ProfileScreen() {
       <Sheet
         visible={appInfoSheetVisible}
         onClose={() => setAppInfoSheetVisible(false)}
-        title="Informasi Aplikasi"
+        title={t("profile.appInfo.title")}
         variant="floating"
       >
         <View style={styles.sheetBody}>
           <View style={styles.infoBox}>
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Aplikasi</Text>
+              <Text style={styles.infoLabel}>{t("profile.appInfo.appLabel")}</Text>
               <Text style={styles.infoValue}>{variantConfig.appName}</Text>
             </View>
             <Separator style={styles.rowSeparator} />
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Satuan Pendidikan</Text>
+              <Text style={styles.infoLabel}>
+                {t("profile.appInfo.schoolLabel")}
+              </Text>
               <Text style={styles.infoValue}>{school.school_name}</Text>
             </View>
             <Separator style={styles.rowSeparator} />
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Peran Akun</Text>
+              <Text style={styles.infoLabel}>
+                {t("profile.appInfo.roleLabel")}
+              </Text>
               <Text style={styles.infoValue}>{getRoleName(user?.role)}</Text>
             </View>
             <Separator style={styles.rowSeparator} />
             <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Zona Waktu Layanan</Text>
-              <Text style={styles.infoValue}>WIB (Asia/Jakarta)</Text>
+              <Text style={styles.infoLabel}>
+                {t("profile.appInfo.timezoneLabel")}
+              </Text>
+              <Text style={styles.infoValue}>
+                {t("profile.appInfo.timezoneValue")}
+              </Text>
             </View>
           </View>
 
           <Button
-            title="Tutup"
+            title={t("common.close")}
             variant="outline"
             onPress={() => setAppInfoSheetVisible(false)}
-            accessibilityLabel="Tutup informasi aplikasi"
+            accessibilityLabel={t("profile.appInfo.closeA11y")}
+          />
+        </View>
+      </Sheet>
+
+      {/* Pop-up Card Bahasa Aplikasi */}
+      <Sheet
+        visible={languageSheetVisible}
+        onClose={() => setLanguageSheetVisible(false)}
+        title={t("language.sheetTitle")}
+        variant="floating"
+      >
+        <View style={styles.sheetBody}>
+          <Text style={styles.confirmText}>{t("language.sheetDescription")}</Text>
+          <LanguageOptions
+            onSelected={(next) => {
+              setLanguageNote(next);
+            }}
+          />
+          {Boolean(languageNote) && (
+            <Alert
+              variant="default"
+              description={t("language.changed", {
+                language: getLanguageLabel(languageNote!, language),
+              })}
+              icon={
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={18}
+                  color={shadcn.status.success.text}
+                />
+              }
+            />
+          )}
+          <Button
+            title={t("common.close")}
+            variant="outline"
+            onPress={() => setLanguageSheetVisible(false)}
+            accessibilityLabel={t("language.sheetTitle")}
           />
         </View>
       </Sheet>
@@ -773,21 +762,21 @@ export function ProfileScreen() {
       <Sheet
         visible={passwordSheetVisible}
         onClose={() => setPasswordSheetVisible(false)}
-        title="Ubah Kata Sandi"
+        title={t("profile.password.sheetTitle")}
         variant="floating"
       >
         <View style={styles.sheetBody}>
           {Boolean(passwordError) && (
             <Alert
               variant="destructive"
-              title="Gagal Memperbarui"
+              title={t("profile.password.errorTitle")}
               description={passwordError!}
             />
           )}
           {Boolean(passwordSuccess) && (
             <Alert
               variant="default"
-              title="Berhasil"
+              title={t("profile.password.successTitle")}
               description={passwordSuccess!}
               icon={
                 <Ionicons
@@ -799,49 +788,49 @@ export function ProfileScreen() {
             />
           )}
           <View style={styles.formField}>
-            <Label required>Kata Sandi Saat Ini</Label>
+            <Label required>{t("profile.password.currentLabel")}</Label>
             <Input
               value={currentPassword}
               onChangeText={setCurrentPassword}
               secureTextEntry
-              placeholder="Masukkan kata sandi saat ini"
-              accessibilityLabel="Input kata sandi saat ini"
+              placeholder={t("profile.password.currentPlaceholder")}
+              accessibilityLabel={t("profile.password.currentA11y")}
             />
           </View>
           <View style={styles.formField}>
-            <Label required>Kata Sandi Baru (min. 8 karakter)</Label>
+            <Label required>{t("profile.password.newLabel")}</Label>
             <Input
               value={newPassword}
               onChangeText={setNewPassword}
               secureTextEntry
-              placeholder="Minimal 8 karakter"
-              accessibilityLabel="Input kata sandi baru"
+              placeholder={t("profile.password.newPlaceholder")}
+              accessibilityLabel={t("profile.password.newA11y")}
             />
           </View>
           <View style={styles.formField}>
-            <Label required>Konfirmasi Kata Sandi Baru</Label>
+            <Label required>{t("profile.password.confirmLabel")}</Label>
             <Input
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry
-              placeholder="Ulangi kata sandi baru"
-              accessibilityLabel="Input konfirmasi kata sandi baru"
+              placeholder={t("profile.password.confirmPlaceholder")}
+              accessibilityLabel={t("profile.password.confirmA11y")}
             />
           </View>
           <View style={styles.confirmActions}>
             <Button
-              title="Simpan Kata Sandi Baru"
+              title={t("profile.password.submit")}
               variant="default"
               loading={passwordSubmitting}
               onPress={handleSubmitPasswordChange}
-              accessibilityLabel="Simpan kata sandi baru"
+              accessibilityLabel={t("profile.password.submitA11y")}
             />
             <Button
-              title="Tutup"
+              title={t("common.close")}
               variant="outline"
               disabled={passwordSubmitting}
               onPress={() => setPasswordSheetVisible(false)}
-              accessibilityLabel="Tutup dialog ubah kata sandi"
+              accessibilityLabel={t("profile.password.closeA11y")}
             />
           </View>
         </View>
@@ -851,21 +840,21 @@ export function ProfileScreen() {
       <Sheet
         visible={schoolSheetVisible}
         onClose={() => setSchoolSheetVisible(false)}
-        title="Pengaturan Sekolah & Rekening"
+        title={t("profile.school.title")}
         variant="floating"
       >
         <View style={styles.sheetBody}>
           {Boolean(schoolError) && (
             <Alert
               variant="destructive"
-              title="Kendala"
+              title={t("profile.school.errorTitle")}
               description={schoolError!}
             />
           )}
           {Boolean(schoolSuccess) && (
             <Alert
               variant="default"
-              title="Tersimpan"
+              title={t("profile.school.successTitle")}
               description={schoolSuccess!}
               icon={
                 <Ionicons
@@ -877,64 +866,64 @@ export function ProfileScreen() {
             />
           )}
           <View style={styles.formField}>
-            <Label required>Nama Satuan Pendidikan</Label>
+            <Label required>{t("profile.school.nameLabel")}</Label>
             <Input
               value={schoolNameInput}
               onChangeText={setSchoolNameInput}
-              placeholder="Contoh: SDIT Al-Hikmah"
-              accessibilityLabel="Input nama sekolah"
+              placeholder={t("profile.school.namePlaceholder")}
+              accessibilityLabel={t("profile.school.nameA11y")}
             />
           </View>
           <View style={styles.formField}>
-            <Label required>Nama Bank Rekening SPP</Label>
+            <Label required>{t("profile.school.bankLabel")}</Label>
             <Input
               value={bankNameInput}
               onChangeText={setBankNameInput}
-              placeholder="Contoh: Bank BSI / Mandiri"
-              accessibilityLabel="Input nama bank"
+              placeholder={t("profile.school.bankPlaceholder")}
+              accessibilityLabel={t("profile.school.bankA11y")}
             />
           </View>
           <View style={styles.formField}>
-            <Label required>Nomor Rekening Tujuan</Label>
+            <Label required>{t("profile.school.accountLabel")}</Label>
             <Input
               value={bankAccountNoInput}
               onChangeText={setBankAccountNoInput}
-              placeholder="Contoh: 7123456789"
-              accessibilityLabel="Input nomor rekening tujuan"
+              placeholder={t("profile.school.accountPlaceholder")}
+              accessibilityLabel={t("profile.school.accountA11y")}
             />
           </View>
           <View style={styles.formField}>
-            <Label required>Atas Nama Rekening</Label>
+            <Label required>{t("profile.school.holderLabel")}</Label>
             <Input
               value={bankAccountHolderInput}
               onChangeText={setBankAccountHolderInput}
-              placeholder="Contoh: Yayasan / Bendahara Sekolah"
-              accessibilityLabel="Input atas nama rekening"
+              placeholder={t("profile.school.holderPlaceholder")}
+              accessibilityLabel={t("profile.school.holderA11y")}
             />
           </View>
           <View style={styles.formField}>
-            <Label required>Catatan Keabsahan Kuitansi</Label>
+            <Label required>{t("profile.school.receiptLabel")}</Label>
             <Input
               value={receiptFooterInput}
               onChangeText={setReceiptFooterInput}
-              placeholder="Catatan resmi pada bagian bawah kuitansi digital"
-              accessibilityLabel="Input catatan keabsahan kuitansi"
+              placeholder={t("profile.school.receiptPlaceholder")}
+              accessibilityLabel={t("profile.school.receiptA11y")}
             />
           </View>
           <View style={styles.confirmActions}>
             <Button
-              title="Simpan Pengaturan Sekolah"
+              title={t("profile.school.submit")}
               variant="default"
               loading={schoolSubmitting}
               onPress={handleSubmitSchoolConfig}
-              accessibilityLabel="Simpan pengaturan sekolah"
+              accessibilityLabel={t("profile.school.submitA11y")}
             />
             <Button
-              title="Tutup"
+              title={t("common.close")}
               variant="outline"
               disabled={schoolSubmitting}
               onPress={() => setSchoolSheetVisible(false)}
-              accessibilityLabel="Tutup pengaturan sekolah"
+              accessibilityLabel={t("profile.school.closeA11y")}
             />
           </View>
         </View>
@@ -944,18 +933,18 @@ export function ProfileScreen() {
       <Sheet
         visible={logoutSheetVisible}
         onClose={() => setLogoutSheetVisible(false)}
-        title="Konfirmasi Keluar"
+        title={t("profile.logout.sheetTitle")}
         variant="floating"
       >
         <View style={styles.sheetBody}>
           <Text style={styles.confirmText}>
-            Anda akan keluar dari akun {user?.name || "saat ini"}. Sesi login di
-            perangkat ini akan diakhiri dan Anda perlu masuk kembali untuk
-            mengakses data sekolah.
+            {t("profile.logout.confirmText", {
+              name: user?.name || t("roles.unknown"),
+            })}
           </Text>
           <View style={styles.confirmActions}>
             <Button
-              title="Ya, Keluar Akun"
+              title={t("profile.logout.confirm")}
               variant="destructive"
               loading={loggingOut}
               onPress={handleConfirmLogout}
@@ -966,14 +955,14 @@ export function ProfileScreen() {
                   color={shadcn.destructiveForeground}
                 />
               }
-              accessibilityLabel="Konfirmasi keluar dari akun"
+              accessibilityLabel={t("profile.logout.confirmA11y")}
             />
             <Button
-              title="Batal"
+              title={t("common.cancel")}
               variant="outline"
               disabled={loggingOut}
               onPress={() => setLogoutSheetVisible(false)}
-              accessibilityLabel="Batal keluar akun"
+              accessibilityLabel={t("profile.logout.cancelA11y")}
             />
           </View>
         </View>
