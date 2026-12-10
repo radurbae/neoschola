@@ -25,7 +25,9 @@ import {
   ShakeView,
 } from "../src/components/ui";
 import { NeoScholaLogo } from "../src/components/NeoScholaLogo";
+import { LanguagePill } from "../src/components/LanguageSwitcher";
 import { useAuth } from "../src/store/auth";
+import { getVariantSubtitle, useI18n } from "../src/i18n";
 import {
   getActiveVariantConfig,
   isRoleAllowedInCurrentVariant,
@@ -98,21 +100,21 @@ const DEMO_ACCOUNTS: DemoAccount[] =
     ]
   : [];
 
-const EDITORIAL_POINTS = [
+const EDITORIAL_POINT_ICONS = [
   {
     icon: "calendar-outline" as const,
-    title: "Presensi & Izin Terpadu",
-    desc: "Kehadiran harian dan persetujuan izin tercatat rapi dalam satu tempat.",
+    titleKey: "login.hero.point.attendance.title" as const,
+    descKey: "login.hero.point.attendance.desc" as const,
   },
   {
     icon: "wallet-outline" as const,
-    title: "Tagihan & Kuitansi Jelas",
-    desc: "Verifikasi pembayaran SPP dan penerbitan nomor kuitansi tanpa kertas.",
+    titleKey: "login.hero.point.finance.title" as const,
+    descKey: "login.hero.point.finance.desc" as const,
   },
   {
     icon: "chatbubbles-outline" as const,
-    title: "Komunikasi Wali & Guru",
-    desc: "Pesan langsung dan pengumuman resmi sekolah dengan jam layanan terstruktur.",
+    titleKey: "login.hero.point.comms.title" as const,
+    descKey: "login.hero.point.comms.desc" as const,
   },
 ];
 
@@ -124,7 +126,9 @@ export default function LoginScreen() {
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const { login, isLoading } = useAuth();
+  const { t, language } = useI18n();
   const variantConfig = getActiveVariantConfig();
+  const variantSubtitle = getVariantSubtitle(language, variantConfig.id);
   const visibleDemoAccounts = DEMO_ACCOUNTS.filter((account) =>
     isRoleAllowedInCurrentVariant(account.role)
   );
@@ -140,12 +144,12 @@ export default function LoginScreen() {
     const targetPassword = loginPassword ?? password;
 
     if (!targetEmail) {
-      setErrorMessage("Silakan masukkan alamat email Anda.");
+      setErrorMessage(t("login.error.emailRequired"));
       setShakeKey((key) => key + 1);
       return;
     }
     if (!targetPassword) {
-      setErrorMessage("Silakan masukkan kata sandi Anda.");
+      setErrorMessage(t("login.error.passwordRequired"));
       setShakeKey((key) => key + 1);
       return;
     }
@@ -155,9 +159,7 @@ export default function LoginScreen() {
       await login(targetEmail, targetPassword);
       router.replace("/");
     } catch (err: any) {
-      const msg =
-        err?.message ||
-        "Gagal masuk ke sistem. Pastikan email dan kata sandi Anda benar.";
+      const msg = err?.message || t("login.error.failed");
       setErrorMessage(msg);
       setShakeKey((key) => key + 1);
     }
@@ -177,6 +179,10 @@ export default function LoginScreen() {
 
   const renderFormAndDemo = () => (
     <View style={styles.rightFormColumn}>
+      <View style={styles.languageRow}>
+        <LanguagePill />
+      </View>
+
       {!isTablet && (
         <StaggerItem index={0}>
           <View style={styles.brandHeaderMobile}>
@@ -187,7 +193,7 @@ export default function LoginScreen() {
             >
               {variantConfig.appName}
             </Text>
-            <Text style={styles.brandSubtitle}>{variantConfig.subtitle}</Text>
+            <Text style={styles.brandSubtitle}>{variantSubtitle}</Text>
           </View>
         </StaggerItem>
       )}
@@ -200,10 +206,10 @@ export default function LoginScreen() {
               {...headingAria(2)}
               style={styles.formTitle}
             >
-              Masuk ke Akun Anda
+              {t("login.title")}
             </Text>
             <Text style={styles.formDescription}>
-              Gunakan email terdaftar dan kata sandi untuk melanjutkan.
+              {t("login.description")}
             </Text>
           </View>
 
@@ -218,9 +224,9 @@ export default function LoginScreen() {
           )}
 
           <View style={styles.fieldGroup}>
-            <Label required>Alamat Email</Label>
+            <Label required>{t("login.emailLabel")}</Label>
             <Input
-              placeholder="nama@contoh.id"
+              placeholder={t("login.emailPlaceholder")}
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
@@ -237,14 +243,14 @@ export default function LoginScreen() {
                   color={shadcn.mutedForeground}
                 />
               }
-              accessibilityLabel="Kolom input alamat email"
+              accessibilityLabel={t("login.emailA11y")}
             />
           </View>
 
           <View style={styles.fieldGroup}>
-            <Label required>Kata Sandi</Label>
+            <Label required>{t("login.passwordLabel")}</Label>
             <Input
-              placeholder="Masukkan kata sandi"
+              placeholder={t("login.passwordPlaceholder")}
               value={password}
               onChangeText={(text) => {
                 setPassword(text);
@@ -269,8 +275,8 @@ export default function LoginScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={
                     showPassword
-                      ? "Sembunyikan kata sandi"
-                      : "Tampilkan kata sandi"
+                      ? t("login.hidePassword")
+                      : t("login.showPassword")
                   }
                 >
                   <Ionicons
@@ -280,18 +286,18 @@ export default function LoginScreen() {
                   />
                 </SpringPressable>
               }
-              accessibilityLabel="Kolom input kata sandi"
+              accessibilityLabel={t("login.passwordA11y")}
             />
           </View>
 
           <Button
-            title="Masuk Sekarang"
+            title={t("login.submit")}
             onPress={() => handleLogin()}
             loading={isLoading}
             variant="default"
             size="lg"
             style={styles.loginBtn}
-            accessibilityLabel="Tombol Masuk Sekarang"
+            accessibilityLabel={t("login.submitA11y")}
           />
         </View>
       </StaggerItem>
@@ -301,7 +307,7 @@ export default function LoginScreen() {
         <StaggerItem index={isTablet ? 1 : 2} style={styles.demoSection}>
           <View style={styles.separatorRow}>
             <Separator style={styles.separatorFlex} />
-            <Text style={styles.separatorText}>Akses Cepat Akun Demo (1-Tap)</Text>
+            <Text style={styles.separatorText}>{t("login.demo.heading")}</Text>
             <Separator style={styles.separatorFlex} />
           </View>
 
@@ -313,7 +319,10 @@ export default function LoginScreen() {
                   onPress={() => handleQuickLogin(account.email)}
                   style={styles.demoRow}
                   accessibilityRole="button"
-                  accessibilityLabel={`Masuk cepat sebagai ${account.name}, ${account.roleTitle}`}
+                  accessibilityLabel={t("login.demo.a11y", {
+                    name: account.name,
+                    roleTitle: account.roleTitle,
+                  })}
                 >
                   <View style={styles.demoIconBox}>
                     <Ionicons
@@ -342,7 +351,9 @@ export default function LoginScreen() {
                   </View>
 
                   <View style={styles.demoActionPill}>
-                    <Text style={styles.demoActionText}>Masuk</Text>
+                    <Text style={styles.demoActionText}>
+                      {t("login.demo.action")}
+                    </Text>
                   </View>
                 </SpringPressable>
               </React.Fragment>
@@ -392,22 +403,22 @@ export default function LoginScreen() {
                         {variantConfig.appName}
                       </Text>
                       <Text style={styles.editorialBrandSubtitle}>
-                        {variantConfig.subtitle}
+                        {variantSubtitle}
                       </Text>
                     </View>
                   </View>
 
                   <Text style={styles.editorialHeadline}>
-                    Administrasi sekolah dan kabar anak dalam satu ruang tenang.
+                    {t("login.hero.headline")}
                   </Text>
                   <Text style={styles.editorialLead}>
-                    Dirancang agar guru, tata usaha, dan wali murid fokus pada keputusan penting harian tanpa formulir berlapis.
+                    {t("login.hero.lead")}
                   </Text>
                 </View>
 
                 <View style={styles.editorialPointsList}>
-                  {EDITORIAL_POINTS.map((pt) => (
-                    <View key={pt.title} style={styles.editorialPointRow}>
+                  {EDITORIAL_POINT_ICONS.map((pt) => (
+                    <View key={pt.titleKey} style={styles.editorialPointRow}>
                       <View style={styles.editorialPointIcon}>
                         <Ionicons
                           name={pt.icon}
@@ -416,8 +427,12 @@ export default function LoginScreen() {
                         />
                       </View>
                       <View style={styles.editorialPointText}>
-                        <Text style={styles.editorialPointTitle}>{pt.title}</Text>
-                        <Text style={styles.editorialPointDesc}>{pt.desc}</Text>
+                        <Text style={styles.editorialPointTitle}>
+                          {t(pt.titleKey)}
+                        </Text>
+                        <Text style={styles.editorialPointDesc}>
+                          {t(pt.descKey)}
+                        </Text>
                       </View>
                     </View>
                   ))}
@@ -549,6 +564,10 @@ const styles = StyleSheet.create({
   },
   rightFormColumn: {
     gap: 20,
+  },
+  languageRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
   },
   brandHeaderMobile: {
     alignItems: "center",

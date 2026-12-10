@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { LeaveStatus, Role } from "@neoschola/shared";
 import { useAuth } from "../../src/store/auth";
+import { useI18n } from "../../src/i18n";
 import * as api from "../../src/lib/api";
 import { ResponsiveShell, ShellNavItem } from "../../src/components/ui";
 
@@ -9,8 +10,9 @@ export default function StaffTabsLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const isAdmin = user?.role === Role.ADMIN;
-  const financeOrAcademicTitle = isAdmin ? "Keuangan" : "Akademik";
+  const financeOrAcademicTitle = isAdmin ? t("nav.finance") : t("nav.academics");
   const [pendingLeaveCount, setPendingLeaveCount] = useState<number>(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
   const lastNonChatHrefRef = useRef<string>("/(staff)");
@@ -84,24 +86,24 @@ export default function StaffTabsLayout() {
   const navItems: ShellNavItem[] = [
     {
       key: "index",
-      label: "Ringkasan",
-      accessibilityLabel: "Tab Ringkasan Staf",
+      label: t("staffNav.overview"),
+      accessibilityLabel: t("staffNav.a11y.overview"),
       icon: "grid-outline",
       activeIcon: "grid",
       href: "/(staff)",
     },
     {
       key: "presensi",
-      label: "Presensi",
-      accessibilityLabel: "Tab Presensi Kelas",
+      label: t("nav.attendance"),
+      accessibilityLabel: t("staffNav.a11y.attendance"),
       icon: "calendar-outline",
       activeIcon: "calendar",
       href: "/(staff)/presensi",
     },
     {
       key: "izin",
-      label: "Izin",
-      accessibilityLabel: "Tab Pengajuan Izin Siswa",
+      label: t("staffNav.leave"),
+      accessibilityLabel: t("staffNav.a11y.leave"),
       icon: "document-text-outline",
       activeIcon: "document-text",
       href: "/(staff)/izin",
@@ -110,15 +112,15 @@ export default function StaffTabsLayout() {
     {
       key: "keuangan",
       label: financeOrAcademicTitle,
-      accessibilityLabel: `Tab ${financeOrAcademicTitle}`,
+      accessibilityLabel: t("nav.a11y.tab", { label: financeOrAcademicTitle }),
       icon: isAdmin ? "wallet-outline" : "school-outline",
       activeIcon: isAdmin ? "wallet" : "school",
       href: "/(staff)/keuangan",
     },
     {
       key: "profil",
-      label: "Profil",
-      accessibilityLabel: "Tab Profil Staf",
+      label: t("nav.profile"),
+      accessibilityLabel: t("staffNav.a11y.profile"),
       icon: "person-outline",
       activeIcon: "person",
       href: "/(staff)/profil",
@@ -128,8 +130,8 @@ export default function StaffTabsLayout() {
   const secondaryNavItems: ShellNavItem[] = [
     {
       key: "pesan",
-      label: "Pesan Wali",
-      accessibilityLabel: "Menu Pesan Wali Murid",
+      label: t("staffNav.messagesGuardians"),
+      accessibilityLabel: t("staffNav.a11y.messages"),
       icon: "chatbubbles-outline",
       activeIcon: "chatbubbles",
       href: "/(staff)/pesan",
@@ -137,8 +139,8 @@ export default function StaffTabsLayout() {
     },
     {
       key: "pengumuman",
-      label: "Pengumuman",
-      accessibilityLabel: "Menu Pengumuman Sekolah",
+      label: t("nav.announcements"),
+      accessibilityLabel: t("nav.a11y.announcements"),
       icon: "megaphone-outline",
       activeIcon: "megaphone",
       href: "/(staff)/pengumuman",
@@ -168,8 +170,8 @@ export default function StaffTabsLayout() {
                   ? unreadMessagesCount
                   : undefined,
               accessibilityLabel: isChatMenu
-                ? "Tutup menu pesan"
-                : "Buka Pesan Wali Murid",
+                ? t("nav.a11y.floatingCloseMessages")
+                : t("staffNav.a11y.floatingOpen"),
               onPress: () => {
                 if (isChatMenu) {
                   router.replace(lastNonChatHrefRef.current as any);

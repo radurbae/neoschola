@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { formatTanggalId, Role } from "@neoschola/shared";
+import { Role } from "@neoschola/shared";
 import type { Notification, NotificationType } from "@neoschola/shared";
 import {
   Screen,
@@ -26,6 +26,7 @@ import {
   StaggerItem,
 } from "../src/components/ui";
 import { useAuth } from "../src/store/auth";
+import { formatShortDateWib, useI18n } from "../src/i18n";
 import {
   getHomeRouteForRole,
   getProfileRouteForRole,
@@ -48,6 +49,7 @@ export default function NotificationsScreen() {
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const { user, refreshUnreadNotifications } = useAuth();
+  const { t, language } = useI18n();
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
@@ -76,7 +78,7 @@ export default function NotificationsScreen() {
         await refreshUnreadNotifications();
       } catch (err: any) {
         setErrorMessage(
-          err?.message || "Gagal memuat notifikasi. Periksa koneksi internet Anda."
+          err?.message || t("notifications.error.message")
         );
       } finally {
         setLoading(false);
@@ -175,17 +177,17 @@ export default function NotificationsScreen() {
   const getNotificationTypeMeta = (type: NotificationType) => {
     switch (type) {
       case "PRESENSI":
-        return { label: "Presensi", variant: "secondary" as const };
+        return { label: t("notifications.type.presensi"), variant: "secondary" as const };
       case "IZIN":
-        return { label: "Izin", variant: "warning" as const };
+        return { label: t("notifications.type.izin"), variant: "warning" as const };
       case "PENGUMUMAN":
-        return { label: "Pengumuman", variant: "info" as const };
+        return { label: t("notifications.type.pengumuman"), variant: "info" as const };
       case "PESAN":
-        return { label: "Pesan", variant: "default" as const };
+        return { label: t("notifications.type.pesan"), variant: "default" as const };
       case "TAGIHAN":
-        return { label: "Tagihan", variant: "outline" as const };
+        return { label: t("notifications.type.tagihan"), variant: "outline" as const };
       case "AKADEMIK":
-        return { label: "Akademik", variant: "secondary" as const };
+        return { label: t("notifications.type.akademik"), variant: "secondary" as const };
       default:
         return { label: type, variant: "neutral" as const };
     }
@@ -196,11 +198,13 @@ export default function NotificationsScreen() {
       /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(dateStr.trim())
         ? `${dateStr.trim().replace(" ", "T")}Z`
         : dateStr;
-    const formattedDate = formatTanggalId(normalized, { includeDay: true });
+    const formattedDate = formatShortDateWib(language, normalized, {
+      includeDay: true,
+    });
     const date = new Date(normalized);
     if (isNaN(date.getTime())) return formattedDate;
 
-    const wibTime = date.toLocaleTimeString("id-ID", {
+    const wibTime = date.toLocaleTimeString(language === "en" ? "en-GB" : "id-ID", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
@@ -217,7 +221,7 @@ export default function NotificationsScreen() {
     switch (notification.type) {
       case "PESAN":
         return {
-          label: "Buka Pesan",
+          label: t("notifications.action.message"),
           route: notification.reference_id
             ? isStaff
               ? `/(staff)/chat/${notification.reference_id}`
@@ -228,29 +232,29 @@ export default function NotificationsScreen() {
         };
       case "PENGUMUMAN":
         return {
-          label: "Lihat Pengumuman",
+          label: t("notifications.action.announcement"),
           route: isStaff ? "/(staff)/pengumuman" : "/(tabs)/pengumuman",
         };
       case "PRESENSI":
         return {
-          label: "Buka Presensi",
+          label: t("notifications.action.attendance"),
           route: isStaff ? "/(staff)/presensi" : "/(tabs)/presensi",
         };
       case "IZIN":
         return {
-          label: "Buka Layanan Izin",
+          label: t("notifications.action.leave"),
           route: isStaff ? "/(staff)/izin" : "/(tabs)/presensi",
         };
       case "TAGIHAN":
         if (isTeacher) return null;
         return {
-          label: "Lihat Tagihan",
+          label: t("notifications.action.invoice"),
           route: isAdmin ? "/(staff)/keuangan" : "/(tabs)/keuangan",
         };
       case "AKADEMIK":
         if (isAdmin) return null;
         return {
-          label: "Buka Akademik",
+          label: t("notifications.action.academic"),
           route: isTeacher ? "/(staff)/keuangan" : "/(tabs)/akademik",
         };
       default:
@@ -299,18 +303,18 @@ export default function NotificationsScreen() {
         {/* Top Utility Bar dengan Tombol Kembali 44x44 menyatu di aliran scroll */}
         <TopUtilityBar
           noHorizontalPadding
-          title="Notifikasi"
+          title={t("notifications.title")}
           subtitle={
             unreadCount > 0
-              ? `${unreadCount} kabar belum dibaca`
-              : "Semua kabar sudah dibaca"
+              ? t("notifications.subtitle.unread", { count: unreadCount })
+              : t("notifications.subtitle.read")
           }
           leftAction={
             <SpringPressable
               style={styles.backButton}
               onPress={handleBack}
               accessibilityRole="button"
-              accessibilityLabel="Kembali ke layar sebelumnya"
+              accessibilityLabel={t("notifications.back")}
             >
               <Ionicons name="arrow-back" size={22} color={shadcn.foreground} />
             </SpringPressable>
@@ -318,17 +322,17 @@ export default function NotificationsScreen() {
         />
 
         {Platform.OS === "web" && !supportsPush() && (
-          <Text>Notifikasi push belum tersedia di browser ini. Di iPhone, tambahkan NeoSchola ke Layar Utama dan buka dari sana.</Text>
+          <Text>{t("notifications.push.webUnavailable")}</Text>
         )}
         {supportsPush() && (
           <View style={styles.actionToolbar}>
-            <Button title="Aktifkan notifikasi perangkat" size="sm" onPress={async () => {
-              try { await enablePush(); setPushMessage("Notifikasi perangkat aktif."); }
-              catch (error: any) { setPushMessage(error?.message || "Gagal mengaktifkan notifikasi."); }
+            <Button title={t("notifications.push.enable")} size="sm" onPress={async () => {
+              try { await enablePush(); setPushMessage(t("notifications.push.enabled")); }
+              catch (error: any) { setPushMessage(error?.message || t("notifications.push.errorEnable")); }
             }} />
-            <Button title="Nonaktifkan notifikasi perangkat" variant="ghost" size="sm" onPress={async () => {
-              try { await disablePush(); setPushMessage("Notifikasi perangkat nonaktif."); }
-              catch (error: any) { setPushMessage(error?.message || "Gagal menonaktifkan notifikasi."); }
+            <Button title={t("notifications.push.disable")} variant="ghost" size="sm" onPress={async () => {
+              try { await disablePush(); setPushMessage(t("notifications.push.disabled")); }
+              catch (error: any) { setPushMessage(error?.message || t("notifications.push.errorDisable")); }
             }} />
             {pushMessage && <Text accessibilityRole="alert">{pushMessage}</Text>}
           </View>
@@ -338,12 +342,12 @@ export default function NotificationsScreen() {
         {unreadCount > 0 && (
           <FadeSlideView offsetY={6} style={styles.actionToolbar}>
             <Button
-              title="Tandai Semua Sudah Dibaca"
+              title={t("notifications.markAll")}
               onPress={handleMarkAllRead}
               variant="ghost"
               size="sm"
               loading={markingAll}
-              accessibilityLabel="Tandai semua notifikasi sudah dibaca"
+              accessibilityLabel={t("notifications.markAllA11y")}
             />
           </FadeSlideView>
         )}
@@ -352,32 +356,33 @@ export default function NotificationsScreen() {
         {loading ? (
           <StateView
             type="loading"
-            message="Memuat daftar notifikasi sekolah..."
+            message={t("notifications.loading")}
           />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Notifikasi"
+            title={t("notifications.error.title")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("notifications.retry")}
             onAction={() => fetchNotifications()}
           />
         ) : notifications.length === 0 ? (
           <StateView
             type="empty"
-            title="Belum Ada Notifikasi"
-            message="Semua kabar penting, presensi harian, dan pengumuman sekolah akan muncul di sini."
-            actionLabel="Muat Ulang"
+            title={t("notifications.empty.title")}
+            message={t("notifications.empty.body")}
+            actionLabel={t("notifications.reload")}
             onAction={() => fetchNotifications()}
           />
         ) : (
           <StaggerItem index={0}>
             <View style={styles.notificationsCard}>
               {notifications.map((item, index) => {
-                const formattedTime = formatTanggalId(item.created_at, {
-                  includeDay: true,
-                  shortMonth: true,
-                });
+                const formattedTime = formatShortDateWib(
+                  language,
+                  item.created_at,
+                  { includeDay: true }
+                );
 
                 return (
                   <React.Fragment key={item.id}>
@@ -387,11 +392,17 @@ export default function NotificationsScreen() {
                       title={item.title}
                       subtitle={`${item.body} • ${formattedTime}`}
                       rightPrimary={getNotificationTypeMeta(item.type).label}
-                      rightSecondary={item.is_read ? "Dibaca" : "Baru"}
+                      rightSecondary={
+                        item.is_read
+                          ? t("notifications.item.read")
+                          : t("notifications.item.new")
+                      }
                       rightSecondaryTone={item.is_read ? "neutral" : "info"}
                       onPress={() => handleOpenNotification(item)}
                       accessibilityLabel={`${item.title}. ${item.body}. ${
-                        item.is_read ? "Sudah dibaca." : "Belum dibaca."
+                        item.is_read
+                          ? t("notifications.item.a11yRead")
+                          : t("notifications.item.a11yUnread")
                       }`}
                     />
                   </React.Fragment>
@@ -406,7 +417,7 @@ export default function NotificationsScreen() {
       <Sheet
         visible={sheetVisible && Boolean(selectedNotification)}
         onClose={() => setSheetVisible(false)}
-        title="Rincian Notifikasi"
+        title={t("notifications.detail.title")}
       >
         {selectedNotification && selectedTypeMeta && (
           <View style={styles.sheetBody}>
@@ -417,7 +428,11 @@ export default function NotificationsScreen() {
                 variant={selectedTypeMeta.variant}
               />
               <Badge
-                label={selectedNotification.is_read ? "Sudah Dibaca" : "Baru"}
+                label={
+                  selectedNotification.is_read
+                    ? t("notifications.detail.read")
+                    : t("notifications.detail.new")
+                }
                 variant={selectedNotification.is_read ? "success" : "outline"}
               />
             </View>
@@ -461,11 +476,11 @@ export default function NotificationsScreen() {
                 />
               )}
               <Button
-                title="Tutup"
+                title={t("common.close")}
                 variant="outline"
                 onPress={() => setSheetVisible(false)}
                 style={styles.closeSheetButton}
-                accessibilityLabel="Tutup rincian notifikasi"
+                accessibilityLabel={t("notifications.detail.close")}
               />
             </View>
           </View>

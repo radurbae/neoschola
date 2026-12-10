@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { ResponsiveShell, type ShellNavItem } from "../../src/components/ui";
 import { useAuth } from "../../src/store/auth";
+import { useI18n } from "../../src/i18n";
 import * as api from "../../src/lib/api";
 
 export default function TabsLayout() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { t } = useI18n();
   const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
   const lastNonChatHrefRef = useRef<string>("/(tabs)");
 
@@ -67,40 +69,40 @@ export default function TabsLayout() {
   const navItems: ShellNavItem[] = [
     {
       key: "index",
-      label: "Beranda",
-      accessibilityLabel: "Tab Beranda",
+      label: t("nav.home"),
+      accessibilityLabel: t("nav.a11y.tab", { label: t("nav.home") }),
       icon: "home-outline",
       activeIcon: "home",
       href: "/(tabs)",
     },
     {
       key: "presensi",
-      label: "Presensi",
-      accessibilityLabel: "Tab Presensi",
+      label: t("nav.attendance"),
+      accessibilityLabel: t("nav.a11y.tab", { label: t("nav.attendance") }),
       icon: "calendar-outline",
       activeIcon: "calendar",
       href: "/(tabs)/presensi",
     },
     {
       key: "akademik",
-      label: "Akademik",
-      accessibilityLabel: "Tab Akademik",
+      label: t("nav.academics"),
+      accessibilityLabel: t("nav.a11y.tab", { label: t("nav.academics") }),
       icon: "book-outline",
       activeIcon: "book",
       href: "/(tabs)/akademik",
     },
     {
       key: "keuangan",
-      label: "Keuangan",
-      accessibilityLabel: "Tab Keuangan",
+      label: t("nav.finance"),
+      accessibilityLabel: t("nav.a11y.tab", { label: t("nav.finance") }),
       icon: "wallet-outline",
       activeIcon: "wallet",
       href: "/(tabs)/keuangan",
     },
     {
       key: "profil",
-      label: "Profil",
-      accessibilityLabel: "Tab Profil",
+      label: t("nav.profile"),
+      accessibilityLabel: t("nav.a11y.tab", { label: t("nav.profile") }),
       icon: "person-outline",
       activeIcon: "person",
       href: "/(tabs)/profil",
@@ -110,8 +112,8 @@ export default function TabsLayout() {
   const secondaryNavItems: ShellNavItem[] = [
     {
       key: "pesan",
-      label: "Pesan",
-      accessibilityLabel: "Menu Pesan dengan Guru",
+      label: t("nav.messages"),
+      accessibilityLabel: t("nav.a11y.messagesGuardian"),
       icon: "chatbubbles-outline",
       activeIcon: "chatbubbles",
       href: "/(tabs)/pesan",
@@ -119,8 +121,8 @@ export default function TabsLayout() {
     },
     {
       key: "pengumuman",
-      label: "Pengumuman",
-      accessibilityLabel: "Menu Pengumuman Sekolah",
+      label: t("nav.announcements"),
+      accessibilityLabel: t("nav.a11y.announcements"),
       icon: "megaphone-outline",
       activeIcon: "megaphone",
       href: "/(tabs)/pengumuman",
@@ -154,8 +156,8 @@ export default function TabsLayout() {
                   ? unreadMessagesCount
                   : undefined,
               accessibilityLabel: isChatMenu
-                ? "Tutup menu pesan"
-                : "Buka Pesan dengan Guru",
+                ? t("nav.a11y.floatingCloseMessages")
+                : t("nav.a11y.floatingOpenMessages"),
               onPress: () => {
                 if (isChatMenu) {
                   router.replace(lastNonChatHrefRef.current as any);
