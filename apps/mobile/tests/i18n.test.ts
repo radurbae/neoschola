@@ -67,6 +67,7 @@ describe("i18n dictionaries", () => {
     "profile.school.action",
     "profile.appInfo.subtitle",
     "profile.appInfo.timezoneValue",
+    "attendance.leaveList.subtitle",
   ]);
 
   test("English copy is not a copy of the Indonesian source", () => {

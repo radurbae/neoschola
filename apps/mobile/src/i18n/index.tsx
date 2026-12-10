@@ -8,7 +8,12 @@ import React, {
 } from "react";
 import { Platform } from "react-native";
 import { storageGet, storageGetSync, storageSet } from "../lib/storage";
-import { formatLongDateWib, formatShortDateWib } from "./dates";
+import {
+  formatLongDateWib,
+  formatMonthYearWib,
+  formatShortDateWib,
+  getShortWeekdays,
+} from "./dates";
 import type { MessageKey } from "./messages/id";
 import {
   getLanguageLabel,
@@ -33,7 +38,7 @@ export {
   translate,
 };
 export type { MessageKey, TranslateKey, TranslateParams };
-export { formatLongDateWib, formatShortDateWib };
+export { formatLongDateWib, formatMonthYearWib, formatShortDateWib, getShortWeekdays };
 
 export const LANGUAGE_STORAGE_KEY = "neoschola_language";
 
@@ -49,6 +54,8 @@ interface I18nContextValue {
   t: (key: TranslateKey, params?: TranslateParams) => string;
   formatShortDate: (dateStr: string, opts?: { includeDay?: boolean }) => string;
   formatLongDate: (dateStr: string, opts?: { includeDay?: boolean }) => string;
+  formatMonthYear: (monthStr: string) => string;
+  shortWeekdays: string[];
 }
 
 const I18nContext = createContext<I18nContextValue | undefined>(undefined);
@@ -98,6 +105,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         formatShortDateWib(language, dateStr, opts),
       formatLongDate: (dateStr: string, opts?: { includeDay?: boolean }) =>
         formatLongDateWib(language, dateStr, opts),
+      formatMonthYear: (monthStr: string) =>
+        formatMonthYearWib(language, monthStr),
+      shortWeekdays: getShortWeekdays(language),
     };
   }, [language, isLanguageReady, setLanguage]);
 

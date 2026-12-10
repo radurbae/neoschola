@@ -37,6 +37,7 @@ import {
   StepTrack,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import { useI18n, type TranslateKey, type TranslateParams } from "../../i18n";
 import * as api from "../../lib/api";
 import { AttachmentPickerField } from "../../components/AttachmentPickerField";
 import { AttachmentViewerModal } from "../../components/AttachmentViewerModal";
@@ -52,43 +53,7 @@ import {
   shapes,
 } from "../../theme/tokens";
 
-const HARI_ID = [
-  "Minggu",
-  "Senin",
-  "Selasa",
-  "Rabu",
-  "Kamis",
-  "Jumat",
-  "Sabtu",
-];
-const BULAN_PENDEK_ID = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
-const BULAN_LENGKAP_ID = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-];
+type TFunc = (key: TranslateKey, params?: TranslateParams) => string;
 
 function getWibTodayDateStr(): string {
   const now = new Date();
@@ -99,45 +64,18 @@ function getWibTodayDateStr(): string {
   return `${y}-${m}-${d}`;
 }
 
-function normalizeTimestamp(raw: string): string {
-  const trimmed = raw.trim();
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(trimmed)) {
-    return `${trimmed.replace(" ", "T")}Z`;
-  }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return `${trimmed}T00:00:00+07:00`;
-  }
-  return trimmed;
-}
-
-function formatWibDate(
-  dateStr: string,
-  opts?: { includeDay?: boolean; shortMonth?: boolean }
-): string {
-  if (!dateStr) return "-";
-  const parsed = new Date(normalizeTimestamp(dateStr));
-  if (isNaN(parsed.getTime())) return dateStr;
-
-  const wib = new Date(parsed.getTime() + 7 * 3600000);
-  const d = wib.getUTCDate();
-  const m = opts?.shortMonth
-    ? BULAN_PENDEK_ID[wib.getUTCMonth()]
-    : BULAN_LENGKAP_ID[wib.getUTCMonth()];
-  const y = wib.getUTCFullYear();
-
-  if (opts?.includeDay) {
-    return `${HARI_ID[wib.getUTCDay()]}, ${d} ${m} ${y}`;
-  }
-  return `${d} ${m} ${y}`;
-}
-
 function formatTodayStatusLabel(
+  t: TFunc,
   today: StudentDashboardResponse["attendance_today"]
-): { label: string; detail: string; tone: "mint" | "butter" | "iceBlue" | "danger" | "neutral" } {
+): {
+  label: string;
+  detail: string;
+  tone: "mint" | "butter" | "iceBlue" | "danger" | "neutral";
+} {
   if (!today) {
     return {
-      label: "Belum Tercatat",
-      detail: "Presensi hari ini belum diinput oleh wali kelas",
+      label: t("attendance.status.notRecorded"),
+      detail: t("attendance.today.notRecordedDetail"),
       tone: "neutral",
     };
   }
@@ -145,49 +83,39 @@ function formatTodayStatusLabel(
     case AttendanceStatus.HADIR:
       return {
         label: today.check_in_time
-          ? `Hadir (${today.check_in_time} WIB)`
-          : "Hadir",
+          ? t("attendance.today.presentAt", { time: today.check_in_time })
+          : t("attendance.status.present"),
         detail: today.check_out_time
-          ? `Pulang tercatat pukul ${today.check_out_time} WIB`
-          : "Kehadiran hari ini sudah tercatat",
+          ? t("attendance.today.checkOut", { time: today.check_out_time })
+          : t("attendance.today.recorded"),
         tone: "mint",
       };
     case AttendanceStatus.SAKIT:
       return {
-        label: "Sakit",
-        detail: "Keterangan sakit hari ini sudah tercatat",
+        label: t("attendance.status.sick"),
+        detail: t("attendance.today.sickDetail"),
         tone: "butter",
       };
     case AttendanceStatus.IZIN:
       return {
-        label: "Izin",
-        detail: "Keterangan izin hari ini sudah tercatat",
+        label: t("attendance.status.leave"),
+        detail: t("attendance.today.leaveDetail"),
         tone: "iceBlue",
       };
     case AttendanceStatus.ALPA:
       return {
-        label: "Alpa",
-        detail: "Belum ada keterangan ketidakhadiran hari ini",
+        label: t("attendance.status.absent"),
+        detail: t("attendance.today.absentDetail"),
         tone: "danger",
       };
     default:
       return {
-        label: "Belum Tercatat",
-        detail: "Presensi hari ini belum tersedia",
+        label: t("attendance.status.notRecorded"),
+        detail: t("attendance.today.fallbackDetail"),
         tone: "neutral",
       };
   }
 }
-
-const KALENDER_HARI_SINGKAT = [
-  "Sen",
-  "Sel",
-  "Rab",
-  "Kam",
-  "Jum",
-  "Sab",
-  "Min",
-] as const;
 
 const SESSION_ROLLUP_PRIORITY: Record<AttendanceStatus, number> = {
   ALPA: 0,
@@ -216,13 +144,6 @@ function shiftMonthStr(monthStr: string, delta: number): string {
   const y = shifted.getUTCFullYear();
   const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
   return `${y}-${m}`;
-}
-
-function formatMonthLabel(monthStr: string): string {
-  const year = Number(monthStr.slice(0, 4));
-  const monthIdx = Number(monthStr.slice(5, 7)) - 1;
-  const name = BULAN_LENGKAP_ID[monthIdx] || monthStr;
-  return `${name} ${year}`;
 }
 
 function isWeekendDateStr(dateStr: string): boolean {
@@ -351,27 +272,39 @@ function pickInitialSelectedDate(
   return chosen;
 }
 
-function getStatusVisual(status: AttendanceStatus | null): {
+function getStatusVisual(t: TFunc, status: AttendanceStatus | null): {
   label: string;
   bg: string;
   text: string;
 } {
   switch (status) {
     case AttendanceStatus.HADIR:
-      return { label: "Hadir", bg: bento.mint, text: bento.mintText };
+      return {
+        label: t("attendance.status.present"),
+        bg: bento.mint,
+        text: bento.mintText,
+      };
     case AttendanceStatus.SAKIT:
-      return { label: "Sakit", bg: bento.butter, text: bento.butterText };
+      return {
+        label: t("attendance.status.sick"),
+        bg: bento.butter,
+        text: bento.butterText,
+      };
     case AttendanceStatus.IZIN:
-      return { label: "Izin", bg: bento.iceBlue, text: bento.iceBlueText };
+      return {
+        label: t("attendance.status.leave"),
+        bg: bento.iceBlue,
+        text: bento.iceBlueText,
+      };
     case AttendanceStatus.ALPA:
       return {
-        label: "Alpa",
+        label: t("attendance.status.absent"),
         bg: shadcn.status.danger.bg,
         text: shadcn.status.danger.text,
       };
     default:
       return {
-        label: "Belum Tercatat",
+        label: t("attendance.status.notRecorded"),
         bg: bento.pillSurface,
         text: bento.pastelMutedText,
       };
@@ -380,6 +313,8 @@ function getStatusVisual(status: AttendanceStatus | null): {
 
 export default function AttendanceScreen() {
   const router = useRouter();
+  const { t, formatShortDate, formatLongDate, formatMonthYear, shortWeekdays } =
+    useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
 
@@ -452,17 +387,14 @@ export default function AttendanceScreen() {
         setLeaveRequests(leaveRes.items || []);
       } catch (err: any) {
         if (reqId !== studentReqIdRef.current) return;
-        setErrorMessage(
-          err?.message ||
-            "Gagal memuat data presensi. Periksa koneksi internet Anda."
-        );
+        setErrorMessage(err?.message || t("attendance.error.context"));
       } finally {
         if (reqId === studentReqIdRef.current) {
           setLoading(false);
         }
       }
     },
-    [activeStudent?.id]
+    [activeStudent?.id, t]
   );
 
   const fetchMonthAttendance = useCallback(
@@ -513,16 +445,14 @@ export default function AttendanceScreen() {
         }
       } catch (err: any) {
         if (reqId !== monthReqIdRef.current) return;
-        setMonthError(
-          err?.message || "Gagal memuat riwayat presensi bulan ini."
-        );
+        setMonthError(err?.message || t("attendance.error.month"));
       } finally {
         if (reqId === monthReqIdRef.current) {
           setMonthLoading(false);
         }
       }
     },
-    [activeStudent?.id, selectedMonth]
+    [activeStudent?.id, selectedMonth, t]
   );
 
   const handleRefresh = useCallback(async () => {
@@ -583,24 +513,21 @@ export default function AttendanceScreen() {
 
     const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
     if (!startDate.trim() || !dateRegex.test(startDate.trim())) {
-      errors.startDate =
-        "Format tanggal mulai harus YYYY-MM-DD (cth: 2026-11-22)";
+      errors.startDate = t("attendance.form.error.startFormat");
     }
     if (!endDate.trim() || !dateRegex.test(endDate.trim())) {
-      errors.endDate =
-        "Format tanggal selesai harus YYYY-MM-DD (cth: 2026-11-22)";
+      errors.endDate = t("attendance.form.error.endFormat");
     }
     if (
       startDate.trim() &&
       endDate.trim() &&
       startDate.trim() > endDate.trim()
     ) {
-      errors.endDate =
-        "Tanggal selesai tidak boleh lebih awal dari tanggal mulai";
+      errors.endDate = t("attendance.form.error.endBeforeStart");
     }
 
     if (!reason.trim() || reason.trim().length < 3) {
-      errors.reason = "Alasan izin wajib diisi minimal 3 karakter";
+      errors.reason = t("attendance.form.error.reasonMin");
     }
 
     if (Object.keys(errors).length > 0) {
@@ -625,9 +552,12 @@ export default function AttendanceScreen() {
       setModalVisible(false);
       setActiveSection("IZIN");
       setSuccessBanner(
-        `Pengajuan ${
-          leaveType === "SAKIT" ? "sakit" : "izin"
-        } berhasil dikirim ke wali kelas.`
+        t("attendance.form.success", {
+          type:
+            leaveType === "SAKIT"
+              ? t("attendance.form.successSick")
+              : t("attendance.form.successLeave"),
+        })
       );
       setTimeout(() => {
         setSuccessBanner(null);
@@ -636,9 +566,7 @@ export default function AttendanceScreen() {
       await handleRefresh();
     } catch (err: any) {
       setFormErrors({
-        general:
-          err?.message ||
-          "Gagal mengirim formulir izin. Silakan coba beberapa saat lagi.",
+        general: err?.message || t("attendance.form.error.submit"),
       });
     } finally {
       setSubmitting(false);
@@ -691,7 +619,7 @@ export default function AttendanceScreen() {
 
   const todayWib = getWibTodayDateStr();
   const currentMonthWib = todayWib.slice(0, 7);
-  const selectedMonthLabel = formatMonthLabel(selectedMonth);
+  const selectedMonthLabel = formatMonthYear(selectedMonth);
   const selectedDayRecord = dayMap.get(selectedDate) ?? null;
   const selectedDayLeaves = useMemo(
     () =>
@@ -725,9 +653,10 @@ export default function AttendanceScreen() {
     ? `${activeStudent.full_name}${
         activeStudent.class_name ? ` · ${activeStudent.class_name}` : ""
       }`
-    : "Catatan kehadiran peserta didik";
+    : t("attendance.subtitleFallback");
 
   const todayStatusMeta = formatTodayStatusLabel(
+    t,
     dashboardData?.attendance_today ?? null
   );
 
@@ -750,8 +679,8 @@ export default function AttendanceScreen() {
         accessibilityRole={students.length > 1 ? "button" : "text"}
         accessibilityLabel={
           students.length > 1
-            ? `Anak aktif ${childDisplayLabel}. Ketuk untuk mengganti anak.`
-            : `Anak aktif ${childDisplayLabel}`
+            ? t("attendance.childPill.a11ySwitch", { name: childDisplayLabel })
+            : t("attendance.childPill.a11y", { name: childDisplayLabel })
         }
       >
         <View style={styles.childHeaderDot}>
@@ -783,15 +712,18 @@ export default function AttendanceScreen() {
         !activeStudent && styles.headerCtaButtonDisabled,
       ]}
       accessibilityRole="button"
-      accessibilityLabel="Ajukan izin atau sakit"
+      accessibilityLabel={t("attendance.requestLeaveA11y")}
     >
       <Ionicons name="add" size={16} color={bento.obsidianForeground} />
-      <Text style={styles.headerCtaText}>Ajukan Izin</Text>
+      <Text style={styles.headerCtaText}>{t("attendance.requestLeave")}</Text>
     </SpringPressable>
   );
 
   const isNextMonthDisabled = selectedMonth >= currentMonthWib;
-  const selectedDayVisual = getStatusVisual(selectedDayRecord?.status ?? null);
+  const selectedDayVisual = getStatusVisual(
+    t,
+    selectedDayRecord?.status ?? null
+  );
   const selectedIsToday = selectedDate === todayWib;
   const selectedIsWeekend = isWeekendDateStr(selectedDate);
   const hasBlockingLeave = selectedDayLeaves.some(
@@ -808,11 +740,27 @@ export default function AttendanceScreen() {
     label: string;
     count: number;
   }> = [
-    { value: "ALL", label: "Semua", count: summary.total },
-    { value: AttendanceStatus.HADIR, label: "Hadir", count: summary.hadir },
-    { value: AttendanceStatus.SAKIT, label: "Sakit", count: summary.sakit },
-    { value: AttendanceStatus.IZIN, label: "Izin", count: summary.izin },
-    { value: AttendanceStatus.ALPA, label: "Alpa", count: summary.alpa },
+    { value: "ALL", label: t("attendance.filter.all"), count: summary.total },
+    {
+      value: AttendanceStatus.HADIR,
+      label: t("attendance.status.present"),
+      count: summary.hadir,
+    },
+    {
+      value: AttendanceStatus.SAKIT,
+      label: t("attendance.status.sick"),
+      count: summary.sakit,
+    },
+    {
+      value: AttendanceStatus.IZIN,
+      label: t("attendance.status.leave"),
+      count: summary.izin,
+    },
+    {
+      value: AttendanceStatus.ALPA,
+      label: t("attendance.status.absent"),
+      count: summary.alpa,
+    },
   ];
   const activeFilterOption = filterOptions.find(
     (opt) => opt.value === statusFilter
@@ -862,7 +810,7 @@ export default function AttendanceScreen() {
             <View style={styles.headerTopRow}>
               <View style={styles.headerTitleCol}>
                 <Text style={styles.headerTitle} numberOfLines={1}>
-                  Presensi
+                  {t("attendance.title")}
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
                   {childSubtitle}
@@ -881,7 +829,7 @@ export default function AttendanceScreen() {
               </View>
               <View style={styles.headerMobileTitleBlock}>
                 <Text style={styles.headerTitle} numberOfLines={1}>
-                  Presensi
+                  {t("attendance.title")}
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
                   {childSubtitle}
@@ -901,14 +849,14 @@ export default function AttendanceScreen() {
         {loading ? (
           <StateView
             type="loading"
-            message="Memuat catatan presensi peserta didik..."
+            message={t("attendance.loading")}
           />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Presensi"
+            title={t("attendance.error.title")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("attendance.retry")}
             onAction={() => {
               fetchStudentContext(false);
               fetchMonthAttendance({ preserveSelection: false });
@@ -917,9 +865,9 @@ export default function AttendanceScreen() {
         ) : !activeStudent ? (
           <StateView
             type="empty"
-            title="Data Siswa Tidak Ditemukan"
-            message="Silakan pilih siswa aktif untuk melihat catatan presensi."
-            actionLabel="Muat Ulang"
+            title={t("attendance.empty.title")}
+            message={t("attendance.empty.body")}
+            actionLabel={t("attendance.reload")}
             onAction={() => {
               fetchStudentContext(false);
               fetchMonthAttendance({ preserveSelection: false });
@@ -942,20 +890,24 @@ export default function AttendanceScreen() {
                       color={bento.obsidian}
                     />
                     <Text style={styles.priorityBadgeText}>
-                      {isAlpaToday ? "Perlu Tindakan" : "Izin Menunggu"}
+                      {isAlpaToday
+                        ? t("attendance.priority.badge.action")
+                        : t("attendance.priority.badge.pending")}
                     </Text>
                   </View>
 
                   <Text style={styles.priorityTitle}>
                     {isAlpaToday
-                      ? "Ananda Tercatat Alpa Hari Ini"
-                      : `${pendingLeaves.length} Pengajuan Izin Menunggu Persetujuan`}
+                      ? t("attendance.priority.title.alpa")
+                      : t("attendance.priority.title.pending", {
+                          count: pendingLeaves.length,
+                        })}
                   </Text>
 
                   <Text style={styles.priorityDescription}>
                     {isAlpaToday
-                      ? "Kirimkan keterangan izin atau sakit sekarang agar catatan kehadiran hari ini segera diperbarui oleh wali kelas."
-                      : "Pengajuan izin sudah diteruskan ke wali kelas. Anda tetap dapat mengirim pengajuan tambahan bila diperlukan."}
+                      ? t("attendance.priority.desc.alpa")
+                      : t("attendance.priority.desc.pending")}
                   </Text>
 
                   <View style={styles.priorityActionRow}>
@@ -963,7 +915,7 @@ export default function AttendanceScreen() {
                       onPress={() => handleOpenModal()}
                       style={styles.priorityPrimaryButton}
                       accessibilityRole="button"
-                      accessibilityLabel="Ajukan izin atau sakit sekarang"
+                      accessibilityLabel={t("attendance.priority.requestA11y")}
                     >
                       <Ionicons
                         name="document-text-outline"
@@ -971,7 +923,7 @@ export default function AttendanceScreen() {
                         color={bento.obsidian}
                       />
                       <Text style={styles.priorityPrimaryButtonText}>
-                        Ajukan Izin
+                        {t("attendance.priority.request")}
                       </Text>
                     </SpringPressable>
 
@@ -980,10 +932,10 @@ export default function AttendanceScreen() {
                         onPress={() => setActiveSection("IZIN")}
                         style={styles.prioritySecondaryButton}
                         accessibilityRole="button"
-                        accessibilityLabel="Lihat daftar pengajuan izin"
+                        accessibilityLabel={t("attendance.priority.viewA11y")}
                       >
                         <Text style={styles.prioritySecondaryButtonText}>
-                          Lihat Pengajuan
+                          {t("attendance.priority.view")}
                         </Text>
                       </SpringPressable>
                     )}
@@ -1007,7 +959,7 @@ export default function AttendanceScreen() {
                   <View style={styles.sectionHeaderRow}>
                     <View style={styles.listHeaderBlock}>
                       <Text style={styles.sectionHeading}>
-                        Ringkasan Kehadiran
+                        {t("attendance.summary.heading")}
                       </Text>
                       <Text style={styles.sectionSubheading}>
                         {selectedMonthLabel}
@@ -1016,7 +968,9 @@ export default function AttendanceScreen() {
                     <View style={styles.rateBadge}>
                       <Text style={styles.rateBadgeText}>
                         {summary.percentage !== null
-                          ? `${summary.percentage}% Hadir`
+                          ? t("attendance.summary.rate", {
+                              percentage: summary.percentage,
+                            })
                           : "-"}
                       </Text>
                     </View>
@@ -1040,7 +994,7 @@ export default function AttendanceScreen() {
                             ]}
                             numberOfLines={1}
                           >
-                            Hadir
+                            {t("attendance.status.present")}
                           </Text>
                           <Ionicons
                             name="checkmark-circle-outline"
@@ -1049,7 +1003,9 @@ export default function AttendanceScreen() {
                           />
                         </View>
                         <Text style={styles.metricValue} numberOfLines={1}>
-                          {summary.hadir} Hari
+                          {t("attendance.summary.days", {
+                            count: summary.hadir,
+                          })}
                         </Text>
                         <Text
                           style={[
@@ -1059,8 +1015,10 @@ export default function AttendanceScreen() {
                           numberOfLines={1}
                         >
                           {summary.percentage !== null
-                            ? `${summary.percentage}% tingkat hadir`
-                            : "Belum ada catatan"}
+                            ? t("attendance.summary.percentageOf", {
+                                percentage: summary.percentage,
+                              })
+                            : t("attendance.summary.noRecords")}
                         </Text>
                       </View>
 
@@ -1079,7 +1037,7 @@ export default function AttendanceScreen() {
                             ]}
                             numberOfLines={1}
                           >
-                            Sakit
+                            {t("attendance.status.sick")}
                           </Text>
                           <Ionicons
                             name="medkit-outline"
@@ -1088,7 +1046,9 @@ export default function AttendanceScreen() {
                           />
                         </View>
                         <Text style={styles.metricValue} numberOfLines={1}>
-                          {summary.sakit} Hari
+                          {t("attendance.summary.days", {
+                            count: summary.sakit,
+                          })}
                         </Text>
                         <Text
                           style={[
@@ -1097,7 +1057,7 @@ export default function AttendanceScreen() {
                           ]}
                           numberOfLines={1}
                         >
-                          Izin medis
+                          {t("attendance.summary.sickSub")}
                         </Text>
                       </View>
                     </View>
@@ -1118,7 +1078,7 @@ export default function AttendanceScreen() {
                             ]}
                             numberOfLines={1}
                           >
-                            Izin
+                            {t("attendance.status.leave")}
                           </Text>
                           <Ionicons
                             name="calendar-outline"
@@ -1127,7 +1087,9 @@ export default function AttendanceScreen() {
                           />
                         </View>
                         <Text style={styles.metricValue} numberOfLines={1}>
-                          {summary.izin} Hari
+                          {t("attendance.summary.days", {
+                            count: summary.izin,
+                          })}
                         </Text>
                         <Text
                           style={[
@@ -1136,7 +1098,7 @@ export default function AttendanceScreen() {
                           ]}
                           numberOfLines={1}
                         >
-                          Dispensasi
+                          {t("attendance.summary.leaveSub")}
                         </Text>
                       </View>
 
@@ -1165,7 +1127,7 @@ export default function AttendanceScreen() {
                             ]}
                             numberOfLines={1}
                           >
-                            Alpa
+                            {t("attendance.status.absent")}
                           </Text>
                           <Ionicons
                             name="alert-circle-outline"
@@ -1178,7 +1140,9 @@ export default function AttendanceScreen() {
                           />
                         </View>
                         <Text style={styles.metricValue} numberOfLines={1}>
-                          {summary.alpa} Hari
+                          {t("attendance.summary.days", {
+                            count: summary.alpa,
+                          })}
                         </Text>
                         <Text
                           style={[
@@ -1192,7 +1156,9 @@ export default function AttendanceScreen() {
                           ]}
                           numberOfLines={1}
                         >
-                          {summary.alpa > 0 ? "Perlu konfirmasi" : "Nihil"}
+                          {summary.alpa > 0
+                            ? t("attendance.summary.needsConfirmation")
+                            : t("attendance.summary.none")}
                         </Text>
                       </View>
                     </View>
@@ -1202,7 +1168,7 @@ export default function AttendanceScreen() {
                   <View style={styles.todayStatusCard}>
                     <View style={styles.todayStatusTop}>
                       <Text style={styles.todayStatusEyebrow}>
-                        Status Hari Ini
+                        {t("attendance.today.heading")}
                       </Text>
                       <View
                         style={[
@@ -1262,12 +1228,12 @@ export default function AttendanceScreen() {
                     items={[
                       {
                         value: "RIWAYAT",
-                        label: "Riwayat",
+                        label: t("attendance.tab.history"),
                         count: summary.total > 0 ? summary.total : undefined,
                       },
                       {
                         value: "IZIN",
-                        label: "Pengajuan Izin",
+                        label: t("attendance.tab.leave"),
                         count:
                           leaveRequests.length > 0
                             ? leaveRequests.length
@@ -1292,7 +1258,7 @@ export default function AttendanceScreen() {
                               }
                               style={styles.calendarNavBtn}
                               accessibilityRole="button"
-                              accessibilityLabel="Bulan sebelumnya"
+                              accessibilityLabel={t("attendance.calendar.prevA11y")}
                             >
                               <Ionicons
                                 name="chevron-back"
@@ -1323,10 +1289,12 @@ export default function AttendanceScreen() {
                                   }
                                   style={styles.todayJumpPill}
                                   accessibilityRole="button"
-                                  accessibilityLabel="Kembali ke bulan ini"
+                                  accessibilityLabel={t(
+                                    "attendance.calendar.thisMonthA11y"
+                                  )}
                                 >
                                   <Text style={styles.todayJumpPillText}>
-                                    Bulan Ini
+                                    {t("attendance.calendar.thisMonth")}
                                   </Text>
                                 </SpringPressable>
                               )}
@@ -1343,7 +1311,7 @@ export default function AttendanceScreen() {
                                   styles.calendarNavBtnDisabled,
                               ]}
                               accessibilityRole="button"
-                              accessibilityLabel="Bulan berikutnya"
+                              accessibilityLabel={t("attendance.calendar.nextA11y")}
                             >
                               <Ionicons
                                 name="chevron-forward"
@@ -1369,7 +1337,10 @@ export default function AttendanceScreen() {
                                   ]}
                                   accessibilityRole="button"
                                   accessibilityState={{ selected: isActive }}
-                                  accessibilityLabel={`Filter status ${opt.label}`}
+                                  accessibilityLabel={t(
+                                    "attendance.calendar.filterA11y",
+                                    { status: opt.label }
+                                  )}
                                 >
                                   <Text
                                     style={[
@@ -1389,9 +1360,11 @@ export default function AttendanceScreen() {
 
                           {showEmptyFilterNotice && (
                             <Text style={styles.filterEmptyHint}>
-                              Tidak ada catatan{" "}
-                              {activeFilterOption?.label.toLowerCase()} pada{" "}
-                              {selectedMonthLabel}.
+                              {t("attendance.calendar.emptyFilter", {
+                                status:
+                                  activeFilterOption?.label.toLowerCase() ?? "",
+                                month: selectedMonthLabel,
+                              })}
                             </Text>
                           )}
 
@@ -1408,10 +1381,12 @@ export default function AttendanceScreen() {
                                 }
                                 style={styles.monthRetryBtn}
                                 accessibilityRole="button"
-                                accessibilityLabel="Muat ulang data bulan ini"
+                                accessibilityLabel={t(
+                                  "attendance.calendar.reloadA11y"
+                                )}
                               >
                                 <Text style={styles.monthRetryText}>
-                                  Muat Ulang
+                                  {t("attendance.calendar.reload")}
                                 </Text>
                               </SpringPressable>
                             </View>
@@ -1420,7 +1395,7 @@ export default function AttendanceScreen() {
                           {/* Grid 7 Kolom: Sen - Min */}
                           <View style={styles.calendarGrid}>
                             <View style={styles.calendarWeekRow}>
-                              {KALENDER_HARI_SINGKAT.map((dayName, idx) => (
+                              {shortWeekdays.map((dayName, idx) => (
                                 <View
                                   key={dayName}
                                   style={styles.calendarWeekdayCell}
@@ -1459,6 +1434,7 @@ export default function AttendanceScreen() {
                                     cell.dateStr === selectedDate;
                                   const isToday = cell.dateStr === todayWib;
                                   const cellVisual = getStatusVisual(
+                                    t,
                                     entry?.status ?? null
                                   );
                                   const hasSessions =
@@ -1492,13 +1468,13 @@ export default function AttendanceScreen() {
                                       accessibilityState={{
                                         selected: isSelected,
                                       }}
-                                      accessibilityLabel={`${formatWibDate(
+                                      accessibilityLabel={`${formatLongDate(
                                         cell.dateStr,
                                         { includeDay: true }
                                       )}, ${
                                         entry
                                           ? cellVisual.label
-                                          : "Belum tercatat"
+                                          : t("attendance.calendar.notRecorded")
                                       }`}
                                     >
                                       <Text
@@ -1548,7 +1524,7 @@ export default function AttendanceScreen() {
                                 AttendanceStatus.ALPA,
                               ] as AttendanceStatus[]
                             ).map((st) => {
-                              const vis = getStatusVisual(st);
+                              const vis = getStatusVisual(t, st);
                               return (
                                 <View
                                   key={st}
@@ -1578,14 +1554,14 @@ export default function AttendanceScreen() {
                             <View style={styles.detailDateCol}>
                               <View style={styles.detailDateTitleRow}>
                                 <Text style={styles.detailDateTitle}>
-                                  {formatWibDate(selectedDate, {
+                                  {formatLongDate(selectedDate, {
                                     includeDay: true,
                                   })}
                                 </Text>
                                 {selectedIsToday && (
                                   <View style={styles.detailTodayBadge}>
                                     <Text style={styles.detailTodayBadgeText}>
-                                      Hari Ini
+                                      {t("attendance.detail.today")}
                                     </Text>
                                   </View>
                                 )}
@@ -1628,12 +1604,11 @@ export default function AttendanceScreen() {
                                         color={bento.pastelMutedText}
                                       />
                                       <Text style={styles.detailTimeChipText}>
-                                        Masuk:{" "}
-                                        {
-                                          selectedDayRecord.dailyRecord
-                                            ?.check_in_time
-                                        }{" "}
-                                        WIB
+                                        {t("attendance.detail.checkIn", {
+                                          time:
+                                            selectedDayRecord.dailyRecord
+                                              ?.check_in_time ?? "",
+                                        })}
                                       </Text>
                                     </View>
                                   )}
@@ -1648,12 +1623,11 @@ export default function AttendanceScreen() {
                                         color={bento.pastelMutedText}
                                       />
                                       <Text style={styles.detailTimeChipText}>
-                                        Pulang:{" "}
-                                        {
-                                          selectedDayRecord.dailyRecord
-                                            ?.check_out_time
-                                        }{" "}
-                                        WIB
+                                        {t("attendance.detail.checkOut", {
+                                          time:
+                                            selectedDayRecord.dailyRecord
+                                              ?.check_out_time ?? "",
+                                        })}
                                       </Text>
                                     </View>
                                   )}
@@ -1670,9 +1644,10 @@ export default function AttendanceScreen() {
                                       color={bento.pastelMutedText}
                                     />
                                     <Text style={styles.detailInfoText}>
-                                      Tercatat dari{" "}
-                                      {selectedDayRecord.sessions.length} jam
-                                      pelajaran
+                                      {t("attendance.detail.sessionsFrom", {
+                                        count:
+                                          selectedDayRecord.sessions.length,
+                                      })}
                                     </Text>
                                   </View>
                                 )}
@@ -1688,7 +1663,7 @@ export default function AttendanceScreen() {
                                       color={bento.pastelMutedText}
                                     />
                                     <Text style={styles.detailInfoText}>
-                                      Status harian tercatat tanpa catatan tambahan.
+                                      {t("attendance.detail.noNotes")}
                                     </Text>
                                   </View>
                                 )}
@@ -1698,7 +1673,7 @@ export default function AttendanceScreen() {
                               ) && (
                                 <View style={styles.detailNoteBox}>
                                   <Text style={styles.detailNoteLabel}>
-                                    Catatan Harian
+                                    {t("attendance.detail.notes")}
                                   </Text>
                                   <Text style={styles.detailNoteText}>
                                     {selectedDayRecord.dailyRecord?.notes?.trim()}
@@ -1719,8 +1694,8 @@ export default function AttendanceScreen() {
                               />
                               <Text style={styles.detailEmptyText}>
                                 {selectedIsWeekend
-                                  ? "Hari libur akhir pekan"
-                                  : "Belum ada catatan presensi pada tanggal ini"}
+                                  ? t("attendance.detail.weekend")
+                                  : t("attendance.detail.empty")}
                               </Text>
                             </View>
                           )}
@@ -1729,7 +1704,7 @@ export default function AttendanceScreen() {
                           {selectedDayLeaves.length > 0 && (
                             <View style={styles.detailSubSection}>
                               <Text style={styles.detailSubSectionTitle}>
-                                Pengajuan Izin Tanggal Ini
+                                {t("attendance.detail.leaveHeading")}
                               </Text>
                               {selectedDayLeaves.map((lr) => {
                                 const isSakit =
@@ -1737,20 +1712,26 @@ export default function AttendanceScreen() {
                                 const leaveBadge =
                                   lr.status === LeaveStatus.APPROVED
                                     ? {
-                                        label: "Disetujui",
+                                        label: t(
+                                          "attendance.leaveStatus.approved"
+                                        ),
                                         bg: shadcn.status.success.bg,
                                         text: shadcn.status.success.text,
                                         border: shadcn.status.success.border,
                                       }
                                     : lr.status === LeaveStatus.REJECTED
                                     ? {
-                                        label: "Ditolak",
+                                        label: t(
+                                          "attendance.leaveStatus.rejected"
+                                        ),
                                         bg: shadcn.status.danger.bg,
                                         text: shadcn.status.danger.text,
                                         border: shadcn.status.danger.border,
                                       }
                                     : {
-                                        label: "Menunggu",
+                                        label: t(
+                                          "attendance.leaveStatus.pending"
+                                        ),
                                         bg: shadcn.status.warning.bg,
                                         text: shadcn.status.warning.text,
                                         border: shadcn.status.warning.border,
@@ -1774,8 +1755,8 @@ export default function AttendanceScreen() {
                                         ]}
                                       >
                                         {isSakit
-                                          ? "Izin Sakit"
-                                          : "Izin Keperluan"}
+                                          ? t("attendance.detail.leaveSick")
+                                          : t("attendance.detail.leaveOther")}
                                       </Text>
                                       <Text
                                         style={[
@@ -1791,7 +1772,9 @@ export default function AttendanceScreen() {
                                     </Text>
                                     {Boolean(lr.review_notes?.trim()) && (
                                       <Text style={styles.detailLeaveReview}>
-                                        Catatan guru: {lr.review_notes}
+                                        {t("attendance.detail.teacherNote", {
+                                          notes: lr.review_notes ?? "",
+                                        })}
                                       </Text>
                                     )}
                                   </View>
@@ -1805,12 +1788,16 @@ export default function AttendanceScreen() {
                             selectedDayRecord.sessions.length > 0 && (
                               <View style={styles.detailSubSection}>
                                 <Text style={styles.detailSubSectionTitle}>
-                                  Rincian per Jam Pelajaran (
-                                  {selectedDayRecord.sessions.length})
+                                  {t("attendance.detail.sessionsHeading", {
+                                    count: selectedDayRecord.sessions.length,
+                                  })}
                                 </Text>
                                 <View style={styles.detailSessionsBox}>
                                   {selectedDayRecord.sessions.map((si, idx) => {
-                                    const siVisual = getStatusVisual(si.status);
+                                    const siVisual = getStatusVisual(
+                                      t,
+                                      si.status
+                                    );
                                     return (
                                       <React.Fragment key={si.id}>
                                         {idx > 0 && <Separator />}
@@ -1861,7 +1848,7 @@ export default function AttendanceScreen() {
                           {/* Aksi Cepat Ajukan Izin */}
                           {canQuickRequestLeave && (
                             <Button
-                              title="Ajukan Izin untuk Tanggal Ini"
+                              title={t("attendance.detail.requestButton")}
                               onPress={() => handleOpenModal(selectedDate)}
                               variant="default"
                               size="md"
@@ -1873,9 +1860,10 @@ export default function AttendanceScreen() {
                                 />
                               }
                               style={styles.detailQuickActionBtn}
-                              accessibilityLabel={`Ajukan izin untuk tanggal ${formatWibDate(
-                                selectedDate
-                              )}`}
+                              accessibilityLabel={t(
+                                "attendance.detail.requestA11y",
+                                { date: formatLongDate(selectedDate) }
+                              )}
                             />
                           )}
                         </View>
@@ -1884,10 +1872,12 @@ export default function AttendanceScreen() {
                       <>
                         <View style={styles.listHeaderBlock}>
                           <Text style={styles.sectionHeading}>
-                            Status Pengajuan Izin
+                            {t("attendance.leaveList.heading")}
                           </Text>
                           <Text style={styles.sectionSubheading}>
-                            {leaveRequests.length} permohonan diajukan
+                            {t("attendance.leaveList.count", {
+                              count: leaveRequests.length,
+                            })}
                           </Text>
                         </View>
 
@@ -1895,8 +1885,7 @@ export default function AttendanceScreen() {
                           {leaveRequests.length === 0 ? (
                             <View style={styles.emptyInlineRow}>
                               <Text style={styles.emptyInlineText}>
-                                Belum ada riwayat permohonan izin atau sakit
-                                yang diajukan.
+                                {t("attendance.leaveList.empty")}
                               </Text>
                             </View>
                           ) : (
@@ -1905,23 +1894,22 @@ export default function AttendanceScreen() {
                                 item.leave_type === LeaveType.SAKIT;
                               const dateRange =
                                 item.start_date === item.end_date
-                                  ? formatWibDate(item.start_date, {
+                                  ? formatShortDate(item.start_date, {
                                       includeDay: true,
-                                      shortMonth: true,
                                     })
-                                  : `${formatWibDate(item.start_date, {
-                                      shortMonth: true,
-                                    })} sampai ${formatWibDate(item.end_date, {
-                                      includeDay: true,
-                                      shortMonth: true,
-                                    })}`;
+                                  : t("attendance.leaveList.range", {
+                                      start: formatShortDate(item.start_date),
+                                      end: formatShortDate(item.end_date, {
+                                        includeDay: true,
+                                      }),
+                                    });
 
                               const statusLabel =
                                 item.status === "APPROVED"
-                                  ? "Disetujui"
+                                  ? t("attendance.leaveStatus.approved")
                                   : item.status === "REJECTED"
-                                  ? "Ditolak"
-                                  : "Menunggu";
+                                  ? t("attendance.leaveStatus.rejected")
+                                  : t("attendance.leaveStatus.pending");
 
                               const statusTone =
                                 item.status === "APPROVED"
@@ -1939,35 +1927,57 @@ export default function AttendanceScreen() {
                                         : "calendar-outline"
                                     }
                                     title={
-                                      isSakit ? "Izin Sakit" : "Izin Keperluan"
+                                      isSakit
+                                        ? t("attendance.detail.leaveSick")
+                                        : t("attendance.detail.leaveOther")
                                     }
-                                    subtitle={`${dateRange} · ${item.reason}${
+                                    subtitle={
                                       item.review_notes
-                                        ? ` (Catatan: ${item.review_notes})`
-                                        : ""
-                                    }`}
+                                        ? t("attendance.leaveList.subtitleNote", {
+                                            range: dateRange,
+                                            reason: item.reason,
+                                            notes: item.review_notes,
+                                          })
+                                        : t("attendance.leaveList.subtitle", {
+                                            range: dateRange,
+                                            reason: item.reason,
+                                          })
+                                    }
                                     rightPrimary={statusLabel}
                                     rightSecondary={
                                       item.status === "APPROVED"
-                                        ? "Terkonfirmasi"
+                                        ? t(
+                                            "attendance.leaveList.secondary.approved"
+                                          )
                                         : item.status === "REJECTED"
-                                        ? "Perlu revisi"
-                                        : "Ditinjau guru"
+                                        ? t(
+                                            "attendance.leaveList.secondary.rejected"
+                                          )
+                                        : t(
+                                            "attendance.leaveList.secondary.pending"
+                                          )
                                     }
                                     rightSecondaryTone={statusTone}
-                                    accessibilityLabel={`Pengajuan ${
-                                      isSakit ? "sakit" : "izin"
-                                    }: ${statusLabel}, tanggal ${dateRange}`}
+                                    accessibilityLabel={t(
+                                      "attendance.leaveList.a11y",
+                                      {
+                                        type: isSakit
+                                          ? t("attendance.leaveList.typeSick")
+                                          : t("attendance.leaveList.typeLeave"),
+                                        status: statusLabel,
+                                        range: dateRange,
+                                      }
+                                    )}
                                   />
                                   <StepTrack
                                     steps={[
-                                      { label: "Diajukan" },
-                                      { label: "Ditinjau" },
+                                      { label: t("attendance.step.submitted") },
+                                      { label: t("attendance.step.reviewed") },
                                       {
                                         label:
                                           item.status === "REJECTED"
-                                            ? "Ditolak"
-                                            : "Disetujui",
+                                            ? t("attendance.step.rejected")
+                                            : t("attendance.step.approved"),
                                       },
                                     ]}
                                     currentStep={
@@ -1980,7 +1990,9 @@ export default function AttendanceScreen() {
                                   />
                                   {Boolean(item.attachment_url) && (
                                     <Button
-                                      title="Lihat Lampiran Surat"
+                                      title={t(
+                                        "attendance.leaveList.viewAttachment"
+                                      )}
                                       variant="outline"
                                       size="sm"
                                       onPress={() =>
@@ -1993,7 +2005,9 @@ export default function AttendanceScreen() {
                                           color={shadcn.foreground}
                                         />
                                       }
-                                      accessibilityLabel="Lihat lampiran surat izin"
+                                      accessibilityLabel={t(
+                                        "attendance.leaveList.viewAttachmentA11y"
+                                      )}
                                     />
                                   )}
                                 </View>
@@ -2015,7 +2029,7 @@ export default function AttendanceScreen() {
       <Sheet
         visible={childSheetOpen}
         onClose={() => setChildSheetOpen(false)}
-        title="Pilih Anak"
+        title={t("attendance.childSheet.title")}
       >
         <View style={styles.childSheetList}>
           {students.map((student) => {
@@ -2033,13 +2047,20 @@ export default function AttendanceScreen() {
                 ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`Pilih ${student.full_name}`}
+                accessibilityLabel={t("attendance.childSheet.selectA11y", {
+                  name: student.full_name,
+                })}
               >
                 <Avatar name={student.full_name} size="sm" />
                 <View style={styles.childSheetInfo}>
                   <Text style={styles.childSheetName}>{student.full_name}</Text>
                   <Text style={styles.childSheetMeta}>
-                    {student.class_name || "Siswa"} · NIS {student.nis}
+                    {t("attendance.childSheet.meta", {
+                      className:
+                        student.class_name ||
+                        t("attendance.childSheet.classFallback"),
+                      nis: student.nis,
+                    })}
                   </Text>
                 </View>
                 {isSelected && (
@@ -2059,78 +2080,84 @@ export default function AttendanceScreen() {
       <Sheet
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
-        title="Formulir Izin atau Sakit"
+        title={t("attendance.form.title")}
         variant="floating"
       >
         <View style={styles.modalBody}>
           <View style={styles.studentTargetBox}>
-            <Text style={styles.studentTargetLabel}>Nama Peserta Didik:</Text>
+            <Text style={styles.studentTargetLabel}>
+              {t("attendance.form.studentLabel")}
+            </Text>
             <Text style={styles.studentTargetName}>
-              {activeStudent?.full_name} ({activeStudent?.class_name || "Kelas"})
+              {activeStudent?.full_name} (
+              {activeStudent?.class_name || t("attendance.form.classFallback")})
             </Text>
           </View>
 
           <View style={styles.formGroup}>
-            <Label required>Jenis Pengajuan</Label>
+            <Label required>{t("attendance.form.typeLabel")}</Label>
             <Tabs
               value={leaveType}
               onValueChange={(val) => setLeaveType(val as "SAKIT" | "IZIN")}
               items={[
-                { value: LeaveType.SAKIT, label: "Sakit" },
-                { value: LeaveType.IZIN, label: "Izin Keperluan" },
+                { value: LeaveType.SAKIT, label: t("attendance.form.typeSick") },
+                {
+                  value: LeaveType.IZIN,
+                  label: t("attendance.form.typeLeave"),
+                },
               ]}
             />
           </View>
 
           <View style={width >= 440 ? styles.dateFieldsRow : undefined}>
             <View style={[styles.formGroup, width >= 440 && styles.dateFieldCol]}>
-              <Label required>Tanggal Mulai (WIB)</Label>
+              <Label required>{t("attendance.form.startLabel")}</Label>
               <Input
                 value={startDate}
                 onChangeText={setStartDate}
                 placeholder="YYYY-MM-DD"
                 error={formErrors.startDate}
                 helperText="Format: YYYY-MM-DD"
-                accessibilityLabel="Input tanggal mulai izin"
+                accessibilityLabel={t("attendance.form.startA11y")}
               />
             </View>
 
             <View style={[styles.formGroup, width >= 440 && styles.dateFieldCol]}>
-              <Label required>Tanggal Selesai (WIB)</Label>
+              <Label required>{t("attendance.form.endLabel")}</Label>
               <Input
                 value={endDate}
                 onChangeText={setEndDate}
                 placeholder="YYYY-MM-DD"
                 error={formErrors.endDate}
-                helperText="Samakan jika 1 hari"
-                accessibilityLabel="Input tanggal selesai izin"
+                helperText={t("attendance.form.endHelper")}
+                accessibilityLabel={t("attendance.form.endA11y")}
               />
             </View>
           </View>
 
           <View style={styles.formGroup}>
-            <Label required>Alasan Lengkap</Label>
+            <Label required>{t("attendance.form.reasonLabel")}</Label>
             <Input
               value={reason}
               onChangeText={setReason}
-              placeholder="Jelaskan alasan izin atau gejala sakit anak..."
+              placeholder={t("attendance.form.reasonPlaceholder")}
               multiline
               numberOfLines={3}
               error={formErrors.reason}
-              helperText="Minimal 3 karakter agar wali kelas memahami kondisi anak."
-              accessibilityLabel="Input alasan izin lengkap"
+              helperText={t("attendance.form.reasonHelper")}
+              accessibilityLabel={t("attendance.form.reasonA11y")}
             />
           </View>
 
           <AttachmentPickerField
-            label="Foto / PDF Surat Dokter atau Keterangan (Opsional)"
+            label={t("attendance.form.attachmentLabel")}
             kind="LEAVE"
             studentId={activeStudent?.id}
             value={attachmentUrl}
             onChange={setAttachmentUrl}
             onPreviewPress={(url) => setPreviewAttachmentUrl(url)}
             urlPlaceholder="https://surat-dokter.demo/foto.jpg"
-            helperText="Opsional. Unggah foto JPG/PNG/WebP atau PDF maks 5 MB jika sakit lebih dari 2 hari."
+            helperText={t("attendance.form.attachmentHelper")}
           />
 
           {Boolean(formErrors.general) && (
@@ -2143,13 +2170,13 @@ export default function AttendanceScreen() {
 
           <View style={styles.modalSubmitWrapper}>
             <Button
-              title="Kirim Pengajuan Izin"
+              title={t("attendance.form.submit")}
               onPress={handleSubmitLeave}
               loading={submitting}
               variant="default"
               size="lg"
               style={styles.submitBtn}
-              accessibilityLabel="Kirimkan permohonan izin ke wali kelas"
+              accessibilityLabel={t("attendance.form.submitA11y")}
             />
           </View>
         </View>
@@ -2157,7 +2184,7 @@ export default function AttendanceScreen() {
 
       <AttachmentViewerModal
         url={previewAttachmentUrl}
-        title="Lampiran Surat Izin"
+        title={t("attendance.form.viewerTitle")}
         onClose={() => setPreviewAttachmentUrl(null)}
       />
     </Screen>

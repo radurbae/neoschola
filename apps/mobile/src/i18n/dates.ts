@@ -73,6 +73,28 @@ export function formatShortDateWib(
   return `${days[wib.getUTCDay()]}, ${base}`;
 }
 
+const SHORT_WEEKDAYS_MONDAY_FIRST: Record<Language, string[]> = {
+  id: ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
+
+/** Label hari singkat, dimulai dari Senin seperti kalender sekolah. */
+export function getShortWeekdays(language: Language): string[] {
+  return SHORT_WEEKDAYS_MONDAY_FIRST[language] ?? SHORT_WEEKDAYS_MONDAY_FIRST.id;
+}
+
+/** Nama bulan + tahun dalam WIB, misal "Desember 2026" dari "2026-12". */
+export function formatMonthYearWib(
+  language: Language,
+  monthStr: string
+): string {
+  const year = Number(monthStr.slice(0, 4));
+  const monthIdx = Number(monthStr.slice(5, 7)) - 1;
+  const months = LONG_MONTHS[language] ?? LONG_MONTHS.id;
+  const name = months[monthIdx];
+  return name ? `${name} ${year}` : monthStr;
+}
+
 /** Tanggal panjang, dengan nama hari bila diminta. */
 export function formatLongDateWib(
   language: Language,
