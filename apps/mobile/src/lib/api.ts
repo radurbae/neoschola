@@ -59,6 +59,13 @@ import type {
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || "http://localhost:3001";
 
 let currentToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+const NON_SESSION_401_ENDPOINTS = new Set([
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/auth/change-password",
+]);
 
 export function setAuthToken(token: string | null) {
   currentToken = token;
@@ -66,6 +73,10 @@ export function setAuthToken(token: string | null) {
 
 export function getAuthToken(): string | null {
   return currentToken;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
 }
 
 export class ApiClientError extends Error {
@@ -118,7 +129,18 @@ async function parseResponseJson(response: Response): Promise<any> {
   return null;
 }
 
-function throwApiClientError(response: Response, responseData: any): never {
+function throwApiClientError(
+  response: Response,
+  responseData: any,
+  endpoint?: string
+): never {
+  if (
+    response.status === 401 &&
+    (!endpoint || !NON_SESSION_401_ENDPOINTS.has(endpoint)) &&
+    unauthorizedHandler
+  ) {
+    unauthorizedHandler();
+  }
   const errorCode = responseData?.error?.code || `HTTP_${response.status}`;
   const errorMessage =
     responseData?.error?.message || getFallbackErrorMessage(response.status);
@@ -182,7 +204,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   const responseData = await parseResponseJson(response);
 
   if (!response.ok) {
-    throwApiClientError(response, responseData);
+    throwApiClientError(response, responseData, endpoint);
   }
 
   return responseData as T;
@@ -224,7 +246,7 @@ async function requestBinary(
 
   if (!response.ok) {
     const responseData = await parseResponseJson(response);
-    throwApiClientError(response, responseData);
+    throwApiClientError(response, responseData, endpoint);
   }
 
   const arrayBuffer = await response.arrayBuffer();
@@ -269,7 +291,7 @@ async function requestFormData<T>(
 
   const responseData = await parseResponseJson(response);
   if (!response.ok) {
-    throwApiClientError(response, responseData);
+    throwApiClientError(response, responseData, endpoint);
   }
   return responseData as T;
 }
@@ -298,6 +320,15 @@ export async function login(credentials: LoginRequest): Promise<LoginResponse> {
   return request<LoginResponse>("/api/auth/login", {
     method: "POST",
     body: credentials,
+  });
+}
+
+export async function logout(
+  tokenOverride?: string | null
+): Promise<{ ok: boolean; message: string }> {
+  return request<{ ok: boolean; message: string }>("/api/auth/logout", {
+    method: "POST",
+    token: tokenOverride ?? currentToken,
   });
 }
 
@@ -802,7 +833,7 @@ export async function fetchAuthenticatedAttachment(
 
   if (!response.ok) {
     const responseData = await parseResponseJson(response);
-    throwApiClientError(response, responseData);
+    throwApiClientError(response, responseData, attachmentPath);
   }
 
   const blob = await response.blob();
