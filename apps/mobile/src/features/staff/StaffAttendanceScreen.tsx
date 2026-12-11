@@ -14,23 +14,17 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   AttendanceStatus,
   DayOfWeek,
-  LeaveType,
   Role,
-  formatTanggalId,
   type Schedule,
   type SessionAttendanceWindow,
 } from "@neoschola/shared";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
   TopUtilityBar,
-  PastelStatCard,
-  Card,
   Badge,
   Button,
-  HoldToConfirmButton,
   Input,
   StateView,
-  Avatar,
   Alert,
   Sheet,
   SpringPressable,
@@ -38,11 +32,17 @@ import {
   StaggerItem,
   MOTION,
   useReducedMotion,
-  type BadgeVariant,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import { formatLongDateWib, useI18n } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages/id";
+import { tr } from "../../i18n/runtime";
 import * as api from "../../lib/api";
 import type { ClassAttendanceItem } from "../../lib/api";
+import {
+  StudentAttendanceRow,
+  getStatusBadgeMeta,
+} from "../attendance/StudentAttendanceRow";
 import {
   downloadBinaryFile,
   formatYearMonthId,
@@ -71,44 +71,6 @@ const ABSENCE_PRIORITY: Record<AttendanceStatus, number> = {
   [AttendanceStatus.HADIR]: 3,
 };
 
-function getStatusBadgeMeta(status: AttendanceStatus): {
-  label: string;
-  bg: string;
-  text: string;
-  badgeVariant: BadgeVariant;
-} {
-  switch (status) {
-    case AttendanceStatus.HADIR:
-      return {
-        label: "Hadir",
-        bg: bento.mint,
-        text: bento.mintText,
-        badgeVariant: "success",
-      };
-    case AttendanceStatus.SAKIT:
-      return {
-        label: "Sakit",
-        bg: bento.butter,
-        text: bento.butterText,
-        badgeVariant: "warning",
-      };
-    case AttendanceStatus.IZIN:
-      return {
-        label: "Izin",
-        bg: bento.iceBlue,
-        text: bento.iceBlueText,
-        badgeVariant: "info",
-      };
-    case AttendanceStatus.ALPA:
-      return {
-        label: "Alpa",
-        bg: shadcn.status.danger.bg,
-        text: shadcn.status.danger.text,
-        badgeVariant: "destructive",
-      };
-  }
-}
-
 const DAY_ORDER: Array<DayOfWeek | "MINGGU"> = [
   "MINGGU",
   DayOfWeek.SENIN,
@@ -119,14 +81,14 @@ const DAY_ORDER: Array<DayOfWeek | "MINGGU"> = [
   DayOfWeek.SABTU,
 ];
 
-const DAY_LABELS: Record<string, string> = {
-  SENIN: "Senin",
-  SELASA: "Selasa",
-  RABU: "Rabu",
-  KAMIS: "Kamis",
-  JUMAT: "Jumat",
-  SABTU: "Sabtu",
-  MINGGU: "Minggu",
+const DAY_KEYS: Record<string, MessageKey> = {
+  SENIN: "attStaff.day.senin",
+  SELASA: "attStaff.day.selasa",
+  RABU: "attStaff.day.rabu",
+  KAMIS: "attStaff.day.kamis",
+  JUMAT: "attStaff.day.jumat",
+  SABTU: "attStaff.day.sabtu",
+  MINGGU: "attStaff.day.minggu",
 };
 
 function getWibParts(nowMs: number): {
@@ -162,7 +124,7 @@ function getClientSessionWindow(
   const { dateWib, dayWib, timeWib, minutes } = getWibParts(nowMs);
   const startMinutes = parseTimeToMinutes(schedule.start_time);
   const endMinutes = parseTimeToMinutes(schedule.end_time);
-  const dayLabel = DAY_LABELS[schedule.day_of_week] || schedule.day_of_week;
+  const dayLabel = tr(DAY_KEYS[schedule.day_of_week] ?? "attStaff.day.senin");
 
   const base = {
     day_of_week: schedule.day_of_week,
@@ -178,7 +140,12 @@ function getClientSessionWindow(
       ...base,
       status: "WRONG_DAY",
       can_submit: false,
-      reason: `Presensi ${schedule.subject} hanya terbuka pada hari ${dayLabel} pukul ${schedule.start_time} - ${schedule.end_time} WIB.`,
+      reason: tr("attStaff.window.wrongDay", {
+        subject: schedule.subject,
+        day: dayLabel,
+        start: schedule.start_time,
+        end: schedule.end_time,
+      }),
     };
   }
 
@@ -187,7 +154,11 @@ function getClientSessionWindow(
       ...base,
       status: "NOT_STARTED",
       can_submit: false,
-      reason: `Jam pelajaran ${schedule.subject} belum dimulai. Presensi dibuka pukul ${schedule.start_time} - ${schedule.end_time} WIB.`,
+      reason: tr("attStaff.window.notStarted", {
+        subject: schedule.subject,
+        start: schedule.start_time,
+        end: schedule.end_time,
+      }),
     };
   }
 
@@ -196,7 +167,10 @@ function getClientSessionWindow(
       ...base,
       status: "CLOSED",
       can_submit: false,
-      reason: `Jam pelajaran ${schedule.subject} telah selesai (${schedule.end_time} WIB). Pengisian presensi sudah ditutup.`,
+      reason: tr("attStaff.window.closed", {
+        subject: schedule.subject,
+        end: schedule.end_time,
+      }),
     };
   }
 
@@ -204,7 +178,7 @@ function getClientSessionWindow(
     ...base,
     status: "OPEN",
     can_submit: true,
-    reason: `Pengisian presensi sedang dibuka hingga pukul ${schedule.end_time} WIB.`,
+    reason: tr("attStaff.window.open", { end: schedule.end_time }),
   };
 }
 
@@ -214,20 +188,20 @@ function getChipWindowMeta(
 ): { label: string; bg: string; text: string } {
   if (status === "OPEN") {
     return {
-      label: "Dibuka",
+      label: tr("attStaff.status.open"),
       bg: isSelected ? bento.mint : shadcn.status.success.bg,
       text: isSelected ? bento.mintText : shadcn.status.success.text,
     };
   }
   if (status === "NOT_STARTED") {
     return {
-      label: "Belum Mulai",
+      label: tr("attStaff.status.notStarted"),
       bg: isSelected ? bento.butter : shadcn.status.warning.bg,
       text: isSelected ? bento.butterText : shadcn.status.warning.text,
     };
   }
   return {
-    label: "Ditutup",
+    label: tr("attStaff.status.closed"),
     bg: isSelected ? bento.obsidianHover : shadcn.status.neutral.bg,
     text: isSelected ? bento.obsidianMuted : shadcn.status.neutral.text,
   };
@@ -235,6 +209,7 @@ function getChipWindowMeta(
 
 export function StaffAttendanceScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
 
@@ -340,6 +315,10 @@ export function StaffAttendanceScreen() {
       return selectedScheduleId;
     }
 
+    // Tidak ada jadwal hari ini: jangan pilih sesi dari hari lain otomatis,
+    // biarkan guru memilih sendiri agar tidak memicu pesan "hanya hari X".
+    if (todaySchedules.length === 0) return null;
+
     const openToday = todaySchedules.find(
       (s) => getClientSessionWindow(s, selectedDate, nowTick).status === "OPEN"
     );
@@ -355,6 +334,16 @@ export function StaffAttendanceScreen() {
           parseTimeToMinutes(a.start_time) - parseTimeToMinutes(b.start_time)
       )[0];
     if (upcomingToday) return upcomingToday.id;
+
+    const lastEndedToday = [...todaySchedules]
+      .filter(
+        (s) =>
+          getClientSessionWindow(s, selectedDate, nowTick).status === "CLOSED"
+      )
+      .sort(
+        (a, b) => parseTimeToMinutes(b.end_time) - parseTimeToMinutes(a.end_time)
+      )[0];
+    if (lastEndedToday) return lastEndedToday.id;
 
     return (todaySchedules[0] || classSchedules[0])?.id ?? null;
   }, [classSchedules, todaySchedules, selectedScheduleId, selectedDate, nowTick]);
@@ -390,6 +379,7 @@ export function StaffAttendanceScreen() {
   const [attendanceMap, setAttendanceMap] = useState<
     Record<string, { status: AttendanceStatus; notes: string }>
   >({});
+  const [savedSnapshot, setSavedSnapshot] = useState<Record<string, string>>({});
   const [expandedNotesIds, setExpandedNotesIds] = useState<
     Record<string, boolean>
   >({});
@@ -402,7 +392,8 @@ export function StaffAttendanceScreen() {
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
 
   const [isConfirmSheetOpen, setIsConfirmSheetOpen] = useState<boolean>(false);
-  const [confirmAllOpen, setConfirmAllOpen] = useState(false);
+  const [classPickerOpen, setClassPickerOpen] = useState<boolean>(false);
+  const [studentQuery, setStudentQuery] = useState<string>("");
   const [notifyGuardians, setNotifyGuardians] = useState<boolean>(true);
   const [modalError, setModalError] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState<boolean>(false);
@@ -445,7 +436,7 @@ export function StaffAttendanceScreen() {
     } catch (err: any) {
       setSchedules([]);
       setScheduleError(
-        err?.message || "Gagal memuat jadwal mengajar. Silakan coba kembali."
+        err?.message || t("attStaff.error.schedules")
       );
     } finally {
       setSchedulesLoaded(true);
@@ -506,12 +497,20 @@ export function StaffAttendanceScreen() {
           }
         }
         setAttendanceMap(initialMap);
+        setSavedSnapshot(
+          Object.fromEntries(
+            Object.entries(initialMap).map(([id, entry]) => [
+              id,
+              `${entry.status}::${entry.notes.trim()}`,
+            ])
+          )
+        );
         setExpandedNotesIds((prev) =>
           isRefresh ? { ...prev, ...autoExpandedIds } : autoExpandedIds
         );
       } catch (err: any) {
         setErrorMessage(
-          err?.message || "Gagal memuat daftar presensi kelas. Silakan coba kembali."
+          err?.message || t("attStaff.error.attendance")
         );
       } finally {
         setLoading(false);
@@ -637,19 +636,30 @@ export function StaffAttendanceScreen() {
       });
 
       const sessionLabel = selectedSchedule
-        ? ` (${selectedSchedule.subject}, ${selectedSchedule.start_time} - ${selectedSchedule.end_time} WIB)`
+        ? t("attStaff.confirm.introSession", {
+            subject: selectedSchedule.subject,
+            start: selectedSchedule.start_time,
+            end: selectedSchedule.end_time,
+          })
         : "";
+      const savedParams = {
+        session: sessionLabel,
+        count: String(res.recorded_count),
+      };
 
       const absentCount = absentDraftItems.length;
-      let message = `Presensi${sessionLabel} berhasil disimpan (${res.recorded_count} siswa hadir).`;
+      let message = t("attStaff.success.saved", savedParams);
 
       if (absentCount > 0) {
         if (res.notified_count > 0) {
-          message = `Presensi${sessionLabel} ${res.recorded_count} siswa tersimpan · Notifikasi sistem terkirim ke ${res.notified_count} wali murid.`;
+          message = t("attStaff.success.notified", {
+            ...savedParams,
+            notified: String(res.notified_count),
+          });
         } else if (sendNotification && res.notified_count === 0) {
-          message = `Presensi${sessionLabel} ${res.recorded_count} siswa tersimpan · Tidak ada akun wali tertaut untuk menerima notifikasi.`;
+          message = t("attStaff.success.noGuardian", savedParams);
         } else if (!sendNotification) {
-          message = `Presensi${sessionLabel} ${res.recorded_count} siswa tersimpan tanpa mengirim notifikasi.`;
+          message = t("attStaff.success.silent", savedParams);
         }
       }
 
@@ -666,7 +676,7 @@ export function StaffAttendanceScreen() {
       }, 2200);
     } catch (err: any) {
       const errorMsg =
-        err?.message || "Gagal menyimpan presensi kelas. Mohon coba beberapa saat lagi.";
+        err?.message || t("attStaff.error.save");
       if (isConfirmSheetOpen) {
         setModalError(errorMsg);
       } else {
@@ -725,15 +735,13 @@ export function StaffAttendanceScreen() {
       const downloadRes = downloadBinaryFile(bytes, filename);
       if (!downloadRes.ok) {
         setExportError(
-          downloadRes.message || "Unduh file Excel saat ini tersedia di versi Web."
+          downloadRes.message || t("attStaff.export.webOnly")
         );
         return;
       }
-      setExportSuccess(`File ${filename} berhasil diunduh.`);
+      setExportSuccess(t("attStaff.export.done", { filename }));
     } catch (err: any) {
-      setExportError(
-        err?.message || "Gagal mengunduh rekap presensi. Silakan coba kembali."
-      );
+      setExportError(err?.message || t("attStaff.export.error"));
     } finally {
       setExportingExcel(false);
     }
@@ -753,17 +761,317 @@ export function StaffAttendanceScreen() {
     } as Record<AttendanceStatus, number>
   );
 
+  const unsavedCount = useMemo(
+    () =>
+      items.filter((it) => {
+        const entry = attendanceMap[it.student_id];
+        const current = `${entry?.status || AttendanceStatus.HADIR}::${(
+          entry?.notes || ""
+        ).trim()}`;
+        return current !== savedSnapshot[it.student_id];
+      }).length,
+    [items, attendanceMap, savedSnapshot]
+  );
+
+  const normalizedQuery = studentQuery.trim().toLowerCase();
+  const filteredItems = useMemo(() => {
+    if (!normalizedQuery) return items;
+    return items.filter(
+      (it) =>
+        it.student_name.toLowerCase().includes(normalizedQuery) ||
+        it.nis.toLowerCase().includes(normalizedQuery)
+    );
+  }, [items, normalizedQuery]);
+
+  const handleSelectClass = (classId: string) => {
+    if (classId === selectedClassId) return;
+    setSelectedScheduleId(null);
+    setShowAllSchedules(false);
+    setApiSessionWindow(null);
+    if (isAdmin) {
+      setSchedulesLoaded(false);
+    }
+    setSelectedClassId(classId);
+  };
+
+  const windowPill = (() => {
+    if (isAdmin) {
+      return {
+        label: t("attStaff.pill.admin"),
+        bg: bento.iceBlue,
+        text: bento.iceBlueText,
+      };
+    }
+    if (!selectedSchedule || !activeWindow) return null;
+    const meta = getChipWindowMeta(activeWindow.status, true);
+    return {
+      label:
+        activeWindow.status === "OPEN"
+          ? t("attStaff.window.openPill", { end: activeWindow.end_time })
+          : activeWindow.status === "NOT_STARTED"
+          ? t("attStaff.window.notStartedPill")
+          : t("attStaff.status.closed"),
+      bg: meta.bg,
+      text: meta.text,
+    };
+  })();
+
   return (
-    <View style={[styles.container, isTablet && styles.containerDesktop]}>
+    <View
+      style={[
+        styles.container,
+        isTablet && styles.containerDesktop,
+        !isTablet &&
+          !isAdmin &&
+          items.length > 0 &&
+          !loading &&
+          styles.containerAboveDock,
+      ]}
+    >
+      <View
+        style={[
+          styles.headerRegion,
+          {
+            paddingHorizontal: isTablet
+              ? layout.tabletPaddingX
+              : layout.mobilePaddingX,
+            paddingTop: isTablet ? 8 : 4,
+          },
+          isTablet && styles.headerRegionDesktop,
+        ]}
+      >
+        <TopUtilityBar
+          noHorizontalPadding
+          title={t("attStaff.title")}
+          subtitle={
+            isAdmin
+              ? t("attStaff.subtitle.admin")
+              : t("attStaff.subtitle.teacher")
+          }
+          rightAction={
+            <SpringPressable
+              onPress={handleOpenExportSheet}
+              style={styles.headerActionBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t("attStaff.export.a11y")}
+            >
+              <Ionicons
+                name="download-outline"
+                size={20}
+                color={shadcn.foreground}
+              />
+            </SpringPressable>
+          }
+        />
+
+        <View style={styles.contextBar}>
+          <View style={styles.contextTopRow}>
+            <View style={styles.contextClassCol}>
+              {availableClasses.length > 1 ? (
+                <SpringPressable
+                  onPress={() => setClassPickerOpen(true)}
+                  style={styles.classPickerBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("attStaff.classPicker.a11y", {
+                    name: selectedClassOption?.name || t("attStaff.classPicker.none"),
+                  })}
+                >
+                  <Text style={styles.classPickerText} numberOfLines={1}>
+                    {selectedClassOption?.name ||
+                      t("attStaff.classPicker.choose")}
+                  </Text>
+                  <Ionicons
+                    name="chevron-down"
+                    size={14}
+                    color={shadcn.mutedForeground}
+                  />
+                </SpringPressable>
+              ) : (
+                <Text style={styles.classPickerText} numberOfLines={1}>
+                  {selectedClassOption?.name || t("attStaff.classFallback")}
+                </Text>
+              )}
+              <Text style={styles.contextDate} numberOfLines={1}>
+                {formatLongDateWib(language, selectedDate, { includeDay: true })}
+              </Text>
+            </View>
+
+            {Boolean(windowPill) && (
+              <View
+                style={[
+                  styles.windowPill,
+                  { backgroundColor: windowPill!.bg },
+                ]}
+              >
+                <Text
+                  style={[styles.windowPillText, { color: windowPill!.text }]}
+                >
+                  {windowPill!.label}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {!hasTodaySchedules && classSchedules.length > 0 && (
+            <View style={styles.contextHintRow}>
+              <Ionicons
+                name="calendar-outline"
+                size={14}
+                color={shadcn.mutedForeground}
+              />
+              <Text style={styles.contextHintText} numberOfLines={2}>
+                {t("attStaff.noTodayHint")}
+              </Text>
+            </View>
+          )}
+
+          {displayedSchedules.length > 0 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.sessionChipsRow}
+            >
+              {displayedSchedules.map((sch) => {
+                const isSelected = sch.id === effectiveScheduleId;
+                const dayLabel = t(
+                  DAY_KEYS[sch.day_of_week] ?? "attStaff.day.senin"
+                );
+                return (
+                  <SpringPressable
+                    key={sch.id}
+                    style={[
+                      styles.sessionChip,
+                      isSelected
+                        ? styles.sessionChipSelected
+                        : styles.sessionChipUnselected,
+                    ]}
+                    onPress={() => setSelectedScheduleId(sch.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={t("attStaff.session.a11y", {
+                      subject: sch.subject,
+                      day: dayLabel,
+                      start: sch.start_time,
+                      end: sch.end_time,
+                      teacher: sch.teacher_name,
+                    })}
+                  >
+                    <Text
+                      style={[
+                        styles.sessionChipTitle,
+                        isSelected && styles.sessionChipTextSelected,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {sch.subject}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.sessionChipTime,
+                        isSelected && styles.sessionChipTextSelected,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {sch.start_time} - {sch.end_time}
+                    </Text>
+                  </SpringPressable>
+                );
+              })}
+              {hasTodaySchedules && (
+                <SpringPressable
+                  onPress={() => setShowAllSchedules((prev) => !prev)}
+                  style={styles.sessionChipFilter}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showAllSchedules
+                      ? t("attStaff.filter.todayA11y")
+                      : t("attStaff.filter.allA11y")
+                  }
+                >
+                  <Text style={styles.sessionChipFilterText}>
+                    {showAllSchedules
+                      ? t("attStaff.filter.today")
+                      : t("attStaff.filter.all")}
+                  </Text>
+                </SpringPressable>
+              )}
+            </ScrollView>
+          )}
+
+          {Boolean(scheduleError) && (
+            <View style={styles.contextAlertRow}>
+              <Ionicons
+                name="alert-circle"
+                size={14}
+                color={shadcn.status.danger.text}
+              />
+              <Text style={styles.contextAlertText} numberOfLines={2}>
+                {scheduleError}
+              </Text>
+            </View>
+          )}
+
+          {!isAdmin && selectedSchedule && !canSubmit && activeWindow ? (
+            <View style={styles.contextHintRow}>
+              <Ionicons
+                name="time-outline"
+                size={14}
+                color={shadcn.mutedForeground}
+              />
+              <Text style={styles.contextHintText} numberOfLines={2}>
+                {activeWindow.reason}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {items.length > 0 && !loading && (
+          <Input
+            value={studentQuery}
+            onChangeText={setStudentQuery}
+            placeholder={t("attStaff.search.placeholder")}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+            accessibilityLabel={t("attStaff.search.a11y")}
+            containerStyle={styles.searchInputContainer}
+            leftAddon={
+              <Ionicons
+                name="search"
+                size={16}
+                color={shadcn.mutedForeground}
+              />
+            }
+            rightAddon={
+              studentQuery ? (
+                <SpringPressable
+                  onPress={() => setStudentQuery("")}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("attStaff.search.clear")}
+                >
+                  <Ionicons
+                    name="close-circle"
+                    size={16}
+                    color={shadcn.mutedForeground}
+                  />
+                </SpringPressable>
+              ) : null
+            }
+          />
+        )}
+      </View>
+
       <ScrollView
+        style={styles.listScroll}
         contentContainerStyle={[
           styles.scrollContent,
           {
             paddingHorizontal: isTablet
               ? layout.tabletPaddingX
               : layout.mobilePaddingX,
-            paddingTop: isTablet ? 8 : 4,
-            gap: isTablet ? layout.bentoGap : layout.sectionGap,
+            paddingTop: spacing.xs,
+            gap: isTablet ? layout.bentoGap : 12,
             paddingBottom: isTablet
               ? layout.scrollBottomPad
               : layout.mobileDockClearance,
@@ -784,335 +1092,11 @@ export function StaffAttendanceScreen() {
           />
         }
       >
-        <TopUtilityBar
-          noHorizontalPadding
-          title="Presensi Pelajaran"
-          subtitle={
-            isAdmin
-              ? "Rekap kehadiran peserta didik per jam pelajaran (hanya baca)"
-              : "Diisi guru pengampu sesuai jam pelajaran berlangsung"
-          }
-        />
-        <StaggerItem index={0}>
-          <View style={isTablet ? styles.statsRowTablet : styles.statsRowMobile}>
-            <PastelStatCard
-              tone="mint"
-              compact={!isTablet}
-              value={String(summaryCounts[AttendanceStatus.HADIR])}
-              label="Hadir"
-              icon="checkmark-circle-outline"
-              trendText="Tepat waktu"
-              style={isTablet ? styles.statCardItemTablet : styles.statCardItemMobile}
-            />
-            <PastelStatCard
-              tone="butter"
-              compact={!isTablet}
-              value={String(summaryCounts[AttendanceStatus.SAKIT])}
-              label="Sakit"
-              icon="medkit-outline"
-              trendText="Perlu istirahat"
-              style={isTablet ? styles.statCardItemTablet : styles.statCardItemMobile}
-            />
-            <PastelStatCard
-              tone="iceBlue"
-              compact={!isTablet}
-              value={String(
-                summaryCounts[AttendanceStatus.IZIN] +
-                  summaryCounts[AttendanceStatus.ALPA]
-              )}
-              label="Izin & Alpa"
-              icon="alert-circle-outline"
-              trendText={`${summaryCounts[AttendanceStatus.IZIN]} Izin / ${summaryCounts[AttendanceStatus.ALPA]} Alpa`}
-              style={isTablet ? styles.statCardItemTablet : styles.statCardItemMobile}
-            />
-          </View>
-        </StaggerItem>
-
-        <StaggerItem index={1}>
-          <Card style={styles.controlCard}>
-            {availableClasses.length > 0 ? (
-              <>
-                <Text style={styles.controlLabel}>Pilih Rombel / Kelas:</Text>
-                <ScrollView
-                  horizontal
-                  accessibilityRole="radiogroup"
-                  accessibilityLabel="Pilih rombel atau kelas"
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.classChipsRow}
-                >
-                  {availableClasses.map((cls) => {
-                    const isSelected = cls.id === selectedClassId;
-                    return (
-                      <SpringPressable
-                        key={cls.id}
-                        style={[
-                          styles.classChip,
-                          isSelected ? styles.classChipSelected : styles.classChipUnselected,
-                        ]}
-                        onPress={() => {
-                          if (cls.id !== selectedClassId) {
-                            setSelectedScheduleId(null);
-                            setShowAllSchedules(false);
-                            setApiSessionWindow(null);
-                            if (isAdmin) {
-                              setSchedulesLoaded(false);
-                            }
-                            setSelectedClassId(cls.id);
-                          }
-                        }}
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: isSelected }}
-                        accessibilityLabel={`Pilih rombel ${cls.name}`}
-                      >
-                        <Text
-                          style={[
-                            styles.classChipText,
-                            isSelected ? styles.classChipTextSelected : styles.classChipTextUnselected,
-                          ]}
-                        >
-                          {cls.name}
-                        </Text>
-                      </SpringPressable>
-                    );
-                  })}
-                </ScrollView>
-              </>
-            ) : scheduleError ? (
-              <Alert
-                variant="destructive"
-                title="Gagal Memuat Jadwal"
-                description={scheduleError}
-                style={styles.alertBanner}
-              />
-            ) : schedulesLoaded && !isAdmin ? (
-              <StateView
-                type="empty"
-                title="Belum Ada Jadwal Mengajar"
-                message="Presensi hanya dapat diisi oleh guru pengampu mata pelajaran sesuai jadwal yang terdaftar pada akun Anda."
-              />
-            ) : null}
-
-            {Boolean(scheduleError) && availableClasses.length > 0 && (
-              <Alert
-                variant="destructive"
-                title="Gagal Memuat Jadwal"
-                description={scheduleError!}
-                style={styles.alertBanner}
-              />
-            )}
-
-            {classSchedules.length > 0 && (
-              <View style={styles.schedulePickerBlock}>
-                <View style={styles.scheduleHeaderRow}>
-                  <Text style={styles.controlLabel}>Pilih Jam Pelajaran:</Text>
-                  {hasTodaySchedules ? (
-                    <SpringPressable
-                      onPress={() => setShowAllSchedules((prev) => !prev)}
-                      style={[
-                        styles.scheduleFilterBtn,
-                        showAllSchedules && styles.scheduleFilterBtnActive,
-                      ]}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        showAllSchedules
-                          ? "Tampilkan jadwal hari ini saja"
-                          : "Tampilkan semua jadwal pelajaran"
-                      }
-                    >
-                      <Text
-                        style={[
-                          styles.scheduleFilterText,
-                          showAllSchedules && styles.scheduleFilterTextActive,
-                        ]}
-                      >
-                        {showAllSchedules ? "Hari Ini Saja" : "Semua Jadwal"}
-                      </Text>
-                    </SpringPressable>
-                  ) : (
-                    <Badge label="Semua Jadwal" variant="outline" />
-                  )}
-                </View>
-
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.scheduleChipsRow}
-                >
-                  {displayedSchedules.map((sch) => {
-                    const isSelected = sch.id === effectiveScheduleId;
-                    const dayLabel = DAY_LABELS[sch.day_of_week] || sch.day_of_week;
-                    const chipWindow = getClientSessionWindow(sch, selectedDate, nowTick);
-                    const chipStatus = getChipWindowMeta(chipWindow.status, isSelected);
-                    return (
-                      <SpringPressable
-                        key={sch.id}
-                        style={[
-                          styles.scheduleCardChip,
-                          isSelected
-                            ? styles.scheduleCardChipSelected
-                            : styles.scheduleCardChipUnselected,
-                        ]}
-                        onPress={() => setSelectedScheduleId(sch.id)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: isSelected }}
-                        accessibilityLabel={`Pilih jam pelajaran ${sch.subject}, ${dayLabel} ${sch.start_time} sampai ${sch.end_time}, pengampu ${sch.teacher_name}, status ${chipStatus.label}`}
-                      >
-                        <View style={styles.scheduleChipTopRow}>
-                          <Text
-                            style={[
-                              styles.scheduleChipSubject,
-                              isSelected && styles.scheduleChipTextSelected,
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {sch.subject}
-                          </Text>
-                          <View
-                            style={[
-                              styles.scheduleChipStatusPill,
-                              { backgroundColor: chipStatus.bg },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                styles.scheduleChipStatusText,
-                                { color: chipStatus.text },
-                              ]}
-                            >
-                              {chipStatus.label}
-                            </Text>
-                          </View>
-                        </View>
-                        <Text
-                          style={[
-                            styles.scheduleChipMeta,
-                            isSelected && styles.scheduleChipMetaSelected,
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {dayLabel} · {sch.start_time} - {sch.end_time} WIB
-                        </Text>
-                        <Text
-                          style={[
-                            styles.scheduleChipTeacher,
-                            isSelected && styles.scheduleChipMetaSelected,
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {sch.teacher_name}
-                        </Text>
-                      </SpringPressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            )}
-
-            {Boolean(selectedClassId) && (
-              <View style={styles.dateLockCard}>
-                <View style={styles.dateLockLeft}>
-                  <View style={styles.dateIconWrapper}>
-                    <Ionicons name="calendar" size={18} color={shadcn.primary} />
-                  </View>
-                  <View style={styles.dateTextCol}>
-                    <View style={styles.dateHeaderRow}>
-                      <Text style={styles.datePrimaryText}>
-                        {formatTanggalId(selectedDate, { includeDay: true })}
-                      </Text>
-                      <Badge label="Hari Ini" variant="secondary" />
-                    </View>
-                    <Text style={styles.dateSubtext} numberOfLines={2}>
-                      {selectedSchedule
-                        ? `${selectedSchedule.subject} (${selectedSchedule.start_time} - ${selectedSchedule.end_time} WIB) · direkap di akun TU`
-                        : "Tanggal otomatis · direkap di akun TU"}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.dateActionsRow}>
-                  <Button
-                    title="Ekspor Excel"
-                    variant="outline"
-                    size="sm"
-                    onPress={handleOpenExportSheet}
-                    accessibilityLabel="Ekspor rekap presensi bulanan ke Excel"
-                    leftIcon={
-                      <Ionicons
-                        name="download-outline"
-                        size={16}
-                        color={shadcn.foreground}
-                      />
-                    }
-                  />
-                  {items.length > 0 && !loading && (
-                    <HoldToConfirmButton
-                      label="Semua Hadir"
-                      holdingLabel="Tahan 0,8 dtk..."
-                      confirmedLabel="Semua Ditandai Hadir"
-                      variant="primary"
-                      holdDurationMs={800}
-                      disabled={!canSubmit}
-                      onConfirm={handleMarkAllHadir}
-                      onAccessibleActivate={() => setConfirmAllOpen(true)}
-                    />
-                  )}
-                  {items.length > 0 && !loading && (
-                    <Button title="Konfirmasi semua hadir" variant="outline" size="sm" disabled={!canSubmit} onPress={() => setConfirmAllOpen(true)} />
-                  )}
-                </View>
-              </View>
-            )}
-            {!selectedClassId && (
-              <View style={styles.fallbackExportRow}>
-                <Button
-                  title="Ekspor Excel"
-                  variant="outline"
-                  size="sm"
-                  onPress={handleOpenExportSheet}
-                  accessibilityLabel="Ekspor rekap presensi bulanan ke Excel"
-                  leftIcon={
-                    <Ionicons
-                      name="download-outline"
-                      size={16}
-                      color={shadcn.foreground}
-                    />
-                  }
-                />
-              </View>
-            )}
-          </Card>
-        </StaggerItem>
-
-        {isAdmin ? (
-          <FadeSlideView offsetY={6}>
-            <Alert
-              variant="info"
-              title="Mode Rekap TU (Hanya Baca)"
-              description="Pengisian presensi dilakukan oleh guru pengampu saat jam pelajaran berlangsung."
-              style={styles.alertBanner}
-            />
-          </FadeSlideView>
-        ) : !canSubmit && activeWindow && schedulesLoaded ? (
-          <FadeSlideView offsetY={6}>
-            <Alert
-              variant={activeWindow.status === "NOT_STARTED" ? "warning" : "info"}
-              title={
-                activeWindow.status === "NOT_STARTED"
-                  ? "Presensi Belum Dibuka"
-                  : "Presensi Ditutup"
-              }
-              description={`${activeWindow.reason} (Waktu WIB: ${activeWindow.current_time_wib})`}
-              style={styles.alertBanner}
-            />
-          </FadeSlideView>
-        ) : null}
-
-        {/* Banner Sukses & Error */}
         {Boolean(successBanner) && (
           <FadeSlideView offsetY={6}>
             <Alert
               variant="default"
-              title="Presensi Berhasil Disimpan"
+              title={t("attStaff.success.title")}
               description={successBanner!}
               style={styles.alertBanner}
             />
@@ -1123,334 +1107,228 @@ export function StaffAttendanceScreen() {
           <FadeSlideView offsetY={6}>
             <Alert
               variant="destructive"
-              title="Kendala Menyimpan Presensi"
+              title={t("attStaff.error.saveTitle")}
               description={errorMessage!}
               style={styles.alertBanner}
             />
           </FadeSlideView>
         )}
 
-        {/* State Loading / Error / Empty */}
-        {(!schedulesLoaded || (loading && !refreshing)) ? (
-          <StateView type="loading" message="Memuat daftar siswa kelas..." />
-        ) : !isAdmin && availableClasses.length === 0 ? null : errorMessage && items.length === 0 ? (
+        {!schedulesLoaded || (loading && !refreshing) ? (
+          <StateView type="loading" message={t("attStaff.loading")} />
+        ) : !isAdmin && availableClasses.length === 0 ? (
+          <StateView
+            type="empty"
+            title={t("attStaff.empty.noSchedule.title")}
+            message={t("attStaff.empty.noSchedule.body")}
+          />
+        ) : errorMessage && items.length === 0 ? (
           <StateView
             type="error"
-            title="Gagal Memuat Data"
+            title={t("attStaff.error.loadTitle")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("attStaff.retry")}
             onAction={() => fetchAttendance()}
           />
         ) : items.length === 0 ? (
           <StateView
             type="empty"
-            title="Tidak Ada Siswa"
-            message="Belum ada data siswa terdaftar di rombongan belajar ini."
+            title={t("attStaff.empty.noStudents.title")}
+            message={t("attStaff.empty.noStudents.body")}
+          />
+        ) : filteredItems.length === 0 ? (
+          <StateView
+            type="empty"
+            title={t("attStaff.empty.noMatch.title")}
+            message={t("attStaff.empty.noMatch.body", {
+              query: studentQuery.trim(),
+            })}
+            actionLabel={t("attStaff.empty.noMatch.action")}
+            onAction={() => setStudentQuery("")}
           />
         ) : (
-          <StaggerItem index={2} style={styles.studentsSection}>
-            <View style={[styles.studentsWrapper, isTablet && styles.studentsGridTablet]}>
-              {items.map((student) => {
-                const currentStatus =
-                  attendanceMap[student.student_id]?.status || AttendanceStatus.HADIR;
-                const currentNotes = attendanceMap[student.student_id]?.notes || "";
-                const isNotesExpanded = Boolean(expandedNotesIds[student.student_id]);
-                const hasNotes = currentNotes.trim().length > 0;
-                const statusBadge = getStatusBadgeMeta(currentStatus);
-
-                return (
-                  <View
-                    key={student.student_id}
-                    style={[
-                      styles.studentCard,
-                      isTablet && styles.studentCardTablet,
-                      isTablet &&
-                        (isDesktopThreeCol
-                          ? styles.studentCardThreeCol
-                          : styles.studentCardTwoCol),
-                    ]}
-                  >
-                    <View style={styles.studentHeader}>
-                      <Avatar
-                        name={student.student_name}
-                        size="sm"
-                        style={styles.studentAvatar}
-                      />
-                      <View style={styles.studentInfoCol}>
-                        <Text style={styles.studentName} numberOfLines={1}>
-                          {student.student_name}
-                        </Text>
-                        <Text style={styles.studentNis}>NIS: {student.nis}</Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.statusSummaryPill,
-                          { backgroundColor: statusBadge.bg },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.statusSummaryText,
-                            { color: statusBadge.text },
-                          ]}
-                        >
-                          {statusBadge.label}
-                        </Text>
-                      </View>
-                      <SpringPressable
-                        onPress={() => toggleNotesForStudent(student.student_id)}
-                        style={[
-                          styles.notesToggleButton,
-                          (hasNotes || isNotesExpanded) &&
-                            styles.notesToggleButtonActive,
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          isNotesExpanded
-                            ? `Tutup catatan untuk ${student.student_name}`
-                            : `Buka catatan untuk ${student.student_name}`
-                        }
-                      >
-                        <Ionicons
-                          name={
-                            hasNotes
-                              ? "chatbox-ellipses"
-                              : "chatbox-ellipses-outline"
-                          }
-                          size={18}
-                          color={
-                            hasNotes || isNotesExpanded
-                              ? bento.iceBlueText
-                              : shadcn.mutedForeground
-                          }
-                        />
-                      </SpringPressable>
-                    </View>
-
-                    {Boolean(student.approved_leave_id) && (
-                      <View style={styles.approvedLeaveBadgeRow}>
-                        <Badge
-                          variant={
-                            student.approved_leave_type === LeaveType.SAKIT
-                              ? "warning"
-                              : "info"
-                          }
-                          label={
-                            student.approved_leave_type === LeaveType.SAKIT
-                              ? "Sakit disetujui"
-                              : "Izin disetujui"
-                          }
-                        />
-                      </View>
-                    )}
-
-                    {/* 4 Pill Kompak 1-Tap (Min 44pt) */}
-                    <View accessibilityRole="radiogroup" accessibilityLabel={`Status presensi ${student.student_name}`} style={[styles.toggleRow, !canSubmit && styles.toggleRowLocked]}>
-                      {/* HADIR */}
-                      <SpringPressable
-                        disabled={!canSubmit}
-                        style={[
-                          styles.toggleButton,
-                          currentStatus === AttendanceStatus.HADIR
-                            ? styles.toggleHadirActive
-                            : styles.toggleButtonInactive,
-                        ]}
-                        onPress={() =>
-                          handleStatusChange(student.student_id, AttendanceStatus.HADIR)
-                        }
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: currentStatus === AttendanceStatus.HADIR, disabled: !canSubmit }}
-                        accessibilityLabel={`Hadir untuk ${student.student_name}`}
-                      >
-                        <Text
-                          style={[
-                            styles.toggleButtonText,
-                            currentStatus === AttendanceStatus.HADIR
-                              ? styles.toggleHadirTextActive
-                              : styles.toggleButtonTextInactive,
-                          ]}
-                        >
-                          H
-                        </Text>
-                      </SpringPressable>
-
-                      {/* SAKIT */}
-                      <SpringPressable
-                        disabled={!canSubmit}
-                        style={[
-                          styles.toggleButton,
-                          currentStatus === AttendanceStatus.SAKIT
-                            ? styles.toggleSakitActive
-                            : styles.toggleButtonInactive,
-                        ]}
-                        onPress={() =>
-                          handleStatusChange(student.student_id, AttendanceStatus.SAKIT)
-                        }
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: currentStatus === AttendanceStatus.SAKIT, disabled: !canSubmit }}
-                        accessibilityLabel={`Sakit untuk ${student.student_name}`}
-                      >
-                        <Text
-                          style={[
-                            styles.toggleButtonText,
-                            currentStatus === AttendanceStatus.SAKIT
-                              ? styles.toggleSakitTextActive
-                              : styles.toggleButtonTextInactive,
-                          ]}
-                        >
-                          S
-                        </Text>
-                      </SpringPressable>
-
-                      {/* IZIN */}
-                      <SpringPressable
-                        disabled={!canSubmit}
-                        style={[
-                          styles.toggleButton,
-                          currentStatus === AttendanceStatus.IZIN
-                            ? styles.toggleIzinActive
-                            : styles.toggleButtonInactive,
-                        ]}
-                        onPress={() =>
-                          handleStatusChange(student.student_id, AttendanceStatus.IZIN)
-                        }
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: currentStatus === AttendanceStatus.IZIN, disabled: !canSubmit }}
-                        accessibilityLabel={`Izin untuk ${student.student_name}`}
-                      >
-                        <Text
-                          style={[
-                            styles.toggleButtonText,
-                            currentStatus === AttendanceStatus.IZIN
-                              ? styles.toggleIzinTextActive
-                              : styles.toggleButtonTextInactive,
-                          ]}
-                        >
-                          I
-                        </Text>
-                      </SpringPressable>
-
-                      {/* ALPA */}
-                      <SpringPressable
-                        disabled={!canSubmit}
-                        style={[
-                          styles.toggleButton,
-                          currentStatus === AttendanceStatus.ALPA
-                            ? styles.toggleAlpaActive
-                            : styles.toggleButtonInactive,
-                        ]}
-                        onPress={() =>
-                          handleStatusChange(student.student_id, AttendanceStatus.ALPA)
-                        }
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: currentStatus === AttendanceStatus.ALPA, disabled: !canSubmit }}
-                        accessibilityLabel={`Alpa untuk ${student.student_name}`}
-                      >
-                        <Text
-                          style={[
-                            styles.toggleButtonText,
-                            currentStatus === AttendanceStatus.ALPA
-                              ? styles.toggleAlpaTextActive
-                              : styles.toggleButtonTextInactive,
-                          ]}
-                        >
-                          A
-                        </Text>
-                      </SpringPressable>
-                    </View>
-
-                    {/* Input Catatan Tersembunyi Default */}
-                    {isNotesExpanded ? (
-                      <Input
-                        placeholder={
-                          canSubmit
-                            ? "Catatan kendala / keterangan..."
-                            : "Catatan presensi terkunci"
-                        }
-                        value={currentNotes}
-                        editable={canSubmit}
-                        onChangeText={(val) =>
-                          handleNotesChange(student.student_id, val)
-                        }
-                        containerStyle={styles.notesInputContainer}
-                        style={styles.notesInput}
-                        accessibilityLabel={`Catatan presensi untuk ${student.student_name}`}
-                      />
-                    ) : hasNotes ? (
-                      <SpringPressable
-                        onPress={() => toggleNotesForStudent(student.student_id)}
-                        style={styles.notesPreviewRow}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Lihat catatan ${student.student_name}`}
-                      >
-                        <Text style={styles.notesPreviewText} numberOfLines={1}>
-                          Catatan: {currentNotes}
-                        </Text>
-                      </SpringPressable>
-                    ) : null}
-                  </View>
-                );
-              })}
+          <StaggerItem index={0} style={styles.studentsSection}>
+            <View style={styles.listHeaderRow}>
+              <Text style={styles.listCountText} numberOfLines={1}>
+                {normalizedQuery
+                  ? t("attStaff.count.filtered", {
+                      filtered: String(filteredItems.length),
+                      total: String(items.length),
+                    })
+                  : `${t("attStaff.count.summary", {
+                      count: String(items.length),
+                    })}${
+                      unsavedCount > 0
+                        ? ` · ${t("attStaff.count.unsaved", {
+                            count: String(unsavedCount),
+                          })}`
+                        : ` · ${t("attStaff.count.saved")}`
+                    }`}
+              </Text>
+              {canSubmit && !normalizedQuery && (
+                <Button
+                  title={t("attStaff.markAll")}
+                  variant="outline"
+                  size="sm"
+                  onPress={handleMarkAllHadir}
+                  accessibilityLabel={t("attStaff.markAllA11y")}
+                />
+              )}
             </View>
-
-            {/* Tombol Simpan Utama */}
-            <Animated.View
+            <View
               style={[
-                styles.saveWrapper,
-                { transform: [{ scale: saveScaleAnim }] },
+                styles.studentsWrapper,
+                isTablet && styles.studentsGridTablet,
               ]}
             >
-              <Button
-                title={
-                  saving
-                    ? "Menyimpan..."
-                    : justSaved
-                    ? "Tersimpan"
-                    : isAdmin
-                    ? "Mode Rekap TU"
-                    : !canSubmit
-                    ? activeWindow?.status === "NOT_STARTED"
-                      ? "Presensi Belum Dibuka"
-                      : "Presensi Ditutup"
-                    : "Simpan Presensi Kelas"
-                }
-                disabled={!canSubmit}
-                onPress={handleSaveAttendance}
-                variant="default"
-                size="lg"
-                loading={saving}
-                leftIcon={
-                  justSaved ? (
-                    <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
-                  ) : (
-                    <Ionicons
-                      name="save-outline"
-                      size={20}
-                      color={shadcn.primaryForeground}
-                    />
-                  )
-                }
-                accessibilityLabel="Simpan seluruh data presensi rombel"
-                style={[styles.saveMainButton, justSaved && styles.saveMainButtonSaved]}
-                textStyle={justSaved ? styles.saveMainButtonTextSaved : undefined}
-              />
-            </Animated.View>
+              {filteredItems.map((student) => (
+                <StudentAttendanceRow
+                  key={student.student_id}
+                  student={student}
+                  status={
+                    attendanceMap[student.student_id]?.status ||
+                    AttendanceStatus.HADIR
+                  }
+                  notes={attendanceMap[student.student_id]?.notes || ""}
+                  notesExpanded={Boolean(
+                    expandedNotesIds[student.student_id]
+                  )}
+                  canSubmit={canSubmit}
+                  readOnly={isAdmin}
+                  onStatusChange={(status) =>
+                    handleStatusChange(student.student_id, status)
+                  }
+                  onNotesChange={(notes) =>
+                    handleNotesChange(student.student_id, notes)
+                  }
+                  onToggleNotes={() =>
+                    toggleNotesForStudent(student.student_id)
+                  }
+                  style={[
+                    isTablet && styles.studentCardTablet,
+                    isTablet &&
+                      (isDesktopThreeCol
+                        ? styles.studentCardThreeCol
+                        : styles.studentCardTwoCol),
+                  ]}
+                />
+              ))}
+            </View>
           </StaggerItem>
         )}
       </ScrollView>
 
-      <Sheet visible={confirmAllOpen} onClose={() => setConfirmAllOpen(false)} title="Tandai semua hadir?">
-        <Text>Siswa tanpa izin yang disetujui akan ditandai hadir.</Text>
-        <View style={styles.sheetActionsRow}>
-          <Button title="Batal" variant="outline" onPress={() => setConfirmAllOpen(false)} />
-          <Button title="Tandai hadir" onPress={() => { setConfirmAllOpen(false); handleMarkAllHadir(); }} disabled={!canSubmit} />
+      {!isAdmin && items.length > 0 && !loading && (
+        <Animated.View
+          style={[
+            styles.saveBar,
+            isTablet && styles.saveBarDesktop,
+            { transform: [{ scale: saveScaleAnim }] },
+          ]}
+        >
+          <Text style={styles.saveSummaryText} numberOfLines={1}>
+            {t("attStaff.saveSummary", {
+              hadir: String(summaryCounts[AttendanceStatus.HADIR]),
+              sakit: String(summaryCounts[AttendanceStatus.SAKIT]),
+              izin: String(summaryCounts[AttendanceStatus.IZIN]),
+              alpa: String(summaryCounts[AttendanceStatus.ALPA]),
+            })}
+          </Text>
+          <Button
+            title={
+              saving
+                ? t("attStaff.save.saving")
+                : justSaved
+                ? t("attStaff.save.saved")
+                : !selectedSchedule
+                ? t("attStaff.save.pickSession")
+                : !canSubmit
+                ? activeWindow?.status === "NOT_STARTED"
+                  ? t("attStaff.save.notOpen")
+                  : t("attStaff.save.closed")
+                : t("attStaff.save.action")
+            }
+            disabled={!canSubmit}
+            onPress={handleSaveAttendance}
+            variant="default"
+            size="lg"
+            loading={saving}
+            leftIcon={
+              justSaved ? (
+                <Ionicons name="checkmark-circle" size={18} color="#FFFFFF" />
+              ) : (
+                <Ionicons
+                  name="save-outline"
+                  size={20}
+                  color={shadcn.primaryForeground}
+                />
+              )
+            }
+            accessibilityLabel={t("attStaff.save.a11y")}
+            style={[styles.saveMainButton, justSaved && styles.saveMainButtonSaved]}
+            textStyle={justSaved ? styles.saveMainButtonTextSaved : undefined}
+          />
+        </Animated.View>
+      )}
+
+      <Sheet
+        visible={classPickerOpen}
+        onClose={() => setClassPickerOpen(false)}
+        variant="floating"
+        title={t("attStaff.classPicker.title")}
+      >
+        <View style={styles.sheetBody}>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t("attStaff.classPicker.groupA11y")}
+            style={styles.sheetList}
+          >
+            {availableClasses.map((cls) => {
+              const isSelected = cls.id === selectedClassId;
+              return (
+                <SpringPressable
+                  key={cls.id}
+                  style={[
+                    styles.classOption,
+                    isSelected && styles.classOptionSelected,
+                  ]}
+                  onPress={() => {
+                    handleSelectClass(cls.id);
+                    setClassPickerOpen(false);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isSelected }}
+                  accessibilityLabel={t("attStaff.classPicker.optionA11y", {
+                    name: cls.name,
+                  })}
+                >
+                  <Text
+                    style={[
+                      styles.classOptionText,
+                      isSelected && styles.classOptionTextSelected,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {cls.name}
+                  </Text>
+                  {isSelected && (
+                    <Ionicons
+                      name="checkmark"
+                      size={16}
+                      color={shadcn.primaryForeground}
+                    />
+                  )}
+                </SpringPressable>
+              );
+            })}
+          </View>
         </View>
       </Sheet>
       <Sheet
         visible={isConfirmSheetOpen}
         onClose={closeSheet}
         variant="floating"
-        title="Konfirmasi Presensi"
+        title={t("attStaff.confirm.title")}
       >
         <View style={styles.sheetBody}>
           {selectedSchedule && (
@@ -1461,20 +1339,33 @@ export function StaffAttendanceScreen() {
                   {selectedSchedule.subject}
                 </Text>
                 <Text style={styles.sheetSessionMeta} numberOfLines={1}>
-                  {DAY_LABELS[selectedSchedule.day_of_week] || selectedSchedule.day_of_week} ·{" "}
-                  {selectedSchedule.start_time} - {selectedSchedule.end_time} WIB ·{" "}
-                  {selectedSchedule.teacher_name}
+                  {t("attStaff.confirm.sessionMeta", {
+                    day: t(
+                      DAY_KEYS[selectedSchedule.day_of_week] ??
+                        "attStaff.day.senin"
+                    ),
+                    start: selectedSchedule.start_time,
+                    end: selectedSchedule.end_time,
+                    teacher: selectedSchedule.teacher_name,
+                  })}
                 </Text>
               </View>
             </View>
           )}
           <Text style={styles.sheetIntroText}>
-            {absentDraftItems.length} siswa tercatat belum hadir pada{" "}
-            {formatTanggalId(selectedDate, { includeDay: true })}
-            {selectedSchedule
-              ? ` untuk pelajaran ${selectedSchedule.subject} (${selectedSchedule.start_time} - ${selectedSchedule.end_time} WIB)`
-              : ""}
-            . Pastikan status sudah sesuai sebelum disimpan.
+            {t("attStaff.confirm.intro", {
+              count: String(absentDraftItems.length),
+              date: formatLongDateWib(language, selectedDate, {
+                includeDay: true,
+              }),
+              session: selectedSchedule
+                ? t("attStaff.confirm.introSession", {
+                    subject: selectedSchedule.subject,
+                    start: selectedSchedule.start_time,
+                    end: selectedSchedule.end_time,
+                  })
+                : "",
+            })}
           </Text>
 
           <View style={styles.sheetList}>
@@ -1488,7 +1379,9 @@ export function StaffAttendanceScreen() {
                     </Text>
                     {Boolean(entry.notes) && (
                       <Text style={styles.verifyStudentNotes} numberOfLines={2}>
-                        Catatan: {entry.notes}
+                        {t("attStaff.confirm.notePrefix", {
+                          notes: entry.notes,
+                        })}
                       </Text>
                     )}
                   </View>
@@ -1505,10 +1398,10 @@ export function StaffAttendanceScreen() {
           <View style={styles.switchCard}>
             <View style={styles.switchTextCol}>
               <Text style={styles.switchTitle}>
-                Kirim notifikasi sistem otomatis ke orang tua
+                {t("attStaff.confirm.notifyTitle")}
               </Text>
               <Text style={styles.switchDescription}>
-                Wali murid langsung menerima pemberitahuan di NeoSchola
+                {t("attStaff.confirm.notifyDesc")}
               </Text>
             </View>
             <Switch
@@ -1517,7 +1410,7 @@ export function StaffAttendanceScreen() {
               disabled={saving}
               trackColor={{ false: shadcn.secondary, true: shadcn.primary }}
               thumbColor={shadcn.primaryForeground}
-              accessibilityLabel="Kirim notifikasi sistem otomatis ke orang tua"
+              accessibilityLabel={t("attStaff.confirm.notifyA11y")}
             />
           </View>
 
@@ -1530,11 +1423,13 @@ export function StaffAttendanceScreen() {
                   color={shadcn.primary}
                 />
                 <Text style={styles.notifPreviewTitle}>
-                  Pratinjau Notifikasi Sistem
+                  {t("attStaff.confirm.previewTitle")}
                 </Text>
               </View>
               <Text style={styles.notifPreviewText}>
-                Pesan sistem otomatis akan langsung dikirim ke masing-masing wali murid untuk {absentDraftItems.length} siswa di atas tanpa perlu mengetik.
+                {t("attStaff.confirm.previewBody", {
+                  count: String(absentDraftItems.length),
+                })}
               </Text>
             </View>
           )}
@@ -1542,24 +1437,26 @@ export function StaffAttendanceScreen() {
           {Boolean(modalError) && (
             <Alert
               variant="destructive"
-              title="Gagal Menyimpan Presensi"
+              title={t("attStaff.confirm.errorTitle")}
               description={modalError!}
             />
           )}
 
           <View style={styles.sheetActionsRow}>
             <Button
-              title="Periksa Lagi"
+              title={t("attStaff.confirm.review")}
               variant="outline"
               size="md"
               onPress={closeSheet}
               disabled={saving}
-              accessibilityLabel="Periksa lagi daftar presensi"
+              accessibilityLabel={t("attStaff.confirm.reviewA11y")}
               style={styles.sheetActionBtn}
             />
             <Button
               title={
-                notifyGuardians ? "Simpan & Kabari Wali" : "Simpan Tanpa Notif"
+                notifyGuardians
+                  ? t("attStaff.confirm.saveNotify")
+                  : t("attStaff.confirm.saveNoNotify")
               }
               variant="default"
               size="md"
@@ -1567,8 +1464,8 @@ export function StaffAttendanceScreen() {
               onPress={() => submitBulkAttendance(notifyGuardians)}
               accessibilityLabel={
                 notifyGuardians
-                  ? "Simpan presensi dan kabari wali murid"
-                  : "Simpan presensi tanpa notifikasi"
+                  ? t("attStaff.confirm.saveNotifyA11y")
+                  : t("attStaff.confirm.saveNoNotifyA11y")
               }
               style={styles.sheetActionBtn}
             />
@@ -1580,11 +1477,13 @@ export function StaffAttendanceScreen() {
         visible={exportSheetOpen}
         onClose={() => !exportingExcel && setExportSheetOpen(false)}
         variant="floating"
-        title="Ekspor Rekap Presensi (.xlsx)"
+        title={t("attStaff.export.title")}
       >
         <View style={styles.sheetBody}>
           <View style={styles.exportFieldBlock}>
-            <Text style={styles.controlLabel}>Periode Bulan</Text>
+            <Text style={styles.controlLabel}>
+              {t("attStaff.export.monthLabel")}
+            </Text>
             <View style={styles.monthStepper}>
               <SpringPressable
                 onPress={() =>
@@ -1592,7 +1491,7 @@ export function StaffAttendanceScreen() {
                 }
                 style={styles.monthStepperBtn}
                 accessibilityRole="button"
-                accessibilityLabel="Bulan sebelumnya"
+                accessibilityLabel={t("attStaff.export.prevMonth")}
               >
                 <Ionicons
                   name="chevron-back"
@@ -1609,7 +1508,7 @@ export function StaffAttendanceScreen() {
                 }
                 style={styles.monthStepperBtn}
                 accessibilityRole="button"
-                accessibilityLabel="Bulan berikutnya"
+                accessibilityLabel={t("attStaff.export.nextMonth")}
               >
                 <Ionicons
                   name="chevron-forward"
@@ -1621,7 +1520,9 @@ export function StaffAttendanceScreen() {
           </View>
 
           <View style={styles.exportFieldBlock}>
-            <Text style={styles.controlLabel}>Cakupan Kelas</Text>
+            <Text style={styles.controlLabel}>
+              {t("attStaff.export.scopeLabel")}
+            </Text>
             {canExportSelectedClass ? (
               <View style={styles.exportScopeRow}>
                 <SpringPressable
@@ -1633,7 +1534,11 @@ export function StaffAttendanceScreen() {
                       : styles.classChipUnselected,
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel={`Ekspor ${selectedClassOption?.name || "kelas terpilih"}`}
+                  accessibilityLabel={t("attStaff.export.chipA11y", {
+                    name:
+                      selectedClassOption?.name ||
+                      t("attStaff.export.selectedChip"),
+                  })}
                 >
                   <Text
                     style={[
@@ -1643,7 +1548,8 @@ export function StaffAttendanceScreen() {
                         : styles.classChipTextUnselected,
                     ]}
                   >
-                    {selectedClassOption?.name || "Kelas Terpilih"}
+                    {selectedClassOption?.name ||
+                      t("attStaff.export.selectedChip")}
                   </Text>
                 </SpringPressable>
                 <SpringPressable
@@ -1656,7 +1562,9 @@ export function StaffAttendanceScreen() {
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    isAdmin ? "Ekspor semua kelas sekolah" : "Ekspor semua kelas binaan"
+                    isAdmin
+                      ? t("attStaff.export.allSchoolA11y")
+                      : t("attStaff.export.allHomeroomA11y")
                   }
                 >
                   <Text
@@ -1667,7 +1575,9 @@ export function StaffAttendanceScreen() {
                         : styles.classChipTextUnselected,
                     ]}
                   >
-                    {isAdmin ? "Semua Kelas Sekolah" : "Semua Kelas Binaan"}
+                    {isAdmin
+                      ? t("attStaff.export.allSchool")
+                      : t("attStaff.export.allHomeroom")}
                   </Text>
                 </SpringPressable>
               </View>
@@ -1680,8 +1590,8 @@ export function StaffAttendanceScreen() {
                 />
                 <Text style={styles.exportInfoText}>
                   {isAdmin
-                    ? "Semua kelas sekolah akan diekspor."
-                    : "Semua kelas binaan wali kelas Anda akan diekspor."}
+                    ? t("attStaff.export.infoSchool")
+                    : t("attStaff.export.infoHomeroom")}
                 </Text>
               </View>
             )}
@@ -1690,7 +1600,7 @@ export function StaffAttendanceScreen() {
           {Boolean(exportError) && (
             <Alert
               variant="destructive"
-              title="Gagal Mengunduh"
+              title={t("attStaff.export.downloadError")}
               description={exportError!}
             />
           )}
@@ -1698,13 +1608,17 @@ export function StaffAttendanceScreen() {
           {Boolean(exportSuccess) && (
             <Alert
               variant="info"
-              title="Berhasil"
+              title={t("attStaff.export.success")}
               description={exportSuccess!}
             />
           )}
 
           <Button
-            title={exportingExcel ? "Menyiapkan File..." : "Unduh .xlsx"}
+            title={
+              exportingExcel
+                ? t("attStaff.export.preparing")
+                : t("attStaff.export.download")
+            }
             variant="default"
             size="lg"
             loading={exportingExcel}
@@ -1731,6 +1645,223 @@ const styles = StyleSheet.create({
   containerDesktop: {
     backgroundColor: bento.warmCanvas,
   },
+  containerAboveDock: {
+    paddingBottom: 88,
+  },
+  headerRegion: {
+    backgroundColor: shadcn.background,
+    borderBottomWidth: 1,
+    borderBottomColor: shadcn.border,
+    gap: spacing.sm,
+    paddingBottom: spacing.sm,
+  },
+  headerRegionDesktop: {
+    width: "100%",
+    maxWidth: 1000,
+    alignSelf: "center",
+    backgroundColor: bento.warmCanvas,
+  },
+  headerActionBtn: {
+    width: touchTarget.minWidth,
+    height: touchTarget.minHeight,
+    minWidth: touchTarget.minWidth,
+    minHeight: touchTarget.minHeight,
+    borderRadius: radius.full,
+    backgroundColor: bento.pillSurface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  contextBar: {
+    gap: spacing.xs + 2,
+  },
+  contextTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  contextClassCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
+  },
+  classPickerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    minHeight: 32,
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+  },
+  classPickerText: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.lg,
+    fontWeight: typography.weight.bold,
+    color: shadcn.foreground,
+    flexShrink: 1,
+  },
+  contextDate: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  windowPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    flexShrink: 0,
+  },
+  windowPillText: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    fontVariant: ["tabular-nums"],
+  },
+  sessionChipsRow: {
+    gap: spacing.xs + 2,
+    paddingVertical: 2,
+    paddingRight: spacing.lg,
+  },
+  sessionChip: {
+    minWidth: 132,
+    maxWidth: 190,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 6,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    justifyContent: "center",
+    gap: 1,
+  },
+  sessionChipSelected: {
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
+  },
+  sessionChipUnselected: {
+    backgroundColor: shadcn.background,
+    borderColor: shadcn.border,
+  },
+  sessionChipTitle: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.xs,
+    color: shadcn.foreground,
+  },
+  sessionChipTime: {
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    lineHeight: typography.lineHeight.xs,
+    color: shadcn.mutedForeground,
+    fontVariant: ["tabular-nums"],
+  },
+  sessionChipTextSelected: {
+    color: bento.obsidianForeground,
+  },
+  sessionChipFilter: {
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    backgroundColor: bento.pillSurface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sessionChipFilterText: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  contextAlertRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  contextAlertText: {
+    flex: 1,
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.status.danger.text,
+  },
+  contextHintRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  contextHintText: {
+    flex: 1,
+    fontFamily: typography.family.regular,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  listScroll: {
+    flex: 1,
+  },
+  searchInputContainer: {
+    marginBottom: 0,
+  },
+  listHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    minHeight: touchTarget.minHeight,
+  },
+  listCountText: {
+    flex: 1,
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+  },
+  saveBar: {
+    paddingHorizontal: layout.mobilePaddingX,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm + 2,
+    gap: spacing.xs + 2,
+    backgroundColor: shadcn.card,
+    borderTopWidth: 1,
+    borderTopColor: shadcn.border,
+  },
+  saveBarDesktop: {
+    width: "100%",
+    maxWidth: 1000,
+    alignSelf: "center",
+    borderTopLeftRadius: radius.xxl,
+    borderTopRightRadius: radius.xxl,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: shadcn.border,
+  },
+  saveSummaryText: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.xs,
+    color: shadcn.mutedForeground,
+    fontVariant: ["tabular-nums"],
+  },
+  classOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    minHeight: touchTarget.minHeight,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    backgroundColor: shadcn.background,
+  },
+  classOptionSelected: {
+    backgroundColor: shadcn.primary,
+    borderColor: shadcn.primary,
+  },
+  classOptionText: {
+    flex: 1,
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.sm,
+    color: shadcn.foreground,
+  },
+  classOptionTextSelected: {
+    fontFamily: typography.family.semibold,
+    color: shadcn.primaryForeground,
+  },
   scrollContent: {
     flexGrow: 1,
   },
@@ -1739,47 +1870,12 @@ const styles = StyleSheet.create({
     maxWidth: 1000,
     alignSelf: "center",
   },
-  statsRowTablet: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 14,
-  },
-  statsRowMobile: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 10,
-  },
-  statCardItemTablet: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 112,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    overflow: "hidden",
-    alignSelf: "stretch",
-  },
-  statCardItemMobile: {
-    flex: 1,
-    minWidth: 0,
-    alignSelf: "stretch",
-  },
-  controlCard: {
-    backgroundColor: shadcn.card,
-    borderRadius: radius.xxl,
-    padding: layout.cardPadding,
-    borderWidth: 1,
-    borderColor: shadcn.border,
-  },
   controlLabel: {
     fontFamily: typography.family.medium,
     fontSize: typography.size.sm,
     fontWeight: typography.weight.medium,
     color: shadcn.foreground,
     marginBottom: spacing.xs,
-  },
-  classChipsRow: {
-    paddingVertical: spacing.xs,
-    marginBottom: spacing.sm,
   },
   classChip: {
     minHeight: touchTarget.minHeight,
@@ -1811,106 +1907,6 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.medium,
     color: shadcn.foreground,
   },
-  schedulePickerBlock: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.xs,
-  },
-  scheduleHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  scheduleFilterBtn: {
-    minHeight: touchTarget.minHeight,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: shadcn.border,
-    backgroundColor: shadcn.background,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scheduleFilterBtnActive: {
-    backgroundColor: bento.pillSurface,
-    borderColor: shadcn.primary,
-  },
-  scheduleFilterText: {
-    fontFamily: typography.family.medium,
-    fontSize: typography.size.xs,
-    color: shadcn.mutedForeground,
-  },
-  scheduleFilterTextActive: {
-    fontFamily: typography.family.semibold,
-    color: shadcn.primary,
-  },
-  scheduleChipsRow: {
-    paddingVertical: spacing.xs,
-    gap: spacing.xs + 2,
-  },
-  scheduleCardChip: {
-    minWidth: 204,
-    maxWidth: 250,
-    minHeight: 74,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    justifyContent: "center",
-    gap: 3,
-  },
-  scheduleChipTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.xs,
-  },
-  scheduleChipStatusPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: radius.full,
-    flexShrink: 0,
-  },
-  scheduleChipStatusText: {
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.xs,
-    lineHeight: typography.lineHeight.xs,
-    fontVariant: ["tabular-nums"],
-  },
-  scheduleCardChipSelected: {
-    backgroundColor: bento.obsidian,
-    borderColor: bento.obsidian,
-  },
-  scheduleCardChipUnselected: {
-    backgroundColor: shadcn.background,
-    borderColor: shadcn.border,
-  },
-  scheduleChipSubject: {
-    flex: 1,
-    minWidth: 0,
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.xs,
-    color: shadcn.foreground,
-  },
-  scheduleChipTextSelected: {
-    color: bento.obsidianForeground,
-  },
-  scheduleChipMeta: {
-    fontFamily: typography.family.medium,
-    fontSize: typography.size.xs,
-    lineHeight: typography.lineHeight.xs,
-    color: shadcn.mutedForeground,
-  },
-  scheduleChipTeacher: {
-    fontFamily: typography.family.regular,
-    fontSize: typography.size.xs,
-    lineHeight: typography.lineHeight.xs,
-    color: bento.pastelMutedText,
-  },
-  scheduleChipMetaSelected: {
-    color: bento.obsidianMuted,
-  },
   sheetSessionBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -1937,55 +1933,6 @@ const styles = StyleSheet.create({
     fontSize: typography.size.xs,
     color: shadcn.mutedForeground,
   },
-  dateLockCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.xl,
-    backgroundColor: bento.pillSurface,
-    borderWidth: 1,
-    borderColor: shadcn.border,
-    marginTop: spacing.xs,
-  },
-  dateLockLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm + 2,
-    flex: 1,
-    minWidth: 220,
-  },
-  dateIconWrapper: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
-    backgroundColor: shadcn.secondary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dateTextCol: {
-    flex: 1,
-    gap: 2,
-  },
-  dateHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs + 2,
-    flexWrap: "wrap",
-  },
-  datePrimaryText: {
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
-    color: shadcn.foreground,
-  },
-  dateSubtext: {
-    fontFamily: typography.family.regular,
-    fontSize: typography.size.xs,
-    color: shadcn.mutedForeground,
-  },
   alertBanner: {
     marginBottom: spacing.md,
   },
@@ -2000,13 +1947,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 14,
   },
-  studentCard: {
-    backgroundColor: shadcn.card,
-    borderRadius: radius.xxl,
-    borderWidth: 1,
-    borderColor: shadcn.border,
-    padding: spacing.md + 2,
-  },
   studentCardTablet: {
     minWidth: 260,
     flexGrow: 1,
@@ -2016,141 +1956,6 @@ const styles = StyleSheet.create({
   },
   studentCardThreeCol: {
     flexBasis: "31.5%",
-  },
-  studentHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: spacing.sm,
-    gap: spacing.sm,
-  },
-  studentAvatar: {
-    flexShrink: 0,
-  },
-  studentInfoCol: {
-    flex: 1,
-    minWidth: 0,
-  },
-  studentName: {
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
-    color: shadcn.foreground,
-  },
-  studentNis: {
-    fontFamily: typography.family.regular,
-    fontSize: typography.size.xs,
-    color: shadcn.mutedForeground,
-    fontVariant: ["tabular-nums"],
-  },
-  statusSummaryPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: radius.full,
-    flexShrink: 0,
-  },
-  statusSummaryText: {
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.xs,
-    lineHeight: typography.lineHeight.xs,
-    fontVariant: ["tabular-nums"],
-  },
-  notesToggleButton: {
-    width: touchTarget.minWidth,
-    height: touchTarget.minHeight,
-    minWidth: touchTarget.minWidth,
-    minHeight: touchTarget.minHeight,
-    borderRadius: radius.full,
-    backgroundColor: bento.pillSurface,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  notesToggleButtonActive: {
-    backgroundColor: bento.iceBlue,
-  },
-  approvedLeaveBadgeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: spacing.xs + 2,
-  },
-  toggleRow: {
-    flexDirection: "row",
-    gap: spacing.xs,
-  },
-  toggleRowLocked: {
-    opacity: 0.65,
-  },
-  toggleButton: {
-    flex: 1,
-    minHeight: touchTarget.minHeight,
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-  },
-  toggleButtonInactive: {
-    backgroundColor: shadcn.secondary,
-    borderColor: shadcn.border,
-  },
-  toggleButtonText: {
-    fontFamily: typography.family.bold,
-    fontSize: typography.size.sm,
-    fontWeight: typography.weight.bold,
-  },
-  toggleButtonTextInactive: {
-    color: shadcn.mutedForeground,
-  },
-  toggleHadirActive: {
-    backgroundColor: bento.mint,
-    borderColor: bento.mintText,
-  },
-  toggleHadirTextActive: {
-    color: bento.mintText,
-  },
-  toggleSakitActive: {
-    backgroundColor: bento.butter,
-    borderColor: bento.butterText,
-  },
-  toggleSakitTextActive: {
-    color: bento.butterText,
-  },
-  toggleIzinActive: {
-    backgroundColor: bento.iceBlue,
-    borderColor: bento.iceBlueText,
-  },
-  toggleIzinTextActive: {
-    color: bento.iceBlueText,
-  },
-  toggleAlpaActive: {
-    backgroundColor: shadcn.status.danger.bg,
-    borderColor: shadcn.status.danger.border,
-  },
-  toggleAlpaTextActive: {
-    color: shadcn.status.danger.text,
-  },
-  notesInputContainer: {
-    marginTop: spacing.sm,
-    marginBottom: 0,
-  },
-  notesInput: {
-    marginTop: 0,
-  },
-  notesPreviewRow: {
-    marginTop: spacing.sm,
-    minHeight: touchTarget.minHeight,
-    justifyContent: "center",
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: bento.pillSurface,
-  },
-  notesPreviewText: {
-    fontFamily: typography.family.regular,
-    fontSize: typography.size.xs,
-    color: bento.pastelMutedText,
-  },
-  saveWrapper: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.xl,
   },
   saveMainButton: {
     minHeight: 48,
@@ -2267,20 +2072,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: touchTarget.minHeight,
-  },
-  dateActionsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    flexShrink: 1,
-    maxWidth: "100%",
-    minWidth: 0,
-    gap: spacing.xs,
-  },
-  fallbackExportRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    marginTop: spacing.sm,
   },
   exportFieldBlock: {
     gap: spacing.xs,

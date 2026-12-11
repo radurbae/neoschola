@@ -34,6 +34,8 @@ import {
   StaggerItem,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import { useI18n, type Language } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages/id";
 import * as api from "../../lib/api";
 import { announcementShareUrl } from "../../lib/announcementShare";
 import {
@@ -49,11 +51,12 @@ import {
 
 type TargetRoleOption = "ALL" | "GUARDIAN" | "TEACHER";
 
-const TARGET_ROLE_OPTIONS: { value: TargetRoleOption; label: string }[] = [
-  { value: "ALL", label: "Semua Warga" },
-  { value: "GUARDIAN", label: "Wali Murid" },
-  { value: "TEACHER", label: "Guru & Staf" },
-];
+const TARGET_ROLE_OPTIONS: { value: TargetRoleOption; labelKey: MessageKey }[] =
+  [
+    { value: "ALL", labelKey: "staffAnn.audience.all" },
+    { value: "GUARDIAN", labelKey: "staffAnn.audience.guardian" },
+    { value: "TEACHER", labelKey: "staffAnn.audience.teacher" },
+  ];
 
 function parseWibDate(raw?: string | null): Date | null {
   if (!raw) return null;
@@ -66,17 +69,22 @@ function parseWibDate(raw?: string | null): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function formatWibPublishDate(raw?: string | null, opts?: { includeDay?: boolean }): string {
+function formatWibPublishDate(
+  raw: string | null | undefined,
+  language: Language,
+  opts?: { includeDay?: boolean }
+): string {
   const date = parseWibDate(raw);
   if (!date) return raw || "-";
-  const datePart = new Intl.DateTimeFormat("id-ID", {
+  const locale = language === "id" ? "id-ID" : "en-GB";
+  const datePart = new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Jakarta",
     ...(opts?.includeDay ? { weekday: "long" } : {}),
     day: "numeric",
     month: "short",
     year: "numeric",
   }).format(date);
-  const timePart = new Intl.DateTimeFormat("id-ID", {
+  const timePart = new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Jakarta",
     hour: "2-digit",
     minute: "2-digit",
@@ -85,15 +93,9 @@ function formatWibPublishDate(raw?: string | null, opts?: { includeDay?: boolean
   return `${datePart}, ${timePart} WIB`;
 }
 
-function getAudienceLabel(item: Announcement): string {
-  if (item.class_name) return `Kelas ${item.class_name}`;
-  if (item.target_role === "GUARDIAN") return "Wali Murid";
-  if (item.target_role === "TEACHER") return "Guru & Staf";
-  return "Semua Warga";
-}
-
 export function StaffAnnouncementsScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const responsiveHorizontalPadding = isTablet
@@ -101,6 +103,27 @@ export function StaffAnnouncementsScreen() {
     : layout.mobilePaddingX;
   const { user, classes } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
+
+  const getAudienceLabel = (item: Announcement): string => {
+    if (item.class_name)
+      return t("staffAnn.audience.class", { name: item.class_name });
+    if (item.target_role === "GUARDIAN") return t("staffAnn.audience.guardian");
+    if (item.target_role === "TEACHER") return t("staffAnn.audience.teacher");
+    return t("staffAnn.audience.all");
+  };
+
+  const categoryLabel = (cat: AnnouncementCategory): string => {
+    switch (cat) {
+      case AnnouncementCategory.KELAS:
+        return t("staffAnn.category.class");
+      case AnnouncementCategory.KEGIATAN:
+        return t("staffAnn.category.activity");
+      case AnnouncementCategory.DARURAT:
+        return t("staffAnn.category.urgent");
+      default:
+        return t("staffAnn.category.school");
+    }
+  };
 
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -170,9 +193,7 @@ export function StaffAnnouncementsScreen() {
       const res = await api.getAnnouncements();
       setAnnouncements(res.announcements || []);
     } catch (err: any) {
-      setErrorMessage(
-        err?.message || "Gagal memuat pengumuman sekolah. Silakan coba kembali."
-      );
+      setErrorMessage(err?.message || t("staffAnn.error.load"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -206,9 +227,7 @@ export function StaffAnnouncementsScreen() {
       })
       .catch((err: any) => {
         if (!cancelled) {
-          setReadsError(
-            err?.message || "Gagal memuat daftar konfirmasi baca."
-          );
+          setReadsError(err?.message || t("staffAnn.reads.error"));
         }
       })
       .finally(() => {
@@ -243,11 +262,11 @@ export function StaffAnnouncementsScreen() {
     const trimmedContent = content.trim();
 
     if (trimmedTitle.length < 3) {
-      setFormError("Judul pengumuman minimal 3 karakter.");
+      setFormError(t("staffAnn.form.error.title"));
       return;
     }
     if (trimmedContent.length < 5) {
-      setFormError("Isi pengumuman minimal 5 karakter.");
+      setFormError(t("staffAnn.form.error.content"));
       return;
     }
 
@@ -266,15 +285,13 @@ export function StaffAnnouncementsScreen() {
 
       setFeedbackBanner({
         variant: "info",
-        title: "Berhasil",
-        description: "Pengumuman berhasil diterbitkan.",
+        title: t("staffAnn.success.title"),
+        description: t("staffAnn.success.body"),
       });
       handleCloseCreateModal();
       await fetchAnnouncements(true);
     } catch (err: any) {
-      setFormError(
-        err?.message || "Gagal membuat pengumuman. Mohon periksa kembali formulir."
-      );
+      setFormError(err?.message || t("staffAnn.error.create"));
     } finally {
       setSubmitting(false);
     }
@@ -339,10 +356,10 @@ export function StaffAnnouncementsScreen() {
           <View style={styles.headerTopRow}>
             <View style={styles.headerTitleCol}>
               <Text style={styles.headerTitle} numberOfLines={1}>
-                Pengumuman
+                {t("staffAnn.title")}
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
-                Publikasi maklumat resmi bagi warga sekolah
+                {t("staffAnn.subtitle")}
               </Text>
             </View>
 
@@ -351,10 +368,12 @@ export function StaffAnnouncementsScreen() {
                 onPress={handleOpenCreateModal}
                 style={styles.quickCreatePill}
                 accessibilityRole="button"
-                accessibilityLabel="Buat pengumuman baru"
+                accessibilityLabel={t("staffAnn.createA11y")}
               >
                 <Ionicons name="add" size={16} color={bento.obsidianForeground} />
-                <Text style={styles.quickCreateText}>Buat Pengumuman</Text>
+                <Text style={styles.quickCreateText}>
+                  {t("staffAnn.create")}
+                </Text>
               </SpringPressable>
             </View>
           </View>
@@ -365,19 +384,21 @@ export function StaffAnnouncementsScreen() {
                 onPress={handleOpenCreateModal}
                 style={styles.quickCreatePill}
                 accessibilityRole="button"
-                accessibilityLabel="Buat pengumuman baru"
+                accessibilityLabel={t("staffAnn.createA11y")}
               >
                 <Ionicons name="add" size={16} color={bento.obsidianForeground} />
-                <Text style={styles.quickCreateText}>Buat Pengumuman</Text>
+                <Text style={styles.quickCreateText}>
+                  {t("staffAnn.create")}
+                </Text>
               </SpringPressable>
             </View>
 
             <View style={styles.headerMobileTitleBlock}>
               <Text style={styles.headerTitle} numberOfLines={1}>
-                Pengumuman
+                {t("staffAnn.title")}
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
-                Publikasi maklumat resmi bagi warga sekolah
+                {t("staffAnn.subtitle")}
               </Text>
             </View>
           </View>
@@ -395,7 +416,7 @@ export function StaffAnnouncementsScreen() {
               onPress={() => setFeedbackBanner(null)}
               style={styles.feedbackCloseBtn}
               accessibilityRole="button"
-              accessibilityLabel="Tutup pesan umpan balik"
+              accessibilityLabel={t("staffAnn.feedbackClose")}
             >
               <Ionicons name="close" size={18} color={shadcn.mutedForeground} />
             </SpringPressable>
@@ -414,7 +435,7 @@ export function StaffAnnouncementsScreen() {
             >
               <Text style={styles.summaryValue}>{announcements.length}</Text>
               <Text style={styles.summaryLabel} numberOfLines={1}>
-                Terbit
+                {t("staffAnn.summary.published")}
               </Text>
             </View>
             <View
@@ -426,7 +447,7 @@ export function StaffAnnouncementsScreen() {
             >
               <Text style={styles.summaryValue}>{pinnedCount}</Text>
               <Text style={styles.summaryLabel} numberOfLines={1}>
-                Disematkan
+                {t("staffAnn.summary.pinned")}
               </Text>
             </View>
             <View
@@ -438,7 +459,7 @@ export function StaffAnnouncementsScreen() {
             >
               <Text style={styles.summaryValue}>{urgentCount}</Text>
               <Text style={styles.summaryLabel} numberOfLines={1}>
-                Darurat
+                {t("staffAnn.summary.urgent")}
               </Text>
             </View>
           </View>
@@ -464,15 +485,17 @@ export function StaffAnnouncementsScreen() {
             ]}
           >
             <Chip
-              label="Semua"
+              label={t("staffAnn.filter.all")}
               selected={selectedCategory === "ALL"}
               onPress={() => setSelectedCategory("ALL")}
               count={announcements.length}
               style={styles.filterChip}
-              accessibilityLabel={`Semua pengumuman, ${announcements.length} item`}
+              accessibilityLabel={t("staffAnn.filter.allA11y", {
+                count: String(announcements.length),
+              })}
             />
             <Chip
-              label="Sekolah"
+              label={t("staffAnn.category.school")}
               selected={selectedCategory === AnnouncementCategory.SEKOLAH}
               onPress={() => setSelectedCategory(AnnouncementCategory.SEKOLAH)}
               count={
@@ -481,10 +504,10 @@ export function StaffAnnouncementsScreen() {
                 ).length
               }
               style={styles.filterChip}
-              accessibilityLabel="Filter pengumuman kategori sekolah"
+              accessibilityLabel={t("staffAnn.filter.schoolA11y")}
             />
             <Chip
-              label="Kelas"
+              label={t("staffAnn.category.class")}
               selected={selectedCategory === AnnouncementCategory.KELAS}
               onPress={() => setSelectedCategory(AnnouncementCategory.KELAS)}
               count={
@@ -493,10 +516,10 @@ export function StaffAnnouncementsScreen() {
                 ).length
               }
               style={styles.filterChip}
-              accessibilityLabel="Filter pengumuman kategori kelas"
+              accessibilityLabel={t("staffAnn.filter.classA11y")}
             />
             <Chip
-              label="Kegiatan"
+              label={t("staffAnn.category.activity")}
               selected={selectedCategory === AnnouncementCategory.KEGIATAN}
               onPress={() => setSelectedCategory(AnnouncementCategory.KEGIATAN)}
               count={
@@ -505,37 +528,37 @@ export function StaffAnnouncementsScreen() {
                 ).length
               }
               style={styles.filterChip}
-              accessibilityLabel="Filter pengumuman kategori kegiatan"
+              accessibilityLabel={t("staffAnn.filter.activityA11y")}
             />
             {isAdmin && (
               <Chip
-                label="Darurat"
+                label={t("staffAnn.category.urgent")}
                 selected={selectedCategory === AnnouncementCategory.DARURAT}
                 onPress={() => setSelectedCategory(AnnouncementCategory.DARURAT)}
                 count={urgentCount}
                 style={styles.filterChip}
-                accessibilityLabel="Filter pengumuman kategori darurat"
+                accessibilityLabel={t("staffAnn.filter.urgentA11y")}
               />
             )}
           </ScrollView>
         </View>
 
         {loading && !refreshing ? (
-          <StateView type="loading" message="Memuat daftar pengumuman..." />
+          <StateView type="loading" message={t("staffAnn.loading")} />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Pengumuman"
+            title={t("staffAnn.error.title")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("staffAnn.retry")}
             onAction={() => fetchAnnouncements()}
           />
         ) : filteredAnnouncements.length === 0 ? (
           <StateView
             type="empty"
-            title="Belum Ada Pengumuman"
-            message="Belum ada pengumuman yang diterbitkan untuk kategori ini."
-            actionLabel="Buat Pengumuman"
+            title={t("staffAnn.empty.title")}
+            message={t("staffAnn.empty.body")}
+            actionLabel={t("staffAnn.create")}
             onAction={handleOpenCreateModal}
           />
         ) : (
@@ -546,7 +569,10 @@ export function StaffAnnouncementsScreen() {
               style={isTablet ? styles.gridTwoCol : styles.stackList}
             >
               {filteredAnnouncements.map((item) => {
-                const formattedDate = formatWibPublishDate(item.created_at);
+                const formattedDate = formatWibPublishDate(
+                  item.created_at,
+                  language
+                );
                 const audienceLabel = getAudienceLabel(item);
                 const readCount = item.read_count ?? 0;
                 const targetCount = item.target_count ?? 0;
@@ -556,7 +582,9 @@ export function StaffAnnouncementsScreen() {
                   <Card
                     key={item.id}
                     onPress={() => setSelectedAnnouncement(item)}
-                    accessibilityLabel={`Baca detail pengumuman ${item.title}`}
+                    accessibilityLabel={t("staffAnn.card.readA11y", {
+                      title: item.title,
+                    })}
                     style={[
                       styles.announcementCard,
                       item.category === AnnouncementCategory.DARURAT &&
@@ -567,7 +595,7 @@ export function StaffAnnouncementsScreen() {
                     <View style={styles.cardMetaTop}>
                       <View style={styles.badgePairRow}>
                         <Badge
-                          label={item.category}
+                          label={categoryLabel(item.category)}
                           variant={getCategoryBadgeVariant(item.category)}
                         />
                         <Badge label={audienceLabel} variant="outline" />
@@ -579,7 +607,9 @@ export function StaffAnnouncementsScreen() {
                             size={12}
                             color={bento.butterText}
                           />
-                          <Text style={styles.pinBadgeText}>Disematkan</Text>
+                          <Text style={styles.pinBadgeText}>
+                            {t("staffAnn.pinned")}
+                          </Text>
                         </View>
                       )}
                     </View>
@@ -595,7 +625,7 @@ export function StaffAnnouncementsScreen() {
                     <View style={styles.cardFooterWrap}>
                       <View style={styles.cardFooterRow}>
                         <Text style={styles.footerMetaText} numberOfLines={1}>
-                          {item.created_by_name || "Staf Sekolah"}
+                          {item.created_by_name || t("staffAnn.authorFallback")}
                         </Text>
                         <Text style={styles.footerDateText} numberOfLines={1}>
                           {formattedDate}
@@ -628,7 +658,10 @@ export function StaffAnnouncementsScreen() {
                             },
                           ]}
                         >
-                          Dibaca {readCount}/{targetCount}
+                          {t("staffAnn.readCount", {
+                            read: String(readCount),
+                            target: String(targetCount),
+                          })}
                         </Text>
                       </View>
                     </View>
@@ -643,13 +676,13 @@ export function StaffAnnouncementsScreen() {
         <Sheet
           visible={Boolean(selectedAnnouncement)}
           onClose={() => setSelectedAnnouncement(null)}
-          title="Rincian Pengumuman"
+          title={t("staffAnn.detail.title")}
         >
           {selectedAnnouncement && (
             <View style={styles.sheetDetailBody}>
               <View style={styles.badgePairRow}>
                 <Badge
-                  label={selectedAnnouncement.category}
+                  label={categoryLabel(selectedAnnouncement.category)}
                   variant={getCategoryBadgeVariant(selectedAnnouncement.category)}
                 />
                 <Badge
@@ -663,7 +696,7 @@ export function StaffAnnouncementsScreen() {
               </Text>
 
               <Text style={styles.sheetDetailDate}>
-                {formatWibPublishDate(selectedAnnouncement.created_at, {
+                {formatWibPublishDate(selectedAnnouncement.created_at, language, {
                   includeDay: true,
                 })}
               </Text>
@@ -681,8 +714,11 @@ export function StaffAnnouncementsScreen() {
                   color={shadcn.mutedForeground}
                 />
                 <Text style={styles.sheetDetailAuthor}>
-                  Diterbitkan oleh:{" "}
-                  {selectedAnnouncement.created_by_name || "Staf Sekolah"}
+                  {t("staffAnn.detail.author", {
+                    name:
+                      selectedAnnouncement.created_by_name ||
+                      t("staffAnn.authorFallback"),
+                  })}
                 </Text>
               </View>
 
@@ -696,15 +732,18 @@ export function StaffAnnouncementsScreen() {
                     color={shadcn.foreground}
                   />
                   <Text style={styles.readsSectionTitle}>
-                    Konfirmasi Baca (
-                    {readsData?.read_count ??
-                      selectedAnnouncement.read_count ??
-                      0}
-                    /
-                    {readsData?.target_count ??
-                      selectedAnnouncement.target_count ??
-                      0}
-                    )
+                    {t("staffAnn.reads.title", {
+                      read: String(
+                        readsData?.read_count ??
+                          selectedAnnouncement.read_count ??
+                          0
+                      ),
+                      target: String(
+                        readsData?.target_count ??
+                          selectedAnnouncement.target_count ??
+                          0
+                      ),
+                    })}
                   </Text>
                 </View>
 
@@ -712,24 +751,24 @@ export function StaffAnnouncementsScreen() {
                   <View style={styles.readsStateRow}>
                     <ActivityIndicator size="small" color={shadcn.primary} />
                     <Text style={styles.readsMutedText}>
-                      Memuat daftar pembaca...
+                      {t("staffAnn.reads.loading")}
                     </Text>
                   </View>
                 ) : readsError ? (
                   <Text style={styles.readsErrorText}>{readsError}</Text>
                 ) : !readsData || readsData.readers.length === 0 ? (
                   <Text style={styles.readsMutedText}>
-                    Belum ada penerima yang mengonfirmasi baca.
+                    {t("staffAnn.reads.empty")}
                   </Text>
                 ) : (
                   <View style={styles.readersList}>
                     {readsData.readers.map((reader) => {
                       const roleLabel =
                         reader.role === Role.GUARDIAN
-                          ? "Wali"
+                          ? t("staffAnn.role.guardian")
                           : reader.role === Role.TEACHER
-                          ? "Guru"
-                          : "Staf";
+                          ? t("staffAnn.role.teacher")
+                          : t("staffAnn.role.staff");
                       const roleVariant =
                         reader.role === Role.GUARDIAN ? "info" : "neutral";
                       return (
@@ -739,7 +778,7 @@ export function StaffAnnouncementsScreen() {
                               {reader.user_name}
                             </Text>
                             <Text style={styles.readerTime} numberOfLines={1}>
-                              {formatWibPublishDate(reader.read_at)}
+                              {formatWibPublishDate(reader.read_at, language)}
                             </Text>
                           </View>
                           <Badge label={roleLabel} variant={roleVariant} />
@@ -752,23 +791,28 @@ export function StaffAnnouncementsScreen() {
 
               {shareError && <Text accessibilityRole="alert" style={styles.readsErrorText}>{shareError}</Text>}
               <Button
-                title="Bagikan ringkasan ke WhatsApp"
+                title={t("staffAnn.share")}
                 onPress={() => {
                   const url = announcementShareUrl(
                     selectedAnnouncement.category,
-                    formatWibPublishDate(selectedAnnouncement.created_at),
+                    formatWibPublishDate(
+                      selectedAnnouncement.created_at,
+                      language
+                    ),
                   );
                   setShareError(null);
-                  Linking.openURL(url).catch(() => setShareError("Tidak dapat membuka WhatsApp. Coba lagi."));
+                  Linking.openURL(url).catch(() =>
+                    setShareError(t("staffAnn.shareError"))
+                  );
                 }}
                 variant="outline"
-                accessibilityLabel="Bagikan ringkasan pengumuman ke WhatsApp"
+                accessibilityLabel={t("staffAnn.shareA11y")}
               />
               <Button
-                title="Tutup"
+                title={t("staffAnn.close")}
                 onPress={() => setSelectedAnnouncement(null)}
                 variant="outline"
-                accessibilityLabel="Tutup dialog rincian pengumuman"
+                accessibilityLabel={t("staffAnn.closeA11y")}
                 style={styles.sheetCloseBtn}
               />
             </View>
@@ -779,39 +823,39 @@ export function StaffAnnouncementsScreen() {
         <Sheet
           visible={modalVisible}
           onClose={handleCloseCreateModal}
-          title="Terbitkan Pengumuman Baru"
+          title={t("staffAnn.form.title")}
           variant="floating"
         >
           <View style={styles.sheetBody}>
             {Boolean(formError) && (
               <Alert
                 variant="destructive"
-                title="Kendala Formulir"
+                title={t("staffAnn.form.errorTitle")}
                 description={formError!}
                 style={styles.sheetErrorAlert}
               />
             )}
 
-            <Label required>Judul Pengumuman</Label>
+            <Label required>{t("staffAnn.form.titleLabel")}</Label>
             <Input
-              placeholder="Contoh: Pemberitahuan Libur Hari Nasional"
+              placeholder={t("staffAnn.form.titlePlaceholder")}
               value={title}
               onChangeText={setTitle}
-              accessibilityLabel="Input judul pengumuman"
+              accessibilityLabel={t("staffAnn.form.titleA11y")}
             />
 
-            <Label required>Isi Pengumuman</Label>
+            <Label required>{t("staffAnn.form.contentLabel")}</Label>
             <Input
-              placeholder="Tuliskan isi pengumuman lengkap secara jelas..."
+              placeholder={t("staffAnn.form.contentPlaceholder")}
               value={content}
               onChangeText={setContent}
               multiline
               numberOfLines={4}
-              accessibilityLabel="Input isi pengumuman"
+              accessibilityLabel={t("staffAnn.form.contentA11y")}
             />
 
             {/* Pilihan Kategori */}
-            <Label>Kategori Pengumuman</Label>
+            <Label>{t("staffAnn.form.categoryLabel")}</Label>
             <View style={styles.optionsWrap}>
               {availableCategories.map((cat) => {
                 const isSelected = category === cat;
@@ -824,7 +868,9 @@ export function StaffAnnouncementsScreen() {
                     ]}
                     onPress={() => setCategory(cat)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Pilih kategori ${cat}`}
+                    accessibilityLabel={t("staffAnn.form.categoryA11y", {
+                      category: categoryLabel(cat),
+                    })}
                   >
                     <Text
                       numberOfLines={1}
@@ -835,7 +881,7 @@ export function StaffAnnouncementsScreen() {
                           : styles.choiceChipTextUnselected,
                       ]}
                     >
-                      {cat}
+                      {categoryLabel(cat)}
                     </Text>
                   </SpringPressable>
                 );
@@ -843,7 +889,7 @@ export function StaffAnnouncementsScreen() {
             </View>
 
             {/* Target Audiens */}
-            <Label>Target Audiens</Label>
+            <Label>{t("staffAnn.form.targetLabel")}</Label>
             <View style={styles.optionsWrap}>
               {TARGET_ROLE_OPTIONS.map((opt) => {
                 const isSelected = targetRole === opt.value;
@@ -856,7 +902,9 @@ export function StaffAnnouncementsScreen() {
                     ]}
                     onPress={() => setTargetRole(opt.value)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Target audiens ${opt.label}`}
+                    accessibilityLabel={t("staffAnn.form.targetA11y", {
+                      label: t(opt.labelKey),
+                    })}
                   >
                     <Text
                       numberOfLines={1}
@@ -867,7 +915,7 @@ export function StaffAnnouncementsScreen() {
                           : styles.choiceChipTextUnselected,
                       ]}
                     >
-                      {opt.label}
+                      {t(opt.labelKey)}
                     </Text>
                   </SpringPressable>
                 );
@@ -877,7 +925,7 @@ export function StaffAnnouncementsScreen() {
             {/* Target Kelas Khusus Kategori KELAS */}
             {category === AnnouncementCategory.KELAS && (
               <View style={styles.classTargetSection}>
-                <Label>Pilih Rombongan Belajar (Target Kelas)</Label>
+                <Label>{t("staffAnn.form.classLabel")}</Label>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -897,7 +945,9 @@ export function StaffAnnouncementsScreen() {
                         ]}
                         onPress={() => setTargetClassId(isSelected ? null : cls.id)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Target rombel ${cls.name}`}
+                        accessibilityLabel={t("staffAnn.form.classA11y", {
+                          name: cls.name,
+                        })}
                       >
                         <Text
                           numberOfLines={1}
@@ -920,9 +970,11 @@ export function StaffAnnouncementsScreen() {
             {/* Opsi Sematkan / Pin Pengumuman */}
             <View style={styles.switchRow}>
               <View style={styles.switchTextCol}>
-                <Text style={styles.switchTitle}>Sematkan di Atas (Pin)</Text>
+                <Text style={styles.switchTitle}>
+                  {t("staffAnn.form.pinTitle")}
+                </Text>
                 <Text style={styles.switchDescription}>
-                  Tampilkan pengumuman ini di posisi paling atas
+                  {t("staffAnn.form.pinDesc")}
                 </Text>
               </View>
               <Switch
@@ -930,16 +982,18 @@ export function StaffAnnouncementsScreen() {
                 onValueChange={setIsPinned}
                 trackColor={{ false: shadcn.secondary, true: shadcn.primary }}
                 thumbColor={shadcn.primaryForeground}
-                accessibilityLabel="Opsi sematkan pengumuman"
+                accessibilityLabel={t("staffAnn.form.pinA11y")}
               />
             </View>
 
             <Button
-              title={submitting ? "Menerbitkan..." : "Terbitkan Pengumuman"}
+              title={
+                submitting ? t("staffAnn.form.submitting") : t("staffAnn.form.submit")
+              }
               onPress={handleCreateAnnouncement}
               variant="default"
               loading={submitting}
-              accessibilityLabel="Konfirmasi terbitkan pengumuman baru"
+              accessibilityLabel={t("staffAnn.form.submitA11y")}
               style={styles.sheetSubmitButton}
             />
           </View>

@@ -91,6 +91,21 @@ export function getVariantWrongRoleMessage(
   );
 }
 
+/**
+ * Terjemahkan kode galat validasi dari server (mis. `validation.email.invalid`).
+ * Mengembalikan `null` bila kode tidak ada di kamus, agar pemanggil bisa
+ * memakai pesan asli dari server.
+ */
+export function translateValidationCode(
+  language: Language,
+  code: string,
+  params?: TranslateParams
+): string | null {
+  const dictionary = DICTIONARIES[language] ?? DICTIONARIES[DEFAULT_LANGUAGE];
+  if (!(code in dictionary)) return null;
+  return interpolate((dictionary as Record<string, string>)[code], params);
+}
+
 /** Nama bahasa dalam bahasa tampilan saat ini, misal "English" atau "Bahasa Indonesia". */
 export function getLanguageLabel(
   target: Language,

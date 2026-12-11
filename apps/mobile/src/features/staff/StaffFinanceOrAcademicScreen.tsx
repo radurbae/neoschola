@@ -16,7 +16,6 @@ import {
   GradeNote,
   Student,
   AssessmentType,
-  ASSESSMENT_TYPE_LABELS,
   buildSubjectReportSummary,
   formatRupiah,
   isAllowedAttachmentRef,
@@ -45,6 +44,8 @@ import { AttachmentViewerModal } from "../../components/AttachmentViewerModal";
 import { BulkInvoiceSheet } from "./BulkInvoiceSheet";
 import type { ReportCardPdfData } from "../../lib/reportCardPdf";
 import { useAuth } from "../../store/auth";
+import { useI18n, type Language } from "../../i18n";
+import { tr } from "../../i18n/runtime";
 import * as api from "../../lib/api";
 import {
   downloadBinaryFile,
@@ -103,17 +104,22 @@ function parseWibDate(raw?: string | null): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function formatWibDate(raw?: string | null, opts?: { withTime?: boolean }): string {
+function formatWibDate(
+  raw: string | null | undefined,
+  language: Language,
+  opts?: { withTime?: boolean }
+): string {
   const date = parseWibDate(raw);
   if (!date) return raw || "-";
-  const datePart = new Intl.DateTimeFormat("id-ID", {
+  const locale = language === "id" ? "id-ID" : "en-GB";
+  const datePart = new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "short",
     year: "numeric",
   }).format(date);
   if (!opts?.withTime) return datePart;
-  const timePart = new Intl.DateTimeFormat("id-ID", {
+  const timePart = new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Jakarta",
     hour: "2-digit",
     minute: "2-digit",
@@ -132,23 +138,40 @@ function getDueUrgencyMeta(dueDateStr: string): {
   const todayMs = Date.parse(`${todayStr}T00:00:00+07:00`);
   const dueMs = Date.parse(`${dueOnly}T00:00:00+07:00`);
   if (isNaN(todayMs) || isNaN(dueMs)) {
-    return { label: "Aktif", tone: "info", progressRatio: 0.5 };
+    return { label: tr("staffFin.due.active"), tone: "info", progressRatio: 0.5 };
   }
   const diffDays = Math.round((dueMs - todayMs) / 86400000);
   if (diffDays < 0) {
-    return { label: "Lewat tenggat", tone: "danger", progressRatio: 1 };
+    return {
+      label: tr("staffFin.due.overdue"),
+      tone: "danger",
+      progressRatio: 1,
+    };
   }
   if (diffDays === 0) {
-    return { label: "Tenggat hari ini", tone: "warning", progressRatio: 0.9 };
+    return {
+      label: tr("staffFin.due.today"),
+      tone: "warning",
+      progressRatio: 0.9,
+    };
   }
   if (diffDays <= 3) {
-    return { label: `Sisa ${diffDays} hari`, tone: "warning", progressRatio: 0.7 };
+    return {
+      label: tr("staffFin.due.daysLeft", { count: String(diffDays) }),
+      tone: "warning",
+      progressRatio: 0.7,
+    };
   }
-  return { label: `${diffDays} hari lagi`, tone: "info", progressRatio: 0.35 };
+  return {
+    label: tr("staffFin.due.daysAhead", { count: String(diffDays) }),
+    tone: "info",
+    progressRatio: 0.35,
+  };
 }
 
 export function StaffFinanceOrAcademicScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const responsiveHorizontalPadding = isTablet
@@ -157,6 +180,17 @@ export function StaffFinanceOrAcademicScreen() {
 
   const { user, classes } = useAuth();
   const isAdmin = user?.role === Role.ADMIN;
+
+  const gradeTypeLabel = (type: AssessmentType): string => {
+    switch (type) {
+      case AssessmentType.UTS:
+        return t("staffFin.gradeType.uts");
+      case AssessmentType.UAS:
+        return t("staffFin.gradeType.uas");
+      default:
+        return t("staffFin.gradeType.uh");
+    }
+  };
 
   const [students, setStudents] = useState<Student[]>([]);
 
@@ -227,8 +261,8 @@ export function StaffFinanceOrAcademicScreen() {
       classes && classes.length > 0
         ? classes.map((c) => ({ id: c.id, name: c.name }))
         : [{ id: "cls_4a", name: "Kelas 4A" }];
-    return [{ id: "ALL", name: "Semua Kelas" }, ...base];
-  }, [classes]);
+    return [{ id: "ALL", name: t("staffFin.classFilter.all") }, ...base];
+  }, [classes, t]);
 
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>("ALL");
   const [teacherMode, setTeacherMode] = useState<TeacherAcademicMode>("ASSIGNMENTS");
@@ -283,9 +317,8 @@ export function StaffFinanceOrAcademicScreen() {
     } catch (err: any) {
       setFeedbackBanner({
         variant: "destructive",
-        title: "Kendala Memuat Siswa",
-        description:
-          err?.message || "Gagal memuat daftar siswa. Silakan coba kembali.",
+        title: t("staffFin.error.studentsTitle"),
+        description: err?.message || t("staffFin.error.students"),
       });
     }
   }, []);
@@ -299,7 +332,7 @@ export function StaffFinanceOrAcademicScreen() {
       const res = await api.getInvoices();
       setInvoices(res.invoices || []);
     } catch (err: any) {
-      setInvoicesError(err?.message || "Gagal memuat daftar tagihan. Silakan coba kembali.");
+      setInvoicesError(err?.message || t("staffFin.error.invoices"));
     } finally {
       setInvoicesLoading(false);
       setInvoicesRefreshing(false);
@@ -315,7 +348,7 @@ export function StaffFinanceOrAcademicScreen() {
       const res = await api.getAssignments();
       setAssignments(res.assignments || []);
     } catch (err: any) {
-      setAssignmentsError(err?.message || "Gagal memuat daftar tugas kelas.");
+      setAssignmentsError(err?.message || t("staffFin.error.assignments"));
     } finally {
       setAssignmentsLoading(false);
       setAssignmentsRefreshing(false);
@@ -332,9 +365,8 @@ export function StaffFinanceOrAcademicScreen() {
       setGrades([]);
       setFeedbackBanner({
         variant: "destructive",
-        title: "Kendala Memuat Nilai",
-        description:
-          err?.message || "Gagal memuat daftar nilai siswa. Silakan coba kembali.",
+        title: t("staffFin.error.gradesTitle"),
+        description: err?.message || t("staffFin.error.grades"),
       });
     } finally {
       setGradesLoading(false);
@@ -382,26 +414,26 @@ export function StaffFinanceOrAcademicScreen() {
     try {
       const res = await api.verifyInvoice(inv.id, {
         status: "PAID",
-        notes: "Pembayaran telah diverifikasi sah oleh Admin Tata Usaha.",
+        notes: t("staffFin.verify.note"),
       });
 
       const receiptNo = res.invoice?.receipt_no || `KWT-${Date.now().toString().slice(-6)}`;
       setProofSheetInvoice(null);
       setVerifiedReceipt({
         receiptNo,
-        studentName: inv.student_name || "Peserta Didik",
+        studentName: inv.student_name || t("staffFin.studentFallbackFull"),
         amount: inv.amount,
       });
 
       await loadInvoices(true);
     } catch (err: any) {
-      const msg = err?.message || "Gagal memverifikasi pembayaran.";
+      const msg = err?.message || t("staffFin.error.verify");
       if (proofSheetInvoice) {
         setProofActionError(msg);
       } else {
         setFeedbackBanner({
           variant: "destructive",
-          title: "Kendala",
+          title: t("staffFin.alert.problem"),
           description: msg,
         });
       }
@@ -419,20 +451,19 @@ export function StaffFinanceOrAcademicScreen() {
       await api.verifyInvoice(inv.id, {
         status: "REJECTED",
         notes:
-          rejectInvoiceNotes.trim() ||
-          "Bukti pembayaran tidak sesuai atau tidak dapat diverifikasi.",
+          rejectInvoiceNotes.trim() || t("staffFin.reject.defaultNote"),
       });
       setRejectInvoiceTarget(null);
       setRejectInvoiceNotes("");
       setProofSheetInvoice(null);
       setFeedbackBanner({
         variant: "info",
-        title: "Ditolak",
-        description: "Status pembayaran telah ditolak.",
+        title: t("staffFin.reject.doneTitle"),
+        description: t("staffFin.reject.doneBody"),
       });
       await loadInvoices(true);
     } catch (err: any) {
-      setRejectInvoiceError(err?.message || "Gagal menolak pembayaran.");
+      setRejectInvoiceError(err?.message || t("staffFin.error.reject"));
     } finally {
       setActionLoadingId(null);
     }
@@ -443,14 +474,12 @@ export function StaffFinanceOrAcademicScreen() {
     setProofActionError(null);
     setRejectInvoiceError(null);
     setRejectInvoiceTarget(inv);
-    setRejectInvoiceNotes(
-      "Bukti pembayaran tidak sesuai atau kurang jelas. Mohon unggah ulang."
-    );
+    setRejectInvoiceNotes(t("staffFin.reject.prefillNote"));
   };
 
   const handleOpenCreateInvoice = () => {
-    setInvoiceTitle("SPP Sekolah");
-    setInvoiceDescription("Iuran Penyelenggaraan Pendidikan");
+    setInvoiceTitle(t("staffFin.invoice.defaultTitle"));
+    setInvoiceDescription(t("staffFin.invoice.defaultDesc"));
     setInvoiceAmountStr("250000");
     setInvoiceDueDate(getWibNextMonthTenthStr());
     setInvoiceFormError(null);
@@ -476,15 +505,13 @@ export function StaffFinanceOrAcademicScreen() {
       const downloadRes = downloadBinaryFile(bytes, filename);
       if (!downloadRes.ok) {
         setExportFinanceError(
-          downloadRes.message || "Unduh file Excel saat ini tersedia di versi Web."
+          downloadRes.message || t("staffFin.export.webOnly")
         );
         return;
       }
-      setExportFinanceSuccess(`File ${filename} berhasil diunduh.`);
+      setExportFinanceSuccess(t("staffFin.export.done", { filename }));
     } catch (err: any) {
-      setExportFinanceError(
-        err?.message || "Gagal mengunduh buku kas SPP. Silakan coba kembali."
-      );
+      setExportFinanceError(err?.message || t("staffFin.export.error"));
     } finally {
       setExportingFinance(false);
     }
@@ -492,20 +519,20 @@ export function StaffFinanceOrAcademicScreen() {
 
   const handleCreateInvoice = async () => {
     if (!selectedStudentForInvoice) {
-      setInvoiceFormError("Pilih siswa yang akan ditagihkan.");
+      setInvoiceFormError(t("staffFin.invoice.error.student"));
       return;
     }
     if (invoiceTitle.trim().length < 3) {
-      setInvoiceFormError("Judul tagihan minimal 3 karakter.");
+      setInvoiceFormError(t("staffFin.invoice.error.title"));
       return;
     }
     const amountNum = parseFloat(invoiceAmountStr);
     if (isNaN(amountNum) || amountNum <= 0) {
-      setInvoiceFormError("Nominal tagihan harus berupa angka positif.");
+      setInvoiceFormError(t("staffFin.invoice.error.amount"));
       return;
     }
     if (!invoiceDueDate.trim()) {
-      setInvoiceFormError("Tanggal jatuh tempo wajib diisi (YYYY-MM-DD).");
+      setInvoiceFormError(t("staffFin.invoice.error.due"));
       return;
     }
 
@@ -523,13 +550,13 @@ export function StaffFinanceOrAcademicScreen() {
 
       setFeedbackBanner({
         variant: "info",
-        title: "Berhasil",
-        description: "Tagihan baru berhasil diterbitkan.",
+        title: t("staffFin.success.title"),
+        description: t("staffFin.invoice.created"),
       });
       setInvoiceModalVisible(false);
       await loadInvoices(true);
     } catch (err: any) {
-      setInvoiceFormError(err?.message || "Gagal menerbitkan tagihan.");
+      setInvoiceFormError(err?.message || t("staffFin.invoice.error.create"));
     } finally {
       setCreatingInvoice(false);
     }
@@ -546,7 +573,7 @@ export function StaffFinanceOrAcademicScreen() {
 
     setAssignmentClassId(defaultClass);
     setAssignmentTitle("");
-    setAssignmentSubject("Matematika");
+    setAssignmentSubject(t("staffFin.assignment.defaultSubject"));
     setAssignmentDescription("");
     setAssignmentDueDate(getWibDateOffsetStr(7));
     setAssignmentFormError(null);
@@ -555,15 +582,15 @@ export function StaffFinanceOrAcademicScreen() {
 
   const handleCreateAssignment = async () => {
     if (assignmentTitle.trim().length < 3) {
-      setAssignmentFormError("Judul tugas minimal 3 karakter.");
+      setAssignmentFormError(t("staffFin.assignment.error.title"));
       return;
     }
     if (!assignmentSubject.trim()) {
-      setAssignmentFormError("Mata pelajaran wajib diisi.");
+      setAssignmentFormError(t("staffFin.assignment.error.subject"));
       return;
     }
     if (!assignmentDueDate.trim()) {
-      setAssignmentFormError("Tenggat pengumpulan wajib diisi.");
+      setAssignmentFormError(t("staffFin.assignment.error.due"));
       return;
     }
 
@@ -575,19 +602,20 @@ export function StaffFinanceOrAcademicScreen() {
         class_id: assignmentClassId || "cls_4a",
         title: assignmentTitle.trim(),
         subject: assignmentSubject.trim(),
-        description: assignmentDescription.trim() || "Kerjakan latihan di buku modul.",
+        description:
+          assignmentDescription.trim() || t("staffFin.assignment.defaultDesc"),
         due_date: assignmentDueDate.trim(),
       });
 
       setFeedbackBanner({
         variant: "info",
-        title: "Berhasil",
-        description: "Tugas baru berhasil dibagikan.",
+        title: t("staffFin.success.title"),
+        description: t("staffFin.assignment.created"),
       });
       setAssignmentModalVisible(false);
       await loadAssignments(true);
     } catch (err: any) {
-      setAssignmentFormError(err?.message || "Gagal membuat tugas.");
+      setAssignmentFormError(err?.message || t("staffFin.assignment.error.create"));
     } finally {
       setCreatingAssignment(false);
     }
@@ -616,7 +644,9 @@ export function StaffFinanceOrAcademicScreen() {
       setSelectedAssignment(null);
       await loadAssignments(true);
     } catch (err: any) {
-      setDeleteAssignmentError(err?.message || "Gagal menghapus tugas.");
+      setDeleteAssignmentError(
+        err?.message || t("staffFin.assignment.error.delete")
+      );
     } finally {
       setDeletingAssignment(false);
     }
@@ -625,27 +655,27 @@ export function StaffFinanceOrAcademicScreen() {
   const handleOpenCreateGrade = (prefillSubject?: string) => {
     setGradeAssessmentType(AssessmentType.UH);
     setGradeAssessmentTitle("");
-    setGradeSubject(prefillSubject || "Matematika");
+    setGradeSubject(prefillSubject || t("staffFin.grade.defaultSubject"));
     setGradeSemester(1);
     setGradeAcademicYear("2026/2027");
     setGradeScoreStr("85");
-    setGradeNotes("Sangat baik dalam pemahaman konsep.");
+    setGradeNotes(t("staffFin.grade.defaultNotes"));
     setGradeFormError(null);
     setGradeModalVisible(true);
   };
 
   const handleCreateGrade = async () => {
     if (!selectedStudentForGrade) {
-      setGradeFormError("Pilih siswa terlebih dahulu.");
+      setGradeFormError(t("staffFin.grade.error.student"));
       return;
     }
     if (!gradeSubject.trim()) {
-      setGradeFormError("Mata pelajaran wajib diisi.");
+      setGradeFormError(t("staffFin.assignment.error.subject"));
       return;
     }
     const scoreNum = parseFloat(gradeScoreStr);
     if (isNaN(scoreNum) || scoreNum < 0 || scoreNum > 100) {
-      setGradeFormError("Nilai skor harus di antara 0 dan 100.");
+      setGradeFormError(t("staffFin.grade.error.score"));
       return;
     }
 
@@ -666,13 +696,13 @@ export function StaffFinanceOrAcademicScreen() {
 
       setFeedbackBanner({
         variant: "info",
-        title: "Berhasil",
-        description: `Nilai ${ASSESSMENT_TYPE_LABELS[gradeAssessmentType]} berhasil disimpan.`,
+        title: t("staffFin.success.title"),
+        description: t("staffFin.grade.saved"),
       });
       setGradeModalVisible(false);
       await loadGradesForStudent(selectedStudentForGrade);
     } catch (err: any) {
-      setGradeFormError(err?.message || "Gagal menyimpan nilai.");
+      setGradeFormError(err?.message || t("staffFin.grade.error.save"));
     } finally {
       setCreatingGrade(false);
     }
@@ -846,7 +876,10 @@ export function StaffFinanceOrAcademicScreen() {
       <SpringPressable
         onPress={opts.onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${opts.label}: ${opts.value}`}
+        accessibilityLabel={t("staffFin.metricA11y", {
+          label: opts.label,
+          value: opts.value,
+        })}
         style={[styles.desktopMetricCard, { backgroundColor: bg }]}
       >
         <View style={styles.desktopMetricTextBlock}>
@@ -926,20 +959,20 @@ export function StaffFinanceOrAcademicScreen() {
           }
         >
           {renderResponsiveHeader({
-            title: "Keuangan Sekolah",
-            subtitle: "Verifikasi bukti bayar dan kelola tagihan SPP",
-            ctaLabel: "Buat Tagihan",
-            ctaA11y: "Buat tagihan SPP baru",
+            title: t("staffFin.finance.title"),
+            subtitle: t("staffFin.finance.subtitle"),
+            ctaLabel: t("staffFin.finance.cta"),
+            ctaA11y: t("staffFin.finance.ctaA11y"),
             onPressCta: handleOpenCreateInvoice,
             secondaryAction: {
-              label: "Tagihan Massal",
-              a11y: "Terbitkan tagihan SPP massal per kelas atau sekolah",
+              label: t("staffFin.bulk.label"),
+              a11y: t("staffFin.bulk.a11y"),
               icon: "layers-outline",
               onPress: () => setBulkInvoiceSheetOpen(true),
             },
             tertiaryAction: {
-              label: "Ekspor Excel",
-              a11y: "Ekspor buku kas SPP ke Excel",
+              label: t("staffFin.export.label"),
+              a11y: t("staffFin.export.a11y"),
               icon: "download-outline",
               onPress: handleOpenFinanceExport,
             },
@@ -957,7 +990,7 @@ export function StaffFinanceOrAcademicScreen() {
                 onPress={() => setFeedbackBanner(null)}
                 style={styles.feedbackCloseBtn}
                 accessibilityRole="button"
-                accessibilityLabel="Tutup pesan umpan balik"
+                accessibilityLabel={t("staffFin.feedback.close")}
               >
                 <Ionicons name="close" size={18} color={shadcn.mutedForeground} />
               </SpringPressable>
@@ -971,25 +1004,27 @@ export function StaffFinanceOrAcademicScreen() {
                 {renderDesktopMetricCard({
                   tone: "butter",
                   value: String(waitingInvoices.length),
-                  label: "Perlu Verifikasi",
+                  label: t("staffFin.metric.waiting"),
                   icon: "hourglass-outline",
-                  trendText: "Prioritas",
+                  trendText: t("staffFin.metric.priority"),
                   onPress: () => setInvoiceFilter("WAITING"),
                 })}
                 {renderDesktopMetricCard({
                   tone: "iceBlue",
                   value: String(unpaidInvoices.length),
-                  label: "Belum Lunas",
+                  label: t("staffFin.metric.unpaid"),
                   icon: "time-outline",
-                  trendText: "Menunggu bayar",
+                  trendText: t("staffFin.metric.awaiting"),
                   onPress: () => setInvoiceFilter("UNPAID"),
                 })}
                 {renderDesktopMetricCard({
                   tone: "mint",
                   value: formatRupiah(totalCollected),
-                  label: "Terkumpul",
+                  label: t("staffFin.metric.collected"),
                   icon: "checkmark-circle-outline",
-                  trendText: `${paidInvoices.length} lunas`,
+                  trendText: t("staffFin.metric.paidCount", {
+                    count: String(paidInvoices.length),
+                  }),
                   onPress: () => setInvoiceFilter("PAID"),
                 })}
               </View>
@@ -1006,27 +1041,29 @@ export function StaffFinanceOrAcademicScreen() {
                   <PastelStatCard
                     tone="butter"
                     value={String(waitingInvoices.length)}
-                    label="Perlu Verifikasi"
+                    label={t("staffFin.metric.waiting")}
                     icon="hourglass-outline"
-                    trendText="Prioritas"
+                    trendText={t("staffFin.metric.priority")}
                     onPress={() => setInvoiceFilter("WAITING")}
                     style={styles.statCardItemMobile}
                   />
                   <PastelStatCard
                     tone="iceBlue"
                     value={String(unpaidInvoices.length)}
-                    label="Belum Lunas"
+                    label={t("staffFin.metric.unpaid")}
                     icon="time-outline"
-                    trendText="Menunggu bayar"
+                    trendText={t("staffFin.metric.awaiting")}
                     onPress={() => setInvoiceFilter("UNPAID")}
                     style={styles.statCardItemMobile}
                   />
                   <PastelStatCard
                     tone="mint"
                     value={formatRupiah(totalCollected)}
-                    label="Terkumpul"
+                    label={t("staffFin.metric.collected")}
                     icon="checkmark-circle-outline"
-                    trendText={`${paidInvoices.length} lunas`}
+                    trendText={t("staffFin.metric.paidCount", {
+                      count: String(paidInvoices.length),
+                    })}
                     onPress={() => setInvoiceFilter("PAID")}
                     style={styles.statCardItemMobile}
                   />
@@ -1055,49 +1092,57 @@ export function StaffFinanceOrAcademicScreen() {
               ]}
             >
               <Chip
-                label="Perlu Verifikasi"
+                label={t("staffFin.metric.waiting")}
                 selected={invoiceFilter === "WAITING"}
                 onPress={() => setInvoiceFilter("WAITING")}
                 count={waitingInvoices.length}
                 style={styles.filterChip}
-                accessibilityLabel={`Filter tagihan perlu verifikasi, ${waitingInvoices.length} item`}
+                accessibilityLabel={t("staffFin.filter.waitingA11y", {
+                  count: String(waitingInvoices.length),
+                })}
               />
               <Chip
-                label="Belum Lunas"
+                label={t("staffFin.metric.unpaid")}
                 selected={invoiceFilter === "UNPAID"}
                 onPress={() => setInvoiceFilter("UNPAID")}
                 count={unpaidInvoices.length}
                 style={styles.filterChip}
-                accessibilityLabel={`Filter tagihan belum lunas, ${unpaidInvoices.length} item`}
+                accessibilityLabel={t("staffFin.filter.unpaidA11y", {
+                  count: String(unpaidInvoices.length),
+                })}
               />
               <Chip
-                label="Lunas"
+                label={t("staffFin.filter.paid")}
                 selected={invoiceFilter === "PAID"}
                 onPress={() => setInvoiceFilter("PAID")}
                 count={paidInvoices.length}
                 style={styles.filterChip}
-                accessibilityLabel={`Filter tagihan lunas, ${paidInvoices.length} item`}
+                accessibilityLabel={t("staffFin.filter.paidA11y", {
+                  count: String(paidInvoices.length),
+                })}
               />
               <Chip
-                label="Semua Tagihan"
+                label={t("staffFin.filter.all")}
                 selected={invoiceFilter === "ALL"}
                 onPress={() => setInvoiceFilter("ALL")}
                 count={invoices.length}
                 style={styles.filterChip}
-                accessibilityLabel={`Filter semua tagihan, total ${invoices.length} item`}
+                accessibilityLabel={t("staffFin.filter.allA11y", {
+                  count: String(invoices.length),
+                })}
               />
             </ScrollView>
           </View>
 
           {/* Daftar Tagihan */}
           {invoicesLoading && !invoicesRefreshing ? (
-            <StateView type="loading" message="Memuat daftar tagihan sekolah..." />
+            <StateView type="loading" message={t("staffFin.loading.invoices")} />
           ) : invoicesError ? (
             <StateView
               type="error"
-              title="Gagal Memuat Tagihan"
+              title={t("staffFin.error.invoicesTitle")}
               message={invoicesError}
-              actionLabel="Coba Lagi"
+              actionLabel={t("staffFin.retry")}
               onAction={() => loadInvoices()}
             />
           ) : filteredInvoices.length === 0 ? (
@@ -1105,13 +1150,13 @@ export function StaffFinanceOrAcademicScreen() {
               type="empty"
               title={
                 invoiceFilter === "WAITING"
-                  ? "Antrean Verifikasi Bersih"
-                  : "Tidak Ada Tagihan"
+                  ? t("staffFin.empty.waitingTitle")
+                  : t("staffFin.empty.noneTitle")
               }
               message={
                 invoiceFilter === "WAITING"
-                  ? "Semua bukti pembayaran yang masuk sudah diperiksa."
-                  : "Belum ada tagihan pada kategori filter ini."
+                  ? t("staffFin.empty.waitingBody")
+                  : t("staffFin.empty.noneBody")
               }
             />
           ) : (
@@ -1131,14 +1176,14 @@ export function StaffFinanceOrAcademicScreen() {
                     variant: "success" | "warning" | "danger" | "neutral";
                   } =
                     inv.status === InvoiceStatus.PAID
-                      ? { label: "Lunas", variant: "success" }
+                      ? { label: t("staffFin.status.paid"), variant: "success" }
                       : inv.status === InvoiceStatus.WAITING_VERIFICATION
-                      ? { label: "Verifikasi", variant: "warning" }
+                      ? { label: t("staffFin.status.verify"), variant: "warning" }
                       : inv.status === InvoiceStatus.OVERDUE
-                      ? { label: "Terlambat", variant: "danger" }
+                      ? { label: t("staffFin.status.overdue"), variant: "danger" }
                       : inv.status === InvoiceStatus.REJECTED
-                      ? { label: "Ditolak", variant: "danger" }
-                      : { label: "Belum Lunas", variant: "neutral" };
+                      ? { label: t("staffFin.status.rejected"), variant: "danger" }
+                      : { label: t("staffFin.status.unpaid"), variant: "neutral" };
 
                   return (
                     <Card
@@ -1154,8 +1199,12 @@ export function StaffFinanceOrAcademicScreen() {
                             {inv.title}
                           </Text>
                           <Text style={styles.invoiceSubtitle} numberOfLines={1}>
-                            {inv.student_name || "Siswa"}
-                            {inv.class_name ? ` · Kelas ${inv.class_name}` : ""}
+                            {inv.student_name || t("staffFin.studentFallback")}
+                            {inv.class_name
+                              ? t("staffFin.invoice.classSuffix", {
+                                  name: inv.class_name,
+                                })
+                              : ""}
                           </Text>
                         </View>
                         <Badge label={badgeMeta.label} variant={badgeMeta.variant} />
@@ -1166,7 +1215,9 @@ export function StaffFinanceOrAcademicScreen() {
                           {formatRupiah(inv.amount)}
                         </Text>
                         <Text style={styles.invoiceDueText} numberOfLines={1}>
-                          Tempo {formatWibDate(inv.due_date)}
+                          {t("staffFin.invoice.due", {
+                            date: formatWibDate(inv.due_date, language),
+                          })}
                         </Text>
                       </View>
 
@@ -1176,7 +1227,8 @@ export function StaffFinanceOrAcademicScreen() {
                           <View style={styles.proofSummaryRow}>
                             <View style={styles.proofSummaryTextCol}>
                               <Text style={styles.proofMethodText} numberOfLines={1}>
-                                {inv.payment_method || "Transfer Bank"}
+                                {inv.payment_method ||
+                                  t("staffFin.invoice.bankTransfer")}
                                 {inv.payment_ref ? ` · ${inv.payment_ref}` : ""}
                               </Text>
                               {Boolean(inv.proof_note) && (
@@ -1190,20 +1242,25 @@ export function StaffFinanceOrAcademicScreen() {
                               onPress={() => setProofSheetInvoice(inv)}
                               style={styles.viewProofBtn}
                               accessibilityRole="button"
-                              accessibilityLabel={`Lihat bukti bayar ${inv.title}`}
+                              accessibilityLabel={t(
+                                "staffFin.invoice.viewProofA11y",
+                                { title: inv.title }
+                              )}
                             >
                               <Ionicons
                                 name="receipt-outline"
                                 size={15}
                                 color={bento.iceBlueText}
                               />
-                              <Text style={styles.viewProofText}>Lihat Bukti</Text>
+                              <Text style={styles.viewProofText}>
+                                {t("staffFin.invoice.viewProof")}
+                              </Text>
                             </SpringPressable>
                           </View>
 
                           <View style={styles.verifyActionsRow}>
                             <Button
-                              title="Tolak"
+                              title={t("staffFin.invoice.reject")}
                               variant="outline"
                               size="sm"
                               onPress={() => handleRejectPayment(inv)}
@@ -1215,12 +1272,15 @@ export function StaffFinanceOrAcademicScreen() {
                                   color={shadcn.status.danger.text}
                                 />
                               }
-                              accessibilityLabel={`Tolak bukti pembayaran ${inv.title}`}
+                              accessibilityLabel={t(
+                                "staffFin.invoice.rejectA11y",
+                                { title: inv.title }
+                              )}
                               style={styles.rejectBtn}
                               textStyle={styles.rejectBtnText}
                             />
                             <Button
-                              title="Sahkan SPP"
+                              title={t("staffFin.invoice.approve")}
                               variant="default"
                               size="sm"
                               onPress={() => handleVerifyPaid(inv)}
@@ -1233,7 +1293,10 @@ export function StaffFinanceOrAcademicScreen() {
                                   color={bento.obsidianForeground}
                                 />
                               }
-                              accessibilityLabel={`Setujui dan verifikasi lunas ${inv.title}`}
+                              accessibilityLabel={t(
+                                "staffFin.invoice.approveA11y",
+                                { title: inv.title }
+                              )}
                               style={styles.approveBtn}
                             />
                           </View>
@@ -1248,7 +1311,9 @@ export function StaffFinanceOrAcademicScreen() {
                             color={shadcn.status.success.text}
                           />
                           <Text style={styles.receiptNoText}>
-                            No. Kuitansi: {inv.receipt_no}
+                            {t("staffFin.invoice.receiptNo", {
+                              no: inv.receipt_no ?? "-",
+                            })}
                           </Text>
                         </View>
                       )}
@@ -1266,7 +1331,7 @@ export function StaffFinanceOrAcademicScreen() {
               setProofSheetInvoice(null);
               setProofActionError(null);
             }}
-            title="Rincian Bukti Pembayaran"
+            title={t("staffFin.proof.title")}
             variant="floating"
           >
             {proofSheetInvoice && (
@@ -1274,7 +1339,7 @@ export function StaffFinanceOrAcademicScreen() {
                 {Boolean(proofActionError) && (
                   <Alert
                     variant="destructive"
-                    title="Kendala"
+                    title={t("staffFin.alert.problem")}
                     description={proofActionError!}
                     style={styles.feedbackAlert}
                   />
@@ -1284,13 +1349,18 @@ export function StaffFinanceOrAcademicScreen() {
                     {proofSheetInvoice.title}
                   </Text>
                   <Text style={styles.proofSheetSub}>
-                    {proofSheetInvoice.student_name || "Siswa"}
+                    {proofSheetInvoice.student_name ||
+                      t("staffFin.studentFallback")}
                     {proofSheetInvoice.class_name
-                      ? ` · Kelas ${proofSheetInvoice.class_name}`
+                      ? t("staffFin.invoice.classSuffix", {
+                          name: proofSheetInvoice.class_name,
+                        })
                       : ""}
                   </Text>
                   <Separator style={styles.receiptDivider} />
-                  <Text style={styles.receiptLabel}>Nominal Tagihan</Text>
+                  <Text style={styles.receiptLabel}>
+                    {t("staffFin.proof.amount")}
+                  </Text>
                   <Text style={styles.receiptValueHighlight}>
                     {formatRupiah(proofSheetInvoice.amount)}
                   </Text>
@@ -1298,16 +1368,21 @@ export function StaffFinanceOrAcademicScreen() {
 
                 <View style={styles.proofMetaList}>
                   <View style={styles.proofMetaRow}>
-                    <Text style={styles.proofMetaKey}>Metode Bayar</Text>
+                    <Text style={styles.proofMetaKey}>
+                      {t("staffFin.proof.method")}
+                    </Text>
                     <Text style={styles.proofMetaVal}>
-                      {proofSheetInvoice.payment_method || "Transfer Bank"}
+                      {proofSheetInvoice.payment_method ||
+                        t("staffFin.invoice.bankTransfer")}
                     </Text>
                   </View>
                   {Boolean(proofSheetInvoice.payment_ref) && (
                     <>
                       <Separator style={styles.proofMetaDivider} />
                       <View style={styles.proofMetaRow}>
-                        <Text style={styles.proofMetaKey}>No. Referensi</Text>
+                        <Text style={styles.proofMetaKey}>
+                          {t("staffFin.proof.ref")}
+                        </Text>
                         <View style={styles.proofMetaRefRow}>
                           <Text style={styles.proofMetaVal}>
                             {proofSheetInvoice.payment_ref}
@@ -1315,7 +1390,7 @@ export function StaffFinanceOrAcademicScreen() {
                           <MorphingCopyButton
                             value={proofSheetInvoice.payment_ref!}
                             compact
-                            accessibilityLabel="Salin nomor referensi pembayaran"
+                            accessibilityLabel={t("staffFin.proof.copyRefA11y")}
                           />
                         </View>
                       </View>
@@ -1325,7 +1400,9 @@ export function StaffFinanceOrAcademicScreen() {
                     <>
                       <Separator style={styles.proofMetaDivider} />
                       <View style={styles.proofMetaRow}>
-                        <Text style={styles.proofMetaKey}>Catatan Wali</Text>
+                        <Text style={styles.proofMetaKey}>
+                          {t("staffFin.proof.guardianNote")}
+                        </Text>
                         <Text style={styles.proofMetaVal}>
                           "{proofSheetInvoice.proof_note}"
                         </Text>
@@ -1337,16 +1414,14 @@ export function StaffFinanceOrAcademicScreen() {
                       onPress={() => {
                         const proofUrl = proofSheetInvoice.payment_proof_url!;
                         if (!isAllowedAttachmentRef(proofUrl)) {
-                          setProofActionError(
-                            "Berkas bukti bayar tidak valid."
-                          );
+                          setProofActionError(t("staffFin.proof.invalid"));
                           return;
                         }
                         setPreviewAttachmentUrl(proofUrl);
                       }}
                       style={styles.openProofLinkBtn}
                       accessibilityRole="button"
-                      accessibilityLabel="Buka berkas bukti bayar"
+                      accessibilityLabel={t("staffFin.proof.openA11y")}
                     >
                       <Ionicons
                         name="document-attach-outline"
@@ -1354,7 +1429,7 @@ export function StaffFinanceOrAcademicScreen() {
                         color={bento.iceBlueText}
                       />
                       <Text style={styles.openProofLinkText}>
-                        Pratinjau Lampiran Bukti Transfer
+                        {t("staffFin.proof.open")}
                       </Text>
                     </SpringPressable>
                   )}
@@ -1362,7 +1437,7 @@ export function StaffFinanceOrAcademicScreen() {
 
                 <View style={styles.verifyActionsRow}>
                   <Button
-                    title="Tolak"
+                    title={t("staffFin.invoice.reject")}
                     variant="outline"
                     onPress={() => handleRejectPayment(proofSheetInvoice)}
                     disabled={actionLoadingId === proofSheetInvoice.id}
@@ -1370,12 +1445,14 @@ export function StaffFinanceOrAcademicScreen() {
                     textStyle={styles.rejectBtnText}
                   />
                   <Button
-                    title="Sahkan SPP"
+                    title={t("staffFin.invoice.approve")}
                     variant="default"
                     onPress={() => handleVerifyPaid(proofSheetInvoice)}
                     disabled={actionLoadingId === proofSheetInvoice.id}
                     loading={actionLoadingId === proofSheetInvoice.id}
-                    accessibilityLabel={`Setujui dan verifikasi lunas ${proofSheetInvoice.title}`}
+                    accessibilityLabel={t("staffFin.invoice.approveA11y", {
+                      title: proofSheetInvoice.title,
+                    })}
                     style={styles.approveBtn}
                   />
                 </View>
@@ -1391,7 +1468,7 @@ export function StaffFinanceOrAcademicScreen() {
               setRejectInvoiceNotes("");
               setRejectInvoiceError(null);
             }}
-            title="Tolak Bukti Pembayaran"
+            title={t("staffFin.reject.sheetTitle")}
             variant="floating"
           >
             {rejectInvoiceTarget && (
@@ -1399,7 +1476,7 @@ export function StaffFinanceOrAcademicScreen() {
                 {Boolean(rejectInvoiceError) && (
                   <Alert
                     variant="destructive"
-                    title="Kendala"
+                    title={t("staffFin.alert.problem")}
                     description={rejectInvoiceError!}
                     style={styles.feedbackAlert}
                   />
@@ -1409,24 +1486,25 @@ export function StaffFinanceOrAcademicScreen() {
                     {rejectInvoiceTarget.title}
                   </Text>
                   <Text style={styles.proofSheetSub}>
-                    {rejectInvoiceTarget.student_name || "Siswa"} ·{" "}
-                    {formatRupiah(rejectInvoiceTarget.amount)}
+                    {rejectInvoiceTarget.student_name ||
+                      t("staffFin.studentFallback")}{" "}
+                    · {formatRupiah(rejectInvoiceTarget.amount)}
                   </Text>
                 </View>
 
-                <Label>Catatan Penolakan untuk Wali Murid</Label>
+                <Label>{t("staffFin.reject.noteLabel")}</Label>
                 <Input
                   value={rejectInvoiceNotes}
                   onChangeText={setRejectInvoiceNotes}
-                  placeholder="Tuliskan alasan penolakan bukti bayar..."
+                  placeholder={t("staffFin.reject.notePlaceholder")}
                   multiline
                   numberOfLines={3}
-                  accessibilityLabel="Catatan penolakan pembayaran"
+                  accessibilityLabel={t("staffFin.reject.noteA11y")}
                 />
 
                 <View style={styles.verifyActionsRow}>
                   <Button
-                    title="Batal"
+                    title={t("common.cancel")}
                     variant="outline"
                     onPress={() => {
                       setRejectInvoiceTarget(null);
@@ -1438,8 +1516,8 @@ export function StaffFinanceOrAcademicScreen() {
                   <Button
                     title={
                       actionLoadingId === rejectInvoiceTarget.id
-                        ? "Memproses..."
-                        : "Konfirmasi Tolak"
+                        ? t("staffFin.reject.processing")
+                        : t("staffFin.reject.confirm")
                     }
                     variant="destructive"
                     loading={actionLoadingId === rejectInvoiceTarget.id}
@@ -1455,7 +1533,7 @@ export function StaffFinanceOrAcademicScreen() {
           <Sheet
             visible={invoiceModalVisible}
             onClose={() => setInvoiceModalVisible(false)}
-            title="Buat Tagihan Baru"
+            title={t("staffFin.invoice.sheetTitle")}
             variant="floating"
           >
             <View style={styles.sheetBody}>
@@ -1466,7 +1544,7 @@ export function StaffFinanceOrAcademicScreen() {
                 </View>
               )}
 
-              <Label required>Pilih Siswa Penerima</Label>
+              <Label required>{t("staffFin.invoice.studentLabel")}</Label>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -1483,7 +1561,9 @@ export function StaffFinanceOrAcademicScreen() {
                       ]}
                       onPress={() => setSelectedStudentForInvoice(st.id)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Pilih ${st.full_name}`}
+                      accessibilityLabel={t("staffFin.invoice.studentA11y", {
+                        name: st.full_name,
+                      })}
                     >
                       <Text
                         style={[
@@ -1493,52 +1573,57 @@ export function StaffFinanceOrAcademicScreen() {
                             : styles.choiceChipTextUnselected,
                         ]}
                       >
-                        {st.full_name} ({st.class_name || "Siswa"})
+                        {st.full_name} (
+                        {st.class_name || t("staffFin.studentFallback")})
                       </Text>
                     </SpringPressable>
                   );
                 })}
               </ScrollView>
 
-              <Label required>Judul Tagihan</Label>
+              <Label required>{t("staffFin.invoice.titleLabel")}</Label>
               <Input
                 value={invoiceTitle}
                 onChangeText={setInvoiceTitle}
-                placeholder="Contoh: SPP Bulan November 2026"
-                accessibilityLabel="Input judul tagihan"
+                placeholder={t("staffFin.invoice.titlePlaceholder")}
+                accessibilityLabel={t("staffFin.invoice.titleA11y")}
               />
 
-              <Label required>Nominal Pembayaran (Rp)</Label>
+              <Label required>{t("staffFin.invoice.amountLabel")}</Label>
               <Input
                 value={invoiceAmountStr}
                 onChangeText={setInvoiceAmountStr}
                 keyboardType="numeric"
                 placeholder="250000"
-                accessibilityLabel="Input nominal tagihan"
+                accessibilityLabel={t("staffFin.invoice.amountA11y")}
               />
 
-              <Label required>Jatuh Tempo (YYYY-MM-DD)</Label>
+              <Label required>{t("staffFin.invoice.dueLabel")}</Label>
               <Input
                 value={invoiceDueDate}
                 onChangeText={setInvoiceDueDate}
                 placeholder="2026-12-10"
-                accessibilityLabel="Input tanggal jatuh tempo"
+                accessibilityLabel={t("staffFin.invoice.dueA11y")}
               />
 
-              <Label>Deskripsi / Keterangan (Opsional)</Label>
+              <Label>{t("staffFin.invoice.descLabel")}</Label>
               <Input
                 value={invoiceDescription}
                 onChangeText={setInvoiceDescription}
-                placeholder="Rincian tambahan..."
-                accessibilityLabel="Input keterangan tagihan"
+                placeholder={t("staffFin.invoice.descPlaceholder")}
+                accessibilityLabel={t("staffFin.invoice.descA11y")}
               />
 
               <Button
-                title={creatingInvoice ? "Menerbitkan..." : "Terbitkan Tagihan"}
+                title={
+                  creatingInvoice
+                    ? t("staffFin.invoice.submitting")
+                    : t("staffFin.invoice.submit")
+                }
                 onPress={handleCreateInvoice}
                 variant="default"
                 loading={creatingInvoice}
-                accessibilityLabel="Konfirmasi terbitkan tagihan baru"
+                accessibilityLabel={t("staffFin.invoice.submitA11y")}
                 style={styles.sheetSubmitBtn}
               />
             </View>
@@ -1548,7 +1633,7 @@ export function StaffFinanceOrAcademicScreen() {
           <Sheet
             visible={Boolean(verifiedReceipt)}
             onClose={() => setVerifiedReceipt(null)}
-            title="Kuitansi Resmi Diterbitkan"
+            title={t("staffFin.receipt.title")}
             variant="floating"
           >
             {verifiedReceipt && (
@@ -1556,30 +1641,38 @@ export function StaffFinanceOrAcademicScreen() {
                 <View style={styles.receiptIconCircle}>
                   <Ionicons name="checkmark-done" size={28} color={shadcn.status.success.text} />
                 </View>
-                <Text style={styles.receiptSheetTitle}>Verifikasi Pembayaran Berhasil</Text>
+                <Text style={styles.receiptSheetTitle}>
+                  {t("staffFin.receipt.successTitle")}
+                </Text>
                 <Text style={styles.receiptSheetSub}>
-                  Bukti pembayaran telah disahkan dan kuitansi resmi dicatat ke sistem.
+                  {t("staffFin.receipt.successBody")}
                 </Text>
 
                 <View style={styles.receiptDetailCard}>
-                  <Text style={styles.receiptLabel}>Nomor Kuitansi Resmi:</Text>
+                  <Text style={styles.receiptLabel}>
+                    {t("staffFin.receipt.numberLabel")}
+                  </Text>
                   <Text style={styles.receiptValueHighlight}>
                     {verifiedReceipt.receiptNo}
                   </Text>
                   <Separator style={styles.receiptDivider} />
-                  <Text style={styles.receiptLabel}>Peserta Didik:</Text>
+                  <Text style={styles.receiptLabel}>
+                    {t("staffFin.receipt.studentLabel")}
+                  </Text>
                   <Text style={styles.receiptValue}>{verifiedReceipt.studentName}</Text>
-                  <Text style={styles.receiptLabel}>Jumlah Terbayar:</Text>
+                  <Text style={styles.receiptLabel}>
+                    {t("staffFin.receipt.amountLabel")}
+                  </Text>
                   <Text style={styles.receiptValue}>
                     {formatRupiah(verifiedReceipt.amount)}
                   </Text>
                 </View>
 
                 <Button
-                  title="Selesai & Tutup"
+                  title={t("staffFin.receipt.done")}
                   onPress={() => setVerifiedReceipt(null)}
                   variant="default"
-                  accessibilityLabel="Tutup dialog kuitansi"
+                  accessibilityLabel={t("staffFin.receipt.closeA11y")}
                   style={styles.sheetSubmitBtn}
                 />
               </View>
@@ -1590,23 +1683,23 @@ export function StaffFinanceOrAcademicScreen() {
           <Sheet
             visible={exportFinanceSheetOpen}
             onClose={() => !exportingFinance && setExportFinanceSheetOpen(false)}
-            title="Ekspor Buku Kas SPP (.xlsx)"
+            title={t("staffFin.export.sheetTitle")}
             variant="floating"
           >
             <View style={styles.sheetBody}>
-              <Label>Periode Tagihan</Label>
+              <Label>{t("staffFin.export.periodLabel")}</Label>
               <View style={styles.exportToggleRow}>
                 <Chip
-                  label="Semua Periode"
+                  label={t("staffFin.export.allPeriods")}
                   selected={!exportFinanceUseMonth}
                   onPress={() => setExportFinanceUseMonth(false)}
-                  accessibilityLabel="Ekspor semua periode"
+                  accessibilityLabel={t("staffFin.export.allPeriodsA11y")}
                 />
                 <Chip
-                  label="Per Bulan"
+                  label={t("staffFin.export.monthly")}
                   selected={exportFinanceUseMonth}
                   onPress={() => setExportFinanceUseMonth(true)}
-                  accessibilityLabel="Ekspor per bulan tertentu"
+                  accessibilityLabel={t("staffFin.export.monthlyA11y")}
                 />
               </View>
 
@@ -1618,7 +1711,7 @@ export function StaffFinanceOrAcademicScreen() {
                     }
                     style={styles.monthStepperBtn}
                     accessibilityRole="button"
-                    accessibilityLabel="Bulan sebelumnya"
+                    accessibilityLabel={t("staffFin.export.prevMonth")}
                   >
                     <Ionicons
                       name="chevron-back"
@@ -1635,7 +1728,7 @@ export function StaffFinanceOrAcademicScreen() {
                     }
                     style={styles.monthStepperBtn}
                     accessibilityRole="button"
-                    accessibilityLabel="Bulan berikutnya"
+                    accessibilityLabel={t("staffFin.export.nextMonth")}
                   >
                     <Ionicons
                       name="chevron-forward"
@@ -1646,19 +1739,28 @@ export function StaffFinanceOrAcademicScreen() {
                 </View>
               )}
 
-              <Label>Filter Status Tagihan (Opsional)</Label>
+              <Label>{t("staffFin.export.statusLabel")}</Label>
               <View style={styles.exportStatusWrap}>
                 {(
                   [
-                    { value: "", label: "Semua" },
-                    { value: InvoiceStatus.PAID, label: "Lunas" },
+                    { value: "", label: t("staffFin.export.statusAll") },
+                    { value: InvoiceStatus.PAID, label: t("staffFin.filter.paid") },
                     {
                       value: InvoiceStatus.WAITING_VERIFICATION,
-                      label: "Menunggu Verifikasi",
+                      label: t("staffFin.export.statusWaiting"),
                     },
-                    { value: InvoiceStatus.UNPAID, label: "Belum Bayar" },
-                    { value: InvoiceStatus.OVERDUE, label: "Terlambat" },
-                    { value: InvoiceStatus.REJECTED, label: "Ditolak" },
+                    {
+                      value: InvoiceStatus.UNPAID,
+                      label: t("staffFin.export.statusUnpaid"),
+                    },
+                    {
+                      value: InvoiceStatus.OVERDUE,
+                      label: t("staffFin.status.overdue"),
+                    },
+                    {
+                      value: InvoiceStatus.REJECTED,
+                      label: t("staffFin.status.rejected"),
+                    },
                   ] as Array<{ value: "" | InvoiceStatus; label: string }>
                 ).map((item) => (
                   <Chip
@@ -1666,7 +1768,10 @@ export function StaffFinanceOrAcademicScreen() {
                     label={item.label}
                     selected={exportFinanceStatus === item.value}
                     onPress={() => setExportFinanceStatus(item.value)}
-                    accessibilityLabel={`Filter status ${item.label}`}
+                    accessibilityLabel={t(
+                      "staffFin.export.statusFilterA11y",
+                      { label: item.label }
+                    )}
                   />
                 ))}
               </View>
@@ -1674,7 +1779,7 @@ export function StaffFinanceOrAcademicScreen() {
               {Boolean(exportFinanceError) && (
                 <Alert
                   variant="destructive"
-                  title="Gagal Mengunduh"
+                  title={t("staffFin.export.downloadError")}
                   description={exportFinanceError!}
                 />
               )}
@@ -1682,13 +1787,17 @@ export function StaffFinanceOrAcademicScreen() {
               {Boolean(exportFinanceSuccess) && (
                 <Alert
                   variant="info"
-                  title="Berhasil"
+                  title={t("staffFin.export.success")}
                   description={exportFinanceSuccess!}
                 />
               )}
 
               <Button
-                title={exportingFinance ? "Menyiapkan File..." : "Unduh .xlsx"}
+                title={
+                  exportingFinance
+                    ? t("staffFin.export.preparing")
+                    : t("staffFin.export.download")
+                }
                 variant="default"
                 size="lg"
                 loading={exportingFinance}
@@ -1712,8 +1821,11 @@ export function StaffFinanceOrAcademicScreen() {
             onCreated={async (res) => {
               setFeedbackBanner({
                 variant: "info",
-                title: "Tagihan Massal Diterbitkan",
-                description: `${res.created_count} tagihan baru diterbitkan (${res.skipped_count} dilewati karena sudah ada).`,
+                title: t("staffFin.bulk.createdTitle"),
+                description: t("staffFin.bulk.createdBody", {
+                  created: String(res.created_count),
+                  skipped: String(res.skipped_count),
+                }),
               });
               await loadInvoices(true);
             }}
@@ -1721,7 +1833,7 @@ export function StaffFinanceOrAcademicScreen() {
 
           <AttachmentViewerModal
             url={previewAttachmentUrl}
-            title="Bukti Pembayaran SPP"
+            title={t("staffFin.proof.sheetTitle")}
             onClose={() => setPreviewAttachmentUrl(null)}
           />
         </ScrollView>
@@ -1755,9 +1867,13 @@ export function StaffFinanceOrAcademicScreen() {
       ? {
           studentName: activeGradeStudent.full_name,
           nis: activeGradeStudent.nis,
-          className: activeGradeStudent.class_name || "Kelas",
+          className:
+            activeGradeStudent.class_name ||
+            t("staffFin.teacher.classFallback"),
           homeroomTeacher:
-            activeGradeStudent.homeroom_teacher_name || user?.name || "Wali Kelas",
+            activeGradeStudent.homeroom_teacher_name ||
+            user?.name ||
+            t("staffFin.teacher.homeroomFallback"),
           semester: grades[0]?.semester || 1,
           academicYear: grades[0]?.academic_year || "2026/2027",
           rows: subjectReportRows,
@@ -1797,13 +1913,16 @@ export function StaffFinanceOrAcademicScreen() {
         }
       >
         {renderResponsiveHeader({
-          title: "Akademik Siswa",
-          subtitle: "Kelola tugas PR kelas dan evaluasi nilai siswa",
-          ctaLabel: teacherMode === "ASSIGNMENTS" ? "Buat Tugas" : "Input Nilai",
+          title: t("staffFin.academic.title"),
+          subtitle: t("staffFin.academic.subtitle"),
+          ctaLabel:
+            teacherMode === "ASSIGNMENTS"
+              ? t("staffFin.academic.ctaAssignment")
+              : t("staffFin.academic.ctaGrade"),
           ctaA11y:
             teacherMode === "ASSIGNMENTS"
-              ? "Buat tugas kelas baru"
-              : "Input nilai siswa baru",
+              ? t("staffFin.academic.ctaAssignmentA11y")
+              : t("staffFin.academic.ctaGradeA11y"),
           onPressCta:
             teacherMode === "ASSIGNMENTS"
               ? handleOpenCreateAssignment
@@ -1822,7 +1941,7 @@ export function StaffFinanceOrAcademicScreen() {
               onPress={() => setFeedbackBanner(null)}
               style={styles.feedbackCloseBtn}
               accessibilityRole="button"
-              accessibilityLabel="Tutup pesan umpan balik"
+              accessibilityLabel={t("staffFin.feedback.close")}
             >
               <Ionicons name="close" size={18} color={shadcn.mutedForeground} />
             </SpringPressable>
@@ -1856,7 +1975,9 @@ export function StaffFinanceOrAcademicScreen() {
                   ]}
                   onPress={() => setSelectedClassFilter(cls.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Filter rombel ${cls.name}`}
+                  accessibilityLabel={t("staffFin.classFilterA11y", {
+                    name: cls.name,
+                  })}
                 >
                   <Text
                     numberOfLines={1}
@@ -1883,12 +2004,12 @@ export function StaffFinanceOrAcademicScreen() {
             items={[
               {
                 value: "ASSIGNMENTS",
-                label: "Tugas & PR",
+                label: t("staffFin.tab.assignments"),
                 count: filteredAssignments.length,
               },
               {
                 value: "GRADES",
-                label: "Nilai",
+                label: t("staffFin.tab.grades"),
                 count: grades.length,
               },
             ]}
@@ -1901,21 +2022,24 @@ export function StaffFinanceOrAcademicScreen() {
             {teacherMode === "ASSIGNMENTS" && (
               <View style={styles.tabContentCol}>
                 {assignmentsLoading && !assignmentsRefreshing ? (
-                  <StateView type="loading" message="Memuat daftar tugas kelas..." />
+                  <StateView
+                    type="loading"
+                    message={t("staffFin.loading.assignments")}
+                  />
                 ) : assignmentsError ? (
                   <StateView
                     type="error"
-                    title="Gagal Memuat Tugas"
+                    title={t("staffFin.error.assignmentsTitle")}
                     message={assignmentsError}
-                    actionLabel="Coba Lagi"
+                    actionLabel={t("staffFin.retry")}
                     onAction={() => loadAssignments()}
                   />
                 ) : filteredAssignments.length === 0 ? (
                   <StateView
                     type="empty"
-                    title="Belum Ada Tugas"
-                    message="Belum ada tugas atau PR aktif untuk rombel terpilih."
-                    actionLabel="Buat Tugas Baru"
+                    title={t("staffFin.empty.assignmentsTitle")}
+                    message={t("staffFin.empty.assignmentsBody")}
+                    actionLabel={t("staffFin.empty.assignmentsAction")}
                     onAction={handleOpenCreateAssignment}
                   />
                 ) : (
@@ -1967,7 +2091,10 @@ export function StaffFinanceOrAcademicScreen() {
                             </View>
                             <View style={styles.progressMetaRow}>
                               <Text style={styles.assignmentMetaText} numberOfLines={1}>
-                                {className} · Tenggat {formatWibDate(item.due_date)}
+                                {t("staffFin.assignment.meta", {
+                                  class: className,
+                                  date: formatWibDate(item.due_date, language),
+                                })}
                               </Text>
                             </View>
                           </View>
@@ -1976,19 +2103,25 @@ export function StaffFinanceOrAcademicScreen() {
 
                           <View style={styles.assignmentCtaRow}>
                             <Button
-                              title="Lihat Detail"
+                              title={t("staffFin.assignment.detail")}
                               variant="outline"
                               size="sm"
                               onPress={() => setSelectedAssignment(item)}
-                              accessibilityLabel={`Lihat detail tugas ${item.title}`}
+                              accessibilityLabel={t(
+                                "staffFin.assignment.detailA11y",
+                                { title: item.title }
+                              )}
                               style={styles.assignmentCtaBtn}
                             />
                             <Button
-                              title="Hapus"
+                              title={t("staffFin.assignment.delete")}
                               variant="outline"
                               size="sm"
                               onPress={() => handleOpenDeleteAssignment(item)}
-                              accessibilityLabel={`Hapus tugas ${item.title}`}
+                              accessibilityLabel={t(
+                                "staffFin.assignment.deleteA11y",
+                                { title: item.title }
+                              )}
                               style={[styles.assignmentCtaBtn, styles.assignmentDeleteBtn]}
                               textStyle={styles.assignmentDeleteBtnText}
                             />
@@ -2004,7 +2137,7 @@ export function StaffFinanceOrAcademicScreen() {
             {/* TAB 2: NILAI & CATATAN SISWA */}
             {teacherMode === "GRADES" && (
               <View style={styles.tabContentCol}>
-                <Label>Pilih Siswa Binaan</Label>
+                <Label>{t("staffFin.grade.studentLabel")}</Label>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -2022,7 +2155,9 @@ export function StaffFinanceOrAcademicScreen() {
                         ]}
                         onPress={() => setSelectedStudentForGrade(st.id)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Pilih siswa ${st.full_name}`}
+                        accessibilityLabel={t("staffFin.grade.studentA11y", {
+                          name: st.full_name,
+                        })}
                       >
                         <Text
                           numberOfLines={1}
@@ -2033,7 +2168,8 @@ export function StaffFinanceOrAcademicScreen() {
                               : styles.choiceChipTextUnselected,
                           ]}
                         >
-                          {st.full_name} ({st.class_name || "Siswa"})
+                          {st.full_name} (
+                        {st.class_name || t("staffFin.studentFallback")})
                         </Text>
                       </SpringPressable>
                     );
@@ -2043,13 +2179,20 @@ export function StaffFinanceOrAcademicScreen() {
                 {avgGradeScore !== null && (
                   <View style={styles.gradeSummaryStrip}>
                     <View style={styles.gradeSummaryCol}>
-                      <Text style={styles.gradeSummaryLabel}>Rata-rata Akhir</Text>
+                      <Text style={styles.gradeSummaryLabel}>
+                        {t("staffFin.grade.average")}
+                      </Text>
                       <Text style={styles.gradeSummaryValue}>{avgGradeScore}</Text>
                     </View>
                     <View style={styles.gradeSummaryCol}>
-                      <Text style={styles.gradeSummaryLabel}>Total Ujian</Text>
+                      <Text style={styles.gradeSummaryLabel}>
+                        {t("staffFin.grade.total")}
+                      </Text>
                       <Text style={styles.gradeSummaryValue}>
-                        {grades.length} nilai · {subjectReportRows.length} mapel
+                        {t("staffFin.grade.totalValue", {
+                          count: String(grades.length),
+                          subjects: String(subjectReportRows.length),
+                        })}
                       </Text>
                     </View>
                     {teacherReportPdfData && (
@@ -2057,14 +2200,16 @@ export function StaffFinanceOrAcademicScreen() {
                         onPress={() => setReportSheetOpen(true)}
                         style={styles.reportPdfPill}
                         accessibilityRole="button"
-                        accessibilityLabel="Buka pratinjau dan cetak Rapor PDF siswa"
+                        accessibilityLabel={t("staffFin.grade.reportA11y")}
                       >
                         <Ionicons
                           name="document-text-outline"
                           size={15}
                           color={bento.obsidianForeground}
                         />
-                        <Text style={styles.reportPdfPillText}>Rapor PDF</Text>
+                        <Text style={styles.reportPdfPillText}>
+                          {t("staffFin.grade.report")}
+                        </Text>
                       </SpringPressable>
                     )}
                   </View>
@@ -2079,10 +2224,14 @@ export function StaffFinanceOrAcademicScreen() {
                 >
                   {(
                     [
-                      { key: "ALL", label: "Semua Ujian", count: grades.length },
+                      {
+                        key: "ALL",
+                        label: t("staffFin.grade.filterAll"),
+                        count: grades.length,
+                      },
                       {
                         key: AssessmentType.UH,
-                        label: "Ujian Harian (UH)",
+                        label: t("staffFin.grade.filterUh"),
                         count: grades.filter((g) => (g.assessment_type || "UH") === "UH")
                           .length,
                       },
@@ -2104,23 +2253,31 @@ export function StaffFinanceOrAcademicScreen() {
                       count={opt.count}
                       selected={gradeTypeFilter === opt.key}
                       onPress={() => setGradeTypeFilter(opt.key)}
-                      accessibilityLabel={`Filter ${opt.label}, ${opt.count} nilai`}
+                      accessibilityLabel={t("staffFin.grade.filterA11y", {
+                        label: opt.label,
+                        count: String(opt.count),
+                      })}
                     />
                   ))}
                 </ScrollView>
 
                 {gradesLoading ? (
-                  <StateView type="loading" message="Memuat nilai ujian siswa..." />
+                  <StateView
+                    type="loading"
+                    message={t("staffFin.loading.grades")}
+                  />
                 ) : filteredExamGrades.length === 0 ? (
                   <StateView
                     type="empty"
-                    title="Belum Ada Nilai Ujian"
+                    title={t("staffFin.empty.gradesTitle")}
                     message={
                       gradeTypeFilter === "ALL"
-                        ? "Siswa yang dipilih belum memiliki rekaman nilai ujian (UH, UTS, UAS)."
-                        : `Belum ada nilai ${ASSESSMENT_TYPE_LABELS[gradeTypeFilter]} untuk siswa ini.`
+                        ? t("staffFin.empty.gradesBody")
+                        : t("staffFin.empty.gradesBodyType", {
+                            type: gradeTypeLabel(gradeTypeFilter),
+                          })
                     }
-                    actionLabel="Input Nilai Ujian"
+                    actionLabel={t("staffFin.empty.gradesAction")}
                     onAction={() => handleOpenCreateGrade()}
                   />
                 ) : (
@@ -2161,7 +2318,10 @@ export function StaffFinanceOrAcademicScreen() {
                                   {gr.assessment_title
                                     ? `${gr.assessment_title} · `
                                     : ""}
-                                  Sem {gr.semester} · TA {gr.academic_year}
+                                  {t("staffFin.grade.meta", {
+                                    semester: String(gr.semester),
+                                    year: gr.academic_year,
+                                  })}
                                 </Text>
                               </View>
                               <View
@@ -2208,7 +2368,7 @@ export function StaffFinanceOrAcademicScreen() {
         <Sheet
           visible={Boolean(selectedAssignment)}
           onClose={() => setSelectedAssignment(null)}
-          title="Rincian Tugas Kelas"
+          title={t("staffFin.assignmentSheet.title")}
         >
           {selectedAssignment && (
             <View style={styles.sheetBody}>
@@ -2221,22 +2381,26 @@ export function StaffFinanceOrAcademicScreen() {
               </View>
               <Text style={styles.detailSheetTitle}>{selectedAssignment.title}</Text>
               <Text style={styles.detailSheetMeta}>
-                Tenggat: {formatWibDate(selectedAssignment.due_date)}
+                {t("staffFin.assignmentSheet.due", {
+                  date: formatWibDate(selectedAssignment.due_date, language),
+                })}
               </Text>
               <Separator style={styles.receiptDivider} />
               <Text style={styles.detailSheetDesc}>{selectedAssignment.description}</Text>
 
               <View style={styles.detailSheetActionsRow}>
                 <Button
-                  title="Hapus"
+                  title={t("staffFin.assignment.delete")}
                   variant="outline"
                   onPress={() => handleOpenDeleteAssignment(selectedAssignment)}
-                  accessibilityLabel={`Hapus tugas ${selectedAssignment.title}`}
+                  accessibilityLabel={t("staffFin.assignment.deleteA11y", {
+                    title: selectedAssignment.title,
+                  })}
                   style={[styles.assignmentCtaBtn, styles.assignmentDeleteBtn]}
                   textStyle={styles.assignmentDeleteBtnText}
                 />
                 <Button
-                  title="Tutup"
+                  title={t("common.close")}
                   variant="outline"
                   onPress={() => setSelectedAssignment(null)}
                   style={styles.assignmentCtaBtn}
@@ -2250,7 +2414,7 @@ export function StaffFinanceOrAcademicScreen() {
         <Sheet
           visible={Boolean(deleteAssignmentTarget)}
           onClose={handleCloseDeleteAssignment}
-          title="Hapus Tugas?"
+          title={t("staffFin.delete.title")}
           variant="floating"
         >
           {deleteAssignmentTarget && (
@@ -2271,31 +2435,41 @@ export function StaffFinanceOrAcademicScreen() {
                   {deleteAssignmentTarget.title}
                 </Text>
                 <Text style={styles.deleteSummaryMeta}>
-                  Mapel: {deleteAssignmentTarget.subject}
+                  {t("staffFin.delete.subject", {
+                    subject: deleteAssignmentTarget.subject,
+                  })}
                 </Text>
                 <Text style={styles.deleteSummaryMeta}>
-                  Tenggat: {formatWibDate(deleteAssignmentTarget.due_date)}
+                  {t("staffFin.assignmentSheet.due", {
+                    date: formatWibDate(deleteAssignmentTarget.due_date, language),
+                  })}
                 </Text>
               </View>
 
               <Text style={styles.deleteConfirmHint}>
-                Tugas yang sudah dihapus tidak dapat dikembalikan dan akan hilang dari daftar siswa.
+                {t("staffFin.delete.hint")}
               </Text>
 
               <View style={styles.verifyActionsRow}>
                 <Button
-                  title="Batal"
+                  title={t("common.cancel")}
                   variant="outline"
                   onPress={handleCloseDeleteAssignment}
                   disabled={deletingAssignment}
                   style={styles.assignmentCtaBtn}
                 />
                 <Button
-                  title={deletingAssignment ? "Menghapus..." : "Hapus Tugas"}
+                  title={
+                    deletingAssignment
+                      ? t("staffFin.delete.deleting")
+                      : t("staffFin.delete.confirm")
+                  }
                   variant="destructive"
                   loading={deletingAssignment}
                   onPress={handleConfirmDeleteAssignment}
-                  accessibilityLabel={`Konfirmasi hapus tugas ${deleteAssignmentTarget.title}`}
+                  accessibilityLabel={t("staffFin.delete.confirmA11y", {
+                    title: deleteAssignmentTarget.title,
+                  })}
                   style={styles.confirmRejectBtn}
                 />
               </View>
@@ -2307,7 +2481,7 @@ export function StaffFinanceOrAcademicScreen() {
         <Sheet
           visible={assignmentModalVisible}
           onClose={() => setAssignmentModalVisible(false)}
-          title="Buat Tugas Baru"
+          title={t("staffFin.assignment.createTitle")}
           variant="floating"
         >
           <View style={styles.sheetBody}>
@@ -2318,7 +2492,7 @@ export function StaffFinanceOrAcademicScreen() {
               </View>
             )}
 
-            <Label required>Rombel / Kelas</Label>
+            <Label required>{t("staffFin.assignment.classLabel")}</Label>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -2337,7 +2511,10 @@ export function StaffFinanceOrAcademicScreen() {
                       ]}
                       onPress={() => setAssignmentClassId(cls.id)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Pilih kelas ${cls.name}`}
+                      accessibilityLabel={t(
+                        "staffFin.assignment.classA11y",
+                        { name: cls.name }
+                      )}
                     >
                       <Text
                         style={[
@@ -2354,46 +2531,50 @@ export function StaffFinanceOrAcademicScreen() {
                 })}
             </ScrollView>
 
-            <Label required>Mata Pelajaran</Label>
+            <Label required>{t("staffFin.assignment.subjectLabel")}</Label>
             <Input
               value={assignmentSubject}
               onChangeText={setAssignmentSubject}
-              placeholder="Contoh: Matematika, Bahasa Indonesia, IPA"
-              accessibilityLabel="Input mata pelajaran tugas"
+              placeholder={t("staffFin.assignment.subjectPlaceholder")}
+              accessibilityLabel={t("staffFin.assignment.subjectA11y")}
             />
 
-            <Label required>Judul Tugas / PR</Label>
+            <Label required>{t("staffFin.assignment.titleLabel")}</Label>
             <Input
               value={assignmentTitle}
               onChangeText={setAssignmentTitle}
-              placeholder="Contoh: Latihan Perkalian & Pembagian Bab 2"
-              accessibilityLabel="Input judul tugas"
+              placeholder={t("staffFin.assignment.titlePlaceholder")}
+              accessibilityLabel={t("staffFin.assignment.titleA11y")}
             />
 
-            <Label required>Tenggat Pengumpulan (YYYY-MM-DD)</Label>
+            <Label required>{t("staffFin.assignment.dueLabel")}</Label>
             <Input
               value={assignmentDueDate}
               onChangeText={setAssignmentDueDate}
               placeholder="2026-12-06"
-              accessibilityLabel="Input batas waktu pengumpulan"
+              accessibilityLabel={t("staffFin.assignment.dueA11y")}
             />
 
-            <Label>Petunjuk & Deskripsi Pengerjaan</Label>
+            <Label>{t("staffFin.assignment.descLabel")}</Label>
             <Input
               value={assignmentDescription}
               onChangeText={setAssignmentDescription}
               multiline
               numberOfLines={3}
-              placeholder="Instruksi pengerjaan bagi siswa dan panduan untuk orang tua..."
-              accessibilityLabel="Input deskripsi tugas"
+              placeholder={t("staffFin.assignment.descPlaceholder")}
+              accessibilityLabel={t("staffFin.assignment.descA11y")}
             />
 
             <Button
-              title={creatingAssignment ? "Menyimpan..." : "Bagikan Tugas"}
+              title={
+                creatingAssignment
+                  ? t("staffFin.assignment.saving")
+                  : t("staffFin.assignment.submit")
+              }
               onPress={handleCreateAssignment}
               variant="default"
               loading={creatingAssignment}
-              accessibilityLabel="Konfirmasi bagikan tugas ke siswa"
+              accessibilityLabel={t("staffFin.assignment.submitA11y")}
               style={styles.sheetSubmitBtn}
             />
           </View>
@@ -2403,7 +2584,7 @@ export function StaffFinanceOrAcademicScreen() {
         <Sheet
           visible={gradeModalVisible}
           onClose={() => setGradeModalVisible(false)}
-          title="Input Nilai Ujian Siswa"
+          title={t("staffFin.grade.sheetTitle")}
           variant="floating"
         >
           <View style={styles.sheetBody}>
@@ -2418,8 +2599,14 @@ export function StaffFinanceOrAcademicScreen() {
                     color={bento.iceBlueText}
                   />
                   <Text style={styles.gradeTargetBannerText} numberOfLines={1}>
-                    Siswa: {targetSt.full_name}
-                    {targetSt.class_name ? ` (Kelas ${targetSt.class_name})` : ""}
+                    {t("staffFin.grade.target", {
+                      name: targetSt.full_name,
+                    })}
+                    {targetSt.class_name
+                      ? t("staffFin.grade.targetClass", {
+                          name: targetSt.class_name,
+                        })
+                      : ""}
                   </Text>
                 </View>
               );
@@ -2431,85 +2618,92 @@ export function StaffFinanceOrAcademicScreen() {
               </View>
             )}
 
-            <Label required>Jenis Ujian</Label>
+            <Label required>{t("staffFin.grade.typeLabel")}</Label>
             <Tabs
               value={gradeAssessmentType}
               onValueChange={(val) => setGradeAssessmentType(val as AssessmentType)}
               items={[
-                { value: AssessmentType.UH, label: "Ujian Harian" },
+                {
+                  value: AssessmentType.UH,
+                  label: t("staffFin.grade.typeUhTab"),
+                },
                 { value: AssessmentType.UTS, label: "UTS" },
                 { value: AssessmentType.UAS, label: "UAS" },
               ]}
             />
 
-            <Label required>Mata Pelajaran</Label>
+            <Label required>{t("staffFin.grade.subjectLabel")}</Label>
             <Input
               value={gradeSubject}
               onChangeText={setGradeSubject}
-              placeholder="Contoh: Matematika"
-              accessibilityLabel="Input mata pelajaran nilai"
+              placeholder={t("staffFin.grade.subjectPlaceholder")}
+              accessibilityLabel={t("staffFin.grade.subjectA11y")}
             />
 
-            <Label>Judul / Keterangan Ujian (Opsional)</Label>
+            <Label>{t("staffFin.grade.titleLabel")}</Label>
             <Input
               value={gradeAssessmentTitle}
               onChangeText={setGradeAssessmentTitle}
               placeholder={
                 gradeAssessmentType === AssessmentType.UH
-                  ? "Contoh: UH Bab 2: Pecahan"
+                  ? t("staffFin.grade.titlePlaceholderUh")
                   : gradeAssessmentType === AssessmentType.UTS
-                  ? "Contoh: UTS Semester 1"
-                  : "Contoh: UAS Semester 1"
+                  ? t("staffFin.grade.titlePlaceholderUts")
+                  : t("staffFin.grade.titlePlaceholderUas")
               }
-              accessibilityLabel="Input judul ujian"
+              accessibilityLabel={t("staffFin.grade.titleA11y")}
             />
 
-            <Label required>Nilai Skor (0 - 100)</Label>
+            <Label required>{t("staffFin.grade.scoreLabel")}</Label>
             <Input
               value={gradeScoreStr}
               onChangeText={setGradeScoreStr}
               keyboardType="numeric"
               placeholder="85"
-              accessibilityLabel="Input nilai angka siswa"
+              accessibilityLabel={t("staffFin.grade.scoreA11y")}
             />
 
             <View style={styles.inputDoubleRow}>
               <View style={styles.inputDoubleCol}>
-                <Label required>Semester</Label>
+                <Label required>{t("staffFin.grade.semesterLabel")}</Label>
                 <Input
                   value={String(gradeSemester)}
                   onChangeText={(val) => setGradeSemester(parseInt(val, 10) || 1)}
                   keyboardType="numeric"
-                  accessibilityLabel="Input semester"
+                  accessibilityLabel={t("staffFin.grade.semesterA11y")}
                 />
               </View>
               <View style={styles.inputDoubleCol}>
-                <Label required>Tahun Ajaran</Label>
+                <Label required>{t("staffFin.grade.yearLabel")}</Label>
                 <Input
                   value={gradeAcademicYear}
                   onChangeText={setGradeAcademicYear}
                   placeholder="2026/2027"
-                  accessibilityLabel="Input tahun ajaran"
+                  accessibilityLabel={t("staffFin.grade.yearA11y")}
                 />
               </View>
             </View>
 
-            <Label>Catatan Guru & Evaluasi Capaian</Label>
+            <Label>{t("staffFin.grade.notesLabel")}</Label>
             <Input
               value={gradeNotes}
               onChangeText={setGradeNotes}
               multiline
               numberOfLines={3}
-              placeholder="Berikan umpan balik positif atau arahan perbaikan bagi siswa..."
-              accessibilityLabel="Input catatan guru"
+              placeholder={t("staffFin.grade.notesPlaceholder")}
+              accessibilityLabel={t("staffFin.grade.notesA11y")}
             />
 
             <Button
-              title={creatingGrade ? "Menyimpan..." : "Simpan Nilai Ujian"}
+              title={
+                creatingGrade
+                  ? t("staffFin.assignment.saving")
+                  : t("staffFin.grade.submit")
+              }
               onPress={handleCreateGrade}
               variant="default"
               loading={creatingGrade}
-              accessibilityLabel="Konfirmasi simpan nilai ujian siswa"
+              accessibilityLabel={t("staffFin.grade.submitA11y")}
               style={styles.sheetSubmitBtn}
             />
           </View>

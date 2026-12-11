@@ -15,6 +15,7 @@ import {
   getShortWeekdays,
 } from "./dates";
 import type { MessageKey } from "./messages/id";
+import { setRuntimeLanguage } from "./runtime";
 import {
   getLanguageLabel,
   getVariantSubtitle,
@@ -85,6 +86,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     applyDocumentLanguage(language);
+    setRuntimeLanguage(language);
   }, [language]);
 
   const setLanguage = useCallback((next: Language) => {
@@ -117,7 +119,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 export function useI18n(): I18nContextValue {
   const context = useContext(I18nContext);
   if (!context) {
-    throw new Error("useI18n harus digunakan di dalam komponen LanguageProvider");
+    throw new Error("useI18n must be used within a LanguageProvider");
   }
   return context;
 }

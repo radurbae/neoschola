@@ -12,7 +12,7 @@ mock.module("react-native", () => ({
 
 const {
   pickAttachmentFile,
-  ATTACHMENT_WEB_ONLY_MESSAGE,
+  getAttachmentWebOnlyMessage,
 } = await import("../src/lib/attachmentFile");
 const api = await import("../src/lib/api");
 
@@ -69,7 +69,7 @@ describe("NeoSchola v1.2.0 Mobile & Shared Helpers Tests", () => {
     const res = await pickAttachmentFile();
     expect(res.ok).toBe(false);
     if (!res.ok) {
-      expect(res.message).toBe(ATTACHMENT_WEB_ONLY_MESSAGE);
+      expect(res.message).toBe(getAttachmentWebOnlyMessage());
     }
   });
 });

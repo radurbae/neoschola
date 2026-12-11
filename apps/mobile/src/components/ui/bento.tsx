@@ -38,6 +38,7 @@ import {
   SpringPressable,
   useReducedMotion,
 } from "./motion";
+import { useI18n } from "../../i18n";
 
 export interface ShellNavItem {
   key: string;
@@ -87,6 +88,7 @@ export function ResponsiveShell({
   onLogout,
   children,
 }: ResponsiveShellProps) {
+  const { t } = useI18n();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isTablet = width >= breakpoints.tablet;
@@ -255,11 +257,11 @@ export function ResponsiveShell({
           React.createElement(
             "a",
             { href: "#main-content", className: "ns-skip-link" },
-            "Lewati ke konten utama"
+            t("shell.skipToMain")
           )}
         <Animated.View
           role="navigation"
-          aria-label="Navigasi utama"
+          aria-label={t("shell.mainNavA11y")}
           style={[
             styles.tabletRail,
             { width: railWidthAnim },
@@ -289,7 +291,9 @@ export function ResponsiveShell({
             showsVerticalScrollIndicator={false}
           >
             {railExpanded && (
-              <Text style={styles.tabletNavGroupLabel}>Menu Utama</Text>
+              <Text style={styles.tabletNavGroupLabel}>
+                {t("shell.groupMain")}
+              </Text>
             )}
             {navItems.map(renderRailItem)}
 
@@ -302,7 +306,9 @@ export function ResponsiveShell({
                   ]}
                 />
                 {railExpanded && (
-                  <Text style={styles.tabletNavGroupLabel}>Lainnya</Text>
+                  <Text style={styles.tabletNavGroupLabel}>
+                    {t("shell.groupMore")}
+                  </Text>
                 )}
                 {secondaryNavItems!.map(renderRailItem)}
               </>
@@ -327,9 +333,11 @@ export function ResponsiveShell({
               accessibilityRole="button"
               accessibilityState={{ expanded: railExpanded }}
               accessibilityLabel={
-                railExpanded ? "Ringkas navigasi" : "Perluas navigasi"
+                railExpanded
+                  ? t("shell.collapseNavA11y")
+                  : t("shell.expandNavA11y")
               }
-              tooltip={!railExpanded ? "Perluas navigasi" : undefined}
+              tooltip={!railExpanded ? t("shell.expandNavA11y") : undefined}
               webDataAttrs={{ "data-ns-nav-item": "true" }}
             >
               <Ionicons
@@ -340,7 +348,7 @@ export function ResponsiveShell({
               {railExpanded && (
                 <>
                   <Text style={styles.tabletNavLabel} numberOfLines={1}>
-                    Ringkas
+                    {t("shell.collapse")}
                   </Text>
                   {Platform.OS === "web" && (
                     <View style={styles.tabletKbdBadge}>
@@ -358,8 +366,8 @@ export function ResponsiveShell({
                 railExpanded && styles.tabletNavButtonExpanded,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Keluar akun"
-              tooltip={!railExpanded ? "Keluar" : undefined}
+              accessibilityLabel={t("shell.logoutA11y")}
+              tooltip={!railExpanded ? t("shell.logout") : undefined}
               webDataAttrs={{ "data-ns-nav-item": "true" }}
             >
               <Ionicons
@@ -369,7 +377,7 @@ export function ResponsiveShell({
               />
               {railExpanded && (
                 <Text style={styles.tabletNavLabel} numberOfLines={1}>
-                  Keluar
+                  {t("shell.logout")}
                 </Text>
               )}
             </SpringPressable>
@@ -484,7 +492,7 @@ export function ResponsiveShell({
       {!hideNav && (
         <View
           role="navigation"
-          aria-label="Navigasi utama"
+          aria-label={t("shell.mainNavA11y")}
           style={[styles.mobileDock, { bottom: dockBottom }]}
         >
           {Boolean(measuredDockActive) && (
@@ -557,6 +565,7 @@ export interface TopUtilityBarProps {
   title: string;
   subtitle?: string;
   leftAction?: React.ReactNode;
+  rightAction?: React.ReactNode;
   noHorizontalPadding?: boolean;
   onPressNotifications?: () => void;
   unreadCount?: number;
@@ -569,6 +578,7 @@ export function TopUtilityBar({
   title,
   subtitle,
   leftAction,
+  rightAction,
   noHorizontalPadding = false,
   onPressNotifications,
   unreadCount = 0,
@@ -576,10 +586,13 @@ export function TopUtilityBar({
   profileName,
   onPressProfile,
 }: TopUtilityBarProps) {
+  const { t } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const reducedMotion = useReducedMotion();
-  const firstName = profileName ? profileName.trim().split(/\s+/)[0] : "Profil";
+  const firstName = profileName
+    ? profileName.trim().split(/\s+/)[0]
+    : t("topBar.profileFallback");
   const bellSwing = useRef(new Animated.Value(0)).current;
   const prevUnreadRef = useRef(0);
 
@@ -613,7 +626,8 @@ export function TopUtilityBar({
   };
 
   const hasRightActions = Boolean(
-    onPressAnnouncements ||
+    rightAction ||
+      onPressAnnouncements ||
       onPressNotifications ||
       profileName ||
       onPressProfile
@@ -648,12 +662,14 @@ export function TopUtilityBar({
 
       {hasRightActions && (
         <View style={styles.topUtilityRight}>
+          {rightAction}
+
           {Boolean(onPressAnnouncements) && (
             <SpringPressable
               onPress={onPressAnnouncements}
               style={styles.utilityIconButton}
               accessibilityRole="button"
-              accessibilityLabel="Pengumuman sekolah"
+              accessibilityLabel={t("topBar.announcementsA11y")}
             >
               <Ionicons
                 name="megaphone-outline"
@@ -669,7 +685,9 @@ export function TopUtilityBar({
               style={styles.utilityIconButton}
               accessibilityRole="button"
               accessibilityLabel={
-                unreadCount > 0 ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"
+                unreadCount > 0
+                  ? t("topBar.notificationsUnreadA11y", { count: unreadCount })
+                  : t("topBar.notificationsA11y")
               }
             >
               <Animated.View style={{ transform: [{ rotate: bellRotate }] }}>
@@ -689,10 +707,10 @@ export function TopUtilityBar({
                 onPress={onPressProfile}
                 style={styles.profilePill}
                 accessibilityRole="button"
-                accessibilityLabel="Profil pengguna"
+                accessibilityLabel={t("topBar.profileA11y")}
                 disabled={!onPressProfile}
               >
-                <Avatar name={profileName || "User"} size="sm" />
+                <Avatar name={profileName || t("topBar.userFallback")} size="sm" />
                 <Text style={styles.profilePillName} numberOfLines={1}>
                   {firstName}
                 </Text>
@@ -707,10 +725,10 @@ export function TopUtilityBar({
                 onPress={onPressProfile}
                 style={styles.utilityIconButton}
                 accessibilityRole="button"
-                accessibilityLabel="Profil pengguna"
+                accessibilityLabel={t("topBar.profileA11y")}
                 disabled={!onPressProfile}
               >
-                <Avatar name={profileName || "User"} size="sm" />
+                <Avatar name={profileName || t("topBar.userFallback")} size="sm" />
               </SpringPressable>
             ))}
         </View>
@@ -909,6 +927,7 @@ export function MiniTrendChart({
   onPeriodChange,
   style,
 }: MiniTrendChartProps) {
+  const { t } = useI18n();
   const reducedMotion = useReducedMotion();
   const [selectedBarIndex, setSelectedBarIndex] = useState<number | null>(null);
   const [periodLayouts, setPeriodLayouts] = useState<
@@ -1053,7 +1072,7 @@ export function MiniTrendChart({
         {points.length === 0 ? (
           <View style={styles.sparklineEmptyContainer}>
             <Text style={styles.sparklineEmptyText}>
-              Belum ada data presensi pada periode ini.
+              {t("trend.empty")}
             </Text>
           </View>
         ) : (
@@ -1272,6 +1291,7 @@ export function UrgentAnnouncementBanner({
   onDismiss,
   style,
 }: UrgentAnnouncementBannerProps) {
+  const { t } = useI18n();
   const reducedMotion = useReducedMotion();
   const entranceOpacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const entranceY = useRef(new Animated.Value(reducedMotion ? 0 : -6)).current;
@@ -1335,7 +1355,9 @@ export function UrgentAnnouncementBanner({
     });
   };
 
-  const pillLabel = isUrgent ? "DARURAT" : category || "Terbaru";
+  const pillLabel = isUrgent
+    ? t("banner.urgent")
+    : category || t("banner.recent");
 
   return (
     <Animated.View
@@ -1358,7 +1380,7 @@ export function UrgentAnnouncementBanner({
         onPress={onPress}
         style={styles.urgentBannerMainPress}
         accessibilityRole="button"
-        accessibilityLabel={`Buka pengumuman: ${title}`}
+        accessibilityLabel={t("banner.openA11y", { title })}
       >
         <View
           style={[
@@ -1443,7 +1465,7 @@ export function UrgentAnnouncementBanner({
                 : styles.urgentBannerActionLight,
             ]}
           >
-            Baca selengkapnya
+            {t("banner.readMore")}
           </Text>
         </View>
       </SpringPressable>
@@ -1452,7 +1474,7 @@ export function UrgentAnnouncementBanner({
         onPress={handleDismiss}
         style={styles.urgentBannerCloseBtn}
         accessibilityRole="button"
-        accessibilityLabel="Tutup pengumuman"
+        accessibilityLabel={t("banner.dismissA11y")}
       >
         <Ionicons
           name="close"

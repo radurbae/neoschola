@@ -20,6 +20,7 @@ import {
   StateView,
   Tabs,
 } from "../../components/ui";
+import { useI18n } from "../../i18n";
 import * as api from "../../lib/api";
 import { downloadBinaryFile } from "../../lib/excelFile";
 import { bento, radius, shadcn, spacing, typography } from "../../theme/tokens";
@@ -55,6 +56,25 @@ export function MasterDataSheet({
   onClose,
   onUpdated,
 }: MasterDataSheetProps) {
+  const { t } = useI18n();
+
+  const dayLabel = (day: DayOfWeek): string => {
+    switch (day) {
+      case DayOfWeek.SELASA:
+        return t("master.day.selasa");
+      case DayOfWeek.RABU:
+        return t("master.day.rabu");
+      case DayOfWeek.KAMIS:
+        return t("master.day.kamis");
+      case DayOfWeek.JUMAT:
+        return t("master.day.jumat");
+      case DayOfWeek.SABTU:
+        return t("master.day.sabtu");
+      default:
+        return t("master.day.senin");
+    }
+  };
+
   const [activeTab, setActiveTab] = useState<MasterTab>("CLASSES");
   const [confirmation, setConfirmation] = useState<
     | { kind: "reset"; teacher: MasterTeacherSummary }
@@ -118,7 +138,7 @@ export function MasterDataSheet({
         setSchedTeacherId((prev) => prev || firstActiveTeacher.id);
       }
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal memuat master data sekolah.");
+      setErrorText(err?.message || t("master.error.load"));
     } finally {
       setLoading(false);
     }
@@ -139,15 +159,15 @@ export function MasterDataSheet({
     setInfoText(null);
     const grade = parseInt(gradeLevelStr, 10);
     if (className.trim().length < 2) {
-      setErrorText("Nama kelas minimal 2 karakter.");
+      setErrorText(t("master.class.error.name"));
       return;
     }
     if (!Number.isFinite(grade) || grade < 1 || grade > 12) {
-      setErrorText("Tingkat kelas harus antara 1 sampai 12.");
+      setErrorText(t("master.class.error.grade"));
       return;
     }
     if (academicYear.trim().length < 4) {
-      setErrorText("Tahun ajaran wajib diisi.");
+      setErrorText(t("master.class.error.year"));
       return;
     }
 
@@ -160,7 +180,7 @@ export function MasterDataSheet({
           academic_year: academicYear.trim(),
           homeroom_teacher_id: homeroomTeacherId,
         });
-        setInfoText(`Kelas ${className.trim()} berhasil diperbarui.`);
+        setInfoText(t("master.class.updated", { name: className.trim() }));
       } else {
         await api.createClass({
           name: className.trim(),
@@ -168,14 +188,14 @@ export function MasterDataSheet({
           academic_year: academicYear.trim(),
           homeroom_teacher_id: homeroomTeacherId,
         });
-        setInfoText(`Kelas ${className.trim()} berhasil ditambahkan.`);
+        setInfoText(t("master.class.created", { name: className.trim() }));
       }
       setEditingClassId(null);
       setClassName("");
       await loadMasterData();
       onUpdated?.();
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal menyimpan data kelas.");
+      setErrorText(err?.message || t("master.class.error.save"));
     } finally {
       setSubmitting(false);
     }
@@ -188,15 +208,15 @@ export function MasterDataSheet({
     try {
       if (cls.is_active === false) {
         await api.updateClass(cls.id, { is_active: true });
-        setInfoText(`Kelas ${cls.name} diaktifkan kembali.`);
+        setInfoText(t("master.class.activated", { name: cls.name }));
       } else {
         await api.archiveClass(cls.id);
-        setInfoText(`Kelas ${cls.name} diarsipkan (riwayat tetap aman).`);
+        setInfoText(t("master.class.archived", { name: cls.name }));
       }
       await loadMasterData();
       onUpdated?.();
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal mengubah status arsip kelas.");
+      setErrorText(err?.message || t("master.class.error.archive"));
     } finally {
       setSubmitting(false);
     }
@@ -206,11 +226,11 @@ export function MasterDataSheet({
     setErrorText(null);
     setInfoText(null);
     if (teacherName.trim().length < 2) {
-      setErrorText("Nama guru minimal 2 karakter.");
+      setErrorText(t("master.teacher.error.name"));
       return;
     }
     if (!teacherEmail.includes("@")) {
-      setErrorText("Format email guru tidak valid.");
+      setErrorText(t("master.teacher.error.email"));
       return;
     }
 
@@ -223,70 +243,68 @@ export function MasterDataSheet({
       });
       setSessionCredentials((prev) => [
         {
-          role: "Guru",
+          role: t("master.teacher.role"),
           name: res.teacher.name,
           email: res.teacher.email,
           phone: res.teacher.phone,
           temporary_password: res.temporary_password,
-          context: "Akun Guru Baru",
+          context: t("master.teacher.contextNew"),
         },
         ...prev,
       ]);
       setTeacherName("");
       setTeacherEmail("");
       setTeacherPhone("");
-      setInfoText(
-        `Akun guru ${res.teacher.name} dibuat. Kata sandi sementara siap diunduh.`
-      );
+      setInfoText(t("master.teacher.created", { name: res.teacher.name }));
       await loadMasterData();
       onUpdated?.();
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal membuat akun guru.");
+      setErrorText(err?.message || t("master.teacher.error.create"));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleResetTeacherPassword = async (t: MasterTeacherSummary) => {
+  const handleResetTeacherPassword = async (teacher: MasterTeacherSummary) => {
     setErrorText(null);
     setInfoText(null);
     setSubmitting(true);
     try {
-      const res = await api.resetTeacherPassword(t.id);
+      const res = await api.resetTeacherPassword(teacher.id);
       setSessionCredentials((prev) => [
         {
-          role: "Guru",
+          role: t("master.teacher.role"),
           name: res.teacher.name,
           email: res.teacher.email,
           phone: res.teacher.phone,
           temporary_password: res.temporary_password,
-          context: "Atur ulang kata sandi",
+          context: t("master.teacher.contextReset"),
         },
         ...prev,
       ]);
-      setInfoText(
-        `Kata sandi sementara siap diunduh untuk ${t.name} di daftar kredensial.`
-      );
+      setInfoText(t("master.teacher.resetReady", { name: teacher.name }));
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal mengatur ulang kata sandi guru.");
+      setErrorText(err?.message || t("master.teacher.error.reset"));
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleToggleTeacherActive = async (t: MasterTeacherSummary) => {
+  const handleToggleTeacherActive = async (teacher: MasterTeacherSummary) => {
     setErrorText(null);
     setInfoText(null);
     setSubmitting(true);
     try {
-      await api.updateTeacher(t.id, { is_active: !t.is_active });
+      await api.updateTeacher(teacher.id, { is_active: !teacher.is_active });
       setInfoText(
-        `Akun ${t.name} ${t.is_active ? "dinonaktifkan" : "diaktifkan kembali"}.`
+        t(teacher.is_active ? "master.teacher.disabled" : "master.teacher.enabled", {
+          name: teacher.name,
+        })
       );
       await loadMasterData();
       onUpdated?.();
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal memperbarui status guru.");
+      setErrorText(err?.message || t("master.teacher.error.status"));
     } finally {
       setSubmitting(false);
     }
@@ -297,17 +315,17 @@ export function MasterDataSheet({
     setErrorText(null);
     try {
       const { bytes, filename } = await api.downloadCredentialsExportXlsx({
-        title: "Kredensial Guru",
+        title: t("master.cred.title"),
         credentials: sessionCredentials,
       });
       const res = downloadBinaryFile(bytes, filename);
       if (!res.ok) {
-        setErrorText(res.message || "Unduh Excel tersedia di versi browser Web.");
+        setErrorText(res.message || t("master.error.webExcel"));
         return;
       }
-      setInfoText(`File ${filename} berhasil diunduh.`);
+      setInfoText(t("master.file.downloaded", { filename }));
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal mengunduh file kredensial Excel.");
+      setErrorText(err?.message || t("master.error.downloadXlsx"));
     }
   };
 
@@ -315,15 +333,15 @@ export function MasterDataSheet({
     setErrorText(null);
     setInfoText(null);
     if (!schedClassId) {
-      setErrorText("Pilih kelas untuk jadwal pelajaran.");
+      setErrorText(t("master.schedule.error.class"));
       return;
     }
     if (schedSubject.trim().length < 2) {
-      setErrorText("Mata pelajaran minimal 2 karakter.");
+      setErrorText(t("master.schedule.error.subject"));
       return;
     }
     if (!schedRoom.trim()) {
-      setErrorText("Ruangan wajib diisi.");
+      setErrorText(t("master.schedule.error.room"));
       return;
     }
 
@@ -339,11 +357,11 @@ export function MasterDataSheet({
         room: schedRoom.trim(),
       });
       setSchedSubject("");
-      setInfoText("Jadwal pelajaran berhasil ditambahkan.");
+      setInfoText(t("master.schedule.created"));
       await loadMasterData();
       onUpdated?.();
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal menambah jadwal pelajaran.");
+      setErrorText(err?.message || t("master.schedule.error.create"));
     } finally {
       setSubmitting(false);
     }
@@ -355,11 +373,11 @@ export function MasterDataSheet({
     setSubmitting(true);
     try {
       await api.deleteSchedule(sch.id);
-      setInfoText(`Jadwal ${sch.subject} berhasil dihapus.`);
+      setInfoText(t("master.schedule.deleted", { subject: sch.subject }));
       await loadMasterData();
       onUpdated?.();
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal menghapus jadwal pelajaran.");
+      setErrorText(err?.message || t("master.schedule.error.delete"));
     } finally {
       setSubmitting(false);
     }
@@ -369,7 +387,13 @@ export function MasterDataSheet({
     <Sheet
       visible={visible}
       onClose={() => { if (!submitting) confirmation ? setConfirmation(null) : onClose(); }}
-      title={confirmation ? (confirmation.kind === "reset" ? "Atur ulang kata sandi?" : "Hapus jadwal?") : "Master Data Kelas, Guru & Jadwal"}
+      title={
+        confirmation
+          ? confirmation.kind === "reset"
+            ? t("master.confirm.resetTitle")
+            : t("master.confirm.deleteTitle")
+          : t("master.title")
+      }
       variant="floating"
     >
       <View style={styles.body}>
@@ -377,13 +401,27 @@ export function MasterDataSheet({
           <View style={styles.section}>
             <Text style={styles.itemTitle}>
               {confirmation.kind === "reset"
-                ? `Atur ulang kata sandi ${confirmation.teacher.name}? Kata sandi lama tidak dapat digunakan setelah diatur ulang.`
-                : `Hapus jadwal ${confirmation.schedule.class_name || confirmation.schedule.class_id} · ${confirmation.schedule.subject} · ${confirmation.schedule.day_of_week} · ${confirmation.schedule.start_time}-${confirmation.schedule.end_time} WIB?`}
+                ? t("master.confirm.resetBody", {
+                    name: confirmation.teacher.name,
+                  })
+                : t("master.confirm.deleteBody", {
+                    class:
+                      confirmation.schedule.class_name ||
+                      confirmation.schedule.class_id,
+                    subject: confirmation.schedule.subject,
+                    day: dayLabel(confirmation.schedule.day_of_week),
+                    start: confirmation.schedule.start_time,
+                    end: confirmation.schedule.end_time,
+                  })}
             </Text>
             <View style={styles.actionRow}>
-              <Button title="Batal" variant="outline" onPress={() => setConfirmation(null)} disabled={submitting} />
+              <Button title={t("common.cancel")} variant="outline" onPress={() => setConfirmation(null)} disabled={submitting} />
               <Button
-                title={confirmation.kind === "reset" ? "Atur ulang kata sandi" : "Hapus jadwal"}
+                title={
+                  confirmation.kind === "reset"
+                    ? t("master.confirm.reset")
+                    : t("master.confirm.delete")
+                }
                 variant={confirmation.kind === "reset" ? "default" : "destructive"}
                 loading={submitting}
                 onPress={() => {
@@ -400,63 +438,85 @@ export function MasterDataSheet({
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as MasterTab)}
           items={[
-            { value: "CLASSES", label: "Kelas", count: activeClasses.length },
-            { value: "TEACHERS", label: "Guru", count: activeTeachers.length },
-            { value: "SCHEDULES", label: "Jadwal", count: schedules.length },
+            {
+              value: "CLASSES",
+              label: t("master.tab.classes"),
+              count: activeClasses.length,
+            },
+            {
+              value: "TEACHERS",
+              label: t("master.tab.teachers"),
+              count: activeTeachers.length,
+            },
+            {
+              value: "SCHEDULES",
+              label: t("master.tab.schedules"),
+              count: schedules.length,
+            },
           ]}
         />
 
         {Boolean(errorText) && (
-          <Alert variant="destructive" title="Kendala" description={errorText!} />
+          <Alert
+            variant="destructive"
+            title={t("master.alert.problem")}
+            description={errorText!}
+          />
         )}
         {Boolean(infoText) && (
-          <Alert variant="info" title="Info" description={infoText!} />
+          <Alert
+            variant="info"
+            title={t("master.alert.info")}
+            description={infoText!}
+          />
         )}
 
         {loading ? (
-          <StateView type="loading" message="Memuat master data sekolah..." />
+          <StateView type="loading" message={t("master.loading")} />
         ) : activeTab === "CLASSES" ? (
           <View style={styles.section}>
             <View style={styles.formCard}>
               <Text style={styles.formTitle}>
-                {editingClassId ? "Edit Kelas" : "Tambah Kelas Baru"}
+                {editingClassId
+                  ? t("master.class.editTitle")
+                  : t("master.class.newTitle")}
               </Text>
-              <Label required>Nama Kelas</Label>
+              <Label required>{t("master.class.nameLabel")}</Label>
               <Input
                 value={className}
                 onChangeText={setClassName}
-                placeholder="Contoh: Kelas 5A"
-                accessibilityLabel="Input nama kelas"
+                placeholder={t("master.class.namePlaceholder")}
+                accessibilityLabel={t("master.class.nameA11y")}
               />
               <View style={styles.twoCol}>
                 <View style={styles.col}>
-                  <Label required>Tingkat (1-12)</Label>
+                  <Label required>{t("master.class.gradeLabel")}</Label>
                   <Input
                     value={gradeLevelStr}
                     onChangeText={setGradeLevelStr}
                     keyboardType="numeric"
                     placeholder="5"
-                    accessibilityLabel="Input tingkat kelas"
+                    accessibilityLabel={t("master.class.gradeA11y")}
                   />
                 </View>
                 <View style={styles.col}>
-                  <Label required>Tahun Ajaran</Label>
+                  <Label required>{t("master.class.yearLabel")}</Label>
                   <Input
                     value={academicYear}
                     onChangeText={setAcademicYear}
                     placeholder="2026/2027"
-                    accessibilityLabel="Input tahun ajaran"
+                    accessibilityLabel={t("master.class.yearA11y")}
                   />
                 </View>
               </View>
-              <Label>Wali Kelas (Opsional)</Label>
+              <Label>{t("master.class.homeroomLabel")}</Label>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.chipRow}
               >
                 <Chip
-                  label="Belum Ditentukan"
+                  label={t("master.class.none")}
                   selected={homeroomTeacherId === null}
                   onPress={() => setHomeroomTeacherId(null)}
                 />
@@ -472,7 +532,7 @@ export function MasterDataSheet({
               <View style={styles.actionRow}>
                 {editingClassId && (
                   <Button
-                    title="Batal Edit"
+                    title={t("master.class.cancelEdit")}
                     variant="outline"
                     size="sm"
                     onPress={() => {
@@ -482,7 +542,11 @@ export function MasterDataSheet({
                   />
                 )}
                 <Button
-                  title={editingClassId ? "Simpan Perubahan" : "Tambah Kelas"}
+                  title={
+                    editingClassId
+                      ? t("master.class.save")
+                      : t("master.class.create")
+                  }
                   variant="default"
                   size="sm"
                   loading={submitting}
@@ -500,16 +564,25 @@ export function MasterDataSheet({
                       <View style={styles.itemTitleRow}>
                         <Text style={styles.itemTitle}>{cls.name}</Text>
                         <Badge
-                          label={cls.is_active === false ? "Arsip" : "Aktif"}
+                          label={
+                            cls.is_active === false
+                              ? t("master.badge.archived")
+                              : t("master.badge.active")
+                          }
                           variant={cls.is_active === false ? "neutral" : "success"}
                         />
                       </View>
                       <Text style={styles.itemSub}>
-                        Tingkat {cls.grade_level} · {cls.academic_year} ·{" "}
-                        {cls.student_count ?? 0} siswa
+                        {t("master.class.meta", {
+                          grade: String(cls.grade_level),
+                          year: cls.academic_year,
+                          count: String(cls.student_count ?? 0),
+                        })}
                       </Text>
                       <Text style={styles.itemSub}>
-                        Wali Kelas: {cls.homeroom_teacher_name || "-"}
+                        {t("master.class.homeroom", {
+                          name: cls.homeroom_teacher_name || "-",
+                        })}
                       </Text>
                     </View>
                     <View style={styles.itemActions}>
@@ -523,9 +596,13 @@ export function MasterDataSheet({
                         }}
                         style={styles.miniBtn}
                         accessibilityRole="button"
-                        accessibilityLabel={`Edit kelas ${cls.name}`}
+                        accessibilityLabel={t("master.class.editA11y", {
+                          name: cls.name,
+                        })}
                       >
-                        <Text style={styles.miniBtnText}>Edit</Text>
+                        <Text style={styles.miniBtnText}>
+                          {t("master.action.edit")}
+                        </Text>
                       </SpringPressable>
                       <SpringPressable
                         onPress={() => handleToggleArchiveClass(cls)}
@@ -533,12 +610,14 @@ export function MasterDataSheet({
                         accessibilityRole="button"
                         accessibilityLabel={
                           cls.is_active === false
-                            ? `Aktifkan ${cls.name}`
-                            : `Arsipkan ${cls.name}`
+                            ? t("master.class.activateA11y", { name: cls.name })
+                            : t("master.class.archiveA11y", { name: cls.name })
                         }
                       >
                         <Text style={styles.miniBtnText}>
-                          {cls.is_active === false ? "Aktifkan" : "Arsipkan"}
+                          {cls.is_active === false
+                            ? t("master.action.activate")
+                            : t("master.action.archive")}
                         </Text>
                       </SpringPressable>
                     </View>
@@ -550,32 +629,32 @@ export function MasterDataSheet({
         ) : activeTab === "TEACHERS" ? (
           <View style={styles.section}>
             <View style={styles.formCard}>
-              <Text style={styles.formTitle}>Tambah Akun Guru Baru</Text>
-              <Label required>Nama Lengkap</Label>
+              <Text style={styles.formTitle}>{t("master.teacher.newTitle")}</Text>
+              <Label required>{t("master.teacher.nameLabel")}</Label>
               <Input
                 value={teacherName}
                 onChangeText={setTeacherName}
-                placeholder="Contoh: Ibu Rina Kusuma"
-                accessibilityLabel="Input nama lengkap guru"
+                placeholder={t("master.teacher.namePlaceholder")}
+                accessibilityLabel={t("master.teacher.nameA11y")}
               />
-              <Label required>Email Login</Label>
+              <Label required>{t("master.teacher.emailLabel")}</Label>
               <Input
                 value={teacherEmail}
                 onChangeText={setTeacherEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 placeholder="rina.guru@neoschola.id"
-                accessibilityLabel="Input email login guru"
+                accessibilityLabel={t("master.teacher.emailA11y")}
               />
-              <Label>No HP (Opsional)</Label>
+              <Label>{t("master.teacher.phoneLabel")}</Label>
               <Input
                 value={teacherPhone}
                 onChangeText={setTeacherPhone}
                 placeholder="0812..."
-                accessibilityLabel="Input nomor hp guru"
+                accessibilityLabel={t("master.teacher.phoneA11y")}
               />
               <Button
-                title="Buat Akun & Kata Sandi Sementara"
+                title={t("master.teacher.create")}
                 variant="default"
                 size="sm"
                 loading={submitting}
@@ -587,10 +666,12 @@ export function MasterDataSheet({
               <View style={styles.credBox}>
                 <View style={styles.credHeaderRow}>
                   <Text style={styles.credTitle}>
-                    Kredensial Baru ({sessionCredentials.length})
+                    {t("master.cred.heading", {
+                      count: String(sessionCredentials.length),
+                    })}
                   </Text>
                   <Button
-                    title="Unduh .xlsx"
+                    title={t("master.cred.download")}
                     variant="default"
                     size="sm"
                     onPress={handleDownloadTeacherCredentials}
@@ -605,52 +686,74 @@ export function MasterDataSheet({
                 </View>
                 {sessionCredentials.map((c, idx) => (
                   <Text key={`${c.email}-${idx}`} style={styles.credLine}>
-                    {c.name} ({c.email}) → Kata sandi: {c.temporary_password}
+                    {t("master.cred.line", {
+                      name: c.name,
+                      email: c.email,
+                      password: c.temporary_password,
+                    })}
                   </Text>
                 ))}
               </View>
             )}
 
             <View style={styles.listCard}>
-              {teachers.map((t, idx) => (
-                <React.Fragment key={t.id}>
+              {teachers.map((teacher, idx) => (
+                <React.Fragment key={teacher.id}>
                   {idx > 0 && <Separator />}
                   <View style={styles.itemRow}>
                     <View style={styles.itemTextCol}>
                       <View style={styles.itemTitleRow}>
-                        <Text style={styles.itemTitle}>{t.name}</Text>
+                        <Text style={styles.itemTitle}>{teacher.name}</Text>
                         <Badge
-                          label={t.is_active ? "Aktif" : "Nonaktif"}
-                          variant={t.is_active ? "success" : "neutral"}
+                          label={
+                            teacher.is_active
+                              ? t("master.badge.active")
+                              : t("master.badge.inactive")
+                          }
+                          variant={teacher.is_active ? "success" : "neutral"}
                         />
                       </View>
-                      <Text style={styles.itemSub}>{t.email}</Text>
+                      <Text style={styles.itemSub}>{teacher.email}</Text>
                       <Text style={styles.itemSub}>
-                        Wali: {t.homeroom_classes.join(", ") || "-"} ·{" "}
-                        {t.schedule_count} sesi jadwal
+                        {t("master.teacher.meta", {
+                          classes: teacher.homeroom_classes.join(", ") || "-",
+                          count: String(teacher.schedule_count),
+                        })}
                       </Text>
                     </View>
                     <View style={styles.itemActions}>
                       <SpringPressable
-                        onPress={() => setConfirmation({ kind: "reset", teacher: t })}
+                        onPress={() =>
+                          setConfirmation({ kind: "reset", teacher })
+                        }
                         style={styles.miniBtn}
                         accessibilityRole="button"
-                        accessibilityLabel={`Atur ulang kata sandi ${t.name}`}
+                        accessibilityLabel={t("master.teacher.resetA11y", {
+                          name: teacher.name,
+                        })}
                       >
-                        <Text style={styles.miniBtnText}>Atur ulang kata sandi</Text>
+                        <Text style={styles.miniBtnText}>
+                          {t("master.action.reset")}
+                        </Text>
                       </SpringPressable>
                       <SpringPressable
-                        onPress={() => handleToggleTeacherActive(t)}
+                        onPress={() => handleToggleTeacherActive(teacher)}
                         style={styles.miniBtn}
                         accessibilityRole="button"
                         accessibilityLabel={
-                          t.is_active
-                            ? `Nonaktifkan ${t.name}`
-                            : `Aktifkan ${t.name}`
+                          teacher.is_active
+                            ? t("master.teacher.disableA11y", {
+                                name: teacher.name,
+                              })
+                            : t("master.teacher.enableA11y", {
+                                name: teacher.name,
+                              })
                         }
                       >
                         <Text style={styles.miniBtnText}>
-                          {t.is_active ? "Nonaktifkan" : "Aktifkan"}
+                          {teacher.is_active
+                            ? t("master.action.disable")
+                            : t("master.action.activate")}
                         </Text>
                       </SpringPressable>
                     </View>
@@ -662,8 +765,10 @@ export function MasterDataSheet({
         ) : (
           <View style={styles.section}>
             <View style={styles.formCard}>
-              <Text style={styles.formTitle}>Tambah Jadwal Pelajaran</Text>
-              <Label required>Kelas</Label>
+              <Text style={styles.formTitle}>
+                {t("master.schedule.newTitle")}
+              </Text>
+              <Label required>{t("master.schedule.classLabel")}</Label>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -679,7 +784,7 @@ export function MasterDataSheet({
                 ))}
               </ScrollView>
 
-              <Label required>Hari</Label>
+              <Label required>{t("master.schedule.dayLabel")}</Label>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -688,7 +793,7 @@ export function MasterDataSheet({
                 {DAYS.map((d) => (
                   <Chip
                     key={d}
-                    label={d}
+                    label={dayLabel(d)}
                     selected={schedDay === d}
                     onPress={() => setSchedDay(d)}
                   />
@@ -697,34 +802,34 @@ export function MasterDataSheet({
 
               <View style={styles.twoCol}>
                 <View style={styles.col}>
-                  <Label required>Jam Mulai (HH:MM)</Label>
+                  <Label required>{t("master.schedule.startLabel")}</Label>
                   <Input
                     value={schedStart}
                     onChangeText={setSchedStart}
                     placeholder="07:30"
-                    accessibilityLabel="Input jam mulai jadwal"
+                    accessibilityLabel={t("master.schedule.startA11y")}
                   />
                 </View>
                 <View style={styles.col}>
-                  <Label required>Jam Selesai (HH:MM)</Label>
+                  <Label required>{t("master.schedule.endLabel")}</Label>
                   <Input
                     value={schedEnd}
                     onChangeText={setSchedEnd}
                     placeholder="09:00"
-                    accessibilityLabel="Input jam selesai jadwal"
+                    accessibilityLabel={t("master.schedule.endA11y")}
                   />
                 </View>
               </View>
 
-              <Label required>Mata Pelajaran</Label>
+              <Label required>{t("master.schedule.subjectLabel")}</Label>
               <Input
                 value={schedSubject}
                 onChangeText={setSchedSubject}
-                placeholder="Contoh: Matematika"
-                accessibilityLabel="Input mata pelajaran"
+                placeholder={t("master.schedule.subjectPlaceholder")}
+                accessibilityLabel={t("master.schedule.subjectA11y")}
               />
 
-              <Label required>Guru Pengajar</Label>
+              <Label required>{t("master.schedule.teacherLabel")}</Label>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -740,16 +845,16 @@ export function MasterDataSheet({
                 ))}
               </ScrollView>
 
-              <Label required>Ruangan</Label>
+              <Label required>{t("master.schedule.roomLabel")}</Label>
               <Input
                 value={schedRoom}
                 onChangeText={setSchedRoom}
                 placeholder="Ruang 4A"
-                accessibilityLabel="Input ruangan kelas"
+                accessibilityLabel={t("master.schedule.roomA11y")}
               />
 
               <Button
-                title="Tambah Jadwal"
+                title={t("master.schedule.create")}
                 variant="default"
                 size="sm"
                 loading={submitting}
@@ -767,18 +872,30 @@ export function MasterDataSheet({
                         {sch.class_name || sch.class_id} · {sch.subject}
                       </Text>
                       <Text style={styles.itemSub}>
-                        {sch.day_of_week} · {sch.start_time}-{sch.end_time} WIB ·{" "}
-                        {sch.room}
+                        {t("master.schedule.meta", {
+                          day: dayLabel(sch.day_of_week),
+                          start: sch.start_time,
+                          end: sch.end_time,
+                          room: sch.room,
+                        })}
                       </Text>
-                      <Text style={styles.itemSub}>Guru: {sch.teacher_name}</Text>
+                      <Text style={styles.itemSub}>
+                        {t("master.schedule.teacher", {
+                          name: sch.teacher_name,
+                        })}
+                      </Text>
                     </View>
                     <SpringPressable
                       onPress={() => setConfirmation({ kind: "delete", schedule: sch })}
                       style={styles.miniBtn}
                       accessibilityRole="button"
-                      accessibilityLabel={`Hapus jadwal ${sch.subject}`}
+                      accessibilityLabel={t("master.schedule.deleteA11y", {
+                        subject: sch.subject,
+                      })}
                     >
-                      <Text style={styles.miniBtnDanger}>Hapus</Text>
+                      <Text style={styles.miniBtnDanger}>
+                        {t("master.action.delete")}
+                      </Text>
                     </SpringPressable>
                   </View>
                 </React.Fragment>

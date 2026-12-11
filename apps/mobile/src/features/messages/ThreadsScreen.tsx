@@ -29,6 +29,8 @@ import {
   headingAria,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import { useI18n } from "../../i18n";
+import type { Language } from "../../i18n/types";
 import * as api from "../../lib/api";
 import {
   bento,
@@ -43,20 +45,10 @@ import {
 
 type ThreadFilter = "SEMUA" | "BELUM_DIBACA";
 
-const BULAN_PENDEK_ID = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
+const SHORT_MONTHS: Record<Language, string[]> = {
+  id: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+};
 
 function getWibTodayKey(): string {
   const wib = new Date(Date.now() + 7 * 3600000);
@@ -77,7 +69,7 @@ function normalizeTimestamp(raw: string): string {
   return trimmed;
 }
 
-function formatWibThreadTime(dateStr: string): string {
+function formatWibThreadTime(dateStr: string, language: Language): string {
   if (!dateStr) return "-";
   const parsed = new Date(normalizeTimestamp(dateStr));
   if (isNaN(parsed.getTime())) return dateStr;
@@ -93,11 +85,13 @@ function formatWibThreadTime(dateStr: string): string {
   if (`${y}-${m}-${d}` === getWibTodayKey()) {
     return `${hh}:${mm} WIB`;
   }
-  return `${dNum} ${BULAN_PENDEK_ID[wib.getUTCMonth()]}, ${hh}:${mm} WIB`;
+  const months = SHORT_MONTHS[language] ?? SHORT_MONTHS.id;
+  return `${dNum} ${months[wib.getUTCMonth()]}, ${hh}:${mm} WIB`;
 }
 
 export function ThreadsScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const responsiveHorizontalPadding = isTablet
@@ -108,7 +102,7 @@ export function ThreadsScreen() {
 
   const [threads, setThreads] = useState<MessageThread[]>([]);
   const [serviceHours, setServiceHours] = useState<string>(
-    "Senin - Jumat, 07.00 - 15.00 WIB"
+    t("msg.serviceHoursDefault")
   );
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [activeFilter, setActiveFilter] = useState<ThreadFilter>("SEMUA");
@@ -140,9 +134,7 @@ export function ThreadsScreen() {
         setServiceHours(res.service_hours.replace(/[\u2013\u2014]/g, " - "));
       }
     } catch (err: any) {
-      setErrorMessage(
-        err?.message || "Gagal memuat percakapan. Periksa koneksi internet Anda."
-      );
+      setErrorMessage(err?.message || t("msg.error.load"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -200,19 +192,19 @@ export function ThreadsScreen() {
 
   const handleCreateThread = async () => {
     if (!selectedStudentId) {
-      setFormError("Mohon pilih anak yang terkait dengan pesan ini.");
+      setFormError(t("msg.error.selectChild"));
       return;
     }
     if (!recipientTeacherId) {
-      setFormError("Wali kelas untuk siswa ini belum ditetapkan di sistem.");
+      setFormError(t("msg.error.noTeacher"));
       return;
     }
     if (!subject.trim()) {
-      setFormError("Subjek pesan wajib diisi (minimal 3 karakter).");
+      setFormError(t("msg.error.subject"));
       return;
     }
     if (!initialMessage.trim()) {
-      setFormError("Pesan awal tidak boleh kosong.");
+      setFormError(t("msg.error.message"));
       return;
     }
 
@@ -231,9 +223,7 @@ export function ThreadsScreen() {
       router.push(`/(tabs)/chat/${res.thread.id}` as any);
       fetchThreads(false);
     } catch (err: any) {
-      setFormError(
-        err?.message || "Gagal mengirim pesan baru. Silakan coba lagi."
-      );
+      setFormError(err?.message || t("msg.error.create"));
     } finally {
       setCreatingThread(false);
     }
@@ -241,18 +231,18 @@ export function ThreadsScreen() {
 
   const headerSubtitle =
     totalUnreadCount > 0
-      ? `${totalUnreadCount} pesan belum dibaca`
-      : "Komunikasi langsung dengan wali kelas";
+      ? t("msg.headerUnread", { count: totalUnreadCount })
+      : t("msg.headerSubtitle");
 
   const renderNewMessageButton = () => (
     <SpringPressable
       onPress={handleOpenNewThreadModal}
       style={styles.headerCtaButton}
       accessibilityRole="button"
-      accessibilityLabel="Buat pesan baru ke guru wali kelas"
+      accessibilityLabel={t("msg.newMessageA11y")}
     >
       <Ionicons name="add" size={16} color={bento.obsidianForeground} />
-      <Text style={styles.headerCtaText}>Pesan Guru</Text>
+      <Text style={styles.headerCtaText}>{t("msg.newMessage")}</Text>
     </SpringPressable>
   );
 
@@ -298,7 +288,7 @@ export function ThreadsScreen() {
                   style={styles.headerTitle}
                   numberOfLines={1}
                 >
-                  Pesan
+                  {t("msg.title")}
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
                   {headerSubtitle}
@@ -319,7 +309,7 @@ export function ThreadsScreen() {
                   style={styles.headerTitle}
                   numberOfLines={1}
                 >
-                  Pesan
+                  {t("msg.title")}
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
                   {headerSubtitle}
@@ -332,7 +322,7 @@ export function ThreadsScreen() {
         {/* Search Bar + Filter Cepat + Jam Respons */}
         <StaggerItem index={0} style={styles.controlsStack}>
           <View style={styles.searchGroup}>
-            <Text style={styles.searchLabel}>Cari percakapan</Text>
+            <Text style={styles.searchLabel}>{t("msg.searchLabel")}</Text>
             <View style={styles.searchBar}>
               <Ionicons
                 name="search-outline"
@@ -342,10 +332,10 @@ export function ThreadsScreen() {
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder="Cari guru, nama anak, atau topik..."
+                placeholder={t("msg.searchPlaceholder")}
                 placeholderTextColor={shadcn.mutedForeground}
                 style={styles.searchInput}
-                accessibilityLabel="Cari percakapan"
+                accessibilityLabel={t("msg.searchLabel")}
                 returnKeyType="search"
               />
               {searchQuery.length > 0 && (
@@ -353,7 +343,7 @@ export function ThreadsScreen() {
                   onPress={() => setSearchQuery("")}
                   style={styles.clearSearchBtn}
                   accessibilityRole="button"
-                  accessibilityLabel="Bersihkan pencarian"
+                  accessibilityLabel={t("msg.clearSearch")}
                 >
                   <Ionicons
                     name="close-circle"
@@ -367,18 +357,22 @@ export function ThreadsScreen() {
 
           <View style={styles.filterRow}>
             <Chip
-              label="Semua"
+              label={t("msg.filter.all")}
               count={threads.length}
               selected={activeFilter === "SEMUA"}
               onPress={() => setActiveFilter("SEMUA")}
-              accessibilityLabel={`Semua percakapan, ${threads.length}`}
+              accessibilityLabel={t("msg.filter.allA11y", {
+                count: threads.length,
+              })}
             />
             <Chip
-              label="Belum Dibaca"
+              label={t("msg.filter.unread")}
               count={unreadThreadsCount}
               selected={activeFilter === "BELUM_DIBACA"}
               onPress={() => setActiveFilter("BELUM_DIBACA")}
-              accessibilityLabel={`Percakapan belum dibaca, ${unreadThreadsCount}`}
+              accessibilityLabel={t("msg.filter.unreadA11y", {
+                count: unreadThreadsCount,
+              })}
             />
           </View>
 
@@ -389,36 +383,36 @@ export function ThreadsScreen() {
               color={bento.pastelMutedText}
             />
             <Text style={styles.serviceHoursText} numberOfLines={2}>
-              Jam respons sekolah: {serviceHours}
+              {t("msg.serviceHours", { hours: serviceHours })}
             </Text>
           </View>
         </StaggerItem>
 
         {/* Konten Daftar Percakapan */}
         {loading ? (
-          <StateView type="loading" message="Memuat daftar percakapan..." />
+          <StateView type="loading" message={t("msg.loading")} />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Pesan"
+            title={t("msg.error.title")}
             message={errorMessage}
-            actionLabel="Muat Ulang"
+            actionLabel={t("msg.reload")}
             onAction={() => fetchThreads(false)}
           />
         ) : threads.length === 0 ? (
           <StateView
             type="empty"
-            title="Belum Ada Percakapan"
-            message="Anda belum memiliki percakapan aktif dengan wali kelas. Mulai percakapan dengan tombol + Pesan Guru."
-            actionLabel="+ Pesan Guru"
+            title={t("msg.empty.title")}
+            message={t("msg.empty.body")}
+            actionLabel={t("msg.empty.action")}
             onAction={handleOpenNewThreadModal}
           />
         ) : filteredThreads.length === 0 ? (
           <StateView
             type="empty"
-            title="Percakapan Tidak Ditemukan"
-            message="Coba ubah kata kunci pencarian atau pilih filter Semua."
-            actionLabel="Tampilkan Semua"
+            title={t("msg.searchEmpty.title")}
+            message={t("msg.searchEmpty.body")}
+            actionLabel={t("msg.searchEmpty.action")}
             onAction={() => {
               setSearchQuery("");
               setActiveFilter("SEMUA");
@@ -431,10 +425,13 @@ export function ThreadsScreen() {
                 const hasUnread = Boolean(
                   thread.unread_count && thread.unread_count > 0
                 );
-                const teacherName = thread.teacher_name || "Wali Kelas";
-                const studentName = thread.student_name || "Siswa Asuh";
+                const teacherName =
+                  thread.teacher_name || t("msg.teacherFallback");
+                const studentName =
+                  thread.student_name || t("msg.studentFallback");
                 const formattedTime = formatWibThreadTime(
-                  thread.last_message_at || thread.created_at
+                  thread.last_message_at || thread.created_at,
+                  language
                 );
 
                 return (
@@ -449,11 +446,16 @@ export function ThreadsScreen() {
                         router.push(`/(tabs)/chat/${thread.id}` as any)
                       }
                       accessibilityRole="button"
-                      accessibilityLabel={`Percakapan dengan ${teacherName}, wali ${studentName}, topik ${thread.subject}. ${
-                        hasUnread
-                          ? `${thread.unread_count} pesan belum dibaca.`
-                          : ""
-                      }`}
+                      accessibilityLabel={t("msg.rowA11y", {
+                        teacher: teacherName,
+                        student: studentName,
+                        subject: thread.subject,
+                        unread: hasUnread
+                          ? t("msg.rowUnread", {
+                              count: thread.unread_count ?? 0,
+                            })
+                          : "",
+                      })}
                     >
                       <Avatar name={teacherName} size="md" />
 
@@ -474,7 +476,10 @@ export function ThreadsScreen() {
                         </View>
 
                         <Text style={styles.threadContextLine} numberOfLines={1}>
-                          Wali {studentName} · {thread.subject}
+                          {t("msg.rowContext", {
+                            student: studentName,
+                            subject: thread.subject,
+                          })}
                         </Text>
 
                         <View style={styles.threadBottomRow}>
@@ -485,7 +490,7 @@ export function ThreadsScreen() {
                             ]}
                             numberOfLines={1}
                           >
-                            {thread.last_message || "Belum ada pesan."}
+                            {thread.last_message || t("msg.noMessage")}
                           </Text>
                           {hasUnread && (
                             <View style={styles.unreadPill}>
@@ -510,11 +515,11 @@ export function ThreadsScreen() {
       <Sheet
         visible={newThreadModalVisible}
         onClose={() => setNewThreadModalVisible(false)}
-        title="Pesan Baru ke Guru"
+        title={t("msg.form.title")}
         variant="floating"
       >
         <View style={styles.newThreadForm}>
-          <Label>Penerima Pesan</Label>
+          <Label>{t("msg.form.recipient")}</Label>
           {recipientTeacherId && recipientTeacherName ? (
             <View style={styles.recipientRow}>
               <Avatar name={recipientTeacherName} size="md" />
@@ -522,18 +527,22 @@ export function ThreadsScreen() {
                 <Text style={styles.recipientName}>{recipientTeacherName}</Text>
                 <Text style={styles.recipientRole}>
                   {selectedStudent?.class_name
-                    ? `Wali ${selectedStudent.class_name}`
-                    : "Wali Kelas"}
+                    ? t("msg.role.homeroomClass", {
+                        className: selectedStudent.class_name,
+                      })
+                    : t("msg.teacherFallback")}
                 </Text>
               </View>
             </View>
           ) : (
             <Alert
               variant="default"
-              title="Wali kelas belum ditetapkan"
-              description={`Wali kelas untuk ${
-                selectedStudent?.class_name || "kelas ini"
-              } belum diatur di sistem. Silakan hubungi Tata Usaha.`}
+              title={t("msg.teacherUnset.title")}
+              description={t("msg.teacherUnset.body", {
+                className:
+                  selectedStudent?.class_name ||
+                  t("msg.teacherUnset.classFallback"),
+              })}
               icon={
                 <Ionicons
                   name="information-circle-outline"
@@ -549,7 +558,7 @@ export function ThreadsScreen() {
 
           {students.length > 0 && (
             <View style={styles.formGroup}>
-              <Label required>Pilih Siswa Terkait</Label>
+              <Label required>{t("msg.form.studentRequired")}</Label>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -559,12 +568,16 @@ export function ThreadsScreen() {
                 {students.map((student) => (
                   <Chip
                     key={student.id}
-                    label={`${student.nickname || student.full_name} (${
-                      student.class_name || "Siswa"
-                    })`}
+                    label={t("msg.form.studentChip", {
+                      name: student.nickname || student.full_name,
+                      className:
+                        student.class_name || t("msg.studentFallback"),
+                    })}
                     selected={selectedStudentId === student.id}
                     onPress={() => setSelectedStudentId(student.id)}
-                    accessibilityLabel={`Pilih siswa ${student.full_name}`}
+                    accessibilityLabel={t("msg.form.studentA11y", {
+                      name: student.full_name,
+                    })}
                   />
                 ))}
               </ScrollView>
@@ -572,31 +585,31 @@ export function ThreadsScreen() {
           )}
 
           <View style={styles.formGroup}>
-            <Label required>Subjek Percakapan</Label>
+            <Label required>{t("msg.form.subject")}</Label>
             <Input
-              placeholder="Contoh: Konsultasi Nilai Matematika"
+              placeholder={t("msg.form.subjectPlaceholder")}
               value={subject}
               onChangeText={setSubject}
-              accessibilityLabel="Input subjek percakapan"
+              accessibilityLabel={t("msg.form.subjectA11y")}
             />
           </View>
 
           <View style={styles.formGroup}>
-            <Label required>Pesan Awal</Label>
+            <Label required>{t("msg.form.message")}</Label>
             <Input
-              placeholder="Tuliskan pertanyaan atau hal yang ingin Anda sampaikan kepada wali kelas..."
+              placeholder={t("msg.form.messagePlaceholder")}
               value={initialMessage}
               onChangeText={setInitialMessage}
               multiline
               numberOfLines={4}
-              accessibilityLabel="Input isi pesan awal"
+              accessibilityLabel={t("msg.form.messageA11y")}
             />
           </View>
 
           {Boolean(formError) && (
             <Alert
               variant="destructive"
-              title="Perhatian"
+              title={t("msg.form.errorTitle")}
               description={formError || ""}
               style={styles.formAlert}
             />
@@ -606,7 +619,7 @@ export function ThreadsScreen() {
 
           <View style={styles.formButtonRow}>
             <Button
-              title="Kirim Pesan"
+              title={t("msg.form.send")}
               variant="default"
               disabled={!recipientTeacherId || creatingThread}
               loading={creatingThread}
@@ -618,13 +631,13 @@ export function ThreadsScreen() {
                   color={shadcn.primaryForeground}
                 />
               }
-              accessibilityLabel="Kirim pesan baru dan buka ruang percakapan"
+              accessibilityLabel={t("msg.form.sendA11y")}
             />
             <Button
-              title="Batal"
+              title={t("msg.form.cancel")}
               variant="outline"
               onPress={() => setNewThreadModalVisible(false)}
-              accessibilityLabel="Batal membuat pesan baru"
+              accessibilityLabel={t("msg.form.cancelA11y")}
             />
           </View>
         </View>

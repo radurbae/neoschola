@@ -3,6 +3,7 @@ import {
   ALLOWED_ATTACHMENT_MIME_TYPES,
   MAX_ATTACHMENT_BYTES,
 } from "@neoschola/shared";
+import { tr } from "../i18n/runtime";
 
 export interface PickedAttachmentFile {
   file: Blob;
@@ -15,8 +16,9 @@ export type PickAttachmentResult =
   | { ok: true; file: PickedAttachmentFile | null }
   | { ok: false; message: string };
 
-export const ATTACHMENT_WEB_ONLY_MESSAGE =
-  "Unggah berkas foto atau PDF langsung saat ini tersedia melalui versi browser (Web/PWA). Anda tetap dapat memasukkan tautan URL http(s)://.";
+export function getAttachmentWebOnlyMessage(): string {
+  return tr("attach.webOnly");
+}
 
 const ALLOWED_EXT_REGEX = /\.(jpe?g|png|webp|pdf)$/i;
 
@@ -26,7 +28,7 @@ export function pickAttachmentFile(options?: {
   if (Platform.OS !== "web" || typeof document === "undefined") {
     return Promise.resolve({
       ok: false,
-      message: ATTACHMENT_WEB_ONLY_MESSAGE,
+      message: getAttachmentWebOnlyMessage(),
     });
   }
 
@@ -88,8 +90,7 @@ export function pickAttachmentFile(options?: {
       if (file.size > MAX_ATTACHMENT_BYTES) {
         finish({
           ok: false,
-          message:
-            "Ukuran berkas melebihi 5 MB. Perkecil atau kompres berkas sebelum mengunggah.",
+          message: tr("attach.tooLarge"),
         });
         return;
       }
@@ -101,8 +102,7 @@ export function pickAttachmentFile(options?: {
       if (!validMime && !validExt) {
         finish({
           ok: false,
-          message:
-            "Format berkas tidak didukung. Gunakan foto JPG, PNG, WebP, atau PDF.",
+          message: tr("attach.badFormat"),
         });
         return;
       }

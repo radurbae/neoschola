@@ -37,6 +37,7 @@ import {
 import { Avatar } from "./ui/shadcn";
 import { headingAria } from "./ui/bento";
 import { MOTION, SpringPressable, useReducedMotion } from "./ui/motion";
+import { useI18n } from "../i18n";
 
 // Re-export seluruh primitif shadcn/ui, bento, motion, dan tactile interactions
 export * from "./ui/shadcn";
@@ -646,11 +647,13 @@ export function ChildSwitcher({
   onSelectStudent,
   style,
 }: ChildSwitcherProps) {
+  const { t } = useI18n();
+
   if (!students || students.length === 0) {
     return null;
   }
 
-  // Jika hanya ada 1 anak: tampilkan kartu ringkas info anak aktif dengan hairline border elegan
+  // Single-child compact card with hairline border
   if (students.length === 1) {
     const student = students[0];
     const studentName = student.nickname || student.full_name;
@@ -660,17 +663,23 @@ export function ChildSwitcher({
         <View style={styles.childInfoCol}>
           <Text style={styles.childSingleName}>{student.full_name}</Text>
           <Text style={styles.childSingleClass}>
-            {student.class_name || "Peserta Didik"} - NIS {student.nis}
+            {t("childSwitcher.nisMeta", {
+              className:
+                student.class_name || t("childSwitcher.studentFallback"),
+              nis: student.nis,
+            })}
           </Text>
         </View>
       </View>
     );
   }
 
-  // Jika >= 2 anak: pemilih anak interaktif bergaya shadcn
+  // Multi-child interactive selector
   return (
     <View style={[styles.childSwitcherContainer, style]}>
-      <Text style={styles.childSwitcherLabel}>Pilih Anak Asuh:</Text>
+      <Text style={styles.childSwitcherLabel}>
+        {t("childSwitcher.selectPrompt")}
+      </Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -690,7 +699,10 @@ export function ChildSwitcher({
               ]}
               onPress={() => onSelectStudent(student.id)}
               accessibilityRole="button"
-              accessibilityLabel={`Pilih ${studentName}, ${student.class_name || ""}`}
+              accessibilityLabel={t("childSwitcher.selectA11y", {
+                name: studentName,
+                className: student.class_name || "",
+              })}
             >
               <View
                 style={[
@@ -731,7 +743,7 @@ export function ChildSwitcher({
                       : styles.childTabClassInactive,
                   ]}
                 >
-                  {student.class_name || "Siswa"}
+                  {student.class_name || t("childSwitcher.shortFallback")}
                 </Text>
               </View>
             </SpringPressable>
@@ -761,12 +773,14 @@ export function StateView({
   onAction,
   style,
 }: StateViewProps) {
+  const { t } = useI18n();
+
   if (type === "loading") {
     return (
       <View style={[styles.stateViewContainer, style]}>
         <ActivityIndicator size="large" color={shadcn.primary} />
         <Text style={styles.stateLoadingText}>
-          {message || "Menyiapkan ringkasan..."}
+          {message || t("state.loading")}
         </Text>
       </View>
     );
@@ -783,10 +797,10 @@ export function StateView({
           />
         </View>
         <Text style={styles.stateTitle}>
-          {title || "Belum ada catatan untuk ditampilkan"}
+          {title || t("state.emptyTitle")}
         </Text>
         <Text style={styles.stateMessage}>
-          {message || "Tarik ke bawah untuk memuat ulang atau periksa filter aktif."}
+          {message || t("state.emptyBody")}
         </Text>
         {Boolean(actionLabel && onAction) && (
           <Button
@@ -810,13 +824,12 @@ export function StateView({
           color={shadcn.status.danger.text}
         />
       </View>
-      <Text style={styles.stateTitle}>{title || "Terjadi Kendala"}</Text>
+      <Text style={styles.stateTitle}>{title || t("state.errorTitle")}</Text>
       <Text style={styles.stateMessage}>
-        {message ||
-          "Gagal memuat data. Periksa koneksi internet Anda dan coba lagi."}
+        {message || t("state.errorBody")}
       </Text>
       <Button
-        title={actionLabel || "Coba Lagi"}
+        title={actionLabel || t("state.retry")}
         onPress={onAction}
         variant="default"
         style={styles.stateActionButton}
@@ -842,6 +855,7 @@ export function ModalSheet({
   variant = "sheet",
   children,
 }: ModalSheetProps) {
+  const { t } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const isFloating = variant === "floating";
@@ -954,12 +968,12 @@ export function ModalSheet({
           }
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Tutup modal"
+          accessibilityLabel={t("modal.closeA11y")}
         />
         <Animated.View
           role="dialog"
           aria-modal={true}
-          aria-label={title || "Dialog"}
+          aria-label={title || t("modal.dialogFallback")}
           style={
             isFloating
               ? [
@@ -1001,7 +1015,7 @@ export function ModalSheet({
               style={styles.modalCloseButton}
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Tutup formulir"
+              accessibilityLabel={t("modal.closeFormA11y")}
             >
               <Ionicons name="close" size={20} color={shadcn.foreground} />
             </SpringPressable>

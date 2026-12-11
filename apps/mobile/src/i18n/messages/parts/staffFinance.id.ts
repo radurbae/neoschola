@@ -1,0 +1,157 @@
+/**
+ * Bahasa Indonesia — bagian layar keuangan & data induk staf.
+ *
+ * Dipisah dari `id.ts` agar beberapa layar bisa dikerjakan terpisah tanpa
+ * mengubah berkas kamus yang sama. Semua bagian digabung di `id.ts`.
+ */
+export const staffFinanceId = {
+  // Tagihan massal
+  "bulk.title": "Terbitkan Tagihan SPP Massal",
+  "bulk.scopeLabel": "Cakupan Penagihan",
+  "bulk.scopeA11y": "Cakupan penagihan",
+  "bulk.scopeSchool": "Seluruh Sekolah Aktif",
+  "bulk.scopeSchoolA11y": "Tagih seluruh siswa aktif sekolah",
+  "bulk.scopeClasses": "Pilih Kelas",
+  "bulk.scopeClassesA11y": "Pilih kelas tertentu untuk tagihan massal",
+  "bulk.classA11y": "Pilih kelas {name}",
+  "bulk.monthLabel": "Periode bulan (BB/TTTT)",
+  "bulk.monthPlaceholder": "Contoh: 12/2026",
+  "bulk.monthA11y":
+    "Periode bulan tagihan, bulan dan tahun, contoh 12/2026",
+  "bulk.titleLabel": "Judul Tagihan",
+  "bulk.titlePlaceholder": "SPP Desember 2026",
+  "bulk.titleA11y": "Input judul tagihan massal",
+  "bulk.amountLabel": "Nominal Default (Rp)",
+  "bulk.amountA11y": "Input nominal default SPP",
+  "bulk.dueLabel": "Jatuh tempo WIB (HH/BB/TTTT)",
+  "bulk.duePlaceholder": "Contoh: 10/01/2027",
+  "bulk.dueA11y":
+    "Tanggal jatuh tempo WIB, hari bulan tahun, contoh 10/01/2027",
+  "bulk.descLabel": "Keterangan (Opsional)",
+  "bulk.descPlaceholder": "Iuran Penyelenggaraan Pendidikan Bulanan",
+  "bulk.descA11y": "Input keterangan tagihan massal",
+  "bulk.defaultDesc": "Iuran Penyelenggaraan Pendidikan Bulanan",
+  "bulk.defaultTitle": "SPP {month}",
+  "bulk.error.amount":
+    "Nominal default harus berupa angka Rupiah bulat positif.",
+  "bulk.error.title": "Judul tagihan minimal 3 karakter.",
+  "bulk.error.class": "Pilih minimal 1 kelas tujuan penagihan.",
+  "bulk.error.override":
+    "Nominal penyesuaian siswa harus berupa angka Rupiah bulat positif.",
+  "bulk.error.invalid": "Isian form tagihan massal belum valid.",
+  "bulk.error.preview": "Gagal memuat pratinjau tagihan massal.",
+  "bulk.error.commit": "Gagal menerbitkan tagihan SPP massal.",
+  "bulk.validation": "Validasi",
+  "bulk.previewLoading": "Menghitung Pratinjau...",
+  "bulk.previewButton": "Pratinjau Daftar Siswa",
+  "bulk.previewA11y": "Pratinjau daftar tagihan massal",
+  "bulk.willCreate": "Akan Terbit: {count}",
+  "bulk.skipped": "Lewati Duplikat: {count}",
+  "bulk.excluded": "Dikecualikan: {count}",
+  "bulk.total": "Estimasi Total: {amount}",
+  "bulk.dup": "Sudah ditagih di periode ini (otomatis dilewati)",
+  "bulk.studentMeta": "{className} · NIS {nis}",
+  "bulk.overrideA11y": "Nominal SPP untuk {name}",
+  "bulk.includeA11y": "Sertakan {name}",
+  "bulk.excludeA11y": "Kecualikan {name}",
+  "bulk.excludedLabel": "Dikecualikan",
+  "bulk.excludeLabel": "Kecualikan",
+  "bulk.submitting": "Menerbitkan...",
+  "bulk.commit": "Terbitkan {count} Tagihan",
+  "bulk.commitA11y": "Konfirmasi terbitkan tagihan massal",
+
+  // Impor Excel
+  "imp.title": "Impor & Migrasi Data (.xlsx)",
+  "imp.entity.students": "Siswa",
+  "imp.entity.teachers": "Guru",
+  "imp.entity.guardians": "Orang Tua",
+  "imp.entity.schedules": "Jadwal",
+  "imp.unit.students": "siswa",
+  "imp.unit.teachers": "guru",
+  "imp.unit.guardians": "tautan wali",
+  "imp.unit.schedules": "jadwal",
+  "imp.guide.students":
+    "Gunakan template resmi agar kolom NIS, NISN, nama siswa, rombel, dan data wali murid terbaca otomatis. Ukuran maksimal 5 MB.",
+  "imp.guide.teachers":
+    "Impor data guru beserta email login dan penugasan wali kelas (opsional). Password sementara dibuat otomatis untuk setiap akun guru baru.",
+  "imp.guide.guardians":
+    "Tautkan akun orang tua/wali ke siswa aktif berdasarkan NIS. Jika email wali belum terdaftar, akun baru dibuat otomatis.",
+  "imp.guide.schedules":
+    "Impor jadwal pelajaran per kelas, hari (SENIN-SABTU), jam WIB (HH:MM), mata pelajaran, dan email/nama guru pengampu.",
+  "imp.role.guardian": "Wali Murid",
+  "imp.role.teacher": "Guru",
+  "imp.role.schedule": "Jadwal",
+  "imp.step.file": "1. File",
+  "imp.step.preview": "2. Pratinjau",
+  "imp.step.done": "3. Selesai",
+  "imp.notice": "Perhatian",
+  "imp.info": "Info",
+  "imp.guideTitle": "Panduan Impor {label}",
+  "imp.downloadTemplate": "Unduh Template (.xlsx)",
+  "imp.downloading": "Mengunduh Template...",
+  "imp.pickFile": "Pilih File .xlsx",
+  "imp.picking": "Membuka Pemilih File...",
+  "imp.check": "Periksa Data",
+  "imp.checking": "Memeriksa Data...",
+  "imp.fileSize": "Ukuran: {size}",
+  "imp.change": "Ganti",
+  "imp.changeA11y": "Ganti file Excel",
+  "imp.total": "Total",
+  "imp.valid": "Valid",
+  "imp.fix": "Perlu Diperbaiki",
+  "imp.errors": "Daftar Kesalahan ({count})",
+  "imp.errorRow": "• Baris {row}{field}: {message}",
+  "imp.validPreview": "Pratinjau Data Valid",
+  "imp.previewMore": "10 dari {count} baris",
+  "imp.chooseOther": "Pilih File Lain",
+  "imp.importing": "Mengimpor...",
+  "imp.importButton": "Impor {count} {label}",
+  "imp.successTitle": "Impor {label} Berhasil",
+  "imp.successBody":
+    "{count} {unit} berhasil ditambahkan ke database sekolah.",
+  "imp.savePassword": "Simpan Password Sementara {role}",
+  "imp.savePasswordBody":
+    "Terbuat {count} akun baru. Unduh file kredensial sekarang karena password sementara tidak ditampilkan ulang setelah sheet ditutup.",
+  "imp.downloadXlsx": "Unduh Kredensial (.xlsx)",
+  "imp.downloadCsv": "Unduh Kredensial (.csv)",
+  "imp.email": "Email: {email}",
+  "imp.password": "Password: {password}",
+  "imp.scheduleDone":
+    "Seluruh jadwal pelajaran telah ditambahkan ke sistem.",
+  "imp.linkedDone":
+    "Seluruh data terhubung ke akun yang sudah terdaftar sebelumnya.",
+  "imp.importOther": "Impor File Lain",
+  "imp.done": "Selesai",
+  "imp.badge.newGuardian": "Wali Baru",
+  "imp.badge.registered": "Wali Terdaftar",
+  "imp.badge.newTeacher": "Guru Baru",
+  "imp.badge.newSchedule": "Jadwal Baru",
+  "imp.preview.student": "{name} ({className})",
+  "imp.preview.meta": "NIS {nis} · Wali: {guardian} ({email})",
+  "imp.context": "Siswa: {names}",
+  "imp.credTitle": "Kredensial {role} Baru",
+  "imp.csv.name": "Nama",
+  "imp.csv.email": "Email",
+  "imp.csv.phone": "No. HP",
+  "imp.csv.password": "Password Sementara",
+  "imp.csv.context": "Keterangan",
+  "imp.csv.filename": "kredensial-{entity}-baru-neoschola.csv",
+  "imp.templateDone": "Template {filename} berhasil diunduh.",
+  "imp.csvDone": "File kredensial akun (.csv) berhasil diunduh.",
+  "imp.xlsxDone": "File kredensial Excel ({filename}) berhasil diunduh.",
+  "imp.error.webExcel":
+    "Unduh file Excel saat ini tersedia di versi Web.",
+  "imp.error.webCsv": "Unduh file CSV saat ini tersedia di versi Web.",
+  "imp.error.downloadTemplate":
+    "Gagal mengunduh template Excel. Silakan coba kembali.",
+  "imp.error.pick":
+    "Gagal memilih file .xlsx. Pastikan ukuran maksimal 5 MB.",
+  "imp.error.check":
+    "Gagal memeriksa isi file Excel. Pastikan format kolom sesuai template.",
+  "imp.error.import":
+    "Gagal mengimpor data {entity}. Silakan periksa data kembali.",
+  "imp.error.credentials":
+    "Gagal mengunduh file kredensial CSV.",
+  "imp.error.credentialsXlsx":
+    "Gagal mengunduh file kredensial Excel.",
+} as const;

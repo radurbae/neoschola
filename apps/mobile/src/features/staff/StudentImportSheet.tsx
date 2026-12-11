@@ -17,6 +17,9 @@ import {
   SpringPressable,
 } from "../../components/ui";
 import * as api from "../../lib/api";
+import { useI18n } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages/id";
+import { tr, trValidationCode } from "../../i18n/runtime";
 import {
   downloadBinaryFile,
   downloadUtf8Csv,
@@ -60,41 +63,42 @@ interface NormalizedImportResult {
     badgeLabel: string;
     badgeVariant: "info" | "success";
   }>;
-  errors: Array<{ row: number; field?: string; message: string }>;
+  errors: Array<{
+    row: number;
+    field?: string;
+    message: string;
+    params?: Record<string, string | number>;
+  }>;
   created_accounts: ImportAccountCredential[];
 }
 
 const ENTITY_META: Record<
   ImportEntityType,
-  { label: string; unit: string; guide: string; roleLabel: string }
+  { label: MessageKey; unit: MessageKey; guide: MessageKey; roleLabel: MessageKey }
 > = {
   students: {
-    label: "Siswa",
-    unit: "siswa",
-    guide:
-      "Gunakan template resmi agar kolom NIS, NISN, nama siswa, rombel, dan data wali murid terbaca otomatis. Ukuran maksimal 5 MB.",
-    roleLabel: "Wali Murid",
+    label: "imp.entity.students",
+    unit: "imp.unit.students",
+    guide: "imp.guide.students",
+    roleLabel: "imp.role.guardian",
   },
   teachers: {
-    label: "Guru",
-    unit: "guru",
-    guide:
-      "Impor data guru beserta email login dan penugasan wali kelas (opsional). Password sementara dibuat otomatis untuk setiap akun guru baru.",
-    roleLabel: "Guru",
+    label: "imp.entity.teachers",
+    unit: "imp.unit.teachers",
+    guide: "imp.guide.teachers",
+    roleLabel: "imp.role.teacher",
   },
   guardians: {
-    label: "Orang Tua",
-    unit: "tautan wali",
-    guide:
-      "Tautkan akun orang tua/wali ke siswa aktif berdasarkan NIS. Jika email wali belum terdaftar, akun baru dibuat otomatis.",
-    roleLabel: "Wali Murid",
+    label: "imp.entity.guardians",
+    unit: "imp.unit.guardians",
+    guide: "imp.guide.guardians",
+    roleLabel: "imp.role.guardian",
   },
   schedules: {
-    label: "Jadwal",
-    unit: "jadwal",
-    guide:
-      "Impor jadwal pelajaran per kelas, hari (SENIN-SABTU), jam WIB (HH:MM), mata pelajaran, dan email/nama guru pengampu.",
-    roleLabel: "Jadwal",
+    label: "imp.entity.schedules",
+    unit: "imp.unit.schedules",
+    guide: "imp.guide.schedules",
+    roleLabel: "imp.role.schedule",
   },
 };
 
@@ -111,9 +115,19 @@ function normalizeImportResult(
       error_count: res.error_count,
       preview: res.preview.map((r) => ({
         row: r.row,
-        primary: `${r.full_name} (${r.class_name})`,
-        secondary: `NIS ${r.nis} · Wali: ${r.guardian_name} (${r.guardian_email})`,
-        badgeLabel: r.guardian_action === "CREATE" ? "Wali Baru" : "Wali Terdaftar",
+        primary: tr("imp.preview.student", {
+          name: r.full_name,
+          className: r.class_name,
+        }),
+        secondary: tr("imp.preview.meta", {
+          nis: r.nis,
+          guardian: r.guardian_name,
+          email: r.guardian_email,
+        }),
+        badgeLabel:
+          r.guardian_action === "CREATE"
+            ? tr("imp.badge.newGuardian")
+            : tr("imp.badge.registered"),
         badgeVariant: r.guardian_action === "CREATE" ? "info" : "success",
       })),
       errors: res.errors,
@@ -122,16 +136,16 @@ function normalizeImportResult(
         email: g.guardian_email,
         phone: g.guardian_phone,
         temporary_password: g.temporary_password,
-        context: `Siswa: ${g.student_names.join(", ")}`,
+        context: tr("imp.context", { names: g.student_names.join(", ") }),
       })),
     };
   }
   const badgeForCreate =
     entity === "teachers"
-      ? "Guru Baru"
+      ? tr("imp.badge.newTeacher")
       : entity === "schedules"
-      ? "Jadwal Baru"
-      : "Wali Baru";
+      ? tr("imp.badge.newSchedule")
+      : tr("imp.badge.newGuardian");
   return {
     dry_run: res.dry_run,
     total_rows: res.total_rows,
@@ -142,7 +156,8 @@ function normalizeImportResult(
       row: r.row,
       primary: r.primary,
       secondary: r.secondary,
-      badgeLabel: r.action === "CREATE" ? badgeForCreate : "Wali Terdaftar",
+      badgeLabel:
+        r.action === "CREATE" ? badgeForCreate : tr("imp.badge.registered"),
       badgeVariant: r.action === "CREATE" ? "info" : "success",
     })),
     errors: res.errors,
@@ -152,11 +167,11 @@ function normalizeImportResult(
 
 function buildCredentialsCsv(items: ImportAccountCredential[]): string {
   const header = [
-    "Nama",
-    "Email",
-    "No. HP",
-    "Password Sementara",
-    "Keterangan",
+    tr("imp.csv.name"),
+    tr("imp.csv.email"),
+    tr("imp.csv.phone"),
+    tr("imp.csv.password"),
+    tr("imp.csv.context"),
   ]
     .map(escapeCsvCell)
     .join(",");
@@ -186,6 +201,7 @@ export function StudentImportSheet({
   onClose,
   onImported,
 }: StudentImportSheetProps) {
+  const { t } = useI18n();
   const [entity, setEntity] = useState<ImportEntityType>("students");
   const [step, setStep] = useState<ImportStep>("FILE");
   const [pickedFile, setPickedFile] = useState<PickedXlsxFile | null>(null);
@@ -229,16 +245,12 @@ export function StudentImportSheet({
       const { bytes, filename } = await api.downloadImportTemplate(entity);
       const downloadRes = downloadBinaryFile(bytes, filename);
       if (!downloadRes.ok) {
-        setErrorText(
-          downloadRes.message || "Unduh file Excel saat ini tersedia di versi Web."
-        );
+        setErrorText(downloadRes.message || t("imp.error.webExcel"));
         return;
       }
-      setInfoText(`Template ${filename} berhasil diunduh.`);
+      setInfoText(t("imp.templateDone", { filename }));
     } catch (err: any) {
-      setErrorText(
-        err?.message || "Gagal mengunduh template Excel. Silakan coba kembali."
-      );
+      setErrorText(err?.message || t("imp.error.downloadTemplate"));
     } finally {
       setDownloadingTemplate(false);
     }
@@ -260,9 +272,7 @@ export function StudentImportSheet({
       setCommitResult(null);
       setStep("FILE");
     } catch (err: any) {
-      setErrorText(
-        err?.message || "Gagal memilih file .xlsx. Pastikan ukuran maksimal 5 MB."
-      );
+      setErrorText(err?.message || t("imp.error.pick"));
     } finally {
       setPickingFile(false);
     }
@@ -281,10 +291,7 @@ export function StudentImportSheet({
       setPreviewResult(normalizeImportResult(entity, res));
       setStep("PREVIEW");
     } catch (err: any) {
-      setErrorText(
-        err?.message ||
-          "Gagal memeriksa isi file Excel. Pastikan format kolom sesuai template."
-      );
+      setErrorText(err?.message || t("imp.error.check"));
     } finally {
       setCheckingData(false);
     }
@@ -314,7 +321,9 @@ export function StudentImportSheet({
       }
       setErrorText(
         err?.message ||
-          `Gagal mengimpor data ${ENTITY_META[entity].label.toLowerCase()}. Silakan periksa data kembali.`
+          t("imp.error.import", {
+            entity: t(ENTITY_META[entity].label).toLowerCase(),
+          })
       );
     } finally {
       setImportingData(false);
@@ -328,17 +337,15 @@ export function StudentImportSheet({
       const csv = buildCredentialsCsv(commitResult.created_accounts);
       const downloadRes = downloadUtf8Csv(
         csv,
-        `kredensial-${entity}-baru-neoschola.csv`
+        t("imp.csv.filename", { entity })
       );
       if (!downloadRes.ok) {
-        setErrorText(
-          downloadRes.message || "Unduh file CSV saat ini tersedia di versi Web."
-        );
+        setErrorText(downloadRes.message || t("imp.error.webCsv"));
         return;
       }
-      setInfoText("File kredensial akun (.csv) berhasil diunduh.");
+      setInfoText(t("imp.csvDone"));
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal mengunduh file kredensial CSV.");
+      setErrorText(err?.message || t("imp.error.credentials"));
     }
   };
 
@@ -347,9 +354,11 @@ export function StudentImportSheet({
     setErrorText(null);
     try {
       const { bytes, filename } = await api.downloadCredentialsExportXlsx({
-        title: `Kredensial ${ENTITY_META[entity].roleLabel} Baru`,
+        title: t("imp.credTitle", {
+          role: t(ENTITY_META[entity].roleLabel),
+        }),
         credentials: commitResult.created_accounts.map((g) => ({
-          role: ENTITY_META[entity].roleLabel,
+          role: t(ENTITY_META[entity].roleLabel),
           name: g.name,
           email: g.email,
           phone: g.phone,
@@ -359,14 +368,12 @@ export function StudentImportSheet({
       });
       const downloadRes = downloadBinaryFile(bytes, filename);
       if (!downloadRes.ok) {
-        setErrorText(
-          downloadRes.message || "Unduh file Excel saat ini tersedia di versi Web."
-        );
+        setErrorText(downloadRes.message || t("imp.error.webExcel"));
         return;
       }
-      setInfoText(`File kredensial Excel (${filename}) berhasil diunduh.`);
+      setInfoText(t("imp.xlsxDone", { filename }));
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal mengunduh file kredensial Excel.");
+      setErrorText(err?.message || t("imp.error.credentialsXlsx"));
     }
   };
 
@@ -384,7 +391,7 @@ export function StudentImportSheet({
     <Sheet
       visible={visible}
       onClose={handleClose}
-      title="Impor & Migrasi Data (.xlsx)"
+      title={t("imp.title")}
       variant="floating"
     >
       <View style={styles.container}>
@@ -393,7 +400,7 @@ export function StudentImportSheet({
             (item) => (
               <Chip
                 key={item}
-                label={ENTITY_META[item].label}
+                label={t(ENTITY_META[item].label)}
                 selected={entity === item}
                 onPress={() => {
                   if (downloadingTemplate || checkingData || importingData) return;
@@ -408,9 +415,9 @@ export function StudentImportSheet({
         {/* Indikator 3 Langkah */}
         <View style={styles.stepperRow}>
           {[
-            { num: 1, label: "1. File" },
-            { num: 2, label: "2. Pratinjau" },
-            { num: 3, label: "3. Selesai" },
+            { num: 1, label: t("imp.step.file") },
+            { num: 2, label: t("imp.step.preview") },
+            { num: 3, label: t("imp.step.done") },
           ].map((item) => {
             const active = item.num === stepIndex;
             const passed = item.num < stepIndex;
@@ -439,27 +446,31 @@ export function StudentImportSheet({
         </View>
 
         {Boolean(errorText) && (
-          <Alert variant="destructive" title="Perhatian" description={errorText!} />
+          <Alert
+            variant="destructive"
+            title={t("imp.notice")}
+            description={errorText!}
+          />
         )}
 
         {Boolean(infoText) && (
-          <Alert variant="info" title="Info" description={infoText!} />
+          <Alert variant="info" title={t("imp.info")} description={infoText!} />
         )}
 
         {step === "FILE" && (
           <View style={styles.stepSection}>
             <Alert
               variant="info"
-              title={`Panduan Impor ${meta.label}`}
-              description={meta.guide}
+              title={t("imp.guideTitle", { label: t(meta.label) })}
+              description={t(meta.guide)}
             />
 
             <View style={styles.actionStack}>
               <Button
                 title={
                   downloadingTemplate
-                    ? "Mengunduh Template..."
-                    : "Unduh Template (.xlsx)"
+                    ? t("imp.downloading")
+                    : t("imp.downloadTemplate")
                 }
                 variant="outline"
                 loading={downloadingTemplate}
@@ -475,7 +486,7 @@ export function StudentImportSheet({
               />
 
               <Button
-                title={pickingFile ? "Membuka Pemilih File..." : "Pilih File .xlsx"}
+                title={pickingFile ? t("imp.picking") : t("imp.pickFile")}
                 variant="secondary"
                 loading={pickingFile}
                 disabled={downloadingTemplate || checkingData}
@@ -504,22 +515,24 @@ export function StudentImportSheet({
                     {pickedFile.filename}
                   </Text>
                   <Text style={styles.fileSize}>
-                    Ukuran: {formatFileSizeKb(pickedFile.sizeBytes)}
+                    {t("imp.fileSize", {
+                      size: formatFileSizeKb(pickedFile.sizeBytes),
+                    })}
                   </Text>
                 </View>
                 <SpringPressable
                   onPress={handlePickFile}
                   style={styles.fileChangeLink}
                   accessibilityRole="button"
-                  accessibilityLabel="Ganti file Excel"
+                  accessibilityLabel={t("imp.changeA11y")}
                 >
-                  <Text style={styles.fileChangeText}>Ganti</Text>
+                  <Text style={styles.fileChangeText}>{t("imp.change")}</Text>
                 </SpringPressable>
               </View>
             )}
 
             <Button
-              title={checkingData ? "Memeriksa Data..." : "Periksa Data"}
+              title={checkingData ? t("imp.checking") : t("imp.check")}
               variant="default"
               loading={checkingData}
               disabled={!pickedFile || downloadingTemplate || pickingFile}
@@ -540,14 +553,14 @@ export function StudentImportSheet({
             <View style={styles.summaryGrid}>
               <View style={[styles.summaryBox, { backgroundColor: bento.pillSurface }]}>
                 <Text style={styles.summaryValue}>{previewResult.total_rows}</Text>
-                <Text style={styles.summaryLabel}>Total</Text>
+                <Text style={styles.summaryLabel}>{t("imp.total")}</Text>
               </View>
               <View style={[styles.summaryBox, { backgroundColor: bento.mint }]}>
                 <Text style={[styles.summaryValue, { color: bento.mintText }]}>
                   {previewResult.valid_count}
                 </Text>
                 <Text style={[styles.summaryLabel, { color: bento.mintText }]}>
-                  Valid
+                  {t("imp.valid")}
                 </Text>
               </View>
               <View
@@ -579,7 +592,7 @@ export function StudentImportSheet({
                     },
                   ]}
                 >
-                  Perlu Diperbaiki
+                  {t("imp.fix")}
                 </Text>
               </View>
             </View>
@@ -587,7 +600,7 @@ export function StudentImportSheet({
             {previewResult.errors.length > 0 && (
               <View style={styles.errorListCard}>
                 <Text style={styles.sectionTitleDanger}>
-                  Daftar Kesalahan ({previewResult.errors.length})
+                  {t("imp.errors", { count: previewResult.errors.length })}
                 </Text>
                 <View style={styles.listBody}>
                   {previewResult.errors.map((errItem, idx) => (
@@ -595,9 +608,13 @@ export function StudentImportSheet({
                       key={`${errItem.row}-${errItem.field || "row"}-${idx}`}
                       style={styles.errorRowText}
                     >
-                      • Baris {errItem.row}
-                      {errItem.field ? ` - [${errItem.field}]` : ""}:{" "}
-                      {errItem.message}
+                      {t("imp.errorRow", {
+                        row: errItem.row,
+                        field: errItem.field ? ` - [${errItem.field}]` : "",
+                        message:
+                          trValidationCode(errItem.message, errItem.params) ??
+                          errItem.message,
+                      })}
                     </Text>
                   ))}
                 </View>
@@ -607,10 +624,14 @@ export function StudentImportSheet({
             {previewRows.length > 0 && (
               <View style={styles.previewCard}>
                 <View style={styles.previewHeaderRow}>
-                  <Text style={styles.sectionTitle}>Pratinjau Data Valid</Text>
+                  <Text style={styles.sectionTitle}>
+                    {t("imp.validPreview")}
+                  </Text>
                   {previewResult.preview.length > 10 && (
                     <Text style={styles.previewMoreText}>
-                      10 dari {previewResult.preview.length} baris
+                      {t("imp.previewMore", {
+                        count: previewResult.preview.length,
+                      })}
                     </Text>
                   )}
                 </View>
@@ -638,7 +659,7 @@ export function StudentImportSheet({
 
             <View style={styles.footerRow}>
               <Button
-                title="Pilih File Lain"
+                title={t("imp.chooseOther")}
                 variant="outline"
                 disabled={importingData}
                 onPress={() => {
@@ -650,8 +671,11 @@ export function StudentImportSheet({
               <Button
                 title={
                   importingData
-                    ? "Mengimpor..."
-                    : `Impor ${previewResult.valid_count} ${meta.label}`
+                    ? t("imp.importing")
+                    : t("imp.importButton", {
+                        count: previewResult.valid_count,
+                        label: t(meta.label),
+                      })
                 }
                 variant="default"
                 loading={importingData}
@@ -674,10 +698,14 @@ export function StudentImportSheet({
                 />
               </View>
               <View style={styles.successTextCol}>
-                <Text style={styles.successTitle}>Impor {meta.label} Berhasil</Text>
+                <Text style={styles.successTitle}>
+                  {t("imp.successTitle", { label: t(meta.label) })}
+                </Text>
                 <Text style={styles.successSub}>
-                  {commitResult.imported_count} {meta.unit} berhasil ditambahkan ke
-                  database sekolah.
+                  {t("imp.successBody", {
+                    count: commitResult.imported_count,
+                    unit: t(meta.unit),
+                  })}
                 </Text>
               </View>
             </View>
@@ -686,12 +714,16 @@ export function StudentImportSheet({
               <View style={styles.credentialsSection}>
                 <Alert
                   variant="warning"
-                  title={`Simpan Password Sementara ${meta.roleLabel}`}
-                  description={`Terbuat ${commitResult.created_accounts.length} akun baru. Unduh file kredensial sekarang karena password sementara tidak ditampilkan ulang setelah sheet ditutup.`}
+                  title={t("imp.savePassword", {
+                    role: t(meta.roleLabel),
+                  })}
+                  description={t("imp.savePasswordBody", {
+                    count: commitResult.created_accounts.length,
+                  })}
                 />
 
                 <Button
-                  title="Unduh Kredensial (.xlsx)"
+                  title={t("imp.downloadXlsx")}
                   variant="default"
                   onPress={handleDownloadCredentialsXlsx}
                   leftIcon={
@@ -704,7 +736,7 @@ export function StudentImportSheet({
                 />
 
                 <Button
-                  title="Unduh Kredensial (.csv)"
+                  title={t("imp.downloadCsv")}
                   variant="outline"
                   onPress={handleDownloadCredentialsCsv}
                   leftIcon={
@@ -725,10 +757,12 @@ export function StudentImportSheet({
                           {cred.name}
                         </Text>
                         <Text style={styles.credMeta}>
-                          Email: {cred.email}
+                          {t("imp.email", { email: cred.email })}
                         </Text>
                         <Text style={styles.credPassword}>
-                          Password: {cred.temporary_password}
+                          {t("imp.password", {
+                            password: cred.temporary_password,
+                          })}
                         </Text>
                         {Boolean(cred.context) && (
                           <Text style={styles.credStudents} numberOfLines={2}>
@@ -745,21 +779,21 @@ export function StudentImportSheet({
                 variant="info"
                 description={
                   entity === "schedules"
-                    ? "Seluruh jadwal pelajaran telah ditambahkan ke sistem."
-                    : "Seluruh data terhubung ke akun yang sudah terdaftar sebelumnya."
+                    ? t("imp.scheduleDone")
+                    : t("imp.linkedDone")
                 }
               />
             )}
 
             <View style={styles.footerRow}>
               <Button
-                title="Impor File Lain"
+                title={t("imp.importOther")}
                 variant="outline"
                 onPress={resetWorkflow}
                 style={styles.footerBtn}
               />
               <Button
-                title="Selesai"
+                title={t("imp.done")}
                 variant="default"
                 onPress={handleClose}
                 style={styles.footerBtnPrimary}

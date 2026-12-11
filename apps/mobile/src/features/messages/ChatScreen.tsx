@@ -22,6 +22,7 @@ import {
   FadeSlideView,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import { useI18n } from "../../i18n";
 import * as api from "../../lib/api";
 import {
   bento,
@@ -35,19 +36,20 @@ import {
 } from "../../theme/tokens";
 
 const GUARDIAN_QUICK_REPLIES = [
-  "Baik Bu/Pak, terima kasih",
-  "Bisa jadwalkan konsultasi?",
-  "Sudah kami sampaikan ke anak",
-];
+  "chat.quick.g1",
+  "chat.quick.g2",
+  "chat.quick.g3",
+] as const;
 
 const STAFF_QUICK_REPLIES = [
-  "Terima kasih atas informasinya",
-  "Baik, akan segera kami pantau",
-  "Mari kita jadwalkan pertemuan",
-];
+  "chat.quick.s1",
+  "chat.quick.s2",
+  "chat.quick.s3",
+] as const;
 
 export function ChatScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const responsiveHorizontalPadding = isTablet
@@ -70,7 +72,7 @@ export function ChatScreen() {
   const [sending, setSending] = useState<boolean>(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [serviceHours, setServiceHours] = useState<string>(
-    "Jam Layanan: Senin - Jumat, 07:00 - 15:00 WIB"
+    t("chat.serviceHoursDefault")
   );
 
   const scrollViewRef = useRef<ScrollView>(null);
@@ -94,9 +96,7 @@ export function ChatScreen() {
         api.markThreadRead(id).catch(() => {});
       }
     } catch (err: any) {
-      setErrorMessage(
-        err?.message || "Gagal memuat pesan. Periksa koneksi internet Anda."
-      );
+      setErrorMessage(err?.message || t("chat.error.load"));
     } finally {
       setLoading(false);
     }
@@ -128,9 +128,7 @@ export function ChatScreen() {
       setMessages((prev) => [...prev, res.message]);
     } catch (err: any) {
       setInputContent(contentToSend);
-      setSendError(
-        err?.message || "Gagal mengirim pesan. Periksa koneksi lalu coba kembali."
-      );
+      setSendError(err?.message || t("chat.error.send"));
     } finally {
       setSending(false);
     }
@@ -144,7 +142,7 @@ export function ChatScreen() {
         : isoString;
     const date = new Date(normalized);
     if (isNaN(date.getTime())) return "";
-    return date.toLocaleTimeString("id-ID", {
+    return date.toLocaleTimeString(language === "id" ? "id-ID" : "en-GB", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
@@ -172,29 +170,39 @@ export function ChatScreen() {
               }
             }}
             accessibilityRole="button"
-            accessibilityLabel="Kembali ke daftar pesan"
+            accessibilityLabel={t("chat.backA11y")}
           >
             <Ionicons name="arrow-back" size={20} color={shadcn.foreground} />
           </SpringPressable>
 
           <Avatar
-            name={thread?.teacher_name || "Wali Kelas"}
+            name={thread?.teacher_name || t("chat.teacherFallback")}
             size="sm"
             style={styles.headerAvatar}
           />
 
           <View style={styles.headerTitleCol}>
             <Text style={styles.headerTitle} numberOfLines={1}>
-              {thread?.subject || "Ruang Percakapan"}
+              {thread?.subject || t("chat.roomFallback")}
             </Text>
             <Text style={styles.headerSubtitle} numberOfLines={1}>
               {thread
                 ? isReadOnlyAdmin
-                  ? `${thread.guardian_name || "Wali Murid"} & ${thread.teacher_name || "Guru"} - Siswa: ${thread.student_name || "Siswa"}`
-                  : `${thread.teacher_name || "Wali Kelas"} - Siswa: ${
-                      thread.student_name || "Siswa"
-                    }`
-                : "Memuat informasi..."}
+                  ? t("chat.subtitleAdmin", {
+                      guardian:
+                        thread.guardian_name || t("chat.guardianFallback"),
+                      teacher:
+                        thread.teacher_name || t("chat.teacherShort"),
+                      student:
+                        thread.student_name || t("chat.studentFallback"),
+                    })
+                  : t("chat.subtitle", {
+                      teacher:
+                        thread.teacher_name || t("chat.teacherFallback"),
+                      student:
+                        thread.student_name || t("chat.studentFallback"),
+                    })
+                : t("chat.loadingInfo")}
             </Text>
           </View>
         </View>
@@ -227,13 +235,13 @@ export function ChatScreen() {
       >
         {/* Area Pesan */}
         {loading ? (
-          <StateView type="loading" message="Memuat isi percakapan..." />
+          <StateView type="loading" message={t("chat.loading")} />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Pesan"
+            title={t("chat.error.title")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("chat.retry")}
             onAction={loadThreadAndMessages}
           />
         ) : (
@@ -261,21 +269,25 @@ export function ChatScreen() {
                 variant="default"
                 title={
                   isReadOnlyAdmin
-                    ? "Mode Pantau Admin TU (Hanya Baca)"
-                    : "Percakapan Resmi Sekolah"
+                    ? t("chat.adminMode.title")
+                    : t("chat.official.title")
                 }
                 description={
                   isReadOnlyAdmin
-                    ? `Percakapan antara ${
-                        thread.guardian_name || "Wali Murid"
-                      } dan ${
-                        thread.teacher_name || "Guru"
-                      } terkait siswa ${
-                        thread.student_name || "Siswa"
-                      }. Admin TU hanya dapat membaca tanpa ikut membalas.`
-                    : `Percakapan langsung terpantau dengan ${
-                        thread.teacher_name || "Wali Kelas"
-                      } terkait siswa asuh ${thread.student_name || "Siswa"}.`
+                    ? t("chat.adminMode.desc", {
+                        guardian:
+                          thread.guardian_name || t("chat.guardianFallback"),
+                        teacher:
+                          thread.teacher_name || t("chat.teacherShort"),
+                        student:
+                          thread.student_name || t("chat.studentFallback"),
+                      })
+                    : t("chat.official.desc", {
+                        teacher:
+                          thread.teacher_name || t("chat.teacherFallback"),
+                        student:
+                          thread.student_name || t("chat.studentFallback"),
+                      })
                 }
                 icon={
                   <Ionicons
@@ -292,8 +304,8 @@ export function ChatScreen() {
               <View style={styles.emptyMessagesBox}>
                 <Text style={styles.emptyMessagesText}>
                   {isReadOnlyAdmin
-                    ? "Belum ada pesan dalam percakapan ini."
-                    : "Belum ada pesan dalam percakapan ini. Kirim pesan pertama Anda di bawah."}
+                    ? t("chat.empty.admin")
+                    : t("chat.empty.user")}
                 </Text>
               </View>
             ) : (
@@ -380,7 +392,7 @@ export function ChatScreen() {
                 style={styles.readOnlyAdminIcon}
               />
               <Text style={styles.readOnlyAdminText}>
-                Mode hanya baca · Admin TU tidak dapat membalas percakapan wali dan guru.
+                {t("chat.readOnly")}
               </Text>
             </View>
           </View>
@@ -397,16 +409,20 @@ export function ChatScreen() {
               ]}
               keyboardShouldPersistTaps="handled"
             >
-              {quickReplies.map((replyText) => (
+              {quickReplies.map((replyKey) => (
                 <SpringPressable
-                  key={replyText}
-                  onPress={() => setInputContent(replyText)}
+                  key={replyKey}
+                  onPress={() => setInputContent(t(replyKey))}
                   hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                   style={styles.quickReplyChip}
                   accessibilityRole="button"
-                  accessibilityLabel={`Gunakan balasan cepat: ${replyText}`}
+                  accessibilityLabel={t("chat.quickReplyA11y", {
+                    text: t(replyKey),
+                  })}
                 >
-                  <Text style={styles.quickReplyChipText}>{replyText}</Text>
+                  <Text style={styles.quickReplyChipText}>
+                    {t(replyKey)}
+                  </Text>
                 </SpringPressable>
               ))}
             </ScrollView>
@@ -421,7 +437,7 @@ export function ChatScreen() {
               >
                 <Alert
                   variant="destructive"
-                  title="Gagal Mengirim Pesan"
+                  title={t("chat.sendError.title")}
                   description={sendError!}
                   style={styles.sendErrorAlert}
                 />
@@ -438,11 +454,13 @@ export function ChatScreen() {
             >
               <View style={styles.composerInputCol}>
                 <Input
-                  label={isStaff ? "Balasan" : "Pesan"}
+                  label={
+                    isStaff ? t("chat.input.reply") : t("chat.input.message")
+                  }
                   placeholder={
                     isStaff
-                      ? "Ketik balasan untuk wali murid..."
-                      : "Ketik pesan untuk guru..."
+                      ? t("chat.placeholder.staff")
+                      : t("chat.placeholder.guardian")
                   }
                   value={inputContent}
                   onChangeText={(text) => {
@@ -454,8 +472,8 @@ export function ChatScreen() {
                   inputStyle={styles.inputField}
                   accessibilityLabel={
                     isStaff
-                      ? "Tulis balasan untuk wali murid"
-                      : "Tulis pesan untuk guru"
+                      ? t("chat.inputA11y.staff")
+                      : t("chat.inputA11y.guardian")
                   }
                 />
               </View>
@@ -472,7 +490,7 @@ export function ChatScreen() {
                     color={shadcn.primaryForeground}
                   />
                 }
-                accessibilityLabel="Kirim pesan sekarang"
+                accessibilityLabel={t("chat.sendA11y")}
                 style={styles.sendButton}
               />
             </View>

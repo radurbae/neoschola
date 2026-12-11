@@ -1,14 +1,15 @@
 import * as api from "./api";
+import { tr } from "../i18n/runtime";
 
 export function supportsPush(): boolean {
   return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
 export async function enablePush(): Promise<void> {
-  if (!supportsPush()) throw new Error("Browser ini belum mendukung notifikasi push. Di iPhone, tambahkan NeoSchola ke Layar Utama terlebih dahulu.");
+  if (!supportsPush()) throw new Error(tr("push.unsupported"));
   const { publicKey } = await api.getPushKey();
-  if (!publicKey) throw new Error("Notifikasi push belum tersedia di server.");
-  if (await Notification.requestPermission() !== "granted") throw new Error("Izin notifikasi belum diberikan.");
+  if (!publicKey) throw new Error(tr("push.noServer"));
+  if (await Notification.requestPermission() !== "granted") throw new Error(tr("push.notGranted"));
   await navigator.serviceWorker.register("/push-sw.js");
   const registration = await navigator.serviceWorker.ready;
   const existing = await registration.pushManager.getSubscription();
@@ -28,6 +29,6 @@ export async function disablePush(): Promise<void> {
   const subscription = await registration?.pushManager.getSubscription();
   if (!subscription) return;
   const endpoint = subscription.endpoint;
-  if (!await subscription.unsubscribe()) throw new Error("Tidak dapat menonaktifkan notifikasi pada perangkat ini.");
+  if (!await subscription.unsubscribe()) throw new Error(tr("push.disableFailed"));
   await api.deletePushSubscription(endpoint);
 }

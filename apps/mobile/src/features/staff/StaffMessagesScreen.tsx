@@ -29,6 +29,8 @@ import {
 } from "../../components/ui";
 import * as api from "../../lib/api";
 import { useAuth } from "../../store/auth";
+import { useI18n, type Language } from "../../i18n";
+import type { TranslateKey } from "../../i18n/translate";
 import {
   bento,
   breakpoints,
@@ -62,27 +64,32 @@ function getWibDayKey(date: Date): string {
   }).format(date);
 }
 
-function formatWibThreadTime(raw?: string | null): string {
+function formatWibThreadTime(
+  raw: string | null | undefined,
+  t: (key: TranslateKey, params?: Record<string, string | number>) => string,
+  language: Language
+): string {
   const date = parseWibTimestamp(raw);
   if (!date) return "";
+  const locale = language === "id" ? "id-ID" : "en-GB";
   const now = new Date();
   const todayKey = getWibDayKey(now);
   const yesterdayKey = getWibDayKey(new Date(now.getTime() - 86400000));
   const msgKey = getWibDayKey(date);
 
   if (msgKey === todayKey) {
-    const timeStr = new Intl.DateTimeFormat("id-ID", {
+    const timeStr = new Intl.DateTimeFormat(locale, {
       timeZone: "Asia/Jakarta",
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
     }).format(date);
-    return `${timeStr} WIB`;
+    return t("thr.timeWib", { time: timeStr });
   }
   if (msgKey === yesterdayKey) {
-    return "Kemarin";
+    return t("thr.yesterday");
   }
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "short",
@@ -91,6 +98,7 @@ function formatWibThreadTime(raw?: string | null): string {
 
 export function StaffMessagesScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const responsiveHorizontalPadding = isTablet
@@ -102,8 +110,8 @@ export function StaffMessagesScreen() {
 
   const [threads, setThreads] = useState<MessageThread[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
-  const [serviceHours, setServiceHours] = useState<string>(
-    "Jam Layanan: Senin - Jumat, 07:00 - 15:00 WIB"
+  const [serviceHours, setServiceHours] = useState<string>(() =>
+    t("thr.serviceHours.default")
   );
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [filter, setFilter] = useState<MessageFilter>("ALL");
@@ -146,9 +154,7 @@ export function StaffMessagesScreen() {
         setServiceHours(threadsRes.service_hours.replace(/[\u2013\u2014]/g, "-"));
       }
     } catch (err: any) {
-      setErrorMessage(
-        err?.message || "Gagal memuat pesan wali murid. Silakan coba kembali."
-      );
+      setErrorMessage(err?.message || t("thr.error.load"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -224,19 +230,19 @@ export function StaffMessagesScreen() {
         : student?.homeroom_teacher_id || "";
 
     if (!student) {
-      setComposeError("Pilih siswa terkait terlebih dahulu.");
+      setComposeError(t("thr.error.student"));
       return;
     }
     if (!teacherId) {
-      setComposeError("Wali kelas untuk siswa ini belum ditetapkan.");
+      setComposeError(t("thr.error.homeroom"));
       return;
     }
     if (subject.trim().length < 3) {
-      setComposeError("Subjek pesan minimal 3 karakter.");
+      setComposeError(t("thr.error.subject"));
       return;
     }
     if (!initialMessage.trim()) {
-      setComposeError("Pesan awal tidak boleh kosong.");
+      setComposeError(t("thr.error.message"));
       return;
     }
 
@@ -253,9 +259,7 @@ export function StaffMessagesScreen() {
       router.push(`/(staff)/chat/${res.thread.id}` as any);
       fetchThreads(true);
     } catch (err: any) {
-      setComposeError(
-        err?.message || "Gagal memulai percakapan dengan wali murid."
-      );
+      setComposeError(err?.message || t("thr.error.create"));
     } finally {
       setSendingThread(false);
     }
@@ -304,14 +308,14 @@ export function StaffMessagesScreen() {
                 style={styles.headerTitle}
                 numberOfLines={1}
               >
-                Pesan Wali
+                {t("thr.title")}
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
                 {isAdmin
-                  ? "Pantau percakapan wali murid dan guru (hanya baca)"
+                  ? t("thr.subtitle.admin")
                   : totalUnread > 0
-                  ? `${totalUnread} pesan belum dibaca`
-                  : "Komunikasi dan konsultasi dengan wali siswa"}
+                  ? t("thr.subtitle.unread", { count: totalUnread })
+                  : t("thr.subtitle.default")}
               </Text>
             </View>
 
@@ -321,10 +325,12 @@ export function StaffMessagesScreen() {
                   onPress={handleOpenCompose}
                   style={styles.quickCreatePill}
                   accessibilityRole="button"
-                  accessibilityLabel="Mulai percakapan baru dengan wali"
+                  accessibilityLabel={t("thr.newMessageA11y")}
                 >
                   <Ionicons name="add" size={16} color={bento.obsidianForeground} />
-                  <Text style={styles.quickCreateText}>Pesan Baru</Text>
+                  <Text style={styles.quickCreateText}>
+                    {t("thr.newMessage")}
+                  </Text>
                 </SpringPressable>
               )}
             </View>
@@ -337,10 +343,12 @@ export function StaffMessagesScreen() {
                   onPress={handleOpenCompose}
                   style={styles.quickCreatePill}
                   accessibilityRole="button"
-                  accessibilityLabel="Mulai percakapan baru dengan wali"
+                  accessibilityLabel={t("thr.newMessageA11y")}
                 >
                   <Ionicons name="add" size={16} color={bento.obsidianForeground} />
-                  <Text style={styles.quickCreateText}>Pesan Baru</Text>
+                  <Text style={styles.quickCreateText}>
+                    {t("thr.newMessage")}
+                  </Text>
                 </SpringPressable>
               ) : (
                 <View />
@@ -353,14 +361,14 @@ export function StaffMessagesScreen() {
                 style={styles.headerTitle}
                 numberOfLines={1}
               >
-                Pesan Wali
+                {t("thr.title")}
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
                 {isAdmin
-                  ? "Pantau percakapan wali murid dan guru (hanya baca)"
+                  ? t("thr.subtitle.admin")
                   : totalUnread > 0
-                  ? `${totalUnread} pesan belum dibaca`
-                  : "Komunikasi dan konsultasi dengan wali siswa"}
+                  ? t("thr.subtitle.unread", { count: totalUnread })
+                  : t("thr.subtitle.default")}
               </Text>
             </View>
           </View>
@@ -369,10 +377,10 @@ export function StaffMessagesScreen() {
         {/* Search + Filter Cepat */}
         <StaggerItem index={0} style={styles.controlsBlock}>
           <Input
-            label="Cari pesan wali"
+            label={t("thr.searchLabel")}
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Cari nama wali, siswa, kelas, atau subjek..."
+            placeholder={t("thr.searchPlaceholder")}
             containerStyle={styles.searchContainer}
             wrapperStyle={styles.searchWrapper}
             inputStyle={webNoOutline}
@@ -389,7 +397,7 @@ export function StaffMessagesScreen() {
                   onPress={() => setSearchQuery("")}
                   style={styles.clearSearchBtn}
                   accessibilityRole="button"
-                  accessibilityLabel="Hapus pencarian"
+                  accessibilityLabel={t("thr.clearSearch")}
                 >
                   <Ionicons
                     name="close-circle"
@@ -399,24 +407,28 @@ export function StaffMessagesScreen() {
                 </SpringPressable>
               ) : undefined
             }
-            accessibilityLabel="Cari pesan wali"
+            accessibilityLabel={t("thr.searchLabel")}
           />
 
           <View style={styles.filterRow}>
             <Chip
-              label="Semua"
+              label={t("thr.filter.all")}
               selected={filter === "ALL"}
               onPress={() => setFilter("ALL")}
               count={threads.length}
-              accessibilityLabel={`Semua percakapan, ${threads.length}`}
+              accessibilityLabel={t("thr.filter.allA11y", {
+                count: threads.length,
+              })}
             />
             {!isAdmin && (
               <Chip
-                label="Belum Dibaca"
+                label={t("thr.filter.unread")}
                 selected={filter === "UNREAD"}
                 onPress={() => setFilter("UNREAD")}
                 count={unreadThreadCount}
-                accessibilityLabel={`Percakapan belum dibaca, ${unreadThreadCount}`}
+                accessibilityLabel={t("thr.filter.unreadA11y", {
+                  count: unreadThreadCount,
+                })}
               />
             )}
           </View>
@@ -434,13 +446,13 @@ export function StaffMessagesScreen() {
         </StaggerItem>
 
         {loading && !refreshing ? (
-          <StateView type="loading" message="Memuat percakapan wali murid..." />
+          <StateView type="loading" message={t("thr.loading")} />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Percakapan"
+            title={t("thr.error.title")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("thr.retry")}
             onAction={() => fetchThreads()}
           />
         ) : filteredThreads.length === 0 ? (
@@ -448,17 +460,17 @@ export function StaffMessagesScreen() {
             type="empty"
             title={
               filter === "UNREAD"
-                ? "Semua Pesan Sudah Dibaca"
+                ? t("thr.empty.readTitle")
                 : searchQuery.trim()
-                ? "Percakapan Tidak Ditemukan"
-                : "Belum Ada Pesan"
+                ? t("thr.empty.notFound")
+                : t("thr.empty.none")
             }
             message={
               filter === "UNREAD"
-                ? "Tidak ada pesan yang belum dibaca saat ini."
+                ? t("thr.empty.readBody")
                 : searchQuery.trim()
-                ? "Coba ubah kata kunci pencarian Anda."
-                : "Saat ini belum ada percakapan aktif dari wali murid binaan."
+                ? t("thr.empty.notFoundBody")
+                : t("thr.empty.noneBody")
             }
           />
         ) : (
@@ -469,18 +481,27 @@ export function StaffMessagesScreen() {
                   const unreadCount = thread.unread_count || 0;
                   const unread = unreadCount > 0;
                   const guardianName =
-                    thread.guardian_name || "Wali Murid";
-                  const studentName = thread.student_name || "Siswa";
+                    thread.guardian_name || t("thr.fallback.guardian");
+                  const studentName =
+                    thread.student_name || t("thr.fallback.student");
                   const className = studentClassMap[thread.student_id];
                   const studentContextBase = className
-                    ? `${studentName} · Kelas ${className}`
+                    ? t("thr.context", {
+                        student: studentName,
+                        className,
+                      })
                     : studentName;
                   const studentContext =
                     isAdmin && thread.teacher_name
-                      ? `${studentContextBase} · ${thread.teacher_name}`
+                      ? t("thr.contextTeacher", {
+                          context: studentContextBase,
+                          teacher: thread.teacher_name,
+                        })
                       : studentContextBase;
                   const formattedTime = formatWibThreadTime(
-                    thread.last_message_at || thread.created_at
+                    thread.last_message_at || thread.created_at,
+                    t,
+                    language
                   );
 
                   return (
@@ -495,9 +516,13 @@ export function StaffMessagesScreen() {
                           unread && styles.threadRowUnread,
                         ]}
                         accessibilityRole="button"
-                        accessibilityLabel={`Buka percakapan dengan ${guardianName}, wali dari ${studentContext}, ${
-                          unread ? `${unreadCount} pesan baru` : "sudah dibaca"
-                        }`}
+                        accessibilityLabel={t("thr.rowA11y", {
+                          guardian: guardianName,
+                          context: studentContext,
+                          status: unread
+                            ? t("thr.unreadA11y", { count: unreadCount })
+                            : t("thr.readA11y"),
+                        })}
                       >
                         <Avatar name={guardianName} size="md" />
 
@@ -541,7 +566,7 @@ export function StaffMessagesScreen() {
                               ]}
                               numberOfLines={1}
                             >
-                              {thread.last_message || "Belum ada pesan."}
+                              {thread.last_message || t("thr.noMessage")}
                             </Text>
 
                             {unread && (
@@ -568,7 +593,7 @@ export function StaffMessagesScreen() {
           <Sheet
             visible={composeVisible}
             onClose={() => setComposeVisible(false)}
-            title="Mulai Pesan ke Wali"
+            title={t("thr.compose.title")}
             variant="floating"
           >
             <View style={styles.sheetBody}>
@@ -583,7 +608,7 @@ export function StaffMessagesScreen() {
                 </View>
               )}
 
-              <Label required>Pilih Siswa / Wali Murid</Label>
+              <Label required>{t("thr.compose.studentLabel")}</Label>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -600,7 +625,9 @@ export function StaffMessagesScreen() {
                       ]}
                       onPress={() => setSelectedStudentId(st.id)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Pilih siswa ${st.full_name}`}
+                      accessibilityLabel={t("thr.compose.studentA11y", {
+                        name: st.full_name,
+                      })}
                     >
                       <Text
                         style={[
@@ -610,35 +637,43 @@ export function StaffMessagesScreen() {
                             : styles.choiceChipTextUnselected,
                         ]}
                       >
-                        {st.full_name} ({st.class_name || "Siswa"})
+                        {t("thr.compose.studentChip", {
+                          name: st.full_name,
+                          className:
+                            st.class_name || t("thr.fallback.student"),
+                        })}
                       </Text>
                     </SpringPressable>
                   );
                 })}
               </ScrollView>
 
-              <Label required>Subjek Percakapan</Label>
+              <Label required>{t("thr.compose.subjectLabel")}</Label>
               <Input
                 value={subject}
                 onChangeText={setSubject}
-                placeholder="Contoh: Perkembangan belajar minggu ini"
+                placeholder={t("thr.compose.subjectPlaceholder")}
                 inputStyle={webNoOutline}
-                accessibilityLabel="Subjek percakapan"
+                accessibilityLabel={t("thr.compose.subjectA11y")}
               />
 
-              <Label required>Pesan Awal</Label>
+              <Label required>{t("thr.compose.messageLabel")}</Label>
               <Input
                 value={initialMessage}
                 onChangeText={setInitialMessage}
-                placeholder="Tuliskan pesan singkat untuk wali murid..."
+                placeholder={t("thr.compose.messagePlaceholder")}
                 multiline
                 numberOfLines={3}
                 inputStyle={webNoOutline}
-                accessibilityLabel="Pesan awal untuk wali"
+                accessibilityLabel={t("thr.compose.messageA11y")}
               />
 
               <Button
-                title={sendingThread ? "Mengirim..." : "Kirim Pesan"}
+                title={
+                  sendingThread
+                    ? t("thr.compose.sending")
+                    : t("thr.compose.send")
+                }
                 onPress={handleCreateThread}
                 loading={sendingThread}
                 style={styles.sheetSubmitBtn}

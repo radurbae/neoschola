@@ -1,13 +1,26 @@
 import type { Messages } from "./id";
+import { apiErrorsEn } from "./parts/apiErrors.en";
+import { guardianEn } from "./parts/guardian.en";
+import { sharedEn } from "./parts/shared.en";
+import { staffAcademicEn } from "./parts/staffAcademic.en";
+import { staffAnnouncementsEn } from "./parts/staffAnnouncements.en";
+import { staffAttendanceEn } from "./parts/staffAttendance.en";
+import { staffCommsEn } from "./parts/staffComms.en";
+import { staffDashboardEn } from "./parts/staffDashboard.en";
+import { staffFinanceEn } from "./parts/staffFinance.en";
+import { staffMasterEn } from "./parts/staffMaster.en";
+import { staffOpsEn } from "./parts/staffOps.en";
+import { validationEn } from "./parts/validation.en";
 
 /**
  * English — mengikuti kunci dari `id.ts`. Menambahkan kunci baru di `id.ts`
  * akan memunculkan error typecheck di sini sampai diterjemahkan.
  */
-export const en: Messages = {
+const baseEn = {
   "common.close": "Close",
   "common.cancel": "Cancel",
   "common.language": "Language",
+  "app.loading": "Loading the school space...",
 
   "language.sheetTitle": "App Language",
   "language.sheetDescription":
@@ -43,6 +56,7 @@ export const en: Messages = {
   "staffNav.overview": "Overview",
   "staffNav.leave": "Leave",
   "staffNav.messagesGuardians": "Parent Messages",
+  "staffNav.chatRoom": "Chat Room",
   "staffNav.a11y.overview": "Staff overview tab",
   "staffNav.a11y.attendance": "Class attendance tab",
   "staffNav.a11y.leave": "Student leave requests tab",
@@ -256,6 +270,10 @@ export const en: Messages = {
   "attendance.priority.view": "View Requests",
   "attendance.summary.heading": "Attendance Summary",
   "attendance.summary.rate": "{percentage}% Present",
+  "attendance.summary.emptyRate": "No data yet",
+  "attendance.summary.showAll": "Show all",
+  "attendance.summary.footnote.one": "1 recorded day this month",
+  "attendance.summary.footnote.other": "{count} recorded days this month",
   "attendance.summary.days.one": "1 Day",
   "attendance.summary.days.other": "{count} Days",
   "attendance.summary.percentageOf": "{percentage}% attendance rate",
@@ -502,4 +520,40 @@ export const en: Messages = {
   "profile.logout.confirm": "Yes, Sign Out",
   "profile.logout.confirmA11y": "Confirm signing out of the account",
   "profile.logout.cancelA11y": "Cancel signing out",
+
+  "login.demo.badge.guardian": "Parent",
+  "login.demo.badge.homeroom": "Homeroom Teacher",
+  "login.demo.badge.subject": "Subject Teacher",
+  "login.demo.badge.admin": "Admin Staff",
+  "login.demo.budi.title": "Parent (2 Children: Raka 4A and Nadia 2B)",
+  "login.demo.budi.desc":
+    "Follows attendance, tuition, and announcements for 2 students.",
+  "login.demo.siti.title": "Parent (1 Child: Dimas 4A)",
+  "login.demo.siti.desc": "Follows Dimas's daily attendance in class 4A.",
+  "login.demo.ani.title": "Homeroom Teacher 4A",
+  "login.demo.ani.desc":
+    "Enters bulk attendance, reviews leave requests, and publishes announcements.",
+  "login.demo.bambang.title": "PE Subject Teacher (Classes 4A & 2B)",
+  "login.demo.bambang.desc":
+    "Per-lesson PE attendance across classes 4A and 2B.",
+  "login.demo.hendra.title": "Admin Staff",
+  "login.demo.hendra.desc":
+    "Verifies tuition payments and manages school bills.",
+};
+
+/** Kamus lengkap English: bagian inti digabung dengan kamus per fitur. */
+export const en: Messages = {
+  ...baseEn,
+  ...staffAcademicEn,
+  ...staffAnnouncementsEn,
+  ...staffAttendanceEn,
+  ...staffFinanceEn,
+  ...staffMasterEn,
+  ...staffOpsEn,
+  ...staffCommsEn,
+  ...staffDashboardEn,
+  ...validationEn,
+  ...apiErrorsEn,
+  ...guardianEn,
+  ...sharedEn,
 };

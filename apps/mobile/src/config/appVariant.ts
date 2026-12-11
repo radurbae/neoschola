@@ -5,9 +5,7 @@ export type AppVariant = "all" | "guardian" | "teacher" | "admin" | "staff";
 export interface AppVariantConfig {
   id: AppVariant;
   appName: string;
-  subtitle: string;
   allowedRoles: readonly Role[];
-  wrongRoleMessage: string;
 }
 
 function parseAppVariant(raw?: string): AppVariant {
@@ -33,41 +31,27 @@ export const APP_VARIANT_CONFIG: Record<AppVariant, AppVariantConfig> = {
   all: {
     id: "all",
     appName: "NeoSchola",
-    subtitle: "SDN Nusantara Harapan",
     allowedRoles: [Role.GUARDIAN, Role.TEACHER, Role.ADMIN],
-    wrongRoleMessage: "Peran akun tidak dikenali.",
   },
   guardian: {
     id: "guardian",
     appName: "NeoSchola Wali",
-    subtitle: "Portal Orang Tua dan Wali Murid",
     allowedRoles: [Role.GUARDIAN],
-    wrongRoleMessage:
-      "Akun ini bukan akun Wali Murid. Gunakan aplikasi NeoSchola sesuai peran Anda.",
   },
   teacher: {
     id: "teacher",
     appName: "NeoSchola Guru",
-    subtitle: "Portal Wali Kelas dan Pengajar",
     allowedRoles: [Role.TEACHER],
-    wrongRoleMessage:
-      "Akun ini bukan akun Guru. Gunakan aplikasi NeoSchola sesuai peran Anda.",
   },
   admin: {
     id: "admin",
     appName: "NeoSchola Admin",
-    subtitle: "Portal Tata Usaha dan Keuangan",
     allowedRoles: [Role.ADMIN],
-    wrongRoleMessage:
-      "Akun ini bukan akun Admin TU. Gunakan aplikasi NeoSchola sesuai peran Anda.",
   },
   staff: {
     id: "staff",
     appName: "NeoSchola Staf",
-    subtitle: "Portal Guru dan Tata Usaha",
     allowedRoles: [Role.TEACHER, Role.ADMIN],
-    wrongRoleMessage:
-      "Akun ini bukan akun Staf Sekolah. Gunakan aplikasi NeoSchola Wali.",
   },
 };
 

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import type { AttachmentKind } from "@neoschola/shared";
 import { Alert, Button, Input, Label, SpringPressable } from "./ui";
+import { useI18n } from "../i18n";
 import * as api from "../lib/api";
 import {
   formatAttachmentBytes,
@@ -32,6 +33,7 @@ export function AttachmentPickerField({
   onPreviewPress,
   urlPlaceholder = "https://...",
 }: AttachmentPickerFieldProps) {
+  const { t } = useI18n();
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<PickedAttachmentFile | null>(null);
@@ -44,7 +46,7 @@ export function AttachmentPickerField({
 
   const performUpload = async (picked: PickedAttachmentFile) => {
     if (!studentId) {
-      setUploadError("Siswa belum dipilih.");
+      setUploadError(t("picker.studentMissing"));
       return;
     }
     setUploading(true);
@@ -67,9 +69,7 @@ export function AttachmentPickerField({
       setPendingFile(null);
     } catch (err: any) {
       // Pertahankan isian form lain & simpan pendingFile agar wali bisa coba lagi
-      setUploadError(
-        err?.message || "Unggahan terputus atau gagal. Ketuk Coba Lagi."
-      );
+      setUploadError(err?.message || t("picker.uploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -95,7 +95,9 @@ export function AttachmentPickerField({
 
       <View style={styles.pickerRow}>
         <Button
-          title={uploading ? "Mengunggah..." : "Pilih Foto / PDF"}
+          title={
+            uploading ? t("picker.uploading") : t("picker.choose")
+          }
           variant="outline"
           size="sm"
           loading={uploading}
@@ -104,10 +106,10 @@ export function AttachmentPickerField({
             <Ionicons name="cloud-upload-outline" size={16} color={shadcn.foreground} />
           }
           style={styles.pickerBtn}
-          accessibilityLabel="Pilih foto atau dokumen PDF untuk diunggah"
+          accessibilityLabel={t("picker.chooseA11y")}
         />
         <Button
-          title="Kamera"
+          title={t("picker.camera")}
           variant="outline"
           size="sm"
           disabled={uploading}
@@ -116,7 +118,7 @@ export function AttachmentPickerField({
             <Ionicons name="camera-outline" size={16} color={shadcn.foreground} />
           }
           style={styles.cameraBtn}
-          accessibilityLabel="Ambil foto langsung dari kamera"
+          accessibilityLabel={t("picker.cameraA11y")}
         />
       </View>
 
@@ -127,12 +129,14 @@ export function AttachmentPickerField({
           </View>
           <View style={styles.uploadedTextCol}>
             <Text style={styles.uploadedTitle} numberOfLines={1}>
-              {uploadedInfo?.name || "Berkas terunggah aman"}
+              {uploadedInfo?.name || t("picker.uploadedSafe")}
             </Text>
             <Text style={styles.uploadedSub}>
               {uploadedInfo
-                ? `${formatAttachmentBytes(uploadedInfo.sizeBytes)} · Terenkripsi`
-                : "Lampiran tersimpan di server sekolah"}
+                ? `${formatAttachmentBytes(uploadedInfo.sizeBytes)} · ${t(
+                    "picker.encrypted"
+                  )}`
+                : t("picker.savedOnServer")}
             </Text>
           </View>
           {Boolean(onPreviewPress) && (
@@ -140,9 +144,9 @@ export function AttachmentPickerField({
               onPress={() => onPreviewPress?.(value)}
               style={styles.previewLink}
               accessibilityRole="button"
-              accessibilityLabel="Pratinjau berkas terunggah"
+              accessibilityLabel={t("picker.previewA11y")}
             >
-              <Text style={styles.previewLinkText}>Lihat</Text>
+              <Text style={styles.previewLinkText}>{t("picker.view")}</Text>
             </SpringPressable>
           )}
           <SpringPressable
@@ -153,7 +157,7 @@ export function AttachmentPickerField({
             }}
             style={styles.clearLink}
             accessibilityRole="button"
-            accessibilityLabel="Hapus lampiran"
+            accessibilityLabel={t("picker.removeA11y")}
           >
             <Ionicons name="close" size={16} color={shadcn.mutedForeground} />
           </SpringPressable>
@@ -168,12 +172,12 @@ export function AttachmentPickerField({
           />
           {pendingFile && (
             <Button
-              title="Coba Lagi Unggah"
+              title={t("picker.retryUpload")}
               variant="outline"
               size="sm"
               loading={uploading}
               onPress={() => performUpload(pendingFile)}
-              accessibilityLabel="Coba ulang unggah berkas"
+              accessibilityLabel={t("picker.retryUploadA11y")}
             />
           )}
         </View>
@@ -183,12 +187,10 @@ export function AttachmentPickerField({
         onPress={() => setShowUrlFallback((prev) => !prev)}
         style={styles.fallbackToggle}
         accessibilityRole="button"
-        accessibilityLabel="Gunakan tautan URL eksternal sebagai alternatif"
+        accessibilityLabel={t("picker.urlToggleA11y")}
       >
         <Text style={styles.fallbackToggleText}>
-          {showUrlFallback
-            ? "Sembunyikan input tautan manual"
-            : "Atau tempel tautan URL eksternal (opsional)"}
+          {showUrlFallback ? t("picker.hideUrl") : t("picker.showUrl")}
         </Text>
       </SpringPressable>
 
@@ -200,7 +202,7 @@ export function AttachmentPickerField({
             onChange(next);
           }}
           placeholder={urlPlaceholder}
-          accessibilityLabel="Input tautan lampiran opsional"
+          accessibilityLabel={t("picker.urlA11y")}
         />
       )}
 

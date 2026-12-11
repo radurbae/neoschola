@@ -2,6 +2,7 @@ import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Redirect } from "expo-router";
 import { useAuth } from "../src/store/auth";
+import { useI18n } from "../src/i18n";
 import { getHomeRouteForRole } from "../src/config/appVariant";
 import { FadeSlideView } from "../src/components/ui";
 import { NeoScholaLogo } from "../src/components/NeoScholaLogo";
@@ -9,6 +10,7 @@ import { bento, colors, radius, shadcn, spacing, typography } from "../src/theme
 
 export default function IndexScreen() {
   const { user, isReady } = useAuth();
+  const { t } = useI18n();
 
   if (!isReady) {
     return (
@@ -17,7 +19,7 @@ export default function IndexScreen() {
           <NeoScholaLogo size={60} variant="dark" />
           <Text style={styles.brandTitle}>NeoSchola</Text>
           <ActivityIndicator size="small" color={bento.obsidian} />
-          <Text style={styles.text}>Memuat ruang sekolah...</Text>
+          <Text style={styles.text}>{t("app.loading")}</Text>
         </FadeSlideView>
       </View>
     );

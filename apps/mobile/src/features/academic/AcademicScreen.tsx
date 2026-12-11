@@ -13,7 +13,6 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
-  formatTanggalId,
   DayOfWeek,
   AssessmentType,
   ASSESSMENT_TYPE_LABELS,
@@ -43,6 +42,7 @@ import {
 import { ReportCardPreviewSheet } from "../../components/ReportCardPreviewSheet";
 import type { ReportCardPdfData } from "../../lib/reportCardPdf";
 import { useAuth } from "../../store/auth";
+import { useI18n } from "../../i18n";
 import * as api from "../../lib/api";
 import {
   bento,
@@ -59,17 +59,24 @@ import {
 type AcademicTab = "JADWAL" | "TUGAS" | "NILAI";
 type GradeViewFilter = "REKAP" | "UH" | "UTS" | "UAS";
 
-const DAY_TITLE_MAP: Record<DayOfWeek, string> = {
-  [DayOfWeek.SENIN]: "Senin",
-  [DayOfWeek.SELASA]: "Selasa",
-  [DayOfWeek.RABU]: "Rabu",
-  [DayOfWeek.KAMIS]: "Kamis",
-  [DayOfWeek.JUMAT]: "Jumat",
-  [DayOfWeek.SABTU]: "Sabtu",
+const DAY_TITLE_KEY: Record<DayOfWeek, string> = {
+  [DayOfWeek.SENIN]: "acad.day.monday",
+  [DayOfWeek.SELASA]: "acad.day.tuesday",
+  [DayOfWeek.RABU]: "acad.day.wednesday",
+  [DayOfWeek.KAMIS]: "acad.day.thursday",
+  [DayOfWeek.JUMAT]: "acad.day.friday",
+  [DayOfWeek.SABTU]: "acad.day.saturday",
+};
+
+const ASSESSMENT_LABEL_KEY: Record<string, string> = {
+  UH: "acad.exam.uh",
+  UTS: "acad.exam.uts",
+  UAS: "acad.exam.uas",
 };
 
 export default function AcademicScreen() {
   const router = useRouter();
+  const { t, formatShortDate } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
 
@@ -208,10 +215,7 @@ export default function AcademicScreen() {
         setGrades(gradeRes.grades || []);
         setAttendanceSummary(dashRes?.attendance_summary ?? null);
       } catch (err: any) {
-        setErrorMessage(
-          err?.message ||
-            "Gagal memuat informasi akademik. Periksa koneksi internet Anda."
-        );
+        setErrorMessage(err?.message || t("acad.error.load"));
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -273,7 +277,7 @@ export default function AcademicScreen() {
           <View style={isTablet ? styles.headerTitleWrapTablet : undefined}>
             <TopUtilityBar
               noHorizontalPadding
-              title="Akademik"
+              title={t("acad.title")}
               subtitle={activeStudent ? activeStudent.full_name : undefined}
             />
           </View>
@@ -289,38 +293,37 @@ export default function AcademicScreen() {
         </View>
 
         {loading ? (
-          <StateView
-            type="loading"
-            message="Memuat data akademik peserta didik..."
-          />
+          <StateView type="loading" message={t("acad.loading")} />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Akademik"
+            title={t("acad.error.title")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("acad.retry")}
             onAction={() => fetchAcademicData()}
           />
         ) : !activeStudent ? (
           <StateView
             type="empty"
-            title="Peserta Didik Belum Dipilih"
-            message="Silakan pilih anak asuh untuk memantau jadwal dan perkembangannya."
-            actionLabel="Muat Ulang"
+            title={t("acad.empty.title")}
+            message={t("acad.empty.body")}
+            actionLabel={t("acad.reload")}
             onAction={() => fetchAcademicData()}
           />
         ) : (
           <>
             <StaggerItem index={0} style={styles.tabContentContainer}>
               <View style={styles.sectionHeaderRow}>
-                <Text style={styles.sectionHeading}>Ringkasan Akademik</Text>
+                <Text style={styles.sectionHeading}>
+                  {t("acad.summary")}
+                </Text>
               </View>
 
               <View style={[styles.statCardsRow, !isTablet && styles.statCardsRowMobile]}>
                 <PastelStatCard
                   tone="iceBlue"
-                  value={`${schedules.length} Mapel`}
-                  label="Jadwal Belajar"
+                  value={t("acad.stat.subjects", { count: schedules.length })}
+                  label={t("acad.stat.subjectsLabel")}
                   trendText={selectedDay}
                   icon="time-outline"
                   compact={!isTablet}
@@ -329,9 +332,11 @@ export default function AcademicScreen() {
                 />
                 <PastelStatCard
                   tone="lavender"
-                  value={`${assignments.length} Tugas`}
-                  label="Tugas Aktif"
-                  trendText="PR dan Tugas"
+                  value={t("acad.stat.assignments", {
+                    count: assignments.length,
+                  })}
+                  label={t("acad.stat.assignmentsLabel")}
+                  trendText={t("acad.stat.assignmentsTrend")}
                   icon="document-text-outline"
                   compact={!isTablet}
                   onPress={() => setActiveTab("TUGAS")}
@@ -339,9 +344,9 @@ export default function AcademicScreen() {
                 />
                 <PastelStatCard
                   tone="mint"
-                  value={`${grades.length} Ujian`}
-                  label="Nilai Ujian"
-                  trendText="UH · UTS · UAS"
+                  value={t("acad.stat.exams", { count: grades.length })}
+                  label={t("acad.stat.examsLabel")}
+                  trendText={t("acad.stat.examsTrend")}
                   icon="ribbon-outline"
                   compact={!isTablet}
                   onPress={() => setActiveTab("NILAI")}
@@ -357,13 +362,13 @@ export default function AcademicScreen() {
                   value={activeTab}
                   onValueChange={(val) => setActiveTab(val as AcademicTab)}
                   items={[
-                    { value: "JADWAL", label: "Jadwal" },
+                    { value: "JADWAL", label: t("acad.tab.schedule") },
                     {
                       value: "TUGAS",
-                      label: "Tugas dan PR",
+                      label: t("acad.tab.assignments"),
                       count: assignments.length > 0 ? assignments.length : undefined,
                     },
-                    { value: "NILAI", label: "Nilai" },
+                    { value: "NILAI", label: t("acad.tab.grades") },
                   ]}
                 />
               </View>
@@ -392,7 +397,9 @@ export default function AcademicScreen() {
                           )}
                           {days.map((day) => {
                             const isSelected = selectedDay === day;
-                            const dayLabel = DAY_TITLE_MAP[day] || day;
+                            const dayLabel = t(
+                              DAY_TITLE_KEY[day] as "acad.day.monday"
+                            );
                             return (
                               <SpringPressable
                                 key={day}
@@ -406,7 +413,9 @@ export default function AcademicScreen() {
                                 ]}
                                 accessibilityRole="button"
                                 accessibilityState={{ selected: isSelected }}
-                                accessibilityLabel={`Pilih jadwal hari ${dayLabel}`}
+                                accessibilityLabel={t("acad.day.a11y", {
+                                  day: dayLabel,
+                                })}
                               >
                                 <Text
                                   style={[
@@ -430,9 +439,13 @@ export default function AcademicScreen() {
                             <View style={styles.scheduleInnerCardDesktop}>
                               <View style={styles.emptyInlineRow}>
                                 <Text style={styles.emptyInlineText}>
-                                  Tidak ada jadwal kegiatan belajar mengajar
-                                  tercatat di hari{" "}
-                                  {DAY_TITLE_MAP[selectedDay] || selectedDay}.
+                                  {t("acad.emptySchedule", {
+                                    day: t(
+                                      DAY_TITLE_KEY[
+                                        selectedDay
+                                      ] as "acad.day.monday"
+                                    ),
+                                  })}
                                 </Text>
                               </View>
                             </View>
@@ -443,10 +456,18 @@ export default function AcademicScreen() {
                                 .replace(/^ruang\s*[:\-]?\s*/i, "")
                                 .trim();
                               const roomSubtitle = roomValue
-                                ? `Guru: ${schedule.teacher_name} • Ruang: ${roomValue}`
+                                ? t("acad.teacher.room", {
+                                    teacher: schedule.teacher_name,
+                                    room: roomValue,
+                                  })
                                 : rawRoom
-                                ? `Guru: ${schedule.teacher_name} • ${rawRoom}`
-                                : `Guru: ${schedule.teacher_name}`;
+                                ? t("acad.teacher.roomRaw", {
+                                    teacher: schedule.teacher_name,
+                                    room: rawRoom,
+                                  })
+                                : t("acad.teacher.only", {
+                                    teacher: schedule.teacher_name,
+                                  });
                               return (
                                 <View
                                   key={schedule.id}
@@ -458,7 +479,11 @@ export default function AcademicScreen() {
                                     subtitle={roomSubtitle}
                                     rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
                                     rightSecondary="WIB"
-                                    accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                                    accessibilityLabel={t("acad.schedule.a11y", {
+                                      subject: schedule.subject,
+                                      start: schedule.start_time,
+                                      end: schedule.end_time,
+                                    })}
                                   />
                                 </View>
                               );
@@ -478,10 +503,14 @@ export default function AcademicScreen() {
                           {days.map((day) => (
                             <Chip
                               key={day}
-                              label={day}
+                              label={t(
+                                DAY_TITLE_KEY[day] as "acad.day.monday"
+                              )}
                               selected={selectedDay === day}
                               onPress={() => setSelectedDay(day)}
-                              accessibilityLabel={`Pilih jadwal hari ${day}`}
+                              accessibilityLabel={t("acad.day.a11y", {
+                                day: t(DAY_TITLE_KEY[day] as "acad.day.monday"),
+                              })}
                             />
                           ))}
                         </ScrollView>
@@ -494,8 +523,13 @@ export default function AcademicScreen() {
                           {filteredSchedules.length === 0 ? (
                             <View style={styles.emptyInlineRow}>
                               <Text style={styles.emptyInlineText}>
-                                Tidak ada jadwal kegiatan belajar mengajar
-                                tercatat di hari {selectedDay}.
+                                {t("acad.emptySchedule", {
+                                  day: t(
+                                    DAY_TITLE_KEY[
+                                      selectedDay
+                                    ] as "acad.day.monday"
+                                  ),
+                                })}
                               </Text>
                             </View>
                           ) : (
@@ -505,10 +539,18 @@ export default function AcademicScreen() {
                                 .replace(/^ruang\s*[:\-]?\s*/i, "")
                                 .trim();
                               const roomSubtitle = roomValue
-                                ? `Guru: ${schedule.teacher_name} • Ruang: ${roomValue}`
+                                ? t("acad.teacher.room", {
+                                    teacher: schedule.teacher_name,
+                                    room: roomValue,
+                                  })
                                 : rawRoom
-                                ? `Guru: ${schedule.teacher_name} • ${rawRoom}`
-                                : `Guru: ${schedule.teacher_name}`;
+                                ? t("acad.teacher.roomRaw", {
+                                    teacher: schedule.teacher_name,
+                                    room: rawRoom,
+                                  })
+                                : t("acad.teacher.only", {
+                                    teacher: schedule.teacher_name,
+                                  });
                               return (
                                 <React.Fragment key={schedule.id}>
                                   {idx > 0 && <Separator />}
@@ -518,7 +560,11 @@ export default function AcademicScreen() {
                                     subtitle={roomSubtitle}
                                     rightPrimary={`${schedule.start_time} - ${schedule.end_time}`}
                                     rightSecondary="WIB"
-                                    accessibilityLabel={`Jadwal: ${schedule.subject}, waktu ${schedule.start_time} sampai ${schedule.end_time}`}
+                                    accessibilityLabel={t("acad.schedule.a11y", {
+                                      subject: schedule.subject,
+                                      start: schedule.start_time,
+                                      end: schedule.end_time,
+                                    })}
                                   />
                                 </React.Fragment>
                               );
@@ -542,8 +588,7 @@ export default function AcademicScreen() {
                       {assignments.length === 0 ? (
                         <View style={styles.emptyInlineRow}>
                           <Text style={styles.emptyInlineText}>
-                            Saat ini belum ada tugas atau pekerjaan rumah baru untuk
-                            kelas anak Anda.
+                            {t("acad.emptyAssignments")}
                           </Text>
                         </View>
                       ) : (
@@ -553,22 +598,23 @@ export default function AcademicScreen() {
                             <DarkIconRow
                               icon="document-text-outline"
                               title={assignment.title}
-                              subtitle={`${assignment.subject} • Oleh: ${
-                                assignment.assigned_by_name || assignment.assigned_by
-                              }${
+                              subtitle={`${t("acad.assignment.meta", {
+                                subject: assignment.subject,
+                                by:
+                                  assignment.assigned_by_name ||
+                                  assignment.assigned_by,
+                              })}${
                                 assignment.description
                                   ? ` • ${assignment.description}`
                                   : ""
                               }`}
-                              rightPrimary={formatTanggalId(assignment.due_date, {
-                                shortMonth: true,
-                              })}
-                              rightSecondary="Tenggat"
+                              rightPrimary={formatShortDate(assignment.due_date)}
+                              rightSecondary={t("acad.due")}
                               rightSecondaryTone="warning"
-                              accessibilityLabel={`Tugas: ${assignment.title}, tenggat ${formatTanggalId(
-                                assignment.due_date,
-                                { shortMonth: true }
-                              )}`}
+                              accessibilityLabel={t("acad.assignment.a11y", {
+                                title: assignment.title,
+                                date: formatShortDate(assignment.due_date),
+                              })}
                             />
                           </React.Fragment>
                         ))
@@ -589,8 +635,7 @@ export default function AcademicScreen() {
                       >
                         <View style={styles.emptyInlineRow}>
                           <Text style={styles.emptyInlineText}>
-                            Nilai ujian (UH, UTS, UAS) dari guru mata pelajaran
-                            belum dirilis.
+                            {t("acad.emptyGrades")}
                           </Text>
                         </View>
                       </View>
@@ -638,7 +683,9 @@ export default function AcademicScreen() {
                         const reportPdfData: ReportCardPdfData = {
                           studentName: activeStudent.full_name,
                           nis: activeStudent.nis,
-                          className: activeStudent.class_name || "Kelas",
+                          className:
+                            activeStudent.class_name ||
+                            t("acad.classFallback"),
                           homeroomTeacher:
                             activeStudent.homeroom_teacher_name ||
                             latestMeta.teacher_name,
@@ -658,27 +705,27 @@ export default function AcademicScreen() {
                         const getScoreBadge = (score: number) => {
                           if (score >= 90) {
                             return {
-                              label: "A · Sangat Baik",
+                              label: t("acad.grade.a"),
                               bg: bento.mint,
                               text: bento.mintText,
                             };
                           }
                           if (score >= 80) {
                             return {
-                              label: "B · Baik",
+                              label: t("acad.grade.b"),
                               bg: bento.iceBlue,
                               text: bento.iceBlueText,
                             };
                           }
                           if (score >= 70) {
                             return {
-                              label: "C · Cukup",
+                              label: t("acad.grade.c"),
                               bg: bento.butter,
                               text: bento.butterText,
                             };
                           }
                           return {
-                            label: "D · Bimbingan",
+                            label: t("acad.grade.d"),
                             bg: shadcn.status.danger.bg,
                             text: shadcn.status.danger.text,
                           };
@@ -698,7 +745,7 @@ export default function AcademicScreen() {
                               <View style={styles.gradeHeroTopRow}>
                                 <View style={styles.gradeHeroTextCol}>
                                   <Text style={styles.gradeHeroEyebrow}>
-                                    Rata-rata Nilai Ujian
+                                    {t("acad.hero.eyebrow")}
                                   </Text>
                                   <View style={styles.gradeHeroScoreRow}>
                                     <Text style={styles.gradeHeroScore}>
@@ -713,7 +760,7 @@ export default function AcademicScreen() {
                                   onPress={() => setReportSheetOpen(true)}
                                   style={styles.reportPdfButton}
                                   accessibilityRole="button"
-                                  accessibilityLabel="Buka pratinjau dan unduh Rapor PDF"
+                                  accessibilityLabel={t("acad.hero.reportA11y")}
                                 >
                                   <Ionicons
                                     name="document-text-outline"
@@ -721,14 +768,16 @@ export default function AcademicScreen() {
                                     color={bento.obsidianForeground}
                                   />
                                   <Text style={styles.reportPdfButtonText}>
-                                    Rapor PDF
+                                    {t("acad.hero.report")}
                                   </Text>
                                 </SpringPressable>
                               </View>
                               <Text style={styles.gradeHeroMeta}>
-                                Semester {latestMeta.semester} ·{" "}
-                                {latestMeta.academic_year} · {reportRows.length}{" "}
-                                Mapel · Bobot 40% UH · 30% UTS · 30% UAS
+                                {t("acad.hero.meta", {
+                                  semester: latestMeta.semester,
+                                  year: latestMeta.academic_year,
+                                  count: reportRows.length,
+                                })}
                               </Text>
                             </View>
 
@@ -740,32 +789,38 @@ export default function AcademicScreen() {
                               contentContainerStyle={styles.daySelectorRow}
                             >
                               <Chip
-                                label="Rekap Rapor"
+                                label={t("acad.filter.report")}
                                 count={reportRows.length}
                                 selected={gradeFilter === "REKAP"}
                                 onPress={() => setGradeFilter("REKAP")}
-                                accessibilityLabel="Rekap nilai per mata pelajaran"
+                                accessibilityLabel={t("acad.filter.reportA11y")}
                               />
                               <Chip
-                                label="Ujian Harian (UH)"
+                                label={t("acad.filter.uh")}
                                 count={uhCount}
                                 selected={gradeFilter === "UH"}
                                 onPress={() => setGradeFilter("UH")}
-                                accessibilityLabel={`Nilai Ujian Harian, ${uhCount} nilai`}
+                                accessibilityLabel={t("acad.filter.uhA11y", {
+                                  count: uhCount,
+                                })}
                               />
                               <Chip
                                 label="UTS"
                                 count={utsCount}
                                 selected={gradeFilter === "UTS"}
                                 onPress={() => setGradeFilter("UTS")}
-                                accessibilityLabel={`Nilai UTS, ${utsCount} nilai`}
+                                accessibilityLabel={t("acad.filter.utsA11y", {
+                                  count: utsCount,
+                                })}
                               />
                               <Chip
                                 label="UAS"
                                 count={uasCount}
                                 selected={gradeFilter === "UAS"}
                                 onPress={() => setGradeFilter("UAS")}
-                                accessibilityLabel={`Nilai UAS, ${uasCount} nilai`}
+                                accessibilityLabel={t("acad.filter.uasA11y", {
+                                  count: uasCount,
+                                })}
                               />
                             </ScrollView>
 
@@ -814,8 +869,8 @@ export default function AcademicScreen() {
                                       ]}
                                     >
                                       {hasLowScore
-                                        ? "Perlu Perhatian"
-                                        : "Catatan Guru"}
+                                        ? t("acad.spotlight.attention")
+                                        : t("acad.spotlight.note")}
                                     </Text>
                                   </View>
                                   <Text style={styles.gradeSpotlightScore}>
@@ -827,13 +882,16 @@ export default function AcademicScreen() {
                                   {spotlightRow.subject}
                                 </Text>
                                 <Text style={styles.gradeSpotlightTeacher}>
-                                  {spotlightRow.teacherName || "Guru Pengampu"}{" "}
-                                  · Sem {spotlightRow.semester} (
-                                  {spotlightRow.academicYear})
+                                  {spotlightRow.teacherName ||
+                                    t("acad.teacherFallback")}{" "}
+                                  {t("acad.spotlight.meta", {
+                                    semester: spotlightRow.semester,
+                                    year: spotlightRow.academicYear,
+                                  })}
                                 </Text>
                                 <Text style={styles.gradeSpotlightNote}>
                                   {spotlightRow.latestNotes ||
-                                    "Belum ada catatan tertulis dari guru pengampu."}
+                                    t("acad.spotlight.noNote")}
                                 </Text>
                               </View>
                             )}
@@ -842,8 +900,14 @@ export default function AcademicScreen() {
                             <View style={styles.gradeSectionHeaderRow}>
                               <Text style={styles.sectionHeading}>
                                 {gradeFilter === "REKAP"
-                                  ? "Rekap Ujian per Mata Pelajaran"
-                                  : `Daftar Nilai ${ASSESSMENT_TYPE_LABELS[gradeFilter]}`}
+                                  ? t("acad.section.perSubject")
+                                  : t("acad.section.grades", {
+                                      type: t(
+                                        ASSESSMENT_LABEL_KEY[
+                                          gradeFilter
+                                        ] as "acad.exam.uh"
+                                      ),
+                                    })}
                               </Text>
                             </View>
 
@@ -874,10 +938,13 @@ export default function AcademicScreen() {
                                               {row.subject}
                                             </Text>
                                             <Text style={styles.gradeItemMeta}>
-                                              Sem {row.semester} (
-                                              {row.academicYear}) ·{" "}
-                                              {row.teacherName ||
-                                                "Guru Pengampu"}
+                                              {t("acad.grade.meta", {
+                                                semester: row.semester,
+                                                year: row.academicYear,
+                                                teacher:
+                                                  row.teacherName ||
+                                                  t("acad.teacherFallback"),
+                                              })}
                                             </Text>
                                           </View>
                                           <View style={styles.gradeItemRightCol}>
@@ -954,9 +1021,13 @@ export default function AcademicScreen() {
                               ) : filteredExamGrades.length === 0 ? (
                                 <View style={styles.emptyInlineRow}>
                                   <Text style={styles.emptyInlineText}>
-                                    Belum ada nilai{" "}
-                                    {ASSESSMENT_TYPE_LABELS[gradeFilter]} yang
-                                    dirilis untuk anak ini.
+                                    {t("acad.emptyExam", {
+                                      type: t(
+                                        ASSESSMENT_LABEL_KEY[
+                                          gradeFilter
+                                        ] as "acad.exam.uh"
+                                      ),
+                                    })}
                                   </Text>
                                 </View>
                               ) : (
@@ -999,7 +1070,7 @@ export default function AcademicScreen() {
                                                 ? `${grade.assessment_title} · `
                                                 : ""}
                                               {grade.teacher_name ||
-                                                "Guru Pengampu"}
+                                                t("acad.teacherFallback")}
                                             </Text>
                                           </View>
                                           <View style={styles.gradeItemRightCol}>

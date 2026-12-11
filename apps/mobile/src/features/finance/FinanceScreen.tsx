@@ -32,6 +32,7 @@ import {
 } from "../../components/ui";
 import type { BadgeVariant } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import { useI18n } from "../../i18n";
 import * as api from "../../lib/api";
 import { AttachmentPickerField } from "../../components/AttachmentPickerField";
 import { AttachmentViewerModal } from "../../components/AttachmentViewerModal";
@@ -50,48 +51,10 @@ import {
 type FinanceFilter = "SEMUA" | "PERLU_TINDAKAN" | "MENUNGGU" | "LUNAS";
 
 const PAYMENT_METHODS = [
-  { id: "TRANSFER_BANK", label: "Transfer Bank" },
-  { id: "VIRTUAL_ACCOUNT", label: "Virtual Account" },
-  { id: "QRIS_SANDBOX", label: "QRIS (Uji Coba)" },
-];
-
-const HARI_ID = [
-  "Minggu",
-  "Senin",
-  "Selasa",
-  "Rabu",
-  "Kamis",
-  "Jumat",
-  "Sabtu",
-];
-const BULAN_PENDEK_ID = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
-const BULAN_LENGKAP_ID = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-];
+  { id: "TRANSFER_BANK", labelKey: "fin.payment.method.transfer" },
+  { id: "VIRTUAL_ACCOUNT", labelKey: "fin.payment.method.va" },
+  { id: "QRIS_SANDBOX", labelKey: "fin.payment.method.qris" },
+] as const;
 
 function normalizeTimestamp(raw: string): string {
   const trimmed = raw.trim();
@@ -102,27 +65,6 @@ function normalizeTimestamp(raw: string): string {
     return `${trimmed}T00:00:00+07:00`;
   }
   return trimmed;
-}
-
-function formatWibDate(
-  dateStr: string,
-  opts?: { includeDay?: boolean; shortMonth?: boolean }
-): string {
-  if (!dateStr) return "-";
-  const parsed = new Date(normalizeTimestamp(dateStr));
-  if (isNaN(parsed.getTime())) return dateStr;
-
-  const wib = new Date(parsed.getTime() + 7 * 3600000);
-  const d = wib.getUTCDate();
-  const m = opts?.shortMonth
-    ? BULAN_PENDEK_ID[wib.getUTCMonth()]
-    : BULAN_LENGKAP_ID[wib.getUTCMonth()];
-  const y = wib.getUTCFullYear();
-
-  if (opts?.includeDay) {
-    return `${HARI_ID[wib.getUTCDay()]}, ${d} ${m} ${y}`;
-  }
-  return `${d} ${m} ${y}`;
 }
 
 function isActionableStatus(status: InvoiceStatus): boolean {
@@ -139,6 +81,7 @@ function urgencyRank(status: InvoiceStatus): number {
 
 export function FinanceScreen() {
   const router = useRouter();
+  const { t, formatShortDate, formatLongDate } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const responsiveHorizontalPadding = isTablet
@@ -198,7 +141,7 @@ export function FinanceScreen() {
         setInvoices(res.invoices || []);
       } catch (err: any) {
         setErrorMessage(
-          err?.message || "Gagal memuat tagihan. Periksa koneksi internet Anda."
+          err?.message || t("fin.error.load")
         );
       } finally {
         setLoading(false);
@@ -248,15 +191,15 @@ export function FinanceScreen() {
   ): { label: string; variant: BadgeVariant } => {
     switch (status) {
       case "OVERDUE":
-        return { label: "Jatuh Tempo", variant: "destructive" };
+        return { label: t("fin.status.overdue"), variant: "destructive" };
       case "REJECTED":
-        return { label: "Ditolak", variant: "destructive" };
+        return { label: t("fin.status.rejected"), variant: "destructive" };
       case "UNPAID":
-        return { label: "Belum Dibayar", variant: "destructive" };
+        return { label: t("fin.status.unpaid"), variant: "destructive" };
       case "WAITING_VERIFICATION":
-        return { label: "Menunggu Verifikasi", variant: "warning" };
+        return { label: t("fin.status.waiting"), variant: "warning" };
       case "PAID":
-        return { label: "Lunas", variant: "success" };
+        return { label: t("fin.status.paid"), variant: "success" };
       default:
         return { label: status, variant: "neutral" };
     }
@@ -268,9 +211,13 @@ export function FinanceScreen() {
     const randomRef = `REF-${Math.floor(100000 + Math.random() * 900000)}`;
     setPaymentRef(randomRef);
     setProofNote(
-      `Pembayaran ${invoice.title} a.n. ${
-        invoice.student_name || activeStudent?.full_name || "Siswa"
-      }`
+      t("fin.payment.noteDefault", {
+        title: invoice.title,
+        student:
+          invoice.student_name ||
+          activeStudent?.full_name ||
+          t("fin.studentFallback"),
+      })
     );
     setPaymentProofUrl("");
     setPaymentError(null);
@@ -280,9 +227,7 @@ export function FinanceScreen() {
     if (!paymentModalInvoice) return;
 
     if (!paymentRef.trim() && !proofNote.trim() && !paymentProofUrl.trim()) {
-      setPaymentError(
-        "Mohon isi minimal nomor referensi atau catatan bukti pembayaran."
-      );
+      setPaymentError(t("fin.payment.error.empty"));
       return;
     }
 
@@ -301,8 +246,7 @@ export function FinanceScreen() {
       fetchInvoices(false);
     } catch (err: any) {
       setPaymentError(
-        err?.message ||
-          "Gagal mengirim konfirmasi pembayaran. Silakan coba lagi."
+        err?.message || t("fin.payment.error.submit")
       );
     } finally {
       setSubmittingPayment(false);
@@ -316,7 +260,7 @@ export function FinanceScreen() {
     ? `${activeStudent.full_name}${
         activeStudent.class_name ? ` · ${activeStudent.class_name}` : ""
       }`
-    : "Tagihan dan kuitansi resmi sekolah";
+    : t("fin.subtitleFallback");
 
   const handlePressChildPill = () => {
     if (students.length > 1) {
@@ -337,8 +281,8 @@ export function FinanceScreen() {
         accessibilityRole={students.length > 1 ? "button" : "text"}
         accessibilityLabel={
           students.length > 1
-            ? `Anak aktif ${childDisplayLabel}. Ketuk untuk mengganti anak.`
-            : `Anak aktif ${childDisplayLabel}`
+            ? t("fin.child.a11ySwitch", { name: childDisplayLabel })
+            : t("fin.child.a11y", { name: childDisplayLabel })
         }
       >
         <View style={styles.childHeaderDot}>
@@ -391,7 +335,13 @@ export function FinanceScreen() {
                       {invoice.title}
                     </Text>
                     <Text style={styles.invoiceMeta} numberOfLines={1}>
-                      {invoice.student_name || activeStudent?.full_name || "Siswa"} · Jatuh tempo {formatWibDate(invoice.due_date, { shortMonth: true })}
+                      {t("fin.invoice.meta", {
+                        student:
+                          invoice.student_name ||
+                          activeStudent?.full_name ||
+                          t("fin.studentFallback"),
+                        date: formatShortDate(invoice.due_date),
+                      })}
                     </Text>
                   </View>
                   <Badge
@@ -410,7 +360,9 @@ export function FinanceScreen() {
 
                 <View style={styles.invoiceFooterRow}>
                   <View style={styles.invoiceAmountCol}>
-                    <Text style={styles.invoiceAmountLabel}>Nominal</Text>
+                    <Text style={styles.invoiceAmountLabel}>
+                      {t("fin.invoice.amountLabel")}
+                    </Text>
                     <Text style={styles.invoiceAmountValue}>
                       {formatRupiah(invoice.amount)}
                     </Text>
@@ -418,7 +370,7 @@ export function FinanceScreen() {
 
                   {isPayable && (
                     <Button
-                      title="Bayar"
+                      title={t("fin.action.pay")}
                       variant="default"
                       size="sm"
                       onPress={() => handleOpenPaymentModal(invoice)}
@@ -429,15 +381,16 @@ export function FinanceScreen() {
                           color={shadcn.primaryForeground}
                         />
                       }
-                      accessibilityLabel={`Bayar tagihan ${invoice.title} sejumlah ${formatRupiah(
-                        invoice.amount
-                      )}`}
+                      accessibilityLabel={t("fin.a11y.pay", {
+                        title: invoice.title,
+                        amount: formatRupiah(invoice.amount),
+                      })}
                     />
                   )}
 
                   {isWaiting && (
                     <Button
-                      title="Rincian Bukti"
+                      title={t("fin.action.waitingDetail")}
                       variant="outline"
                       size="sm"
                       onPress={() => setWaitingDetailInvoice(invoice)}
@@ -448,13 +401,15 @@ export function FinanceScreen() {
                           color={shadcn.foreground}
                         />
                       }
-                      accessibilityLabel={`Lihat status verifikasi ${invoice.title}`}
+                      accessibilityLabel={t("fin.a11y.waiting", {
+                        title: invoice.title,
+                      })}
                     />
                   )}
 
                   {isPaid && (
                     <Button
-                      title="Kuitansi"
+                      title={t("fin.action.receipt")}
                       variant="outline"
                       size="sm"
                       onPress={() => setReceiptModalInvoice(invoice)}
@@ -465,7 +420,9 @@ export function FinanceScreen() {
                           color={shadcn.foreground}
                         />
                       }
-                      accessibilityLabel={`Buka kuitansi resmi untuk ${invoice.title}`}
+                      accessibilityLabel={t("fin.a11y.receipt", {
+                        title: invoice.title,
+                      })}
                     />
                   )}
                 </View>
@@ -525,7 +482,7 @@ export function FinanceScreen() {
             <View style={styles.headerTopRow}>
               <View style={styles.headerTitleCol}>
                 <Text style={styles.headerTitle} numberOfLines={1}>
-                  Keuangan
+                  {t("fin.title")}
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
                   {childSubtitle}
@@ -542,7 +499,7 @@ export function FinanceScreen() {
               </View>
               <View style={styles.headerMobileTitleBlock}>
                 <Text style={styles.headerTitle} numberOfLines={1}>
-                  Keuangan
+                  {t("fin.title")}
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
                   {childSubtitle}
@@ -553,13 +510,13 @@ export function FinanceScreen() {
         </View>
 
         {loading ? (
-          <StateView type="loading" message="Memuat daftar tagihan..." />
+          <StateView type="loading" message={t("fin.loading")} />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Tagihan"
+            title={t("fin.error.title")}
             message={errorMessage}
-            actionLabel="Muat Ulang"
+            actionLabel={t("fin.action.reload")}
             onAction={() => fetchInvoices(false)}
           />
         ) : (
@@ -589,11 +546,13 @@ export function FinanceScreen() {
                           color={bento.obsidian}
                         />
                         <Text style={styles.obsidianBadgeText}>
-                          Perlu Dibayar
+                          {t("fin.hero.badge")}
                         </Text>
                       </View>
                       <Text style={styles.obsidianCountText}>
-                        {actionableInvoices.length} tagihan
+                        {t("fin.hero.count", {
+                          count: actionableInvoices.length,
+                        })}
                       </Text>
                     </View>
 
@@ -602,10 +561,9 @@ export function FinanceScreen() {
                     </Text>
 
                     <Text style={styles.obsidianDesc}>
-                      Prioritas terdekat: {mostUrgentInvoice.title} · Jatuh
-                      tempo{" "}
-                      {formatWibDate(mostUrgentInvoice.due_date, {
-                        shortMonth: true,
+                      {t("fin.hero.desc", {
+                        title: mostUrgentInvoice.title,
+                        date: formatShortDate(mostUrgentInvoice.due_date),
                       })}
                     </Text>
 
@@ -613,7 +571,9 @@ export function FinanceScreen() {
                       onPress={() => handleOpenPaymentModal(mostUrgentInvoice)}
                       style={styles.obsidianPrimaryBtn}
                       accessibilityRole="button"
-                      accessibilityLabel={`Bayar sekarang ${mostUrgentInvoice.title}`}
+                      accessibilityLabel={t("fin.hero.payNowA11y", {
+                        title: mostUrgentInvoice.title,
+                      })}
                     >
                       <Ionicons
                         name="card-outline"
@@ -621,7 +581,7 @@ export function FinanceScreen() {
                         color={bento.obsidian}
                       />
                       <Text style={styles.obsidianPrimaryBtnText}>
-                        Bayar Sekarang
+                        {t("fin.hero.payNow")}
                       </Text>
                     </SpringPressable>
                   </View>
@@ -654,8 +614,8 @@ export function FinanceScreen() {
                       <Badge
                         label={
                           waitingInvoices.length > 0
-                            ? "Dalam Proses"
-                            : "Status Tenang"
+                            ? t("fin.hero.badgeProcessing")
+                            : t("fin.hero.badgeCalm")
                         }
                         variant={
                           waitingInvoices.length > 0 ? "warning" : "success"
@@ -664,8 +624,8 @@ export function FinanceScreen() {
                     </View>
                     <Text style={styles.calmPaidTitle}>
                       {waitingInvoices.length > 0
-                        ? "Menunggu Verifikasi TU"
-                        : "Semua Tagihan Lunas"}
+                        ? t("fin.hero.titleProcessing")
+                        : t("fin.hero.titleCalm")}
                     </Text>
                     <Text
                       style={[
@@ -676,8 +636,10 @@ export function FinanceScreen() {
                       ]}
                     >
                       {waitingInvoices.length > 0
-                        ? `Tidak ada tagihan tertunggak. ${waitingInvoices.length} pembayaran sedang menunggu verifikasi Tata Usaha.`
-                        : "Seluruh kewajiban pembayaran untuk anak terpilih sudah selesai."}
+                        ? t("fin.hero.descProcessing", {
+                            count: waitingInvoices.length,
+                          })
+                        : t("fin.hero.descCalm")}
                     </Text>
                   </View>
                 )}
@@ -692,7 +654,9 @@ export function FinanceScreen() {
                       { backgroundColor: bento.butter },
                     ]}
                     accessibilityRole="button"
-                    accessibilityLabel={`Filter menunggu verifikasi: ${waitingInvoices.length} tagihan`}
+                    accessibilityLabel={t("fin.summary.waitingA11y", {
+                      count: waitingInvoices.length,
+                    })}
                   >
                     <View style={styles.summaryTileTop}>
                       <Text
@@ -702,7 +666,7 @@ export function FinanceScreen() {
                         ]}
                         numberOfLines={1}
                       >
-                        Menunggu Verifikasi
+                        {t("fin.summary.waiting")}
                       </Text>
                       <Ionicons
                         name="time-outline"
@@ -720,7 +684,7 @@ export function FinanceScreen() {
                       ]}
                       numberOfLines={1}
                     >
-                      Dalam proses TU
+                      {t("fin.summary.waitingSub")}
                     </Text>
                   </SpringPressable>
 
@@ -732,7 +696,9 @@ export function FinanceScreen() {
                       { backgroundColor: bento.mint },
                     ]}
                     accessibilityRole="button"
-                    accessibilityLabel={`Filter riwayat lunas: ${paidInvoices.length} tagihan`}
+                    accessibilityLabel={t("fin.summary.paidA11y", {
+                      count: paidInvoices.length,
+                    })}
                   >
                     <View style={styles.summaryTileTop}>
                       <Text
@@ -742,7 +708,7 @@ export function FinanceScreen() {
                         ]}
                         numberOfLines={1}
                       >
-                        Riwayat Lunas
+                        {t("fin.summary.paid")}
                       </Text>
                       <Ionicons
                         name="receipt-outline"
@@ -760,7 +726,7 @@ export function FinanceScreen() {
                       ]}
                       numberOfLines={1}
                     >
-                      Kuitansi tersedia
+                      {t("fin.summary.paidSub")}
                     </Text>
                   </SpringPressable>
                 </View>
@@ -795,32 +761,44 @@ export function FinanceScreen() {
                     ]}
                   >
                     <Chip
-                      label="Semua"
+                      label={t("fin.filter.all")}
                       count={invoices.length}
                       selected={selectedFilter === "SEMUA"}
                       onPress={() => setSelectedFilter("SEMUA")}
-                      accessibilityLabel={`Semua tagihan, ${invoices.length} tagihan`}
+                      accessibilityLabel={t("fin.filter.countA11y", {
+                        label: t("fin.filter.all"),
+                        count: invoices.length,
+                      })}
                     />
                     <Chip
-                      label="Perlu Tindakan"
+                      label={t("fin.filter.action")}
                       count={actionableInvoices.length}
                       selected={selectedFilter === "PERLU_TINDAKAN"}
                       onPress={() => setSelectedFilter("PERLU_TINDAKAN")}
-                      accessibilityLabel={`Perlu tindakan, ${actionableInvoices.length} tagihan`}
+                      accessibilityLabel={t("fin.filter.countA11y", {
+                        label: t("fin.filter.action"),
+                        count: actionableInvoices.length,
+                      })}
                     />
                     <Chip
-                      label="Menunggu Verifikasi"
+                      label={t("fin.filter.waiting")}
                       count={waitingInvoices.length}
                       selected={selectedFilter === "MENUNGGU"}
                       onPress={() => setSelectedFilter("MENUNGGU")}
-                      accessibilityLabel={`Menunggu verifikasi, ${waitingInvoices.length} tagihan`}
+                      accessibilityLabel={t("fin.filter.countA11y", {
+                        label: t("fin.filter.waiting"),
+                        count: waitingInvoices.length,
+                      })}
                     />
                     <Chip
-                      label="Lunas"
+                      label={t("fin.filter.paid")}
                       count={paidInvoices.length}
                       selected={selectedFilter === "LUNAS"}
                       onPress={() => setSelectedFilter("LUNAS")}
-                      accessibilityLabel={`Lunas, ${paidInvoices.length} tagihan`}
+                      accessibilityLabel={t("fin.filter.countA11y", {
+                        label: t("fin.filter.paid"),
+                        count: paidInvoices.length,
+                      })}
                     />
                   </ScrollView>
                 </View>
@@ -828,9 +806,9 @@ export function FinanceScreen() {
                 {!hasVisibleInFilter ? (
                   <StateView
                     type="empty"
-                    title="Tidak Ada Tagihan"
-                    message="Tidak ditemukan tagihan untuk kelompok yang dipilih."
-                    actionLabel="Segarkan Data"
+                    title={t("fin.empty.title")}
+                    message={t("fin.empty.body")}
+                    actionLabel={t("fin.empty.action")}
                     onAction={() => fetchInvoices(false)}
                   />
                 ) : (
@@ -842,7 +820,7 @@ export function FinanceScreen() {
                     {(selectedFilter === "SEMUA" ||
                       selectedFilter === "PERLU_TINDAKAN") &&
                       renderInvoiceGroup(
-                        "Perlu Tindakan",
+                        t("fin.group.action"),
                         actionableInvoices.length,
                         actionableInvoices,
                         "danger"
@@ -851,7 +829,7 @@ export function FinanceScreen() {
                     {(selectedFilter === "SEMUA" ||
                       selectedFilter === "MENUNGGU") &&
                       renderInvoiceGroup(
-                        "Menunggu Verifikasi",
+                        t("fin.group.waiting"),
                         waitingInvoices.length,
                         waitingInvoices,
                         "warning"
@@ -860,7 +838,7 @@ export function FinanceScreen() {
                     {(selectedFilter === "SEMUA" ||
                       selectedFilter === "LUNAS") &&
                       renderInvoiceGroup(
-                        "Riwayat Lunas",
+                        t("fin.group.paid"),
                         paidInvoices.length,
                         paidInvoices,
                         "success"
@@ -877,7 +855,7 @@ export function FinanceScreen() {
       <Sheet
         visible={childSheetOpen}
         onClose={() => setChildSheetOpen(false)}
-        title="Pilih Anak"
+        title={t("fin.childSheet.title")}
       >
         <View style={styles.childSheetList}>
           {students.map((student) => {
@@ -895,13 +873,19 @@ export function FinanceScreen() {
                 ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`Pilih ${student.full_name}`}
+                accessibilityLabel={t("fin.childSheet.selectA11y", {
+                  name: student.full_name,
+                })}
               >
                 <Avatar name={student.full_name} size="sm" />
                 <View style={styles.childSheetInfo}>
                   <Text style={styles.childSheetName}>{student.full_name}</Text>
                   <Text style={styles.childSheetMeta}>
-                    {student.class_name || "Siswa"} · NIS {student.nis}
+                    {t("fin.childSheet.meta", {
+                      className:
+                        student.class_name || t("fin.studentFallback"),
+                      nis: student.nis,
+                    })}
                   </Text>
                 </View>
                 {isSelected && (
@@ -921,14 +905,14 @@ export function FinanceScreen() {
       <Sheet
         visible={Boolean(paymentModalInvoice)}
         onClose={() => setPaymentModalInvoice(null)}
-        title="Konfirmasi Pembayaran (Uji Coba)"
+        title={t("fin.payment.title")}
         variant="floating"
       >
         {paymentModalInvoice && (
           <View style={styles.sheetBody}>
             <View style={styles.paymentSummaryCard}>
               <Text style={styles.paymentSummaryLabel}>
-                Total Yang Harus Dibayar
+                {t("fin.payment.totalLabel")}
               </Text>
               <Text style={styles.paymentSummaryAmount}>
                 {formatRupiah(paymentModalInvoice.amount)}
@@ -942,22 +926,26 @@ export function FinanceScreen() {
             <Separator style={styles.sheetSeparator} />
 
             <View style={styles.formSection}>
-              <Label required>Metode Pembayaran</Label>
+              <Label required>{t("fin.payment.methodLabel")}</Label>
               <View style={styles.paymentMethodChips}>
                 {PAYMENT_METHODS.map((method) => (
                   <Chip
                     key={method.id}
-                    label={method.label}
+                    label={t(method.labelKey)}
                     selected={selectedPaymentMethod === method.id}
                     onPress={() => setSelectedPaymentMethod(method.id)}
-                    accessibilityLabel={`Pilih metode ${method.label}`}
+                    accessibilityLabel={t("fin.payment.methodA11y", {
+                      method: t(method.labelKey),
+                    })}
                   />
                 ))}
               </View>
             </View>
 
             <View style={styles.bankInfoBox}>
-              <Text style={styles.bankInfoTitle}>Rekening Tujuan Resmi</Text>
+              <Text style={styles.bankInfoTitle}>
+                {t("fin.payment.bankTitle")}
+              </Text>
               <View style={styles.bankInfoNumberRow}>
                 <Text style={styles.bankInfoNumber}>
                   {school.bank_name} · {school.bank_account_no}
@@ -965,51 +953,53 @@ export function FinanceScreen() {
                 <MorphingCopyButton
                   value={school.bank_account_no}
                   compact
-                  accessibilityLabel="Salin nomor rekening tujuan"
+                  accessibilityLabel={t("fin.payment.bankCopyA11y")}
                 />
               </View>
               <Text style={styles.bankInfoName}>
-                a.n. {school.bank_account_holder}
+                {t("fin.payment.bankHolder", {
+                  holder: school.bank_account_holder,
+                })}
               </Text>
             </View>
 
             <Separator style={styles.sheetSeparator} />
 
             <View style={styles.formGroup}>
-              <Label required>Nomor Referensi Transfer / Transaksi</Label>
+              <Label required>{t("fin.payment.refLabel")}</Label>
               <Input
-                placeholder="Contoh: REF-892184 / No Struk"
+                placeholder={t("fin.payment.refPlaceholder")}
                 value={paymentRef}
                 onChangeText={setPaymentRef}
-                accessibilityLabel="Input nomor referensi transfer"
+                accessibilityLabel={t("fin.payment.refA11y")}
               />
             </View>
 
             <View style={styles.formGroup}>
-              <Label>Catatan Pembayaran</Label>
+              <Label>{t("fin.payment.noteLabel")}</Label>
               <Input
-                placeholder="Contoh: Transfer via m-banking a.n. Budi Santoso"
+                placeholder={t("fin.payment.notePlaceholder")}
                 value={proofNote}
                 onChangeText={setProofNote}
-                accessibilityLabel="Input catatan bukti bayar"
+                accessibilityLabel={t("fin.payment.noteA11y")}
               />
             </View>
 
             <AttachmentPickerField
-              label="Foto / PDF Bukti Transfer (Opsional)"
+              label={t("fin.payment.proofLabel")}
               kind="PAYMENT"
               studentId={paymentModalInvoice.student_id}
               value={paymentProofUrl}
               onChange={setPaymentProofUrl}
               onPreviewPress={(url) => setPreviewAttachmentUrl(url)}
               urlPlaceholder="https://bukti-transfer.demo/foto.jpg"
-              helperText="Format JPG, PNG, WebP, atau PDF maks 5 MB. Data lokasi foto dihapus otomatis."
+              helperText={t("fin.payment.proofHelper")}
             />
 
             {Boolean(paymentError) && (
               <Alert
                 variant="destructive"
-                title="Kendala Pembayaran"
+                title={t("fin.payment.errorTitle")}
                 description={paymentError || ""}
                 style={styles.formAlert}
               />
@@ -1019,7 +1009,7 @@ export function FinanceScreen() {
 
             <View style={styles.sheetActionButtons}>
               <Button
-                title="Kirim Konfirmasi Pembayaran"
+                title={t("fin.payment.submit")}
                 variant="default"
                 loading={submittingPayment}
                 onPress={handleSubmitPayment}
@@ -1030,13 +1020,13 @@ export function FinanceScreen() {
                     color={shadcn.primaryForeground}
                   />
                 }
-                accessibilityLabel="Kirim konfirmasi pembayaran sekarang"
+                accessibilityLabel={t("fin.payment.submitA11y")}
               />
               <Button
-                title="Batal"
+                title={t("fin.payment.cancel")}
                 variant="outline"
                 onPress={() => setPaymentModalInvoice(null)}
-                accessibilityLabel="Batal konfirmasi pembayaran"
+                accessibilityLabel={t("fin.payment.cancelA11y")}
               />
             </View>
           </View>
@@ -1047,42 +1037,51 @@ export function FinanceScreen() {
       <Sheet
         visible={Boolean(waitingDetailInvoice)}
         onClose={() => setWaitingDetailInvoice(null)}
-        title="Rincian Bukti Pembayaran"
+        title={t("fin.waiting.title")}
         variant="floating"
       >
         {waitingDetailInvoice && (
           <View style={styles.sheetBody}>
             <Alert
               variant="warning"
-              title="Menunggu Verifikasi Tata Usaha"
-              description="Bukti pembayaran Anda sudah diterima dan sedang diperiksa oleh staf Tata Usaha."
+              title={t("fin.waiting.alertTitle")}
+              description={t("fin.waiting.alertDesc")}
               style={styles.formAlert}
             />
 
             <View style={styles.receiptGrid}>
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Tagihan</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.waiting.invoice")}
+                </Text>
                 <Text style={styles.receiptFieldValue}>
                   {waitingDetailInvoice.title}
                 </Text>
               </View>
               <Separator style={styles.rowSeparator} />
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Nominal</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.waiting.amount")}
+                </Text>
                 <Text style={[styles.receiptFieldValue, styles.receiptAmount]}>
                   {formatRupiah(waitingDetailInvoice.amount)}
                 </Text>
               </View>
               <Separator style={styles.rowSeparator} />
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Metode</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.waiting.method")}
+                </Text>
                 <Text style={styles.receiptFieldValue}>
-                  {waitingDetailInvoice.payment_method || "Transfer Bank"}
+                  {waitingDetailInvoice.payment_method ||
+                    t("fin.paymentMethodFallback")}
                 </Text>
               </View>
               <Separator style={styles.rowSeparator} />
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Referensi</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.waiting.ref")}
+                </Text>
                 <View style={styles.receiptValueWithCopy}>
                   <Text style={styles.receiptFieldValueInline}>
                     {waitingDetailInvoice.payment_ref || "-"}
@@ -1091,7 +1090,7 @@ export function FinanceScreen() {
                     <MorphingCopyButton
                       value={waitingDetailInvoice.payment_ref!}
                       compact
-                      accessibilityLabel="Salin nomor referensi pembayaran"
+                      accessibilityLabel={t("fin.waiting.copyRefA11y")}
                     />
                   )}
                 </View>
@@ -1100,7 +1099,9 @@ export function FinanceScreen() {
                 <>
                   <Separator style={styles.rowSeparator} />
                   <View style={styles.receiptRow}>
-                    <Text style={styles.receiptFieldLabel}>Catatan</Text>
+                    <Text style={styles.receiptFieldLabel}>
+                      {t("fin.waiting.note")}
+                    </Text>
                     <Text style={styles.receiptFieldValue}>
                       {waitingDetailInvoice.proof_note}
                     </Text>
@@ -1111,9 +1112,11 @@ export function FinanceScreen() {
                 <>
                   <Separator style={styles.rowSeparator} />
                   <View style={styles.receiptRow}>
-                    <Text style={styles.receiptFieldLabel}>Bukti Foto/PDF</Text>
+                    <Text style={styles.receiptFieldLabel}>
+                      {t("fin.waiting.proof")}
+                    </Text>
                     <Button
-                      title="Lihat Lampiran"
+                      title={t("fin.waiting.viewAttachment")}
                       variant="outline"
                       size="sm"
                       onPress={() =>
@@ -1121,7 +1124,7 @@ export function FinanceScreen() {
                           waitingDetailInvoice.payment_proof_url!
                         )
                       }
-                      accessibilityLabel="Lihat lampiran bukti transfer"
+                      accessibilityLabel={t("fin.waiting.viewAttachmentA11y")}
                     />
                   </View>
                 </>
@@ -1130,10 +1133,10 @@ export function FinanceScreen() {
 
             <View style={styles.waitingActionWrap}>
               <Button
-                title="Tutup"
+                title={t("fin.waiting.close")}
                 variant="outline"
                 onPress={() => setWaitingDetailInvoice(null)}
-                accessibilityLabel="Tutup detail bukti pembayaran"
+                accessibilityLabel={t("fin.waiting.closeA11y")}
               />
             </View>
           </View>
@@ -1144,7 +1147,7 @@ export function FinanceScreen() {
       <Sheet
         visible={Boolean(receiptModalInvoice)}
         onClose={() => setReceiptModalInvoice(null)}
-        title="Kuitansi Digital Resmi"
+        title={t("fin.receipt.title")}
         variant="floating"
       >
         {receiptModalInvoice && (
@@ -1161,13 +1164,15 @@ export function FinanceScreen() {
                 </Text>
               </View>
               <Text style={styles.receiptMainTitle}>
-                BUKTI PEMBAYARAN RESMI
+                {t("fin.receipt.heading")}
               </Text>
               <View style={styles.receiptNoRow}>
                 <Text style={styles.receiptNo}>
-                  No:{" "}
-                  {receiptModalInvoice.receipt_no ||
-                    `KWT-${receiptModalInvoice.id.slice(-6).toUpperCase()}`}
+                  {t("fin.receipt.no", {
+                    no:
+                      receiptModalInvoice.receipt_no ||
+                      `KWT-${receiptModalInvoice.id.slice(-6).toUpperCase()}`,
+                  })}
                 </Text>
                 <MorphingCopyButton
                   value={
@@ -1175,11 +1180,11 @@ export function FinanceScreen() {
                     `KWT-${receiptModalInvoice.id.slice(-6).toUpperCase()}`
                   }
                   compact
-                  accessibilityLabel="Salin nomor kuitansi"
+                  accessibilityLabel={t("fin.receipt.copyA11y")}
                 />
               </View>
               <View style={styles.statusPaidBadge}>
-                <Badge label="LUNAS & TERVERIFIKASI" variant="success" />
+                <Badge label={t("fin.receipt.paidBadge")} variant="success" />
               </View>
             </View>
 
@@ -1187,7 +1192,9 @@ export function FinanceScreen() {
 
             <View style={styles.receiptGrid}>
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Nama Siswa</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.receipt.student")}
+                </Text>
                 <Text style={styles.receiptFieldValue}>
                   {receiptModalInvoice.student_name ||
                     activeStudent?.full_name ||
@@ -1197,17 +1204,21 @@ export function FinanceScreen() {
               <Separator style={styles.rowSeparator} />
 
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Kelas</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.receipt.class")}
+                </Text>
                 <Text style={styles.receiptFieldValue}>
                   {receiptModalInvoice.class_name ||
                     activeStudent?.class_name ||
-                    "Kelas"}
+                    t("fin.receipt.classFallback")}
                 </Text>
               </View>
               <Separator style={styles.rowSeparator} />
 
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Uraian Pembayaran</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.receipt.description")}
+                </Text>
                 <Text style={styles.receiptFieldValue}>
                   {receiptModalInvoice.title}
                 </Text>
@@ -1215,7 +1226,9 @@ export function FinanceScreen() {
               <Separator style={styles.rowSeparator} />
 
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Jumlah Dibayar</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.receipt.amount")}
+                </Text>
                 <Text style={[styles.receiptFieldValue, styles.receiptAmount]}>
                   {formatRupiah(receiptModalInvoice.amount)}
                 </Text>
@@ -1223,15 +1236,20 @@ export function FinanceScreen() {
               <Separator style={styles.rowSeparator} />
 
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Metode Pembayaran</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.receipt.method")}
+                </Text>
                 <Text style={styles.receiptFieldValue}>
-                  {receiptModalInvoice.payment_method || "Transfer Bank"}
+                  {receiptModalInvoice.payment_method ||
+                    t("fin.paymentMethodFallback")}
                 </Text>
               </View>
               <Separator style={styles.rowSeparator} />
 
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Nomor Referensi</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.receipt.ref")}
+                </Text>
                 <View style={styles.receiptValueWithCopy}>
                   <Text style={styles.receiptFieldValueInline}>
                     {receiptModalInvoice.payment_ref || "-"}
@@ -1240,7 +1258,7 @@ export function FinanceScreen() {
                     <MorphingCopyButton
                       value={receiptModalInvoice.payment_ref!}
                       compact
-                      accessibilityLabel="Salin nomor referensi pembayaran"
+                      accessibilityLabel={t("fin.waiting.copyRefA11y")}
                     />
                   )}
                 </View>
@@ -1249,10 +1267,10 @@ export function FinanceScreen() {
 
               <View style={styles.receiptRow}>
                 <Text style={styles.receiptFieldLabel}>
-                  Tanggal Verifikasi (WIB)
+                  {t("fin.receipt.verifiedAt")}
                 </Text>
                 <Text style={styles.receiptFieldValue}>
-                  {formatWibDate(
+                  {formatLongDate(
                     receiptModalInvoice.verified_at ||
                       receiptModalInvoice.paid_at ||
                       receiptModalInvoice.created_at,
@@ -1263,9 +1281,12 @@ export function FinanceScreen() {
               <Separator style={styles.rowSeparator} />
 
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptFieldLabel}>Petugas Verifikator</Text>
+                <Text style={styles.receiptFieldLabel}>
+                  {t("fin.receipt.verifier")}
+                </Text>
                 <Text style={styles.receiptFieldValue}>
-                  {receiptModalInvoice.verified_by || "Admin Tata Usaha"}
+                  {receiptModalInvoice.verified_by ||
+                    t("fin.receipt.verifierFallback")}
                 </Text>
               </View>
             </View>
@@ -1274,7 +1295,7 @@ export function FinanceScreen() {
 
             <Alert
               variant="default"
-              title="Keabsahan Dokumen"
+              title={t("fin.receipt.validityTitle")}
               description={school.receipt_footer_note}
               icon={
                 <Ionicons
@@ -1287,10 +1308,10 @@ export function FinanceScreen() {
             />
 
             <Button
-              title="Tutup Kuitansi"
+              title={t("fin.receipt.close")}
               variant="outline"
               onPress={() => setReceiptModalInvoice(null)}
-              accessibilityLabel="Tutup kuitansi digital"
+              accessibilityLabel={t("fin.receipt.closeA11y")}
             />
           </View>
         )}
@@ -1298,7 +1319,7 @@ export function FinanceScreen() {
 
       <AttachmentViewerModal
         url={previewAttachmentUrl}
-        title="Bukti Pembayaran SPP"
+        title={t("fin.attachment.title")}
         onClose={() => setPreviewAttachmentUrl(null)}
       />
     </Screen>

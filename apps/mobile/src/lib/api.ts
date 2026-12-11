@@ -1,5 +1,7 @@
 import { Platform } from "react-native";
 import { INTERNAL_ATTACHMENT_PATH_REGEX } from "@neoschola/shared";
+import { tr, trValidationCode } from "../i18n/runtime";
+import type { TranslateParams } from "../i18n/translate";
 import type {
   LoginRequest,
   LoginResponse,
@@ -142,8 +144,12 @@ function throwApiClientError(
     unauthorizedHandler();
   }
   const errorCode = responseData?.error?.code || `HTTP_${response.status}`;
+  const rawMessage = responseData?.error?.message;
+  const rawParams = responseData?.error?.params as TranslateParams | undefined;
+  // The API sends errors as stable codes; show them in the app language.
+  const localizedMessage = trValidationCode(rawMessage, rawParams);
   const errorMessage =
-    responseData?.error?.message || getFallbackErrorMessage(response.status);
+    localizedMessage || rawMessage || getFallbackErrorMessage(response.status);
   throw new ApiClientError(errorMessage, errorCode, response.status, responseData);
 }
 
@@ -177,7 +183,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   const effectiveToken = token || currentToken;
   if (!effectiveToken && endpoint !== "/api/auth/login") {
     throw new ApiClientError(
-      "Sesi Anda telah berakhir. Silakan masuk kembali.",
+      tr("api.sessionExpired"),
       "UNAUTHORIZED",
       401
     );
@@ -195,7 +201,7 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     });
   } catch {
     throw new ApiClientError(
-      "Gagal terhubung ke server sekolah. Periksa koneksi internet Anda.",
+      tr("api.network"),
       "NETWORK_ERROR",
       0
     );
@@ -219,7 +225,7 @@ async function requestBinary(
   const headers: Record<string, string> = {};
   if (!currentToken) {
     throw new ApiClientError(
-      "Sesi Anda telah berakhir. Silakan masuk kembali.",
+      tr("api.sessionExpired"),
       "UNAUTHORIZED",
       401
     );
@@ -238,7 +244,7 @@ async function requestBinary(
     });
   } catch {
     throw new ApiClientError(
-      "Gagal terhubung ke server sekolah. Periksa koneksi internet Anda.",
+      tr("api.network"),
       "NETWORK_ERROR",
       0
     );
@@ -266,7 +272,7 @@ async function requestFormData<T>(
   const url = buildUrl(endpoint);
   if (!currentToken) {
     throw new ApiClientError(
-      "Sesi Anda telah berakhir. Silakan masuk kembali.",
+      tr("api.sessionExpired"),
       "UNAUTHORIZED",
       401
     );
@@ -283,7 +289,7 @@ async function requestFormData<T>(
     });
   } catch {
     throw new ApiClientError(
-      "Gagal mengunggah berkas ke server. Periksa koneksi internet Anda.",
+      tr("api.upload"),
       "NETWORK_ERROR",
       0
     );
@@ -299,19 +305,19 @@ async function requestFormData<T>(
 function getFallbackErrorMessage(status: number): string {
   switch (status) {
     case 400:
-      return "Data yang dikirim tidak valid. Mohon periksa kembali formulir Anda.";
+      return tr("api.invalidData");
     case 401:
-      return "Sesi Anda telah berakhir. Silakan masuk kembali.";
+      return tr("api.sessionExpired");
     case 403:
-      return "Anda tidak memiliki hak akses untuk melakukan tindakan ini.";
+      return tr("api.forbidden");
     case 404:
-      return "Data yang diminta tidak ditemukan di sistem sekolah.";
+      return tr("api.notFound");
     case 500:
     case 502:
     case 503:
-      return "Server sekolah sedang mengalami kendala. Silakan coba beberapa saat lagi.";
+      return tr("api.serverBusy");
     default:
-      return "Terjadi kesalahan pada sistem. Silakan coba lagi.";
+      return tr("api.generic");
   }
 }
 
@@ -803,14 +809,14 @@ export async function fetchAuthenticatedAttachment(
 ): Promise<{ blob: Blob; mimeType: string; filename: string }> {
   if (!INTERNAL_ATTACHMENT_PATH_REGEX.test(attachmentPath)) {
     throw new ApiClientError(
-      "Path lampiran internal tidak valid.",
+      tr("api.invalidAttachmentPath"),
       "INVALID_ATTACHMENT_PATH",
       400
     );
   }
   if (!currentToken) {
     throw new ApiClientError(
-      "Sesi Anda telah berakhir. Silakan masuk kembali.",
+      tr("api.sessionExpired"),
       "UNAUTHORIZED",
       401
     );
@@ -825,7 +831,7 @@ export async function fetchAuthenticatedAttachment(
     });
   } catch {
     throw new ApiClientError(
-      "Gagal memuat lampiran dari server sekolah.",
+      tr("api.loadAttachment"),
       "NETWORK_ERROR",
       0
     );

@@ -29,6 +29,7 @@ import {
   typography,
 } from "../../theme/tokens";
 import { MOTION, useReducedMotion } from "./motion";
+import { useI18n } from "../../i18n";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -61,8 +62,8 @@ export interface HoldToConfirmButtonProps {
 
 export function HoldToConfirmButton({
   label,
-  holdingLabel = "Tahan terus...",
-  confirmedLabel = "Terkonfirmasi",
+  holdingLabel,
+  confirmedLabel,
   onConfirm,
   onAccessibleActivate,
   holdDurationMs = 800,
@@ -70,9 +71,14 @@ export function HoldToConfirmButton({
   loading = false,
   icon = "checkmark-done-outline",
   variant = "primary",
-  accessibilityHint = "Tekan dan tahan untuk mengonfirmasi aksi massal, atau tekan Enter pada keyboard",
+  accessibilityHint,
   style,
 }: HoldToConfirmButtonProps) {
+  const { t } = useI18n();
+  const resolvedHoldingLabel = holdingLabel ?? t("interact.holding");
+  const resolvedConfirmedLabel = confirmedLabel ?? t("interact.confirmed");
+  const resolvedAccessibilityHint =
+    accessibilityHint ?? t("interact.holdHint");
   const reducedMotion = useReducedMotion();
   const [phase, setPhase] = useState<"idle" | "holding" | "confirmed">("idle");
   const [trackWidth, setTrackWidth] = useState(0);
@@ -223,9 +229,9 @@ export function HoldToConfirmButton({
 
   const activeLabel =
     phase === "confirmed"
-      ? confirmedLabel
+      ? resolvedConfirmedLabel
       : phase === "holding"
-      ? holdingLabel
+      ? resolvedHoldingLabel
       : label;
 
   const activeIcon: keyof typeof Ionicons.glyphMap =
@@ -240,7 +246,7 @@ export function HoldToConfirmButton({
         disabled={isDisabled}
         accessibilityRole="button"
         accessibilityLabel={activeLabel}
-        accessibilityHint={accessibilityHint}
+        accessibilityHint={resolvedAccessibilityHint}
         accessibilityState={{ disabled: isDisabled, busy: loading }}
         {...(Platform.OS === "web" ? ({ onKeyDown: handleKeyDown } as any) : {})}
         style={[
@@ -296,13 +302,15 @@ const TRACK_PAD = 4;
 
 export function SwipeToConfirm({
   label,
-  confirmedLabel = "Terverifikasi",
+  confirmedLabel,
   onConfirm,
   disabled = false,
   loading = false,
   accessibilityLabel,
   style,
 }: SwipeToConfirmProps) {
+  const { t } = useI18n();
+  const resolvedConfirmedLabel = confirmedLabel ?? t("interact.verified");
   const reducedMotion = useReducedMotion();
   const [trackWidth, setTrackWidth] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
@@ -409,7 +417,7 @@ export function SwipeToConfirm({
       onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint="Geser ke kanan untuk mengonfirmasi, atau tekan Enter pada keyboard"
+      accessibilityHint={t("interact.swipeHint")}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       {...(Platform.OS === "web"
         ? ({
@@ -439,14 +447,14 @@ export function SwipeToConfirm({
         {confirmed ? (
           <View style={styles.swipeConfirmedRow}>
             <Ionicons name="checkmark-circle" size={18} color={bento.mintText} />
-            <Text style={styles.swipeConfirmedText}>{confirmedLabel}</Text>
+            <Text style={styles.swipeConfirmedText}>{resolvedConfirmedLabel}</Text>
           </View>
         ) : (
           <Animated.Text
             style={[styles.swipeLabelText, { opacity: labelOpacity }]}
             numberOfLines={1}
           >
-            {loading ? "Memproses..." : label}
+            {loading ? t("interact.processing") : label}
           </Animated.Text>
         )}
       </View>
@@ -526,14 +534,17 @@ async function copyTextCrossPlatform(value: string): Promise<boolean> {
 
 export function MorphingCopyButton({
   value,
-  label = "Salin",
-  copiedLabel = "Tersalin",
+  label,
+  copiedLabel,
   onCopied,
   resetMs = 1800,
   compact = false,
   accessibilityLabel,
   style,
 }: MorphingCopyButtonProps) {
+  const { t } = useI18n();
+  const resolvedLabel = label ?? t("interact.copy");
+  const resolvedCopiedLabel = copiedLabel ?? t("interact.copied");
   const reducedMotion = useReducedMotion();
   const [copied, setCopied] = useState(false);
   const scale = useRef(new Animated.Value(1)).current;
@@ -579,7 +590,8 @@ export function MorphingCopyButton({
         hitSlop={compact ? { top: 8, bottom: 8, left: 6, right: 6 } : undefined}
         accessibilityRole="button"
         accessibilityLabel={
-          accessibilityLabel ?? (copied ? copiedLabel : `${label} ${value}`)
+          accessibilityLabel ??
+          (copied ? resolvedCopiedLabel : `${resolvedLabel} ${value}`)
         }
         style={({ pressed }) => [
           styles.copyButton,
@@ -600,7 +612,7 @@ export function MorphingCopyButton({
             copied && styles.copyButtonTextCopied,
           ]}
         >
-          {copied ? copiedLabel : label}
+          {copied ? resolvedCopiedLabel : resolvedLabel}
         </Text>
       </Pressable>
     </Animated.View>
@@ -800,10 +812,13 @@ export function AckConfirmButton({
   acknowledged,
   onPress,
   loading = false,
-  label = "Konfirmasi Sudah Dibaca",
-  acknowledgedLabel = "Sudah Dikonfirmasi",
+  label,
+  acknowledgedLabel,
   style,
 }: AckConfirmButtonProps) {
+  const { t } = useI18n();
+  const resolvedLabel = label ?? t("interact.ackIdle");
+  const resolvedAcknowledgedLabel = acknowledgedLabel ?? t("interact.ackDone");
   const reducedMotion = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
 
@@ -829,7 +844,9 @@ export function AckConfirmButton({
         onPress={onPress}
         disabled={acknowledged || loading}
         accessibilityRole="button"
-        accessibilityLabel={acknowledged ? acknowledgedLabel : label}
+        accessibilityLabel={
+          acknowledged ? resolvedAcknowledgedLabel : resolvedLabel
+        }
         accessibilityState={{
           disabled: acknowledged || loading,
           checked: acknowledged,
@@ -857,7 +874,7 @@ export function AckConfirmButton({
               : styles.ackButtonTextIdle,
           ]}
         >
-          {acknowledged ? acknowledgedLabel : label}
+          {acknowledged ? resolvedAcknowledgedLabel : resolvedLabel}
         </Text>
       </Pressable>
     </Animated.View>

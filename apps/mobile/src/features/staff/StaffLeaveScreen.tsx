@@ -33,6 +33,8 @@ import {
   StaggerItem,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import { useI18n } from "../../i18n";
+import type { Language } from "../../i18n/types";
 import * as api from "../../lib/api";
 import { AttachmentViewerModal } from "../../components/AttachmentViewerModal";
 import {
@@ -62,17 +64,22 @@ function parseWibDate(raw?: string | null): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function formatWibDate(raw?: string | null, opts?: { includeYear?: boolean; withTime?: boolean }): string {
+function formatWibDate(
+  raw?: string | null,
+  language: Language = "id",
+  opts?: { includeYear?: boolean; withTime?: boolean }
+): string {
   const date = parseWibDate(raw);
   if (!date) return raw || "-";
-  const datePart = new Intl.DateTimeFormat("id-ID", {
+  const locale = language === "id" ? "id-ID" : "en-GB";
+  const datePart = new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "short",
     ...(opts?.includeYear !== false ? { year: "numeric" } : {}),
   }).format(date);
   if (!opts?.withTime) return datePart;
-  const timePart = new Intl.DateTimeFormat("id-ID", {
+  const timePart = new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Jakarta",
     hour: "2-digit",
     minute: "2-digit",
@@ -83,6 +90,7 @@ function formatWibDate(raw?: string | null, opts?: { includeYear?: boolean; with
 
 export function StaffLeaveScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const responsiveHorizontalPadding = isTablet
@@ -128,9 +136,7 @@ export function StaffLeaveScreen() {
       const res = await api.getLeaveRequests();
       setItems(res.items || []);
     } catch (err: any) {
-      setErrorMessage(
-        err?.message || "Gagal memuat pengajuan izin siswa. Silakan coba kembali."
-      );
+      setErrorMessage(err?.message || t("leave.error.load"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -149,20 +155,21 @@ export function StaffLeaveScreen() {
     try {
       await api.reviewLeaveRequest(request.id, {
         status: "APPROVED",
-        review_notes: "Pengajuan izin telah disetujui pihak sekolah.",
+        review_notes: t("leave.defaultApproveNote"),
       });
       setFeedbackBanner({
         variant: "info",
-        title: "Disetujui",
-        description: `Pengajuan izin ${request.student_name || "siswa"} telah disetujui.`,
+        title: t("leave.feedback.approvedTitle"),
+        description: t("leave.feedback.approvedDesc", {
+          name: request.student_name || t("leave.studentFallback"),
+        }),
       });
       await fetchLeaveRequests(true);
     } catch (err: any) {
       setFeedbackBanner({
         variant: "destructive",
-        title: "Kendala",
-        description:
-          err?.message || "Gagal menyetujui pengajuan izin. Silakan coba lagi.",
+        title: t("leave.feedback.problem"),
+        description: err?.message || t("leave.error.approve"),
       });
     } finally {
       setApprovingId(null);
@@ -171,7 +178,7 @@ export function StaffLeaveScreen() {
 
   const handleOpenRejectSheet = (request: LeaveRequest) => {
     setRejectTarget(request);
-    setRejectNotes("Mohon maaf, pengajuan izin belum dapat disetujui.");
+    setRejectNotes(t("leave.defaultRejectNote"));
     setRejectError(null);
   };
 
@@ -192,15 +199,15 @@ export function StaffLeaveScreen() {
       });
       setFeedbackBanner({
         variant: "info",
-        title: "Ditolak",
-        description: `Pengajuan izin ${rejectTarget.student_name || "siswa"} telah ditolak.`,
+        title: t("leave.feedback.rejectedTitle"),
+        description: t("leave.feedback.rejectedDesc", {
+          name: rejectTarget.student_name || t("leave.studentFallback"),
+        }),
       });
       handleCloseRejectSheet();
       await fetchLeaveRequests(true);
     } catch (err: any) {
-      setRejectError(
-        err?.message || "Gagal menolak pengajuan izin. Silakan coba lagi."
-      );
+      setRejectError(err?.message || t("leave.error.reject"));
     } finally {
       setSubmittingReject(false);
     }
@@ -210,8 +217,8 @@ export function StaffLeaveScreen() {
     if (!isAllowedAttachmentRef(url)) {
       setFeedbackBanner({
         variant: "warning",
-        title: "Lampiran",
-        description: "Lampiran tidak valid atau tidak dapat dibuka.",
+        title: t("leave.attachmentSection"),
+        description: t("leave.attachmentInvalid"),
       });
       return;
     }
@@ -228,7 +235,9 @@ export function StaffLeaveScreen() {
   });
 
   const queueLabel =
-    pendingCount > 0 ? `${pendingCount} perlu putusan` : "Antrean bersih";
+    pendingCount > 0
+      ? t("leave.queuePending", { count: pendingCount })
+      : t("leave.queueClear");
 
   return (
     <View style={[styles.container, isTablet && styles.containerDesktop]}>
@@ -263,10 +272,10 @@ export function StaffLeaveScreen() {
           <View style={styles.headerTopRow}>
             <View style={styles.headerTitleCol}>
               <Text style={styles.headerTitle} numberOfLines={1}>
-                Pengajuan Izin
+                {t("leave.title")}
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
-                Keputusan cepat izin sakit dan dispensasi siswa
+                {t("leave.subtitle")}
               </Text>
             </View>
 
@@ -334,10 +343,10 @@ export function StaffLeaveScreen() {
 
             <View style={styles.headerMobileTitleBlock}>
               <Text style={styles.headerTitle} numberOfLines={1}>
-                Pengajuan Izin
+                {t("leave.title")}
               </Text>
               <Text style={styles.headerSubtitle} numberOfLines={1}>
-                Keputusan cepat izin sakit dan dispensasi siswa
+                {t("leave.subtitle")}
               </Text>
             </View>
           </View>
@@ -355,7 +364,7 @@ export function StaffLeaveScreen() {
               onPress={() => setFeedbackBanner(null)}
               style={styles.feedbackCloseBtn}
               accessibilityRole="button"
-              accessibilityLabel="Tutup pesan umpan balik"
+              accessibilityLabel={t("leave.closeFeedback")}
             >
               <Ionicons name="close" size={18} color={shadcn.mutedForeground} />
             </SpringPressable>
@@ -373,11 +382,13 @@ export function StaffLeaveScreen() {
                 styles.summaryCellWarning,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`Antrean menunggu ${pendingCount}`}
+              accessibilityLabel={t("leave.summary.pendingA11y", {
+                count: pendingCount,
+              })}
             >
               <Text style={styles.summaryValue}>{pendingCount}</Text>
               <Text style={styles.summaryLabel} numberOfLines={1}>
-                Menunggu
+                {t("leave.summary.pending")}
               </Text>
             </SpringPressable>
 
@@ -389,11 +400,13 @@ export function StaffLeaveScreen() {
                 styles.summaryCellSuccess,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`Izin disetujui ${approvedCount}`}
+              accessibilityLabel={t("leave.summary.approvedA11y", {
+                count: approvedCount,
+              })}
             >
               <Text style={styles.summaryValue}>{approvedCount}</Text>
               <Text style={styles.summaryLabel} numberOfLines={1}>
-                Disetujui
+                {t("leave.summary.approved")}
               </Text>
             </SpringPressable>
 
@@ -405,11 +418,13 @@ export function StaffLeaveScreen() {
                 styles.summaryCellNeutral,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`Izin ditolak ${rejectedCount}`}
+              accessibilityLabel={t("leave.summary.rejectedA11y", {
+                count: rejectedCount,
+              })}
             >
               <Text style={styles.summaryValue}>{rejectedCount}</Text>
               <Text style={styles.summaryLabel} numberOfLines={1}>
-                Ditolak
+                {t("leave.summary.rejected")}
               </Text>
             </SpringPressable>
           </View>
@@ -435,48 +450,56 @@ export function StaffLeaveScreen() {
             ]}
           >
             <Chip
-              label="Menunggu"
+              label={t("leave.summary.pending")}
               selected={filter === "PENDING"}
               onPress={() => setFilter("PENDING")}
               count={pendingCount}
               style={styles.filterChip}
-              accessibilityLabel={`Filter pengajuan izin menunggu, ${pendingCount} berkas`}
+              accessibilityLabel={t("leave.filter.pendingA11y", {
+                count: pendingCount,
+              })}
             />
             <Chip
-              label="Disetujui"
+              label={t("leave.summary.approved")}
               selected={filter === "APPROVED"}
               onPress={() => setFilter("APPROVED")}
               count={approvedCount}
               style={styles.filterChip}
-              accessibilityLabel={`Filter pengajuan izin disetujui, ${approvedCount} berkas`}
+              accessibilityLabel={t("leave.filter.approvedA11y", {
+                count: approvedCount,
+              })}
             />
             <Chip
-              label="Ditolak"
+              label={t("leave.summary.rejected")}
               selected={filter === "REJECTED"}
               onPress={() => setFilter("REJECTED")}
               count={rejectedCount}
               style={styles.filterChip}
-              accessibilityLabel={`Filter pengajuan izin ditolak, ${rejectedCount} berkas`}
+              accessibilityLabel={t("leave.filter.rejectedA11y", {
+                count: rejectedCount,
+              })}
             />
             <Chip
-              label="Semua"
+              label={t("leave.filter.all")}
               selected={filter === "ALL"}
               onPress={() => setFilter("ALL")}
               count={items.length}
               style={styles.filterChip}
-              accessibilityLabel={`Filter semua pengajuan izin, total ${items.length} berkas`}
+              accessibilityLabel={t("leave.filter.allA11y", {
+                count: items.length,
+              })}
             />
           </ScrollView>
         </View>
 
         {loading && !refreshing ? (
-          <StateView type="loading" message="Memuat daftar pengajuan izin..." />
+          <StateView type="loading" message={t("leave.loading")} />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Izin"
+            title={t("leave.error.title")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("leave.retry")}
             onAction={() => fetchLeaveRequests()}
           />
         ) : filteredItems.length === 0 ? (
@@ -484,19 +507,20 @@ export function StaffLeaveScreen() {
             type="empty"
             title={
               filter === "PENDING"
-                ? "Semua Izin Sudah Diproses"
-                : "Tidak Ada Pengajuan"
+                ? t("leave.empty.processed")
+                : t("leave.empty.none")
             }
             message={
               filter === "PENDING"
-                ? "Tidak ada permohonan izin baru yang menunggu tinjauan Anda saat ini."
-                : `Tidak ada pengajuan izin dengan status ${
-                    filter === "APPROVED"
-                      ? "Disetujui"
-                      : filter === "REJECTED"
-                      ? "Ditolak"
-                      : "Semua"
-                  }.`
+                ? t("leave.empty.processedBody")
+                : t("leave.empty.statusBody", {
+                    status:
+                      filter === "APPROVED"
+                        ? t("leave.status.approved")
+                        : filter === "REJECTED"
+                        ? t("leave.status.rejected")
+                        : t("leave.filter.all"),
+                  })
             }
           />
         ) : (
@@ -511,15 +535,18 @@ export function StaffLeaveScreen() {
                 const isSakit = request.leave_type === LeaveType.SAKIT;
                 const isApproving = approvingId === request.id;
 
-                const tglMulai = formatWibDate(request.start_date);
-                const tglSelesai = formatWibDate(request.end_date);
+                const tglMulai = formatWibDate(request.start_date, language);
+                const tglSelesai = formatWibDate(request.end_date, language);
                 const periodeText =
                   request.start_date === request.end_date
                     ? tglMulai
-                    : `${tglMulai} s.d. ${tglSelesai}`;
+                    : t("leave.period.range", {
+                        start: tglMulai,
+                        end: tglSelesai,
+                      });
 
                 const createdWib = request.created_at
-                  ? formatWibDate(request.created_at, {
+                  ? formatWibDate(request.created_at, language, {
                       includeYear: false,
                       withTime: true,
                     })
@@ -535,13 +562,13 @@ export function StaffLeaveScreen() {
                   >
                     <StepTrack
                       steps={[
-                        { label: "Diajukan" },
-                        { label: "Ditinjau" },
+                        { label: t("leave.step.submitted") },
+                        { label: t("leave.step.reviewed") },
                         {
                           label:
                             request.status === LeaveStatus.REJECTED
-                              ? "Ditolak"
-                              : "Disetujui",
+                              ? t("leave.status.rejected")
+                              : t("leave.status.approved"),
                         },
                       ]}
                       currentStep={isPending ? 1 : 2}
@@ -558,19 +585,25 @@ export function StaffLeaveScreen() {
                     <View style={styles.cardHeaderRow}>
                       <View style={styles.studentIdentityCol}>
                         <Avatar
-                          name={request.student_name || "Siswa"}
+                          name={
+                            request.student_name || t("leave.studentFallback")
+                          }
                           size="sm"
                         />
                         <View style={styles.studentTextCol}>
                           <Text style={styles.studentName} numberOfLines={1}>
-                            {request.student_name || "Peserta Didik"}
+                            {request.student_name || t("leave.learnerFallback")}
                           </Text>
                           <Text style={styles.studentMeta} numberOfLines={1}>
                             {request.class_name
-                              ? `Kelas ${request.class_name}`
-                              : "Peserta Didik"}
+                              ? t("leave.class", {
+                                  className: request.class_name,
+                                })
+                              : t("leave.learnerFallback")}
                             {request.guardian_name
-                              ? ` · Wali: ${request.guardian_name}`
+                              ? ` ${t("leave.guardian", {
+                                  name: request.guardian_name,
+                                })}`
                               : ""}
                           </Text>
                         </View>
@@ -578,15 +611,17 @@ export function StaffLeaveScreen() {
 
                       <View style={styles.badgesCol}>
                         <Badge
-                          label={isSakit ? "Sakit" : "Izin"}
+                          label={
+                            isSakit ? t("leave.type.sick") : t("leave.type.leave")
+                          }
                           variant={isSakit ? "warning" : "info"}
                         />
                         {!isPending && (
                           <Badge
                             label={
                               request.status === LeaveStatus.APPROVED
-                                ? "Disetujui"
-                                : "Ditolak"
+                                ? t("leave.status.approved")
+                                : t("leave.status.rejected")
                             }
                             variant={
                               request.status === LeaveStatus.APPROVED
@@ -633,7 +668,10 @@ export function StaffLeaveScreen() {
                         }
                         style={styles.attachmentLinkBtn}
                         accessibilityRole="button"
-                        accessibilityLabel={`Buka lampiran surat izin ${request.student_name || "siswa"}`}
+                        accessibilityLabel={t("leave.attachmentA11y", {
+                          name:
+                            request.student_name || t("leave.studentFallback"),
+                        })}
                       >
                         <Ionicons
                           name="attach-outline"
@@ -641,7 +679,7 @@ export function StaffLeaveScreen() {
                           color={bento.iceBlueText}
                         />
                         <Text style={styles.attachmentLinkText} numberOfLines={1}>
-                          Lihat Lampiran Pendukung
+                          {t("leave.attachment")}
                         </Text>
                         <Ionicons
                           name="open-outline"
@@ -684,7 +722,7 @@ export function StaffLeaveScreen() {
                           ]}
                         >
                           <Button
-                            title="Tolak"
+                            title={t("leave.reject")}
                             variant="outline"
                             size="default"
                             disabled={Boolean(approvingId) || submittingReject}
@@ -696,12 +734,18 @@ export function StaffLeaveScreen() {
                                 color={shadcn.status.danger.text}
                               />
                             }
-                            accessibilityLabel={`Tolak pengajuan izin ${request.student_name}`}
+                            accessibilityLabel={t("leave.rejectA11y", {
+                              name: request.student_name ?? "",
+                            })}
                             style={styles.rejectBtn}
                             textStyle={styles.rejectBtnText}
                           />
                           <Button
-                            title={isApproving ? "Menyetujui..." : "Setujui"}
+                            title={
+                              isApproving
+                                ? t("leave.approving")
+                                : t("leave.approve")
+                            }
                             variant="default"
                             size="default"
                             loading={isApproving}
@@ -717,7 +761,9 @@ export function StaffLeaveScreen() {
                                 color={shadcn.primaryForeground}
                               />
                             }
-                            accessibilityLabel={`Setujui langsung pengajuan izin ${request.student_name}`}
+                            accessibilityLabel={t("leave.approveA11y", {
+                              name: request.student_name ?? "",
+                            })}
                             style={styles.approveBtn}
                           />
                         </View>
@@ -734,23 +780,31 @@ export function StaffLeaveScreen() {
         <Sheet
           visible={Boolean(rejectTarget)}
           onClose={handleCloseRejectSheet}
-          title="Tolak Pengajuan Izin"
+          title={t("leave.sheet.title")}
           variant="floating"
         >
           {rejectTarget && (
             <View style={styles.sheetContent}>
               <View style={styles.sheetSummaryBox}>
                 <View style={styles.sheetSummaryHeader}>
-                  <Avatar name={rejectTarget.student_name || "Siswa"} size="sm" />
+                  <Avatar
+                    name={rejectTarget.student_name || t("leave.studentFallback")}
+                    size="sm"
+                  />
                   <View style={styles.sheetStudentInfo}>
                     <Text style={styles.sheetStudentName}>
                       {rejectTarget.student_name}
                     </Text>
                     <Text style={styles.sheetClassText}>
                       {rejectTarget.class_name
-                        ? `Kelas ${rejectTarget.class_name}`
-                        : "Siswa"}{" "}
-                      · {rejectTarget.leave_type === LeaveType.SAKIT ? "Sakit" : "Izin"}
+                        ? t("leave.class", {
+                            className: rejectTarget.class_name,
+                          })
+                        : t("leave.studentFallback")}{" "}
+                      ·{" "}
+                      {rejectTarget.leave_type === LeaveType.SAKIT
+                        ? t("leave.type.sick")
+                        : t("leave.type.leave")}
                     </Text>
                   </View>
                 </View>
@@ -763,36 +817,40 @@ export function StaffLeaveScreen() {
               {Boolean(rejectError) && (
                 <Alert
                   variant="destructive"
-                  title="Kendala"
+                  title={t("leave.feedback.problem")}
                   description={rejectError!}
                   style={styles.feedbackAlert}
                 />
               )}
 
-              <Label>Catatan Penolakan untuk Wali Murid</Label>
+              <Label>{t("leave.sheet.noteLabel")}</Label>
               <Input
                 value={rejectNotes}
                 onChangeText={setRejectNotes}
-                placeholder="Tuliskan alasan singkat atau arahan tindak lanjut..."
+                placeholder={t("leave.sheet.notePlaceholder")}
                 multiline
                 numberOfLines={3}
-                accessibilityLabel="Catatan penolakan izin"
+                accessibilityLabel={t("leave.sheet.noteA11y")}
               />
 
               <View style={styles.sheetButtonRow}>
                 <Button
-                  title="Batal"
+                  title={t("leave.sheet.cancel")}
                   variant="outline"
                   onPress={handleCloseRejectSheet}
                   disabled={submittingReject}
                   style={styles.sheetCancelBtn}
                 />
                 <Button
-                  title={submittingReject ? "Memproses..." : "Konfirmasi Tolak"}
+                  title={
+                    submittingReject
+                      ? t("leave.sheet.processing")
+                      : t("leave.sheet.confirm")
+                  }
                   onPress={handleConfirmReject}
                   variant="destructive"
                   loading={submittingReject}
-                  accessibilityLabel="Konfirmasi tolak pengajuan izin"
+                  accessibilityLabel={t("leave.sheet.confirmA11y")}
                   style={styles.sheetConfirmBtn}
                 />
               </View>
@@ -803,7 +861,7 @@ export function StaffLeaveScreen() {
 
       <AttachmentViewerModal
         url={previewAttachmentUrl}
-        title="Lampiran Izin Siswa"
+        title={t("leave.attachmentTitle")}
         onClose={() => setPreviewAttachmentUrl(null)}
       />
     </View>

@@ -1,5 +1,6 @@
 import { Platform, Share } from "react-native";
 import type { SubjectReportRow } from "@neoschola/shared";
+import { getRuntimeLanguage, tr } from "../i18n/runtime";
 
 export interface ReportCardPdfData {
   schoolName?: string;
@@ -30,12 +31,15 @@ function escapeHtml(text: string): string {
 }
 
 function formatWibPrintDate(): string {
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat(
+    getRuntimeLanguage() === "id" ? "id-ID" : "en-GB",
+    {
     timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "long",
-    year: "numeric",
-  }).format(new Date());
+      year: "numeric",
+    }
+  ).format(new Date());
 }
 
 function formatScoreCell(score: number | null): string {
@@ -46,7 +50,7 @@ function formatScoreCell(score: number | null): string {
 export function buildReportCardHtml(data: ReportCardPdfData): string {
   const schoolName = data.schoolName || "SDN Nusantara Harapan";
   const printDate = formatWibPrintDate();
-  const homeroom = data.homeroomTeacher || "Wali Kelas";
+  const homeroom = data.homeroomTeacher || tr("pdf.homeroom");
 
   const rowsHtml = data.rows
     .map(
@@ -67,32 +71,32 @@ export function buildReportCardHtml(data: ReportCardPdfData): string {
   const att = data.attendanceSummary;
   const attendanceHtml = att
     ? `
-      <div class="section-title">Rekap Kehadiran</div>
+      <div class="section-title">${tr("pdf.attendanceTitle")}</div>
       <table class="att-table">
         <thead>
           <tr>
-            <th>Hadir</th>
-            <th>Sakit</th>
-            <th>Izin</th>
-            <th>Tanpa Keterangan (Alpa)</th>
+            <th>${tr("pdf.present")}</th>
+            <th>${tr("pdf.sick")}</th>
+            <th>${tr("pdf.leave")}</th>
+            <th>${tr("pdf.absent")}</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="num bold">${att.hadir} hari</td>
-            <td class="num">${att.sakit} hari</td>
-            <td class="num">${att.izin} hari</td>
-            <td class="num">${att.alpa} hari</td>
+            <td class="num bold">${tr("pdf.days", { count: att.hadir })}</td>
+            <td class="num">${tr("pdf.days", { count: att.sakit })}</td>
+            <td class="num">${tr("pdf.days", { count: att.izin })}</td>
+            <td class="num">${tr("pdf.days", { count: att.alpa })}</td>
           </tr>
         </tbody>
       </table>`
     : "";
 
   return `<!DOCTYPE html>
-<html lang="id">
+<html lang="${getRuntimeLanguage()}">
 <head>
   <meta charset="utf-8" />
-  <title>Rapor Digital - ${escapeHtml(data.studentName)}</title>
+  <title>${tr("pdf.docTitle")} - ${escapeHtml(data.studentName)}</title>
   <style>
     @page {
       size: A4 portrait;
@@ -254,30 +258,33 @@ export function buildReportCardHtml(data: ReportCardPdfData): string {
   <div class="header">
     <div>
       <div class="school">${escapeHtml(schoolName)}</div>
-      <div class="doc-title">Rapor Digital / Ringkasan Hasil Belajar Ujian</div>
+      <div class="doc-title">${tr("pdf.docTitle")}</div>
     </div>
-    <div class="doc-badge">Semester ${data.semester} · TA ${escapeHtml(data.academicYear)}</div>
+    <div class="doc-badge">${tr("pdf.badge", {
+      semester: data.semester,
+      year: data.academicYear,
+    })}</div>
   </div>
 
   <div class="meta-grid">
-    <div class="meta-row"><span class="meta-label">Nama Siswa</span><span class="meta-value">: ${escapeHtml(data.studentName)}</span></div>
-    <div class="meta-row"><span class="meta-label">Kelas</span><span class="meta-value">: ${escapeHtml(data.className)}</span></div>
-    <div class="meta-row"><span class="meta-label">NIS</span><span class="meta-value">: ${escapeHtml(data.nis || "-")}</span></div>
-    <div class="meta-row"><span class="meta-label">Tanggal Cetak</span><span class="meta-value">: ${escapeHtml(printDate)}</span></div>
+    <div class="meta-row"><span class="meta-label">${tr("pdf.student")}</span><span class="meta-value">: ${escapeHtml(data.studentName)}</span></div>
+    <div class="meta-row"><span class="meta-label">${tr("pdf.class")}</span><span class="meta-value">: ${escapeHtml(data.className)}</span></div>
+    <div class="meta-row"><span class="meta-label">${tr("pdf.nis")}</span><span class="meta-value">: ${escapeHtml(data.nis || "-")}</span></div>
+    <div class="meta-row"><span class="meta-label">${tr("pdf.printDate")}</span><span class="meta-value">: ${escapeHtml(printDate)}</span></div>
   </div>
 
-  <div class="section-title">Capaian Nilai Ujian (UH, UTS, UAS)</div>
+  <div class="section-title">${tr("pdf.section")}</div>
   <table>
     <thead>
       <tr>
-        <th class="num" style="width: 30px;">No</th>
-        <th style="width: 22%;">Mata Pelajaran</th>
+        <th class="num" style="width: 30px;">${tr("pdf.colNo")}</th>
+        <th style="width: 22%;">${tr("pdf.colSubject")}</th>
         <th class="num" style="width: 8%;">UH</th>
         <th class="num" style="width: 8%;">UTS</th>
         <th class="num" style="width: 8%;">UAS</th>
-        <th class="num" style="width: 10%;">Akhir</th>
-        <th class="num" style="width: 10%;">Predikat</th>
-        <th>Catatan Guru</th>
+        <th class="num" style="width: 10%;">${tr("pdf.colFinal")}</th>
+        <th class="num" style="width: 10%;">${tr("pdf.colPredicate")}</th>
+        <th>${tr("pdf.colNotes")}</th>
       </tr>
     </thead>
     <tbody>
@@ -286,32 +293,32 @@ export function buildReportCardHtml(data: ReportCardPdfData): string {
   </table>
 
   <div class="summary-bar">
-    <span>Jumlah Mata Pelajaran: <strong>${data.rows.length}</strong></span>
-    <span>Rata-rata Nilai Akhir: <strong>${data.overallAverage} / 100</strong></span>
+    <span>${tr("pdf.subjectCount", { count: data.rows.length })}</span>
+    <span>${tr("pdf.average", { score: data.overallAverage })}</span>
   </div>
   <div class="weight-note">
-    Keterangan bobot Nilai Akhir: 40% rata-rata Ujian Harian (UH) + 30% UTS + 30% UAS (dinormalisasi bila sebagian ujian belum terlaksana). Predikat: A (&ge;90), B (80-89), C (70-79), D (&lt;70).
+    ${tr("pdf.weight")}
   </div>
 
   ${attendanceHtml}
 
   <div class="signatures">
     <div class="sig-col">
-      <div>Mengetahui,</div>
-      <div>Orang Tua / Wali Murid</div>
+      <div>${tr("pdf.know")}</div>
+      <div>${tr("pdf.parent")}</div>
       <div class="sig-space"></div>
       <div class="sig-name">( ...................................... )</div>
     </div>
     <div class="sig-col">
       <div>${escapeHtml(printDate)}</div>
-      <div>Wali Kelas</div>
+      <div>${tr("pdf.homeroom")}</div>
       <div class="sig-space"></div>
       <div class="sig-name">${escapeHtml(homeroom)}</div>
     </div>
   </div>
 
   <div class="disclaimer">
-    Dokumen ini adalah Rapor Digital / Ringkasan Hasil Belajar dari sistem NeoSchola untuk pemantauan wali murid, bukan pengganti dokumen resmi e-Rapor Dapodik.
+    ${tr("pdf.disclaimer")}
   </div>
 </body>
 </html>`;
@@ -322,7 +329,7 @@ export async function exportReportCardPdf(
 ): Promise<{ ok: boolean; message?: string }> {
   if (Platform.OS === "web" && typeof document !== "undefined") {
     const html = buildReportCardHtml(data);
-    const safeName = (data.studentName || "Siswa")
+    const safeName = (data.studentName || tr("pdf.studentFallback"))
       .replace(/[^a-zA-Z0-9_-]+/g, "-")
       .replace(/^-|-$/g, "");
 
@@ -332,7 +339,7 @@ export async function exportReportCardPdf(
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `Rapor-Digital-${safeName || "Siswa"}.html`;
+        a.download = `${tr("pdf.filePrefix")}-${safeName || tr("pdf.studentFallback")}.html`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -362,7 +369,7 @@ export async function exportReportCardPdf(
       if (downloadHtmlFallback()) {
         return { ok: true };
       }
-      return { ok: false, message: "Gagal membuka dialog cetak PDF pada browser." };
+      return { ok: false, message: tr("pdf.printOpenFailed") };
     }
 
     doc.open();
@@ -380,7 +387,7 @@ export async function exportReportCardPdf(
         cleanup();
         return downloadHtmlFallback()
           ? { ok: true }
-          : { ok: false, message: "Browser tidak mendukung cetak PDF." };
+          : { ok: false, message: tr("pdf.printUnsupported") };
       }
       win.addEventListener?.("afterprint", cleanup, { once: true });
       win.focus();
@@ -392,28 +399,41 @@ export async function exportReportCardPdf(
       if (downloadHtmlFallback()) {
         return { ok: true };
       }
-      return { ok: false, message: "Gagal membuka dialog cetak PDF pada browser." };
+      return { ok: false, message: tr("pdf.printOpenFailed") };
     }
   }
 
   // Fallback native (iOS / Android) tanpa dependency native tambahan
   const lines = [
-    `RAPOR DIGITAL - ${data.schoolName || "SDN Nusantara Harapan"}`,
-    `Nama: ${data.studentName} (${data.className}) | NIS: ${data.nis || "-"}`,
-    `Semester ${data.semester} | TA ${data.academicYear}`,
+    tr("pdf.fallbackTitle", {
+      school: data.schoolName || "SDN Nusantara Harapan",
+    }),
+    tr("pdf.fallbackName", {
+      name: data.studentName,
+      className: data.className,
+      nis: data.nis || "-",
+    }),
+    tr("pdf.fallbackSemester", {
+      semester: data.semester,
+      year: data.academicYear,
+    }),
     "",
-    ...data.rows.map(
-      (r) =>
-        `- ${r.subject}: UH ${formatScoreCell(r.uhAvg)}, UTS ${formatScoreCell(
-          r.utsScore
-        )}, UAS ${formatScoreCell(r.uasScore)} => Akhir ${r.finalScore} (${r.predicate})`
+    ...data.rows.map((r) =>
+      tr("pdf.fallbackRow", {
+        subject: r.subject,
+        uh: formatScoreCell(r.uhAvg),
+        uts: formatScoreCell(r.utsScore),
+        uas: formatScoreCell(r.uasScore),
+        final: r.finalScore,
+        predicate: r.predicate,
+      })
     ),
     "",
-    `Rata-rata Nilai Akhir: ${data.overallAverage} / 100`,
+    tr("pdf.average", { score: data.overallAverage }),
   ];
 
   await Share.share({
-    title: `Rapor Digital ${data.studentName}`,
+    title: tr("pdf.shareTitle", { name: data.studentName }),
     message: lines.join("\n"),
   });
   return { ok: true };

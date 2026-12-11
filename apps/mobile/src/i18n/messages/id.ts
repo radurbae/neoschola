@@ -7,11 +7,25 @@
  * Penanda `{nama}` akan diganti melalui `t("kunci", { nama: "..." })`.
  * Kunci berakhiran `.one` / `.other` dipakai untuk bentuk jamak.
  */
-export const id = {
+import { apiErrorsId } from "./parts/apiErrors.id";
+import { guardianId } from "./parts/guardian.id";
+import { sharedId } from "./parts/shared.id";
+import { staffAcademicId } from "./parts/staffAcademic.id";
+import { staffAnnouncementsId } from "./parts/staffAnnouncements.id";
+import { staffAttendanceId } from "./parts/staffAttendance.id";
+import { staffCommsId } from "./parts/staffComms.id";
+import { staffDashboardId } from "./parts/staffDashboard.id";
+import { staffFinanceId } from "./parts/staffFinance.id";
+import { staffMasterId } from "./parts/staffMaster.id";
+import { staffOpsId } from "./parts/staffOps.id";
+import { validationId } from "./parts/validation.id";
+
+const baseId = {
   // Umum
   "common.close": "Tutup",
   "common.cancel": "Batal",
   "common.language": "Bahasa",
+  "app.loading": "Memuat ruang sekolah...",
 
   // Pemilih bahasa
   "language.sheetTitle": "Bahasa Aplikasi",
@@ -51,6 +65,7 @@ export const id = {
   "staffNav.overview": "Ringkasan",
   "staffNav.leave": "Izin",
   "staffNav.messagesGuardians": "Pesan Wali",
+  "staffNav.chatRoom": "Ruang Percakapan",
   "staffNav.a11y.overview": "Tab Ringkasan Staf",
   "staffNav.a11y.attendance": "Tab Presensi Kelas",
   "staffNav.a11y.leave": "Tab Pengajuan Izin Siswa",
@@ -274,6 +289,10 @@ export const id = {
   "attendance.priority.view": "Lihat Pengajuan",
   "attendance.summary.heading": "Ringkasan Kehadiran",
   "attendance.summary.rate": "{percentage}% Hadir",
+  "attendance.summary.emptyRate": "Belum ada data",
+  "attendance.summary.showAll": "Tampilkan semua",
+  "attendance.summary.footnote.one": "1 hari tercatat bulan ini",
+  "attendance.summary.footnote.other": "{count} hari tercatat bulan ini",
   "attendance.summary.days.one": "1 Hari",
   "attendance.summary.days.other": "{count} Hari",
   "attendance.summary.percentageOf": "{percentage}% tingkat hadir",
@@ -526,6 +545,46 @@ export const id = {
   "profile.logout.confirm": "Ya, Keluar Akun",
   "profile.logout.confirmA11y": "Konfirmasi keluar dari akun",
   "profile.logout.cancelA11y": "Batal keluar akun",
+
+  // Akun demo di layar masuk
+  "login.demo.badge.guardian": "Wali Murid",
+  "login.demo.badge.homeroom": "Wali Kelas",
+  "login.demo.badge.subject": "Guru Mapel",
+  "login.demo.badge.admin": "Admin TU",
+  "login.demo.budi.title": "Wali Murid (2 Anak: Raka 4A dan Nadia 2B)",
+  "login.demo.budi.desc":
+    "Memantau presensi, SPP, dan pengumuman untuk 2 siswa.",
+  "login.demo.siti.title": "Wali Murid (1 Anak: Dimas 4A)",
+  "login.demo.siti.desc": "Memantau presensi harian Dimas di kelas 4A.",
+  "login.demo.ani.title": "Wali Kelas 4A",
+  "login.demo.ani.desc":
+    "Input presensi massal, review izin, dan buat pengumuman.",
+  "login.demo.bambang.title": "Guru Mapel PJOK (Kelas 4A & 2B)",
+  "login.demo.bambang.desc":
+    "Presensi per jam pelajaran PJOK lintas kelas 4A dan 2B.",
+  "login.demo.hendra.title": "Admin Tata Usaha",
+  "login.demo.hendra.desc":
+    "Verifikasi pembayaran SPP dan kelola tagihan sekolah.",
+} as const;
+
+/**
+ * Kamus lengkap: bagian inti (di berkas ini) digabung dengan kamus per fitur
+ * di `./parts`. Setiap bagian punya pasangan `.id.ts` / `.en.ts`.
+ */
+export const id = {
+  ...baseId,
+  ...staffAcademicId,
+  ...staffAnnouncementsId,
+  ...staffAttendanceId,
+  ...staffFinanceId,
+  ...staffMasterId,
+  ...staffOpsId,
+  ...staffCommsId,
+  ...staffDashboardId,
+  ...validationId,
+  ...apiErrorsId,
+  ...guardianId,
+  ...sharedId,
 } as const;
 
 export type MessageKey = keyof typeof id;

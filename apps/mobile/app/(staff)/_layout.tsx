@@ -191,14 +191,14 @@ export default function StaffTabsLayout() {
           animation: "fade",
         }}
       >
-        <Tabs.Screen name="index" options={{ title: "Ringkasan" }} />
-        <Tabs.Screen name="presensi" options={{ title: "Presensi" }} />
-        <Tabs.Screen name="izin" options={{ title: "Izin" }} />
+        <Tabs.Screen name="index" options={{ title: t("staffNav.overview") }} />
+        <Tabs.Screen name="presensi" options={{ title: t("nav.attendance") }} />
+        <Tabs.Screen name="izin" options={{ title: t("staffNav.leave") }} />
         <Tabs.Screen
           name="pengumuman"
           options={{
             href: null,
-            title: "Info",
+            title: t("nav.announcements"),
             tabBarItemStyle: { display: "none" },
           }}
         />
@@ -210,7 +210,7 @@ export default function StaffTabsLayout() {
           name="pesan"
           options={{
             href: null,
-            title: "Pesan Wali Murid",
+            title: t("staffNav.messagesGuardians"),
             tabBarItemStyle: { display: "none" },
           }}
         />
@@ -218,11 +218,11 @@ export default function StaffTabsLayout() {
           name="chat/[id]"
           options={{
             href: null,
-            title: "Ruang Percakapan",
+            title: t("staffNav.chatRoom"),
             tabBarItemStyle: { display: "none" },
           }}
         />
-        <Tabs.Screen name="profil" options={{ title: "Profil" }} />
+        <Tabs.Screen name="profil" options={{ title: t("nav.profile") }} />
       </Tabs>
     </ResponsiveShell>
   );

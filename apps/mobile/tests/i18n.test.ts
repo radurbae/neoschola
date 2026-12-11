@@ -68,6 +68,26 @@ describe("i18n dictionaries", () => {
     "profile.appInfo.subtitle",
     "profile.appInfo.timezoneValue",
     "attendance.leaveList.subtitle",
+    // Label singkat yang memang sama, dan template yang hanya berisi parameter.
+    "bulk.studentMeta",
+    "imp.step.file",
+    "imp.info",
+    "imp.total",
+    "imp.valid",
+    "imp.email",
+    "imp.password",
+    "imp.csv.email",
+    "thr.timeWib",
+    "staffFin.metricA11y",
+    "staffFin.grade.semesterLabel",
+    "attStaff.confirm.sessionMeta",
+    "master.alert.info",
+    "master.action.edit",
+    "master.schedule.meta",
+    "dash.focus.meta",
+    "dash.week.slotA11y",
+    "dash.week.slotA11yShort",
+    "dash.attention.itemA11y",
   ]);
 
   test("English copy is not a copy of the Indonesian source", () => {

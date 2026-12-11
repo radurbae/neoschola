@@ -64,59 +64,6 @@ function getWibTodayDateStr(): string {
   return `${y}-${m}-${d}`;
 }
 
-function formatTodayStatusLabel(
-  t: TFunc,
-  today: StudentDashboardResponse["attendance_today"]
-): {
-  label: string;
-  detail: string;
-  tone: "mint" | "butter" | "iceBlue" | "danger" | "neutral";
-} {
-  if (!today) {
-    return {
-      label: t("attendance.status.notRecorded"),
-      detail: t("attendance.today.notRecordedDetail"),
-      tone: "neutral",
-    };
-  }
-  switch (today.status) {
-    case AttendanceStatus.HADIR:
-      return {
-        label: today.check_in_time
-          ? t("attendance.today.presentAt", { time: today.check_in_time })
-          : t("attendance.status.present"),
-        detail: today.check_out_time
-          ? t("attendance.today.checkOut", { time: today.check_out_time })
-          : t("attendance.today.recorded"),
-        tone: "mint",
-      };
-    case AttendanceStatus.SAKIT:
-      return {
-        label: t("attendance.status.sick"),
-        detail: t("attendance.today.sickDetail"),
-        tone: "butter",
-      };
-    case AttendanceStatus.IZIN:
-      return {
-        label: t("attendance.status.leave"),
-        detail: t("attendance.today.leaveDetail"),
-        tone: "iceBlue",
-      };
-    case AttendanceStatus.ALPA:
-      return {
-        label: t("attendance.status.absent"),
-        detail: t("attendance.today.absentDetail"),
-        tone: "danger",
-      };
-    default:
-      return {
-        label: t("attendance.status.notRecorded"),
-        detail: t("attendance.today.fallbackDetail"),
-        tone: "neutral",
-      };
-  }
-}
-
 const SESSION_ROLLUP_PRIORITY: Record<AttendanceStatus, number> = {
   ALPA: 0,
   SAKIT: 1,
@@ -630,6 +577,10 @@ export default function AttendanceScreen() {
   );
 
   const handleSelectStatusFilter = (nextFilter: "ALL" | AttendanceStatus) => {
+    if (nextFilter === statusFilter) {
+      setStatusFilter("ALL");
+      return;
+    }
     setStatusFilter(nextFilter);
     if (nextFilter !== "ALL" && dayMap.get(selectedDate)?.status !== nextFilter) {
       const matched = findLatestMatchingDate(dayMap, nextFilter);
@@ -654,11 +605,6 @@ export default function AttendanceScreen() {
         activeStudent.class_name ? ` · ${activeStudent.class_name}` : ""
       }`
     : t("attendance.subtitleFallback");
-
-  const todayStatusMeta = formatTodayStatusLabel(
-    t,
-    dashboardData?.attendance_today ?? null
-  );
 
   const handlePressChildPill = () => {
     if (students.length > 1) {
@@ -762,6 +708,10 @@ export default function AttendanceScreen() {
       count: summary.alpa,
     },
   ];
+  const statusCounters = filterOptions.filter(
+    (opt): opt is { value: AttendanceStatus; label: string; count: number } =>
+      opt.value !== "ALL"
+  );
   const activeFilterOption = filterOptions.find(
     (opt) => opt.value === statusFilter
   );
@@ -944,1083 +894,851 @@ export default function AttendanceScreen() {
               </FadeSlideView>
             )}
 
-            {/* Layout Utama: Tablet 2 Kolom Seimbang, Mobile Vertikal */}
-            <View
-              style={[
-                styles.mainGrid,
-                isTablet ? styles.mainGridTablet : styles.mainGridMobile,
-              ]}
-            >
-              {/* Kolom Kiri: Ringkasan Metrik + Status Hari Ini */}
-              <View
-                style={isTablet ? styles.leftTabletCol : styles.mobileFullCol}
-              >
-                <StaggerItem index={0} style={styles.sectionContainer}>
-                  <View style={styles.sectionHeaderRow}>
-                    <View style={styles.listHeaderBlock}>
-                      <Text style={styles.sectionHeading}>
-                        {t("attendance.summary.heading")}
-                      </Text>
-                      <Text style={styles.sectionSubheading}>
-                        {selectedMonthLabel}
-                      </Text>
-                    </View>
-                    <View style={styles.rateBadge}>
-                      <Text style={styles.rateBadgeText}>
-                        {summary.percentage !== null
-                          ? t("attendance.summary.rate", {
-                              percentage: summary.percentage,
-                            })
-                          : "-"}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Grid Metrik 2x2 Seimbang */}
-                  <View style={styles.metricsGrid}>
-                    <View style={styles.metricsRow}>
-                      <View
-                        style={[
-                          styles.metricTile,
-                          isTablet && styles.metricTileTablet,
-                          { backgroundColor: bento.mint },
-                        ]}
-                      >
-                        <View style={styles.metricTopRow}>
-                          <Text
-                            style={[
-                              styles.metricLabel,
-                              { color: bento.mintText },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {t("attendance.status.present")}
-                          </Text>
-                          <Ionicons
-                            name="checkmark-circle-outline"
-                            size={16}
-                            color={bento.mintText}
-                          />
-                        </View>
-                        <Text style={styles.metricValue} numberOfLines={1}>
-                          {t("attendance.summary.days", {
-                            count: summary.hadir,
-                          })}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.metricSub,
-                            { color: bento.mintText },
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {summary.percentage !== null
-                            ? t("attendance.summary.percentageOf", {
-                                percentage: summary.percentage,
-                              })
-                            : t("attendance.summary.noRecords")}
-                        </Text>
-                      </View>
-
-                      <View
-                        style={[
-                          styles.metricTile,
-                          isTablet && styles.metricTileTablet,
-                          { backgroundColor: bento.butter },
-                        ]}
-                      >
-                        <View style={styles.metricTopRow}>
-                          <Text
-                            style={[
-                              styles.metricLabel,
-                              { color: bento.butterText },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {t("attendance.status.sick")}
-                          </Text>
-                          <Ionicons
-                            name="medkit-outline"
-                            size={16}
-                            color={bento.butterText}
-                          />
-                        </View>
-                        <Text style={styles.metricValue} numberOfLines={1}>
-                          {t("attendance.summary.days", {
-                            count: summary.sakit,
-                          })}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.metricSub,
-                            { color: bento.butterText },
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {t("attendance.summary.sickSub")}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.metricsRow}>
-                      <View
-                        style={[
-                          styles.metricTile,
-                          isTablet && styles.metricTileTablet,
-                          { backgroundColor: bento.iceBlue },
-                        ]}
-                      >
-                        <View style={styles.metricTopRow}>
-                          <Text
-                            style={[
-                              styles.metricLabel,
-                              { color: bento.iceBlueText },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {t("attendance.status.leave")}
-                          </Text>
-                          <Ionicons
-                            name="calendar-outline"
-                            size={16}
-                            color={bento.iceBlueText}
-                          />
-                        </View>
-                        <Text style={styles.metricValue} numberOfLines={1}>
-                          {t("attendance.summary.days", {
-                            count: summary.izin,
-                          })}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.metricSub,
-                            { color: bento.iceBlueText },
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {t("attendance.summary.leaveSub")}
-                        </Text>
-                      </View>
-
-                      <View
-                        style={[
-                          styles.metricTile,
-                          isTablet && styles.metricTileTablet,
-                          {
-                            backgroundColor:
-                              summary.alpa > 0
-                                ? shadcn.status.danger.bg
-                                : bento.pillSurface,
-                          },
-                        ]}
-                      >
-                        <View style={styles.metricTopRow}>
-                          <Text
-                            style={[
-                              styles.metricLabel,
-                              {
-                                color:
-                                  summary.alpa > 0
-                                    ? shadcn.status.danger.text
-                                    : bento.pastelMutedText,
-                              },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {t("attendance.status.absent")}
-                          </Text>
-                          <Ionicons
-                            name="alert-circle-outline"
-                            size={16}
-                            color={
-                              summary.alpa > 0
-                                ? shadcn.status.danger.text
-                                : bento.pastelMutedText
-                            }
-                          />
-                        </View>
-                        <Text style={styles.metricValue} numberOfLines={1}>
-                          {t("attendance.summary.days", {
-                            count: summary.alpa,
-                          })}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.metricSub,
-                            {
-                              color:
-                                summary.alpa > 0
-                                  ? shadcn.status.danger.text
-                                  : bento.pastelMutedText,
-                            },
-                          ]}
-                          numberOfLines={1}
-                        >
-                          {summary.alpa > 0
-                            ? t("attendance.summary.needsConfirmation")
-                            : t("attendance.summary.none")}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-
-                  {/* Kartu Status Hari Ini */}
-                  <View style={styles.todayStatusCard}>
-                    <View style={styles.todayStatusTop}>
-                      <Text style={styles.todayStatusEyebrow}>
-                        {t("attendance.today.heading")}
-                      </Text>
-                      <View
-                        style={[
-                          styles.todayStatusPill,
-                          todayStatusMeta.tone === "mint" && {
-                            backgroundColor: bento.mint,
-                          },
-                          todayStatusMeta.tone === "butter" && {
-                            backgroundColor: bento.butter,
-                          },
-                          todayStatusMeta.tone === "iceBlue" && {
-                            backgroundColor: bento.iceBlue,
-                          },
-                          todayStatusMeta.tone === "danger" && {
-                            backgroundColor: shadcn.status.danger.bg,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.todayStatusPillText,
-                            todayStatusMeta.tone === "mint" && {
-                              color: bento.mintText,
-                            },
-                            todayStatusMeta.tone === "butter" && {
-                              color: bento.butterText,
-                            },
-                            todayStatusMeta.tone === "iceBlue" && {
-                              color: bento.iceBlueText,
-                            },
-                            todayStatusMeta.tone === "danger" && {
-                              color: shadcn.status.danger.text,
-                            },
-                          ]}
-                        >
-                          {todayStatusMeta.label}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={styles.todayStatusDetail}>
-                      {todayStatusMeta.detail}
-                    </Text>
-                  </View>
-                </StaggerItem>
+            {/* Ringkasan bulan berjalan */}
+            <StaggerItem index={0} style={styles.sectionContainer}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={styles.listHeaderBlock}>
+                  <Text style={styles.sectionHeading}>
+                    {t("attendance.summary.heading")}
+                  </Text>
+                  <Text style={styles.sectionSubheading}>
+                    {selectedMonthLabel}
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.rateBadge,
+                    summary.percentage === null && styles.rateBadgeMuted,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.rateBadgeText,
+                      summary.percentage === null &&
+                        styles.rateBadgeTextMuted,
+                    ]}
+                  >
+                    {summary.percentage !== null
+                      ? t("attendance.summary.rate", {
+                          percentage: summary.percentage,
+                        })
+                      : t("attendance.summary.emptyRate")}
+                  </Text>
+                </View>
               </View>
 
-              {/* Kolom Kanan: Segmented Tabs & Riwayat / Pengajuan Izin */}
-              <View
-                style={isTablet ? styles.rightTabletCol : styles.mobileFullCol}
-              >
-                <StaggerItem index={1} style={styles.sectionContainer}>
-                  <Tabs
-                    value={activeSection}
-                    onValueChange={(val) =>
-                      setActiveSection(val as "RIWAYAT" | "IZIN")
-                    }
-                    items={[
-                      {
-                        value: "RIWAYAT",
-                        label: t("attendance.tab.history"),
-                        count: summary.total > 0 ? summary.total : undefined,
-                      },
-                      {
-                        value: "IZIN",
-                        label: t("attendance.tab.leave"),
-                        count:
-                          leaveRequests.length > 0
-                            ? leaveRequests.length
-                            : undefined,
-                      },
-                    ]}
-                  />
+              {/* Satu baris penghitung: sekaligus filter kalender */}
+              <View style={styles.countersRow}>
+                {statusCounters.map((opt) => {
+                  const isActive = statusFilter === opt.value;
+                  const visual = getStatusVisual(t, opt.value);
+                  return (
+                    <SpringPressable
+                      key={opt.value}
+                      onPress={() => handleSelectStatusFilter(opt.value)}
+                      style={[
+                        styles.counterChip,
+                        isActive && styles.counterChipActive,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isActive }}
+                      accessibilityLabel={t(
+                        "attendance.calendar.filterA11y",
+                        { status: opt.label }
+                      )}
+                    >
+                      <View
+                        style={[
+                          styles.counterDot,
+                          { backgroundColor: visual.text },
+                        ]}
+                      />
+                      <Text
+                        style={[
+                          styles.counterLabel,
+                          isActive && styles.counterLabelActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {opt.label}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.counterValue,
+                          isActive && styles.counterValueActive,
+                        ]}
+                      >
+                        {opt.count}
+                      </Text>
+                    </SpringPressable>
+                  );
+                })}
+              </View>
 
-                  <FadeSlideView
-                    transitionKey={activeSection}
-                    offsetY={8}
-                    style={styles.sectionContainer}
+              <View style={styles.summaryMetaRow}>
+                <Text style={styles.summaryFootnote}>
+                  {t("attendance.summary.footnote", { count: summary.total })}
+                </Text>
+                {statusFilter !== "ALL" && (
+                  <SpringPressable
+                    onPress={() => handleSelectStatusFilter("ALL")}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("attendance.summary.showAll")}
                   >
-                    {activeSection === "RIWAYAT" ? (
-                      <>
-                        {/* Kalender Bulanan Interaktif */}
-                        <View style={styles.calendarCard}>
-                          <View style={styles.calendarHeader}>
-                            <SpringPressable
-                              onPress={() =>
-                                setSelectedMonth((m) => shiftMonthStr(m, -1))
-                              }
-                              style={styles.calendarNavBtn}
-                              accessibilityRole="button"
-                              accessibilityLabel={t("attendance.calendar.prevA11y")}
-                            >
-                              <Ionicons
-                                name="chevron-back"
-                                size={18}
-                                color={shadcn.foreground}
-                              />
-                            </SpringPressable>
+                    <Text style={styles.summaryResetLink}>
+                      {t("attendance.summary.showAll")}
+                    </Text>
+                  </SpringPressable>
+                )}
+              </View>
+            </StaggerItem>
 
-                            <View style={styles.calendarTitleGroup}>
-                              <View style={styles.calendarTitleRow}>
-                                <Text
-                                  style={styles.calendarTitle}
-                                  numberOfLines={1}
-                                >
-                                  {selectedMonthLabel}
-                                </Text>
-                                {monthLoading && (
-                                  <ActivityIndicator
-                                    size="small"
-                                    color={bento.obsidian}
-                                  />
-                                )}
-                              </View>
-                              {selectedMonth !== currentMonthWib && (
-                                <SpringPressable
-                                  onPress={() =>
-                                    setSelectedMonth(currentMonthWib)
-                                  }
-                                  style={styles.todayJumpPill}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={t(
-                                    "attendance.calendar.thisMonthA11y"
-                                  )}
-                                >
-                                  <Text style={styles.todayJumpPillText}>
-                                    {t("attendance.calendar.thisMonth")}
-                                  </Text>
-                                </SpringPressable>
+            {/* Riwayat & pengajuan izin */}
+            <StaggerItem index={1} style={styles.sectionContainer}>
+              <Tabs
+                value={activeSection}
+                onValueChange={(val) =>
+                  setActiveSection(val as "RIWAYAT" | "IZIN")
+                }
+                items={[
+                  {
+                    value: "RIWAYAT",
+                    label: t("attendance.tab.history"),
+                  },
+                  {
+                    value: "IZIN",
+                    label: t("attendance.tab.leave"),
+                    count:
+                      leaveRequests.length > 0
+                        ? leaveRequests.length
+                        : undefined,
+                  },
+                ]}
+              />
+
+              <FadeSlideView
+                transitionKey={activeSection}
+                offsetY={8}
+                style={styles.sectionContainer}
+              >
+                {activeSection === "RIWAYAT" ? (
+                  <>
+                    <View
+                      style={[styles.dayGrid, isTablet && styles.dayGridTablet]}
+                    >
+                      {/* Kalender Bulanan Interaktif */}
+                      <View
+                        style={[
+                          styles.calendarCard,
+                          isTablet && styles.dayCardTabletMain,
+                        ]}
+                      >
+                        <View style={styles.calendarHeader}>
+                          <SpringPressable
+                            onPress={() =>
+                              setSelectedMonth((m) => shiftMonthStr(m, -1))
+                            }
+                            style={styles.calendarNavBtn}
+                            accessibilityRole="button"
+                            accessibilityLabel={t("attendance.calendar.prevA11y")}
+                          >
+                            <Ionicons
+                              name="chevron-back"
+                              size={18}
+                              color={shadcn.foreground}
+                            />
+                          </SpringPressable>
+
+                          <View style={styles.calendarTitleGroup}>
+                            <View style={styles.calendarTitleRow}>
+                              <Text
+                                style={styles.calendarTitle}
+                                numberOfLines={1}
+                              >
+                                {selectedMonthLabel}
+                              </Text>
+                              {monthLoading && (
+                                <ActivityIndicator
+                                  size="small"
+                                  color={bento.obsidian}
+                                />
                               )}
                             </View>
-
-                            <SpringPressable
-                              onPress={() =>
-                                setSelectedMonth((m) => shiftMonthStr(m, 1))
-                              }
-                              disabled={isNextMonthDisabled}
-                              style={[
-                                styles.calendarNavBtn,
-                                isNextMonthDisabled &&
-                                  styles.calendarNavBtnDisabled,
-                              ]}
-                              accessibilityRole="button"
-                              accessibilityLabel={t("attendance.calendar.nextA11y")}
-                            >
-                              <Ionicons
-                                name="chevron-forward"
-                                size={18}
-                                color={shadcn.foreground}
-                              />
-                            </SpringPressable>
-                          </View>
-
-                          {/* Filter Status Cepat */}
-                          <View style={styles.filterChipsRow}>
-                            {filterOptions.map((opt) => {
-                              const isActive = statusFilter === opt.value;
-                              return (
-                                <SpringPressable
-                                  key={opt.value}
-                                  onPress={() =>
-                                    handleSelectStatusFilter(opt.value)
-                                  }
-                                  style={[
-                                    styles.filterChip,
-                                    isActive && styles.filterChipActive,
-                                  ]}
-                                  accessibilityRole="button"
-                                  accessibilityState={{ selected: isActive }}
-                                  accessibilityLabel={t(
-                                    "attendance.calendar.filterA11y",
-                                    { status: opt.label }
-                                  )}
-                                >
-                                  <Text
-                                    style={[
-                                      styles.filterChipText,
-                                      isActive && styles.filterChipTextActive,
-                                    ]}
-                                    numberOfLines={1}
-                                  >
-                                    {opt.value === "ALL"
-                                      ? opt.label
-                                      : `${opt.label} (${opt.count})`}
-                                  </Text>
-                                </SpringPressable>
-                              );
-                            })}
-                          </View>
-
-                          {showEmptyFilterNotice && (
-                            <Text style={styles.filterEmptyHint}>
-                              {t("attendance.calendar.emptyFilter", {
-                                status:
-                                  activeFilterOption?.label.toLowerCase() ?? "",
-                                month: selectedMonthLabel,
-                              })}
-                            </Text>
-                          )}
-
-                          {Boolean(monthError) && (
-                            <View style={styles.monthErrorBox}>
-                              <Text style={styles.monthErrorText}>
-                                {monthError}
-                              </Text>
+                            {selectedMonth !== currentMonthWib && (
                               <SpringPressable
                                 onPress={() =>
-                                  fetchMonthAttendance({
-                                    preserveSelection: true,
-                                  })
+                                  setSelectedMonth(currentMonthWib)
                                 }
-                                style={styles.monthRetryBtn}
+                                style={styles.todayJumpPill}
                                 accessibilityRole="button"
                                 accessibilityLabel={t(
-                                  "attendance.calendar.reloadA11y"
+                                  "attendance.calendar.thisMonthA11y"
                                 )}
                               >
-                                <Text style={styles.monthRetryText}>
-                                  {t("attendance.calendar.reload")}
+                                <Text style={styles.todayJumpPillText}>
+                                  {t("attendance.calendar.thisMonth")}
                                 </Text>
                               </SpringPressable>
-                            </View>
-                          )}
+                            )}
+                          </View>
 
-                          {/* Grid 7 Kolom: Sen - Min */}
-                          <View style={styles.calendarGrid}>
-                            <View style={styles.calendarWeekRow}>
-                              {shortWeekdays.map((dayName, idx) => (
-                                <View
-                                  key={dayName}
-                                  style={styles.calendarWeekdayCell}
-                                >
-                                  <Text
-                                    style={[
-                                      styles.calendarWeekdayText,
-                                      idx >= 5 &&
-                                        styles.calendarWeekdayWeekendText,
-                                    ]}
-                                    numberOfLines={1}
-                                  >
-                                    {dayName}
-                                  </Text>
-                                </View>
-                              ))}
-                            </View>
+                          <SpringPressable
+                            onPress={() =>
+                              setSelectedMonth((m) => shiftMonthStr(m, 1))
+                            }
+                            disabled={isNextMonthDisabled}
+                            style={[
+                              styles.calendarNavBtn,
+                              isNextMonthDisabled &&
+                                styles.calendarNavBtnDisabled,
+                            ]}
+                            accessibilityRole="button"
+                            accessibilityLabel={t("attendance.calendar.nextA11y")}
+                          >
+                            <Ionicons
+                              name="chevron-forward"
+                              size={18}
+                              color={shadcn.foreground}
+                            />
+                          </SpringPressable>
+                        </View>
 
-                            {monthWeeks.map((week, wIdx) => (
+                        {showEmptyFilterNotice && (
+                          <Text style={styles.filterEmptyHint}>
+                            {t("attendance.calendar.emptyFilter", {
+                              status:
+                                activeFilterOption?.label.toLowerCase() ?? "",
+                              month: selectedMonthLabel,
+                            })}
+                          </Text>
+                        )}
+
+                        {Boolean(monthError) && (
+                          <View style={styles.monthErrorBox}>
+                            <Text style={styles.monthErrorText}>
+                              {monthError}
+                            </Text>
+                            <SpringPressable
+                              onPress={() =>
+                                fetchMonthAttendance({
+                                  preserveSelection: true,
+                                })
+                              }
+                              style={styles.monthRetryBtn}
+                              accessibilityRole="button"
+                              accessibilityLabel={t(
+                                "attendance.calendar.reloadA11y"
+                              )}
+                            >
+                              <Text style={styles.monthRetryText}>
+                                {t("attendance.calendar.reload")}
+                              </Text>
+                            </SpringPressable>
+                          </View>
+                        )}
+
+                        {/* Grid 7 Kolom: Sen - Min */}
+                        <View style={styles.calendarGrid}>
+                          <View style={styles.calendarWeekRow}>
+                            {shortWeekdays.map((dayName, idx) => (
                               <View
-                                key={`${selectedMonth}-w-${wIdx}`}
-                                style={styles.calendarWeekRow}
+                                key={dayName}
+                                style={styles.calendarWeekdayCell}
                               >
-                                {week.map((cell, cIdx) => {
-                                  if (!cell) {
-                                    return (
-                                      <View
-                                        key={`empty-${wIdx}-${cIdx}`}
-                                        style={styles.calendarDayPlaceholder}
-                                      />
-                                    );
-                                  }
-
-                                  const entry = dayMap.get(cell.dateStr);
-                                  const isSelected =
-                                    cell.dateStr === selectedDate;
-                                  const isToday = cell.dateStr === todayWib;
-                                  const cellVisual = getStatusVisual(
-                                    t,
-                                    entry?.status ?? null
-                                  );
-                                  const hasSessions =
-                                    (entry?.sessions.length ?? 0) > 0;
-                                  const isDimmed =
-                                    statusFilter !== "ALL" &&
-                                    entry?.status !== statusFilter;
-
-                                  return (
-                                    <SpringPressable
-                                      key={cell.dateStr}
-                                      onPress={() =>
-                                        setSelectedDate(cell.dateStr)
-                                      }
-                                      style={[
-                                        styles.calendarDayCell,
-                                        entry && {
-                                          backgroundColor: cellVisual.bg,
-                                        },
-                                        isSelected &&
-                                          styles.calendarDayCellSelected,
-                                        isToday &&
-                                          !isSelected &&
-                                          styles.calendarDayCellToday,
-                                        isToday &&
-                                          isSelected &&
-                                          styles.calendarDayCellTodaySelected,
-                                        isDimmed && styles.calendarDayCellDimmed,
-                                      ]}
-                                      accessibilityRole="button"
-                                      accessibilityState={{
-                                        selected: isSelected,
-                                      }}
-                                      accessibilityLabel={`${formatLongDate(
-                                        cell.dateStr,
-                                        { includeDay: true }
-                                      )}, ${
-                                        entry
-                                          ? cellVisual.label
-                                          : t("attendance.calendar.notRecorded")
-                                      }`}
-                                    >
-                                      <Text
-                                        style={[
-                                          styles.calendarDayNum,
-                                          cell.isWeekend &&
-                                            !entry &&
-                                            styles.calendarDayNumWeekend,
-                                          entry && { color: cellVisual.text },
-                                          isSelected &&
-                                            styles.calendarDayNumSelected,
-                                        ]}
-                                        numberOfLines={1}
-                                      >
-                                        {cell.day}
-                                      </Text>
-                                      <View style={styles.calendarDotSlot}>
-                                        {(hasSessions || (isSelected && Boolean(entry))) && (
-                                          <View
-                                            style={[
-                                              styles.calendarSessionDot,
-                                              {
-                                                backgroundColor: isSelected
-                                                  ? hasSessions
-                                                    ? bento.creamBadge
-                                                    : cellVisual.bg
-                                                  : cellVisual.text,
-                                              },
-                                            ]}
-                                          />
-                                        )}
-                                      </View>
-                                    </SpringPressable>
-                                  );
-                                })}
+                                <Text
+                                  style={[
+                                    styles.calendarWeekdayText,
+                                    idx >= 5 &&
+                                      styles.calendarWeekdayWeekendText,
+                                  ]}
+                                  numberOfLines={1}
+                                >
+                                  {dayName}
+                                </Text>
                               </View>
                             ))}
                           </View>
 
-                          {/* Legenda 1 Baris */}
-                          <View style={styles.calendarLegendRow}>
-                            {(
-                              [
-                                AttendanceStatus.HADIR,
-                                AttendanceStatus.SAKIT,
-                                AttendanceStatus.IZIN,
-                                AttendanceStatus.ALPA,
-                              ] as AttendanceStatus[]
-                            ).map((st) => {
-                              const vis = getStatusVisual(t, st);
-                              return (
-                                <View
-                                  key={st}
-                                  style={styles.calendarLegendItem}
-                                >
-                                  <View
+                          {monthWeeks.map((week, wIdx) => (
+                            <View
+                              key={`${selectedMonth}-w-${wIdx}`}
+                              style={styles.calendarWeekRow}
+                            >
+                              {week.map((cell, cIdx) => {
+                                if (!cell) {
+                                  return (
+                                    <View
+                                      key={`empty-${wIdx}-${cIdx}`}
+                                      style={styles.calendarDayPlaceholder}
+                                    />
+                                  );
+                                }
+
+                                const entry = dayMap.get(cell.dateStr);
+                                const isSelected =
+                                  cell.dateStr === selectedDate;
+                                const isToday = cell.dateStr === todayWib;
+                                const cellVisual = getStatusVisual(
+                                  t,
+                                  entry?.status ?? null
+                                );
+                                const hasSessions =
+                                  (entry?.sessions.length ?? 0) > 0;
+                                const isDimmed =
+                                  statusFilter !== "ALL" &&
+                                  entry?.status !== statusFilter;
+
+                                return (
+                                  <SpringPressable
+                                    key={cell.dateStr}
+                                    onPress={() =>
+                                      setSelectedDate(cell.dateStr)
+                                    }
                                     style={[
-                                      styles.calendarLegendSwatch,
-                                      {
-                                        backgroundColor: vis.bg,
-                                        borderColor: vis.text,
+                                      styles.calendarDayCell,
+                                      entry && {
+                                        backgroundColor: cellVisual.bg,
                                       },
+                                      isSelected &&
+                                        styles.calendarDayCellSelected,
+                                      isToday &&
+                                        !isSelected &&
+                                        styles.calendarDayCellToday,
+                                      isToday &&
+                                        isSelected &&
+                                        styles.calendarDayCellTodaySelected,
+                                      isDimmed && styles.calendarDayCellDimmed,
                                     ]}
-                                  />
-                                  <Text style={styles.calendarLegendText}>
-                                    {vis.label}
+                                    accessibilityRole="button"
+                                    accessibilityState={{
+                                      selected: isSelected,
+                                    }}
+                                    accessibilityLabel={`${formatLongDate(
+                                      cell.dateStr,
+                                      { includeDay: true }
+                                    )}, ${
+                                      entry
+                                        ? cellVisual.label
+                                        : t("attendance.calendar.notRecorded")
+                                    }`}
+                                  >
+                                    <Text
+                                      style={[
+                                        styles.calendarDayNum,
+                                        cell.isWeekend &&
+                                          !entry &&
+                                          styles.calendarDayNumWeekend,
+                                        entry && { color: cellVisual.text },
+                                        isSelected &&
+                                          styles.calendarDayNumSelected,
+                                      ]}
+                                      numberOfLines={1}
+                                    >
+                                      {cell.day}
+                                    </Text>
+                                    <View style={styles.calendarDotSlot}>
+                                      {(hasSessions || (isSelected && Boolean(entry))) && (
+                                        <View
+                                          style={[
+                                            styles.calendarSessionDot,
+                                            {
+                                              backgroundColor: isSelected
+                                                ? hasSessions
+                                                  ? bento.creamBadge
+                                                  : cellVisual.bg
+                                                : cellVisual.text,
+                                            },
+                                          ]}
+                                        />
+                                      )}
+                                    </View>
+                                  </SpringPressable>
+                                );
+                              })}
+                            </View>
+                          ))}
+                        </View>
+
+                      </View>
+
+                      {/* Panel Detail Harian Terpilih */}
+                      <View
+                        style={[
+                          styles.detailCard,
+                          isTablet && styles.dayCardTabletSide,
+                        ]}
+                      >
+                        <View style={styles.detailHeaderRow}>
+                          <View style={styles.detailDateCol}>
+                            <View style={styles.detailDateTitleRow}>
+                              <Text style={styles.detailDateTitle}>
+                                {formatLongDate(selectedDate, {
+                                  includeDay: true,
+                                })}
+                              </Text>
+                              {selectedIsToday && (
+                                <View style={styles.detailTodayBadge}>
+                                  <Text style={styles.detailTodayBadgeText}>
+                                    {t("attendance.detail.today")}
                                   </Text>
                                 </View>
-                              );
-                            })}
+                              )}
+                            </View>
+                          </View>
+
+                          <View
+                            style={[
+                              styles.detailStatusPill,
+                              { backgroundColor: selectedDayVisual.bg },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.detailStatusPillText,
+                                { color: selectedDayVisual.text },
+                              ]}
+                            >
+                              {selectedDayVisual.label}
+                            </Text>
                           </View>
                         </View>
 
-                        {/* Panel Detail Harian Terpilih */}
-                        <View style={styles.detailCard}>
-                          <View style={styles.detailHeaderRow}>
-                            <View style={styles.detailDateCol}>
-                              <View style={styles.detailDateTitleRow}>
-                                <Text style={styles.detailDateTitle}>
-                                  {formatLongDate(selectedDate, {
-                                    includeDay: true,
-                                  })}
-                                </Text>
-                                {selectedIsToday && (
-                                  <View style={styles.detailTodayBadge}>
-                                    <Text style={styles.detailTodayBadgeText}>
-                                      {t("attendance.detail.today")}
-                                    </Text>
-                                  </View>
-                                )}
-                              </View>
-                            </View>
-
-                            <View
-                              style={[
-                                styles.detailStatusPill,
-                                { backgroundColor: selectedDayVisual.bg },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  styles.detailStatusPillText,
-                                  { color: selectedDayVisual.text },
-                                ]}
-                              >
-                                {selectedDayVisual.label}
-                              </Text>
-                            </View>
-                          </View>
-
-                          {selectedDayRecord ? (
-                            <View style={styles.detailMetaStack}>
-                              {(Boolean(
-                                selectedDayRecord.dailyRecord?.check_in_time
-                              ) ||
-                                Boolean(
-                                  selectedDayRecord.dailyRecord?.check_out_time
-                                )) && (
-                                <View style={styles.detailTimeRow}>
-                                  {Boolean(
-                                    selectedDayRecord.dailyRecord?.check_in_time
-                                  ) && (
-                                    <View style={styles.detailTimeChip}>
-                                      <Ionicons
-                                        name="log-in-outline"
-                                        size={14}
-                                        color={bento.pastelMutedText}
-                                      />
-                                      <Text style={styles.detailTimeChipText}>
-                                        {t("attendance.detail.checkIn", {
-                                          time:
-                                            selectedDayRecord.dailyRecord
-                                              ?.check_in_time ?? "",
-                                        })}
-                                      </Text>
-                                    </View>
-                                  )}
-                                  {Boolean(
-                                    selectedDayRecord.dailyRecord
-                                      ?.check_out_time
-                                  ) && (
-                                    <View style={styles.detailTimeChip}>
-                                      <Ionicons
-                                        name="log-out-outline"
-                                        size={14}
-                                        color={bento.pastelMutedText}
-                                      />
-                                      <Text style={styles.detailTimeChipText}>
-                                        {t("attendance.detail.checkOut", {
-                                          time:
-                                            selectedDayRecord.dailyRecord
-                                              ?.check_out_time ?? "",
-                                        })}
-                                      </Text>
-                                    </View>
-                                  )}
-                                </View>
-                              )}
-
-                              {!selectedDayRecord.dailyRecord?.check_in_time &&
-                                !selectedDayRecord.dailyRecord?.check_out_time &&
-                                selectedDayRecord.sessions.length > 0 && (
-                                  <View style={styles.detailInfoRow}>
+                        {selectedDayRecord ? (
+                          <View style={styles.detailMetaStack}>
+                            {(Boolean(
+                              selectedDayRecord.dailyRecord?.check_in_time
+                            ) ||
+                              Boolean(
+                                selectedDayRecord.dailyRecord?.check_out_time
+                              )) && (
+                              <View style={styles.detailTimeRow}>
+                                {Boolean(
+                                  selectedDayRecord.dailyRecord?.check_in_time
+                                ) && (
+                                  <View style={styles.detailTimeChip}>
                                     <Ionicons
-                                      name="time-outline"
+                                      name="log-in-outline"
                                       size={14}
                                       color={bento.pastelMutedText}
                                     />
-                                    <Text style={styles.detailInfoText}>
-                                      {t("attendance.detail.sessionsFrom", {
-                                        count:
-                                          selectedDayRecord.sessions.length,
+                                    <Text style={styles.detailTimeChipText}>
+                                      {t("attendance.detail.checkIn", {
+                                        time:
+                                          selectedDayRecord.dailyRecord
+                                            ?.check_in_time ?? "",
                                       })}
                                     </Text>
                                   </View>
                                 )}
-
-                              {!selectedDayRecord.dailyRecord?.check_in_time &&
-                                !selectedDayRecord.dailyRecord?.check_out_time &&
-                                selectedDayRecord.sessions.length === 0 &&
-                                !selectedDayRecord.dailyRecord?.notes?.trim() && (
-                                  <View style={styles.detailInfoRow}>
+                                {Boolean(
+                                  selectedDayRecord.dailyRecord
+                                    ?.check_out_time
+                                ) && (
+                                  <View style={styles.detailTimeChip}>
                                     <Ionicons
-                                      name="information-circle-outline"
+                                      name="log-out-outline"
                                       size={14}
                                       color={bento.pastelMutedText}
                                     />
-                                    <Text style={styles.detailInfoText}>
-                                      {t("attendance.detail.noNotes")}
+                                    <Text style={styles.detailTimeChipText}>
+                                      {t("attendance.detail.checkOut", {
+                                        time:
+                                          selectedDayRecord.dailyRecord
+                                            ?.check_out_time ?? "",
+                                      })}
                                     </Text>
                                   </View>
                                 )}
-
-                              {Boolean(
-                                selectedDayRecord.dailyRecord?.notes?.trim()
-                              ) && (
-                                <View style={styles.detailNoteBox}>
-                                  <Text style={styles.detailNoteLabel}>
-                                    {t("attendance.detail.notes")}
-                                  </Text>
-                                  <Text style={styles.detailNoteText}>
-                                    {selectedDayRecord.dailyRecord?.notes?.trim()}
-                                  </Text>
-                                </View>
-                              )}
-                            </View>
-                          ) : (
-                            <View style={styles.detailEmptyBox}>
-                              <Ionicons
-                                name={
-                                  selectedIsWeekend
-                                    ? "sunny-outline"
-                                    : "calendar-clear-outline"
-                                }
-                                size={18}
-                                color={bento.pastelMutedText}
-                              />
-                              <Text style={styles.detailEmptyText}>
-                                {selectedIsWeekend
-                                  ? t("attendance.detail.weekend")
-                                  : t("attendance.detail.empty")}
-                              </Text>
-                            </View>
-                          )}
-
-                          {/* Pengajuan Izin terkait tanggal terpilih */}
-                          {selectedDayLeaves.length > 0 && (
-                            <View style={styles.detailSubSection}>
-                              <Text style={styles.detailSubSectionTitle}>
-                                {t("attendance.detail.leaveHeading")}
-                              </Text>
-                              {selectedDayLeaves.map((lr) => {
-                                const isSakit =
-                                  lr.leave_type === LeaveType.SAKIT;
-                                const leaveBadge =
-                                  lr.status === LeaveStatus.APPROVED
-                                    ? {
-                                        label: t(
-                                          "attendance.leaveStatus.approved"
-                                        ),
-                                        bg: shadcn.status.success.bg,
-                                        text: shadcn.status.success.text,
-                                        border: shadcn.status.success.border,
-                                      }
-                                    : lr.status === LeaveStatus.REJECTED
-                                    ? {
-                                        label: t(
-                                          "attendance.leaveStatus.rejected"
-                                        ),
-                                        bg: shadcn.status.danger.bg,
-                                        text: shadcn.status.danger.text,
-                                        border: shadcn.status.danger.border,
-                                      }
-                                    : {
-                                        label: t(
-                                          "attendance.leaveStatus.pending"
-                                        ),
-                                        bg: shadcn.status.warning.bg,
-                                        text: shadcn.status.warning.text,
-                                        border: shadcn.status.warning.border,
-                                      };
-                                return (
-                                  <View
-                                    key={lr.id}
-                                    style={[
-                                      styles.detailLeaveCard,
-                                      {
-                                        backgroundColor: leaveBadge.bg,
-                                        borderColor: leaveBadge.border,
-                                      },
-                                    ]}
-                                  >
-                                    <View style={styles.detailLeaveTopRow}>
-                                      <Text
-                                        style={[
-                                          styles.detailLeaveType,
-                                          { color: leaveBadge.text },
-                                        ]}
-                                      >
-                                        {isSakit
-                                          ? t("attendance.detail.leaveSick")
-                                          : t("attendance.detail.leaveOther")}
-                                      </Text>
-                                      <Text
-                                        style={[
-                                          styles.detailLeaveStatus,
-                                          { color: leaveBadge.text },
-                                        ]}
-                                      >
-                                        {leaveBadge.label}
-                                      </Text>
-                                    </View>
-                                    <Text style={styles.detailLeaveReason}>
-                                      {lr.reason}
-                                    </Text>
-                                    {Boolean(lr.review_notes?.trim()) && (
-                                      <Text style={styles.detailLeaveReview}>
-                                        {t("attendance.detail.teacherNote", {
-                                          notes: lr.review_notes ?? "",
-                                        })}
-                                      </Text>
-                                    )}
-                                  </View>
-                                );
-                              })}
-                            </View>
-                          )}
-
-                          {/* Rincian Jam Pelajaran tanggal terpilih */}
-                          {selectedDayRecord &&
-                            selectedDayRecord.sessions.length > 0 && (
-                              <View style={styles.detailSubSection}>
-                                <Text style={styles.detailSubSectionTitle}>
-                                  {t("attendance.detail.sessionsHeading", {
-                                    count: selectedDayRecord.sessions.length,
-                                  })}
-                                </Text>
-                                <View style={styles.detailSessionsBox}>
-                                  {selectedDayRecord.sessions.map((si, idx) => {
-                                    const siVisual = getStatusVisual(
-                                      t,
-                                      si.status
-                                    );
-                                    return (
-                                      <React.Fragment key={si.id}>
-                                        {idx > 0 && <Separator />}
-                                        <View style={styles.detailSessionRow}>
-                                          <View
-                                            style={styles.detailSessionTopRow}
-                                          >
-                                            <Text
-                                              style={styles.detailSessionSubject}
-                                            >
-                                              {si.subject}
-                                            </Text>
-                                            <View
-                                              style={[
-                                                styles.detailSessionPill,
-                                                { backgroundColor: siVisual.bg },
-                                              ]}
-                                            >
-                                              <Text
-                                                style={[
-                                                  styles.detailSessionPillText,
-                                                  { color: siVisual.text },
-                                                ]}
-                                              >
-                                                {siVisual.label}
-                                              </Text>
-                                            </View>
-                                          </View>
-                                          <Text style={styles.detailSessionMeta}>
-                                            {si.start_time} - {si.end_time} WIB ·{" "}
-                                            {si.teacher_name}
-                                          </Text>
-                                          {Boolean(si.notes?.trim()) && (
-                                            <Text
-                                              style={styles.detailSessionNotes}
-                                            >
-                                              {si.notes?.trim()}
-                                            </Text>
-                                          )}
-                                        </View>
-                                      </React.Fragment>
-                                    );
-                                  })}
-                                </View>
                               </View>
                             )}
 
-                          {/* Aksi Cepat Ajukan Izin */}
-                          {canQuickRequestLeave && (
-                            <Button
-                              title={t("attendance.detail.requestButton")}
-                              onPress={() => handleOpenModal(selectedDate)}
-                              variant="default"
-                              size="md"
-                              leftIcon={
-                                <Ionicons
-                                  name="document-text-outline"
-                                  size={16}
-                                  color={bento.obsidianForeground}
-                                />
-                              }
-                              style={styles.detailQuickActionBtn}
-                              accessibilityLabel={t(
-                                "attendance.detail.requestA11y",
-                                { date: formatLongDate(selectedDate) }
+                            {!selectedDayRecord.dailyRecord?.check_in_time &&
+                              !selectedDayRecord.dailyRecord?.check_out_time &&
+                              selectedDayRecord.sessions.length > 0 && (
+                                <View style={styles.detailInfoRow}>
+                                  <Ionicons
+                                    name="time-outline"
+                                    size={14}
+                                    color={bento.pastelMutedText}
+                                  />
+                                  <Text style={styles.detailInfoText}>
+                                    {t("attendance.detail.sessionsFrom", {
+                                      count:
+                                        selectedDayRecord.sessions.length,
+                                    })}
+                                  </Text>
+                                </View>
                               )}
+
+                            {!selectedDayRecord.dailyRecord?.check_in_time &&
+                              !selectedDayRecord.dailyRecord?.check_out_time &&
+                              selectedDayRecord.sessions.length === 0 &&
+                              !selectedDayRecord.dailyRecord?.notes?.trim() && (
+                                <View style={styles.detailInfoRow}>
+                                  <Ionicons
+                                    name="information-circle-outline"
+                                    size={14}
+                                    color={bento.pastelMutedText}
+                                  />
+                                  <Text style={styles.detailInfoText}>
+                                    {t("attendance.detail.noNotes")}
+                                  </Text>
+                                </View>
+                              )}
+
+                            {Boolean(
+                              selectedDayRecord.dailyRecord?.notes?.trim()
+                            ) && (
+                              <View style={styles.detailNoteBox}>
+                                <Text style={styles.detailNoteLabel}>
+                                  {t("attendance.detail.notes")}
+                                </Text>
+                                <Text style={styles.detailNoteText}>
+                                  {selectedDayRecord.dailyRecord?.notes?.trim()}
+                                </Text>
+                              </View>
+                            )}
+                          </View>
+                        ) : (
+                          <View style={styles.detailEmptyBox}>
+                            <Ionicons
+                              name={
+                                selectedIsWeekend
+                                  ? "sunny-outline"
+                                  : "calendar-clear-outline"
+                              }
+                              size={18}
+                              color={bento.pastelMutedText}
                             />
-                          )}
-                        </View>
-                      </>
-                    ) : (
-                      <>
-                        <View style={styles.listHeaderBlock}>
-                          <Text style={styles.sectionHeading}>
-                            {t("attendance.leaveList.heading")}
-                          </Text>
-                          <Text style={styles.sectionSubheading}>
-                            {t("attendance.leaveList.count", {
-                              count: leaveRequests.length,
-                            })}
-                          </Text>
-                        </View>
+                            <Text style={styles.detailEmptyText}>
+                              {selectedIsWeekend
+                                ? t("attendance.detail.weekend")
+                                : t("attendance.detail.empty")}
+                            </Text>
+                          </View>
+                        )}
 
-                        <View style={leaveRequests.length === 0 ? styles.listCard : styles.leaveList}>
-                          {leaveRequests.length === 0 ? (
-                            <View style={styles.emptyInlineRow}>
-                              <Text style={styles.emptyInlineText}>
-                                {t("attendance.leaveList.empty")}
-                              </Text>
-                            </View>
-                          ) : (
-                            leaveRequests.map((item) => {
+                        {/* Pengajuan Izin terkait tanggal terpilih */}
+                        {selectedDayLeaves.length > 0 && (
+                          <View style={styles.detailSubSection}>
+                            <Text style={styles.detailSubSectionTitle}>
+                              {t("attendance.detail.leaveHeading")}
+                            </Text>
+                            {selectedDayLeaves.map((lr) => {
                               const isSakit =
-                                item.leave_type === LeaveType.SAKIT;
-                              const dateRange =
-                                item.start_date === item.end_date
-                                  ? formatShortDate(item.start_date, {
-                                      includeDay: true,
-                                    })
-                                  : t("attendance.leaveList.range", {
-                                      start: formatShortDate(item.start_date),
-                                      end: formatShortDate(item.end_date, {
-                                        includeDay: true,
-                                      }),
-                                    });
-
-                              const statusLabel =
-                                item.status === "APPROVED"
-                                  ? t("attendance.leaveStatus.approved")
-                                  : item.status === "REJECTED"
-                                  ? t("attendance.leaveStatus.rejected")
-                                  : t("attendance.leaveStatus.pending");
-
-                              const statusTone =
-                                item.status === "APPROVED"
-                                  ? "success"
-                                  : item.status === "REJECTED"
-                                  ? "danger"
-                                  : "warning";
-
+                                lr.leave_type === LeaveType.SAKIT;
+                              const leaveBadge =
+                                lr.status === LeaveStatus.APPROVED
+                                  ? {
+                                      label: t(
+                                        "attendance.leaveStatus.approved"
+                                      ),
+                                      bg: shadcn.status.success.bg,
+                                      text: shadcn.status.success.text,
+                                      border: shadcn.status.success.border,
+                                    }
+                                  : lr.status === LeaveStatus.REJECTED
+                                  ? {
+                                      label: t(
+                                        "attendance.leaveStatus.rejected"
+                                      ),
+                                      bg: shadcn.status.danger.bg,
+                                      text: shadcn.status.danger.text,
+                                      border: shadcn.status.danger.border,
+                                    }
+                                  : {
+                                      label: t(
+                                        "attendance.leaveStatus.pending"
+                                      ),
+                                      bg: shadcn.status.warning.bg,
+                                      text: shadcn.status.warning.text,
+                                      border: shadcn.status.warning.border,
+                                    };
                               return (
-                                <View key={item.id} style={styles.leaveItemCard}>
-                                  <DarkIconRow
-                                    icon={
-                                      isSakit
-                                        ? "medkit-outline"
-                                        : "calendar-outline"
-                                    }
-                                    title={
-                                      isSakit
+                                <View
+                                  key={lr.id}
+                                  style={[
+                                    styles.detailLeaveCard,
+                                    {
+                                      backgroundColor: leaveBadge.bg,
+                                      borderColor: leaveBadge.border,
+                                    },
+                                  ]}
+                                >
+                                  <View style={styles.detailLeaveTopRow}>
+                                    <Text
+                                      style={[
+                                        styles.detailLeaveType,
+                                        { color: leaveBadge.text },
+                                      ]}
+                                    >
+                                      {isSakit
                                         ? t("attendance.detail.leaveSick")
-                                        : t("attendance.detail.leaveOther")
-                                    }
-                                    subtitle={
-                                      item.review_notes
-                                        ? t("attendance.leaveList.subtitleNote", {
-                                            range: dateRange,
-                                            reason: item.reason,
-                                            notes: item.review_notes,
-                                          })
-                                        : t("attendance.leaveList.subtitle", {
-                                            range: dateRange,
-                                            reason: item.reason,
-                                          })
-                                    }
-                                    rightPrimary={statusLabel}
-                                    rightSecondary={
-                                      item.status === "APPROVED"
-                                        ? t(
-                                            "attendance.leaveList.secondary.approved"
-                                          )
-                                        : item.status === "REJECTED"
-                                        ? t(
-                                            "attendance.leaveList.secondary.rejected"
-                                          )
-                                        : t(
-                                            "attendance.leaveList.secondary.pending"
-                                          )
-                                    }
-                                    rightSecondaryTone={statusTone}
-                                    accessibilityLabel={t(
-                                      "attendance.leaveList.a11y",
-                                      {
-                                        type: isSakit
-                                          ? t("attendance.leaveList.typeSick")
-                                          : t("attendance.leaveList.typeLeave"),
-                                        status: statusLabel,
-                                        range: dateRange,
-                                      }
-                                    )}
-                                  />
-                                  <StepTrack
-                                    steps={[
-                                      { label: t("attendance.step.submitted") },
-                                      { label: t("attendance.step.reviewed") },
-                                      {
-                                        label:
-                                          item.status === "REJECTED"
-                                            ? t("attendance.step.rejected")
-                                            : t("attendance.step.approved"),
-                                      },
-                                    ]}
-                                    currentStep={
-                                      item.status === "APPROVED" ||
-                                      item.status === "REJECTED"
-                                        ? 2
-                                        : 1
-                                    }
-                                    tone={statusTone}
-                                  />
-                                  {Boolean(item.attachment_url) && (
-                                    <Button
-                                      title={t(
-                                        "attendance.leaveList.viewAttachment"
-                                      )}
-                                      variant="outline"
-                                      size="sm"
-                                      onPress={() =>
-                                        setPreviewAttachmentUrl(item.attachment_url!)
-                                      }
-                                      leftIcon={
-                                        <Ionicons
-                                          name="document-attach-outline"
-                                          size={15}
-                                          color={shadcn.foreground}
-                                        />
-                                      }
-                                      accessibilityLabel={t(
-                                        "attendance.leaveList.viewAttachmentA11y"
-                                      )}
-                                    />
+                                        : t("attendance.detail.leaveOther")}
+                                    </Text>
+                                    <Text
+                                      style={[
+                                        styles.detailLeaveStatus,
+                                        { color: leaveBadge.text },
+                                      ]}
+                                    >
+                                      {leaveBadge.label}
+                                    </Text>
+                                  </View>
+                                  <Text style={styles.detailLeaveReason}>
+                                    {lr.reason}
+                                  </Text>
+                                  {Boolean(lr.review_notes?.trim()) && (
+                                    <Text style={styles.detailLeaveReview}>
+                                      {t("attendance.detail.teacherNote", {
+                                        notes: lr.review_notes ?? "",
+                                      })}
+                                    </Text>
                                   )}
                                 </View>
                               );
-                            })
+                            })}
+                          </View>
+                        )}
+
+                        {/* Rincian Jam Pelajaran tanggal terpilih */}
+                        {selectedDayRecord &&
+                          selectedDayRecord.sessions.length > 0 && (
+                            <View style={styles.detailSubSection}>
+                              <Text style={styles.detailSubSectionTitle}>
+                                {t("attendance.detail.sessionsHeading", {
+                                  count: selectedDayRecord.sessions.length,
+                                })}
+                              </Text>
+                              <View style={styles.detailSessionsBox}>
+                                {selectedDayRecord.sessions.map((si, idx) => {
+                                  const siVisual = getStatusVisual(
+                                    t,
+                                    si.status
+                                  );
+                                  return (
+                                    <React.Fragment key={si.id}>
+                                      {idx > 0 && <Separator />}
+                                      <View style={styles.detailSessionRow}>
+                                        <View
+                                          style={styles.detailSessionTopRow}
+                                        >
+                                          <Text
+                                            style={styles.detailSessionSubject}
+                                          >
+                                            {si.subject}
+                                          </Text>
+                                          <View
+                                            style={[
+                                              styles.detailSessionPill,
+                                              { backgroundColor: siVisual.bg },
+                                            ]}
+                                          >
+                                            <Text
+                                              style={[
+                                                styles.detailSessionPillText,
+                                                { color: siVisual.text },
+                                              ]}
+                                            >
+                                              {siVisual.label}
+                                            </Text>
+                                          </View>
+                                        </View>
+                                        <Text style={styles.detailSessionMeta}>
+                                          {si.start_time} - {si.end_time} WIB ·{" "}
+                                          {si.teacher_name}
+                                        </Text>
+                                        {Boolean(si.notes?.trim()) && (
+                                          <Text
+                                            style={styles.detailSessionNotes}
+                                          >
+                                            {si.notes?.trim()}
+                                          </Text>
+                                        )}
+                                      </View>
+                                    </React.Fragment>
+                                  );
+                                })}
+                              </View>
+                            </View>
                           )}
+
+                        {/* Aksi Cepat Ajukan Izin */}
+                        {canQuickRequestLeave && (
+                          <Button
+                            title={t("attendance.detail.requestButton")}
+                            onPress={() => handleOpenModal(selectedDate)}
+                            variant="default"
+                            size="md"
+                            leftIcon={
+                              <Ionicons
+                                name="document-text-outline"
+                                size={16}
+                                color={bento.obsidianForeground}
+                              />
+                            }
+                            style={styles.detailQuickActionBtn}
+                            accessibilityLabel={t(
+                              "attendance.detail.requestA11y",
+                              { date: formatLongDate(selectedDate) }
+                            )}
+                          />
+                        )}
+                      </View>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <View style={styles.listHeaderBlock}>
+                      <Text style={styles.sectionHeading}>
+                        {t("attendance.leaveList.heading")}
+                      </Text>
+                      <Text style={styles.sectionSubheading}>
+                        {t("attendance.leaveList.count", {
+                          count: leaveRequests.length,
+                        })}
+                      </Text>
+                    </View>
+
+                    <View style={leaveRequests.length === 0 ? styles.listCard : styles.leaveList}>
+                      {leaveRequests.length === 0 ? (
+                        <View style={styles.emptyInlineRow}>
+                          <Text style={styles.emptyInlineText}>
+                            {t("attendance.leaveList.empty")}
+                          </Text>
                         </View>
-                      </>
-                    )}
-                  </FadeSlideView>
-                </StaggerItem>
-              </View>
-            </View>
+                      ) : (
+                        leaveRequests.map((item) => {
+                          const isSakit =
+                            item.leave_type === LeaveType.SAKIT;
+                          const dateRange =
+                            item.start_date === item.end_date
+                              ? formatShortDate(item.start_date, {
+                                  includeDay: true,
+                                })
+                              : t("attendance.leaveList.range", {
+                                  start: formatShortDate(item.start_date),
+                                  end: formatShortDate(item.end_date, {
+                                    includeDay: true,
+                                  }),
+                                });
+
+                          const statusLabel =
+                            item.status === "APPROVED"
+                              ? t("attendance.leaveStatus.approved")
+                              : item.status === "REJECTED"
+                              ? t("attendance.leaveStatus.rejected")
+                              : t("attendance.leaveStatus.pending");
+
+                          const statusTone =
+                            item.status === "APPROVED"
+                              ? "success"
+                              : item.status === "REJECTED"
+                              ? "danger"
+                              : "warning";
+
+                          return (
+                            <View key={item.id} style={styles.leaveItemCard}>
+                              <DarkIconRow
+                                icon={
+                                  isSakit
+                                    ? "medkit-outline"
+                                    : "calendar-outline"
+                                }
+                                title={
+                                  isSakit
+                                    ? t("attendance.detail.leaveSick")
+                                    : t("attendance.detail.leaveOther")
+                                }
+                                subtitle={
+                                  item.review_notes
+                                    ? t("attendance.leaveList.subtitleNote", {
+                                        range: dateRange,
+                                        reason: item.reason,
+                                        notes: item.review_notes,
+                                      })
+                                    : t("attendance.leaveList.subtitle", {
+                                        range: dateRange,
+                                        reason: item.reason,
+                                      })
+                                }
+                                rightPrimary={statusLabel}
+                                rightSecondary={
+                                  item.status === "APPROVED"
+                                    ? t(
+                                        "attendance.leaveList.secondary.approved"
+                                      )
+                                    : item.status === "REJECTED"
+                                    ? t(
+                                        "attendance.leaveList.secondary.rejected"
+                                      )
+                                    : t(
+                                        "attendance.leaveList.secondary.pending"
+                                      )
+                                }
+                                rightSecondaryTone={statusTone}
+                                accessibilityLabel={t(
+                                  "attendance.leaveList.a11y",
+                                  {
+                                    type: isSakit
+                                      ? t("attendance.leaveList.typeSick")
+                                      : t("attendance.leaveList.typeLeave"),
+                                    status: statusLabel,
+                                    range: dateRange,
+                                  }
+                                )}
+                              />
+                              <StepTrack
+                                steps={[
+                                  { label: t("attendance.step.submitted") },
+                                  { label: t("attendance.step.reviewed") },
+                                  {
+                                    label:
+                                      item.status === "REJECTED"
+                                        ? t("attendance.step.rejected")
+                                        : t("attendance.step.approved"),
+                                  },
+                                ]}
+                                currentStep={
+                                  item.status === "APPROVED" ||
+                                  item.status === "REJECTED"
+                                    ? 2
+                                    : 1
+                                }
+                                tone={statusTone}
+                              />
+                              {Boolean(item.attachment_url) && (
+                                <Button
+                                  title={t(
+                                    "attendance.leaveList.viewAttachment"
+                                  )}
+                                  variant="outline"
+                                  size="sm"
+                                  onPress={() =>
+                                    setPreviewAttachmentUrl(item.attachment_url!)
+                                  }
+                                  leftIcon={
+                                    <Ionicons
+                                      name="document-attach-outline"
+                                      size={15}
+                                      color={shadcn.foreground}
+                                    />
+                                  }
+                                  accessibilityLabel={t(
+                                    "attendance.leaveList.viewAttachmentA11y"
+                                  )}
+                                />
+                              )}
+                            </View>
+                          );
+                        })
+                      )}
+                    </View>
+                  </>
+                )}
+              </FadeSlideView>
+            </StaggerItem>
           </>
         )}
       </ScrollView>
@@ -2401,31 +2119,6 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.semibold,
     color: bento.obsidianForeground,
   },
-  mainGrid: {
-    gap: layout.bentoGap,
-  },
-  mainGridTablet: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 20,
-  },
-  mainGridMobile: {
-    flexDirection: "column",
-  },
-  leftTabletCol: {
-    flex: 1,
-    minWidth: 0,
-    gap: layout.bentoGap,
-  },
-  rightTabletCol: {
-    flex: 1.25,
-    minWidth: 0,
-    gap: layout.bentoGap,
-  },
-  mobileFullCol: {
-    width: "100%",
-    gap: layout.bentoGap,
-  },
   sectionContainer: {
     gap: spacing.sm,
   },
@@ -2462,90 +2155,72 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
     color: bento.obsidianForeground,
   },
-  metricsGrid: {
-    gap: 10,
+  rateBadgeMuted: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: shadcn.border,
   },
-  metricsRow: {
+  rateBadgeTextMuted: {
+    color: shadcn.mutedForeground,
+  },
+  countersRow: {
     flexDirection: "row",
-    alignItems: "stretch",
-    gap: 10,
+    flexWrap: "wrap",
+    gap: 6,
   },
-  metricTile: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 104,
-    borderRadius: radius.xxl,
-    padding: spacing.lg,
-    justifyContent: "space-between",
-    overflow: "hidden",
-    gap: 4,
-  },
-  metricTileTablet: {
-    minHeight: 92,
-    padding: 14,
-  },
-  metricTopRow: {
+  counterChip: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.xs,
+    gap: 5,
+    minHeight: 38,
+    paddingHorizontal: 11,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: shadcn.border,
+    backgroundColor: shadcn.card,
   },
-  metricLabel: {
+  counterChipActive: {
+    backgroundColor: bento.obsidian,
+    borderColor: bento.obsidian,
+  },
+  counterDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  counterLabel: {
     fontSize: typography.size.xs,
-    fontFamily: typography.family.semibold,
-    flexShrink: 1,
-    fontVariant: ["tabular-nums"],
+    fontFamily: typography.family.medium,
+    color: shadcn.foreground,
   },
-  metricValue: {
-    fontSize: typography.size.xl,
+  counterLabelActive: {
+    color: bento.obsidianForeground,
+  },
+  counterValue: {
+    fontSize: typography.size.xs,
     fontFamily: typography.family.bold,
     fontVariant: ["tabular-nums"],
     color: shadcn.foreground,
-    letterSpacing: typography.tracking.tight,
   },
-  metricSub: {
-    fontSize: 12,
-    fontFamily: typography.family.medium,
-    fontVariant: ["tabular-nums"],
+  counterValueActive: {
+    color: bento.obsidianForeground,
   },
-  todayStatusCard: {
-    backgroundColor: bento.surface,
-    borderRadius: radius.xxl,
-    borderWidth: 1,
-    borderColor: shadcn.border,
-    padding: spacing.lg,
-    gap: 6,
-    overflow: "hidden",
-  },
-  todayStatusTop: {
+  summaryMetaRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  todayStatusEyebrow: {
+  summaryResetLink: {
     fontSize: typography.size.xs,
     fontFamily: typography.family.semibold,
-    color: bento.pastelMutedText,
-    fontVariant: ["tabular-nums"],
+    color: shadcn.primary,
+    textDecorationLine: "underline",
   },
-  todayStatusPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.full,
-    backgroundColor: bento.pillSurface,
-  },
-  todayStatusPillText: {
-    fontSize: 12,
-    fontFamily: typography.family.bold,
-    color: shadcn.foreground,
-    fontVariant: ["tabular-nums"],
-  },
-  todayStatusDetail: {
+  summaryFootnote: {
     fontSize: typography.size.xs,
     fontFamily: typography.family.regular,
-    color: shadcn.mutedForeground,
-    fontVariant: ["tabular-nums"],
+    color: bento.pastelMutedText,
   },
   leaveList: {
     width: "100%",
@@ -2576,6 +2251,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     overflow: "hidden",
+  },
+  dayGrid: {
+    gap: spacing.sm,
+  },
+  dayGridTablet: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 20,
+  },
+  dayCardTabletMain: {
+    width: "auto",
+    flex: 1.2,
+    minWidth: 0,
+  },
+  dayCardTabletSide: {
+    width: "auto",
+    flex: 1,
+    minWidth: 0,
   },
   calendarCard: {
     width: "100%",
@@ -2636,35 +2329,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: typography.family.semibold,
     color: bento.obsidian,
-  },
-  filterChipsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  filterChip: {
-    minHeight: touchTarget.minHeight,
-    minWidth: touchTarget.minWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radius.full,
-    backgroundColor: bento.pillSurface,
-    borderWidth: 1,
-    borderColor: shadcn.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  filterChipActive: {
-    backgroundColor: bento.obsidian,
-    borderColor: bento.obsidian,
-  },
-  filterChipText: {
-    fontSize: typography.size.xs,
-    fontFamily: typography.family.semibold,
-    color: bento.pastelMutedText,
-  },
-  filterChipTextActive: {
-    color: bento.obsidianForeground,
   },
   filterEmptyHint: {
     fontSize: typography.size.xs,
@@ -2780,31 +2444,6 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: radius.full,
-  },
-  calendarLegendRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 12,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: shadcn.border,
-  },
-  calendarLegendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  calendarLegendSwatch: {
-    width: 10,
-    height: 10,
-    borderRadius: shapes.micro,
-    borderWidth: 1,
-  },
-  calendarLegendText: {
-    fontSize: 12,
-    fontFamily: typography.family.medium,
-    color: bento.pastelMutedText,
   },
   detailCard: {
     width: "100%",

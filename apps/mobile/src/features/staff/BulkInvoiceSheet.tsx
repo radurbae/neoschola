@@ -20,6 +20,7 @@ import {
   SpringPressable,
 } from "../../components/ui";
 import * as api from "../../lib/api";
+import { useI18n } from "../../i18n";
 import { formatYearMonthId } from "../../lib/excelFile";
 import { isoDateToLocal, isoMonthToLocal, localDateToIso, localMonthToIso } from "./bulkInvoiceDates";
 import { bento, radius, shadcn, spacing, typography } from "../../theme/tokens";
@@ -37,14 +38,15 @@ export function BulkInvoiceSheet({
   onClose,
   onCreated,
 }: BulkInvoiceSheetProps) {
+  const { t } = useI18n();
   const [scope, setScope] = useState<"SCHOOL" | "CLASSES">("SCHOOL");
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
   const [month, setMonth] = useState<string>(() => isoMonthToLocal(getWibYearMonthString()));
   const [title, setTitle] = useState<string>("");
   const [amountStr, setAmountStr] = useState<string>("250000");
   const [dueDate, setDueDate] = useState<string>(() => isoDateToLocal(getWibNextMonthTenthString()));
-  const [description, setDescription] = useState<string>(
-    "Iuran Penyelenggaraan Pendidikan Bulanan"
+  const [description, setDescription] = useState<string>(() =>
+    t("bulk.defaultDesc")
   );
 
   const [excludedIds, setExcludedIds] = useState<Record<string, boolean>>({});
@@ -61,10 +63,10 @@ export function BulkInvoiceSheet({
     setScope("SCHOOL");
     setSelectedClassIds(classes.length > 0 ? [classes[0].id] : []);
     setMonth(isoMonthToLocal(ym));
-    setTitle(`SPP ${formatYearMonthId(ym)}`);
+    setTitle(t("bulk.defaultTitle", { month: formatYearMonthId(ym) }));
     setAmountStr("250000");
     setDueDate(isoDateToLocal(getWibNextMonthTenthString()));
-    setDescription("Iuran Penyelenggaraan Pendidikan Bulanan");
+    setDescription(t("bulk.defaultDesc"));
     setExcludedIds({});
     setOverrideStrs({});
     setPreview(null);
@@ -83,15 +85,15 @@ export function BulkInvoiceSheet({
   const buildPayload = (dryRun: boolean) => {
     const baseAmount = parseInt(amountStr.replace(/[^\d]/g, ""), 10);
     if (!Number.isFinite(baseAmount) || baseAmount <= 0) {
-      throw new Error("Nominal default harus berupa angka Rupiah bulat positif.");
+      throw new Error(t("bulk.error.amount"));
     }
     if (title.trim().length < 3) {
-      throw new Error("Judul tagihan minimal 3 karakter.");
+      throw new Error(t("bulk.error.title"));
     }
     const isoMonth = localMonthToIso(month);
     const isoDueDate = localDateToIso(dueDate);
     if (scope === "CLASSES" && selectedClassIds.length === 0) {
-      throw new Error("Pilih minimal 1 kelas tujuan penagihan.");
+      throw new Error(t("bulk.error.class"));
     }
 
     const excludedStudentIds = Object.entries(excludedIds)
@@ -104,7 +106,7 @@ export function BulkInvoiceSheet({
       if (!trimmed) continue;
       const parsed = parseInt(trimmed.replace(/[^\d]/g, ""), 10);
       if (!Number.isFinite(parsed) || parsed <= 0) {
-        throw new Error("Nominal penyesuaian siswa harus berupa angka Rupiah bulat positif.");
+        throw new Error(t("bulk.error.override"));
       }
       if (parsed !== baseAmount) {
         amountOverrides[studentId] = parsed;
@@ -131,7 +133,7 @@ export function BulkInvoiceSheet({
     try {
       payload = buildPayload(true);
     } catch (err: any) {
-      setErrorText(err?.message || "Isian form tagihan massal belum valid.");
+      setErrorText(err?.message || t("bulk.error.invalid"));
       return;
     }
 
@@ -140,7 +142,7 @@ export function BulkInvoiceSheet({
       const res = await api.createBulkInvoices(payload);
       setPreview(res);
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal memuat pratinjau tagihan massal.");
+      setErrorText(err?.message || t("bulk.error.preview"));
     } finally {
       setLoadingPreview(false);
     }
@@ -152,7 +154,7 @@ export function BulkInvoiceSheet({
     try {
       payload = buildPayload(false);
     } catch (err: any) {
-      setErrorText(err?.message || "Isian form tagihan massal belum valid.");
+      setErrorText(err?.message || t("bulk.error.invalid"));
       return;
     }
 
@@ -162,7 +164,7 @@ export function BulkInvoiceSheet({
       onCreated(res);
       onClose();
     } catch (err: any) {
-      setErrorText(err?.message || "Gagal menerbitkan tagihan SPP massal.");
+      setErrorText(err?.message || t("bulk.error.commit"));
     } finally {
       setSubmitting(false);
     }
@@ -199,31 +201,35 @@ export function BulkInvoiceSheet({
     <Sheet
       visible={visible}
       onClose={() => !submitting && onClose()}
-      title="Terbitkan Tagihan SPP Massal"
+      title={t("bulk.title")}
       variant="floating"
     >
       <View style={styles.body}>
-        <Label required>Cakupan Penagihan</Label>
-        <View style={styles.chipRow} accessibilityRole="radiogroup" accessibilityLabel="Cakupan penagihan">
+        <Label required>{t("bulk.scopeLabel")}</Label>
+        <View
+          style={styles.chipRow}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t("bulk.scopeA11y")}
+        >
           <Chip
             accessibilityRole="radio"
-            label="Seluruh Sekolah Aktif"
+            label={t("bulk.scopeSchool")}
             selected={scope === "SCHOOL"}
             onPress={() => {
               setScope("SCHOOL");
               setPreview(null);
             }}
-            accessibilityLabel="Tagih seluruh siswa aktif sekolah"
+            accessibilityLabel={t("bulk.scopeSchoolA11y")}
           />
           <Chip
             accessibilityRole="radio"
-            label="Pilih Kelas"
+            label={t("bulk.scopeClasses")}
             selected={scope === "CLASSES"}
             onPress={() => {
               setScope("CLASSES");
               setPreview(null);
             }}
-            accessibilityLabel="Pilih kelas tertentu untuk tagihan massal"
+            accessibilityLabel={t("bulk.scopeClassesA11y")}
           />
         </View>
 
@@ -236,35 +242,37 @@ export function BulkInvoiceSheet({
                 label={cls.name}
                 selected={selectedClassIds.includes(cls.id)}
                 onPress={() => toggleClassId(cls.id)}
-                accessibilityLabel={`Pilih kelas ${cls.name}`}
+                accessibilityLabel={t("bulk.classA11y", {
+                  name: cls.name,
+                })}
               />
             ))}
           </View>
         )}
 
-        <Label required>Periode bulan (BB/TTTT)</Label>
+        <Label required>{t("bulk.monthLabel")}</Label>
         <Input
           value={month}
           onChangeText={(val) => {
             setMonth(val);
             setPreview(null);
           }}
-          placeholder="Contoh: 12/2026"
-          accessibilityLabel="Periode bulan tagihan, bulan dan tahun, contoh 12/2026"
+          placeholder={t("bulk.monthPlaceholder")}
+          accessibilityLabel={t("bulk.monthA11y")}
         />
 
-        <Label required>Judul Tagihan</Label>
+        <Label required>{t("bulk.titleLabel")}</Label>
         <Input
           value={title}
           onChangeText={(val) => {
             setTitle(val);
             setPreview(null);
           }}
-          placeholder="SPP Desember 2026"
-          accessibilityLabel="Input judul tagihan massal"
+          placeholder={t("bulk.titlePlaceholder")}
+          accessibilityLabel={t("bulk.titleA11y")}
         />
 
-        <Label required>Nominal Default (Rp)</Label>
+        <Label required>{t("bulk.amountLabel")}</Label>
         <Input
           value={amountStr}
           onChangeText={(val) => {
@@ -273,31 +281,37 @@ export function BulkInvoiceSheet({
           }}
           keyboardType="numeric"
           placeholder="250000"
-          accessibilityLabel="Input nominal default SPP"
+          accessibilityLabel={t("bulk.amountA11y")}
         />
 
-        <Label required>Jatuh tempo WIB (HH/BB/TTTT)</Label>
+        <Label required>{t("bulk.dueLabel")}</Label>
         <Input
           value={dueDate}
           onChangeText={(val) => { setDueDate(val); setPreview(null); }}
-          placeholder="Contoh: 10/01/2027"
-          accessibilityLabel="Tanggal jatuh tempo WIB, hari bulan tahun, contoh 10/01/2027"
+          placeholder={t("bulk.duePlaceholder")}
+          accessibilityLabel={t("bulk.dueA11y")}
         />
 
-        <Label>Keterangan (Opsional)</Label>
+        <Label>{t("bulk.descLabel")}</Label>
         <Input
           value={description}
           onChangeText={setDescription}
-          placeholder="Iuran Penyelenggaraan Pendidikan Bulanan"
-          accessibilityLabel="Input keterangan tagihan massal"
+          placeholder={t("bulk.descPlaceholder")}
+          accessibilityLabel={t("bulk.descA11y")}
         />
 
         {Boolean(errorText) && (
-          <Alert variant="destructive" title="Validasi" description={errorText!} />
+          <Alert
+            variant="destructive"
+            title={t("bulk.validation")}
+            description={errorText!}
+          />
         )}
 
         <Button
-          title={loadingPreview ? "Menghitung Pratinjau..." : "Pratinjau Daftar Siswa"}
+          title={
+            loadingPreview ? t("bulk.previewLoading") : t("bulk.previewButton")
+          }
           variant="outline"
           loading={loadingPreview}
           disabled={submitting}
@@ -305,29 +319,37 @@ export function BulkInvoiceSheet({
           leftIcon={
             <Ionicons name="eye-outline" size={16} color={shadcn.foreground} />
           }
-          accessibilityLabel="Pratinjau daftar tagihan massal"
+          accessibilityLabel={t("bulk.previewA11y")}
         />
 
         {preview && effectiveSummary && (
           <View style={styles.previewCard}>
             <View style={styles.summaryRow}>
               <Badge
-                label={`Akan Terbit: ${effectiveSummary.willCreate}`}
+                label={t("bulk.willCreate", {
+                  count: effectiveSummary.willCreate,
+                })}
                 variant="success"
               />
               <Badge
-                label={`Lewati Duplikat: ${effectiveSummary.skipped}`}
+                label={t("bulk.skipped", {
+                  count: effectiveSummary.skipped,
+                })}
                 variant="warning"
               />
               {effectiveSummary.excluded > 0 && (
                 <Badge
-                  label={`Dikecualikan: ${effectiveSummary.excluded}`}
+                  label={t("bulk.excluded", {
+                    count: effectiveSummary.excluded,
+                  })}
                   variant="neutral"
                 />
               )}
             </View>
             <Text style={styles.totalLabel}>
-              Estimasi Total: {formatRupiah(effectiveSummary.totalAmount)}
+              {t("bulk.total", {
+                amount: formatRupiah(effectiveSummary.totalAmount),
+              })}
             </Text>
 
             <Separator />
@@ -343,11 +365,14 @@ export function BulkInvoiceSheet({
                         {item.student_name}
                       </Text>
                       <Text style={styles.studentMeta}>
-                        {item.class_name} · NIS {item.nis}
+                        {t("bulk.studentMeta", {
+                          className: item.class_name ?? "",
+                          nis: item.nis,
+                        })}
                       </Text>
                       {isDup && (
                         <Text style={styles.dupNote}>
-                          Sudah ditagih di periode ini (otomatis dilewati)
+                          {t("bulk.dup")}
                         </Text>
                       )}
                     </View>
@@ -367,7 +392,9 @@ export function BulkInvoiceSheet({
                             }
                             keyboardType="numeric"
                             style={styles.overrideInput}
-                            accessibilityLabel={`Nominal SPP untuk ${item.student_name}`}
+                            accessibilityLabel={t("bulk.overrideA11y", {
+                              name: item.student_name,
+                            })}
                           />
                         )}
                         <SpringPressable
@@ -384,8 +411,12 @@ export function BulkInvoiceSheet({
                           accessibilityRole="button"
                           accessibilityLabel={
                             isExcluded
-                              ? `Sertakan ${item.student_name}`
-                              : `Kecualikan ${item.student_name}`
+                              ? t("bulk.includeA11y", {
+                                  name: item.student_name,
+                                })
+                              : t("bulk.excludeA11y", {
+                                  name: item.student_name,
+                                })
                           }
                         >
                           <Text
@@ -394,7 +425,9 @@ export function BulkInvoiceSheet({
                               isExcluded && styles.excludeBtnTextActive,
                             ]}
                           >
-                            {isExcluded ? "Dikecualikan" : "Kecualikan"}
+                            {isExcluded
+                              ? t("bulk.excludedLabel")
+                              : t("bulk.excludeLabel")}
                           </Text>
                         </SpringPressable>
                       </View>
@@ -407,8 +440,10 @@ export function BulkInvoiceSheet({
             <Button
               title={
                 submitting
-                  ? "Menerbitkan..."
-                  : `Terbitkan ${effectiveSummary.willCreate} Tagihan`
+                  ? t("bulk.submitting")
+                  : t("bulk.commit", {
+                      count: effectiveSummary.willCreate,
+                    })
               }
               variant="default"
               loading={submitting}
@@ -421,7 +456,7 @@ export function BulkInvoiceSheet({
                   color={shadcn.primaryForeground}
                 />
               }
-              accessibilityLabel="Konfirmasi terbitkan tagihan massal"
+              accessibilityLabel={t("bulk.commitA11y")}
             />
           </View>
         )}

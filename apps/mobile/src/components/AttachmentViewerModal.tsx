@@ -3,6 +3,7 @@ import { View, Text, Image, StyleSheet, Linking, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { INTERNAL_ATTACHMENT_PATH_REGEX, isAllowedHttpUrl } from "@neoschola/shared";
 import { Alert, Button, Sheet, StateView } from "./ui";
+import { useI18n } from "../i18n";
 import * as api from "../lib/api";
 import { bento, radius, shadcn, spacing, typography } from "../theme/tokens";
 
@@ -14,9 +15,11 @@ export interface AttachmentViewerModalProps {
 
 export function AttachmentViewerModal({
   url,
-  title = "Pratinjau Lampiran",
+  title,
   onClose,
 }: AttachmentViewerModalProps) {
+  const { t } = useI18n();
+  const sheetTitle = title || t("viewer.title");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
@@ -38,7 +41,7 @@ export function AttachmentViewerModal({
     }
 
     if (Platform.OS !== "web" || typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
-      setError("Pratinjau berkas terautentikasi tersedia di versi browser (Web/PWA).");
+      setError(t("viewer.webOnly"));
       return;
     }
 
@@ -54,7 +57,7 @@ export function AttachmentViewerModal({
       })
       .catch((err: any) => {
         if (!active) return;
-        setError(err?.message || "Gagal memuat berkas lampiran.");
+        setError(err?.message || t("viewer.loadFailed"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -79,7 +82,7 @@ export function AttachmentViewerModal({
     }
     if (url && isAllowedHttpUrl(url)) {
       Linking.openURL(url).catch(() => {
-        setError("Tautan lampiran tidak dapat dibuka pada perangkat ini.");
+        setError(t("viewer.openFailed"));
       });
     }
   };
@@ -88,30 +91,34 @@ export function AttachmentViewerModal({
     <Sheet
       visible={Boolean(url)}
       onClose={onClose}
-      title={title}
+      title={sheetTitle}
       variant="floating"
     >
       <View style={styles.body}>
         {loading && (
-          <StateView type="loading" message="Memuat berkas lampiran aman..." />
+          <StateView type="loading" message={t("viewer.loading")} />
         )}
 
         {Boolean(error) && (
-          <Alert variant="destructive" title="Gagal Membuka Lampiran" description={error!} />
+          <Alert
+            variant="destructive"
+            title={t("viewer.errorTitle")}
+            description={error!}
+          />
         )}
 
         {!loading && !error && isExternal && url && (
           <View style={styles.docBox}>
             <Ionicons name="link-outline" size={32} color={bento.iceBlueText} />
-            <Text style={styles.docTitle}>Tautan Eksternal</Text>
+            <Text style={styles.docTitle}>{t("viewer.external")}</Text>
             <Text style={styles.docUrl} numberOfLines={2}>
               {url}
             </Text>
             <Button
-              title="Buka Tautan Lampiran"
+              title={t("viewer.openLink")}
               variant="default"
               onPress={handleOpenExternalOrBlob}
-              accessibilityLabel="Buka tautan lampiran eksternal"
+              accessibilityLabel={t("viewer.openLinkA11y")}
             />
           </View>
         )}
@@ -122,10 +129,10 @@ export function AttachmentViewerModal({
               source={{ uri: blobUrl }}
               style={styles.previewImage}
               resizeMode="contain"
-              accessibilityLabel={title}
+              accessibilityLabel={sheetTitle}
             />
             <Button
-              title="Buka Ukuran Penuh"
+              title={t("viewer.fullSize")}
               variant="outline"
               size="sm"
               onPress={handleOpenExternalOrBlob}
@@ -143,10 +150,10 @@ export function AttachmentViewerModal({
             />
             <Text style={styles.docTitle}>{filename}</Text>
             <Text style={styles.docSub}>
-              {isPdf ? "Dokumen PDF terautentikasi" : mimeType}
+              {isPdf ? t("viewer.pdfDoc") : mimeType}
             </Text>
             <Button
-              title={isPdf ? "Buka Dokumen PDF" : "Unduh Lampiran"}
+              title={isPdf ? t("viewer.openPdf") : t("viewer.download")}
               variant="default"
               onPress={handleOpenExternalOrBlob}
               leftIcon={<Ionicons name="open-outline" size={16} color={shadcn.primaryForeground} />}
@@ -155,10 +162,10 @@ export function AttachmentViewerModal({
         )}
 
         <Button
-          title="Tutup"
+          title={t("viewer.close")}
           variant="outline"
           onPress={onClose}
-          accessibilityLabel="Tutup pratinjau lampiran"
+          accessibilityLabel={t("viewer.closeA11y")}
         />
       </View>
     </Sheet>

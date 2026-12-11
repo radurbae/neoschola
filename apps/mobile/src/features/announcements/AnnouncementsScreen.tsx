@@ -27,6 +27,7 @@ import {
 } from "../../components/ui";
 import type { BadgeVariant } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import { useI18n } from "../../i18n";
 import { getHomeRouteForRole } from "../../config/appVariant";
 import * as api from "../../lib/api";
 import {
@@ -42,50 +43,12 @@ import {
 
 type CategoryFilter = "SEMUA" | AnnouncementCategory;
 
-const CATEGORIES: { key: CategoryFilter; label: string }[] = [
-  { key: "SEMUA", label: "Semua" },
-  { key: "DARURAT", label: "Darurat" },
-  { key: "SEKOLAH", label: "Sekolah" },
-  { key: "KELAS", label: "Kelas" },
-  { key: "KEGIATAN", label: "Kegiatan" },
-];
-
-const HARI_ID = [
-  "Minggu",
-  "Senin",
-  "Selasa",
-  "Rabu",
-  "Kamis",
-  "Jumat",
-  "Sabtu",
-];
-const BULAN_PENDEK_ID = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
-const BULAN_LENGKAP_ID = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
+const CATEGORIES: { key: CategoryFilter; labelKey: string }[] = [
+  { key: "SEMUA", labelKey: "ann.category.all" },
+  { key: "DARURAT", labelKey: "ann.category.emergency" },
+  { key: "SEKOLAH", labelKey: "ann.category.school" },
+  { key: "KELAS", labelKey: "ann.category.class" },
+  { key: "KEGIATAN", labelKey: "ann.category.activity" },
 ];
 
 function normalizeTimestamp(raw: string): string {
@@ -99,31 +62,18 @@ function normalizeTimestamp(raw: string): string {
   return trimmed;
 }
 
-function formatWibDateTime(
-  dateStr: string,
-  opts?: { includeDay?: boolean; shortMonth?: boolean; includeTime?: boolean }
-): string {
-  if (!dateStr) return "-";
+function formatWibClock(dateStr: string): string {
   const parsed = new Date(normalizeTimestamp(dateStr));
-  if (isNaN(parsed.getTime())) return dateStr;
-
+  if (isNaN(parsed.getTime())) return "";
   const wib = new Date(parsed.getTime() + 7 * 3600000);
-  const d = wib.getUTCDate();
-  const m = opts?.shortMonth
-    ? BULAN_PENDEK_ID[wib.getUTCMonth()]
-    : BULAN_LENGKAP_ID[wib.getUTCMonth()];
-  const y = wib.getUTCFullYear();
   const hh = String(wib.getUTCHours()).padStart(2, "0");
   const mm = String(wib.getUTCMinutes()).padStart(2, "0");
-
-  const datePart = opts?.includeDay
-    ? `${HARI_ID[wib.getUTCDay()]}, ${d} ${m} ${y}`
-    : `${d} ${m} ${y}`;
-  return opts?.includeTime ? `${datePart}, ${hh}:${mm} WIB` : datePart;
+  return `${hh}:${mm} WIB`;
 }
 
 export function AnnouncementsScreen() {
   const router = useRouter();
+  const { t, formatShortDate, formatLongDate } = useI18n();
   const { width } = useWindowDimensions();
   const { user } = useAuth();
   const isTablet = width >= breakpoints.tablet;
@@ -165,9 +115,7 @@ export function AnnouncementsScreen() {
       const res = await api.getAnnouncements();
       setAnnouncements(res.announcements || []);
     } catch (err: any) {
-      setErrorMessage(
-        err?.message || "Gagal memuat pengumuman. Periksa koneksi internet Anda."
-      );
+      setErrorMessage(err?.message || t("ann.error.load"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -297,13 +245,16 @@ export function AnnouncementsScreen() {
   ): { label: string; variant: BadgeVariant } => {
     switch (category) {
       case "DARURAT":
-        return { label: "Darurat", variant: "destructive" };
+        return {
+          label: t("ann.category.emergency"),
+          variant: "destructive",
+        };
       case "SEKOLAH":
-        return { label: "Sekolah", variant: "secondary" };
+        return { label: t("ann.category.school"), variant: "secondary" };
       case "KELAS":
-        return { label: "Kelas", variant: "outline" };
+        return { label: t("ann.category.class"), variant: "outline" };
       case "KEGIATAN":
-        return { label: "Kegiatan", variant: "secondary" };
+        return { label: t("ann.category.activity"), variant: "secondary" };
       default:
         return { label: category, variant: "neutral" };
     }
@@ -330,10 +281,10 @@ export function AnnouncementsScreen() {
     const catBadge = getCategoryBadge(item.category);
     const icon = getCategoryIcon(item.category);
     const isUnread = !item.is_read;
-    const dateLabel = formatWibDateTime(item.created_at, {
-      shortMonth: true,
-      includeTime: true,
-    });
+    const clock = formatWibClock(item.created_at);
+    const dateLabel = `${formatShortDate(item.created_at)}${
+      clock ? `, ${clock}` : ""
+    }`;
 
     return (
       <SpringPressable
@@ -344,9 +295,11 @@ export function AnnouncementsScreen() {
           isUnread && styles.announcementCardUnread,
         ]}
         accessibilityRole="button"
-        accessibilityLabel={`Pengumuman ${item.title}. Kategori ${catBadge.label}. ${
-          isUnread ? "Belum dibaca" : "Sudah dibaca"
-        }`}
+        accessibilityLabel={t("ann.cardA11y", {
+          title: item.title,
+          category: catBadge.label,
+          status: isUnread ? t("ann.status.unread") : t("ann.status.read"),
+        })}
       >
         <View style={styles.cardTopRow}>
           <View style={styles.cardLeftBadges}>
@@ -367,7 +320,9 @@ export function AnnouncementsScreen() {
               />
             </View>
             <Badge label={catBadge.label} variant={catBadge.variant} />
-            {item.is_pinned && <Badge label="Disematkan" variant="outline" />}
+            {item.is_pinned && (
+              <Badge label={t("ann.pinned")} variant="outline" />
+            )}
           </View>
 
           <View
@@ -384,7 +339,7 @@ export function AnnouncementsScreen() {
                   : styles.readStatusTextDone,
               ]}
             >
-              {isUnread ? "Baru" : "Dibaca"}
+              {isUnread ? t("ann.badge.new") : t("ann.badge.read")}
             </Text>
           </View>
         </View>
@@ -460,7 +415,7 @@ export function AnnouncementsScreen() {
                   style={styles.backButton}
                   onPress={handleBack}
                   accessibilityRole="button"
-                  accessibilityLabel="Kembali ke layar sebelumnya"
+                  accessibilityLabel={t("ann.backA11y")}
                 >
                   <Ionicons
                     name="arrow-back"
@@ -475,12 +430,12 @@ export function AnnouncementsScreen() {
                   style={styles.headerTitle}
                   numberOfLines={1}
                 >
-                  Pengumuman
+                  {t("ann.title")}
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
                   {unreadCount > 0
-                    ? `${unreadCount} pengumuman belum dibaca`
-                    : "Semua pengumuman sudah dibaca"}
+                    ? t("ann.unreadCount", { count: unreadCount })
+                    : t("ann.allRead")}
                 </Text>
               </View>
             </View>
@@ -488,7 +443,7 @@ export function AnnouncementsScreen() {
             {unreadCount > 0 && (
               <View style={styles.unreadHeaderPill}>
                 <Text style={styles.unreadHeaderPillText}>
-                  {unreadCount} Baru
+                  {t("ann.newCount", { count: unreadCount })}
                 </Text>
               </View>
             )}
@@ -514,7 +469,7 @@ export function AnnouncementsScreen() {
               ]}
             >
               <Chip
-                label="Belum Dibaca"
+                label={t("ann.filter.unread")}
                 selected={unreadOnly}
                 count={unreadCount}
                 onPress={() => {
@@ -524,21 +479,26 @@ export function AnnouncementsScreen() {
                     return next;
                   });
                 }}
-                accessibilityLabel={`Filter belum dibaca, ${unreadCount} pengumuman`}
+                accessibilityLabel={t("ann.filter.unreadA11y", {
+                  count: unreadCount,
+                })}
               />
               {CATEGORIES.map((cat) => {
                 const count = categoryCounts[cat.key];
                 return (
                   <Chip
                     key={cat.key}
-                    label={cat.label}
+                    label={t(cat.labelKey as "ann.category.all")}
                     selected={!unreadOnly && selectedCategory === cat.key}
                     count={count}
                     onPress={() => {
                       setUnreadOnly(false);
                       setSelectedCategory(cat.key);
                     }}
-                    accessibilityLabel={`Kategori ${cat.label}, ${count} pengumuman`}
+                    accessibilityLabel={t("ann.filter.categoryA11y", {
+                      label: t(cat.labelKey as "ann.category.all"),
+                      count,
+                    })}
                   />
                 );
               })}
@@ -548,30 +508,34 @@ export function AnnouncementsScreen() {
 
         {/* Konten Utama */}
         {loading ? (
-          <StateView
-            type="loading"
-            message="Memuat daftar pengumuman sekolah..."
-          />
+          <StateView type="loading" message={t("ann.loading")} />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Gagal Memuat Pengumuman"
+            title={t("ann.error.title")}
             message={errorMessage}
-            actionLabel="Muat Ulang"
+            actionLabel={t("ann.reload")}
             onAction={() => fetchAnnouncements(false)}
           />
         ) : filteredAnnouncements.length === 0 ? (
           <StateView
             type="empty"
-            title="Tidak Ada Pengumuman"
+            title={t("ann.empty.title")}
             message={
               unreadOnly
-                ? "Semua pengumuman sudah Anda baca."
+                ? t("ann.empty.unread")
                 : selectedCategory === "SEMUA"
-                ? "Belum ada pengumuman yang diterbitkan oleh pihak sekolah."
-                : `Belum ada pengumuman untuk kategori ${selectedCategory.toLowerCase()}.`
+                ? t("ann.empty.all")
+                : t("ann.empty.category", {
+                    category: t(
+                      CATEGORIES.find((c) => c.key === selectedCategory)
+                        ?.labelKey as "ann.category.all"
+                    ).toLowerCase(),
+                  })
             }
-            actionLabel={unreadOnly ? "Lihat Semua" : "Segarkan Data"}
+            actionLabel={
+              unreadOnly ? t("ann.empty.viewAll") : t("ann.empty.refresh")
+            }
             onAction={() => {
               if (unreadOnly) {
                 setUnreadOnly(false);
@@ -593,9 +557,12 @@ export function AnnouncementsScreen() {
                   onPress={() => handleOpenAnnouncement(item)}
                   style={styles.emergencyObsidianCard}
                   accessibilityRole="button"
-                  accessibilityLabel={`Pengumuman darurat ${item.title}. ${
-                    !item.is_read ? "Belum dibaca" : "Sudah dibaca"
-                  }`}
+                  accessibilityLabel={t("ann.emergencyA11y", {
+                    title: item.title,
+                    status: !item.is_read
+                      ? t("ann.status.unread")
+                      : t("ann.status.read"),
+                  })}
                 >
                   <View style={styles.emergencyTopRow}>
                     <View style={styles.emergencyCreamBadge}>
@@ -605,7 +572,7 @@ export function AnnouncementsScreen() {
                         color={bento.obsidian}
                       />
                       <Text style={styles.emergencyCreamBadgeText}>
-                        Darurat · Disematkan
+                        {t("ann.emergency.badge")}
                       </Text>
                     </View>
                     <View
@@ -624,7 +591,9 @@ export function AnnouncementsScreen() {
                             : { color: bento.obsidianMuted },
                         ]}
                       >
-                        {!item.is_read ? "Baru" : "Dibaca"}
+                        {!item.is_read
+                          ? t("ann.badge.new")
+                          : t("ann.badge.read")}
                       </Text>
                     </View>
                   </View>
@@ -636,13 +605,15 @@ export function AnnouncementsScreen() {
 
                   <View style={styles.emergencyFooterRow}>
                     <Text style={styles.emergencyDateText}>
-                      {formatWibDateTime(item.created_at, {
-                        shortMonth: true,
-                        includeTime: true,
-                      })}
+                      {formatShortDate(item.created_at)}
+                      {formatWibClock(item.created_at)
+                        ? `, ${formatWibClock(item.created_at)}`
+                        : ""}
                     </Text>
                     <View style={styles.emergencyCtaPill}>
-                      <Text style={styles.emergencyCtaText}>Baca Detail</Text>
+                      <Text style={styles.emergencyCtaText}>
+                        {t("ann.readDetail")}
+                      </Text>
                     </View>
                   </View>
                 </SpringPressable>
@@ -679,7 +650,7 @@ export function AnnouncementsScreen() {
       <Sheet
         visible={Boolean(activeAnnouncement)}
         onClose={() => setActiveAnnouncement(null)}
-        title="Rincian Pengumuman"
+        title={t("ann.sheet.title")}
       >
         {activeAnnouncement && (
           <View style={styles.sheetBody}>
@@ -690,12 +661,16 @@ export function AnnouncementsScreen() {
                   variant={getCategoryBadge(activeAnnouncement.category).variant}
                 />
                 {activeAnnouncement.is_pinned && (
-                  <Badge label="Disematkan" variant="secondary" />
+                  <Badge label={t("ann.pinned")} variant="secondary" />
                 )}
               </View>
 
               <Badge
-                label={activeAnnouncement.is_read ? "Dibaca" : "Baru"}
+                label={
+                  activeAnnouncement.is_read
+                    ? t("ann.badge.read")
+                    : t("ann.badge.new")
+                }
                 variant={activeAnnouncement.is_read ? "success" : "outline"}
               />
             </View>
@@ -712,10 +687,12 @@ export function AnnouncementsScreen() {
                   color={shadcn.mutedForeground}
                 />
                 <Text style={styles.sheetInfoText}>
-                  {formatWibDateTime(activeAnnouncement.created_at, {
+                  {formatLongDate(activeAnnouncement.created_at, {
                     includeDay: true,
-                    includeTime: true,
                   })}
+                  {formatWibClock(activeAnnouncement.created_at)
+                    ? `, ${formatWibClock(activeAnnouncement.created_at)}`
+                    : ""}
                 </Text>
               </View>
               {Boolean(activeAnnouncement.created_by_name) && (
@@ -726,7 +703,9 @@ export function AnnouncementsScreen() {
                     color={shadcn.mutedForeground}
                   />
                   <Text style={styles.sheetInfoText}>
-                    Diterbitkan oleh: {activeAnnouncement.created_by_name}
+                    {t("ann.sheet.publishedBy", {
+                      name: activeAnnouncement.created_by_name ?? "",
+                    })}
                   </Text>
                 </View>
               )}
@@ -738,7 +717,9 @@ export function AnnouncementsScreen() {
                     color={shadcn.mutedForeground}
                   />
                   <Text style={styles.sheetInfoText}>
-                    Kelas: {activeAnnouncement.class_name}
+                    {t("ann.sheet.class", {
+                      className: activeAnnouncement.class_name ?? "",
+                    })}
                   </Text>
                 </View>
               )}
@@ -757,7 +738,7 @@ export function AnnouncementsScreen() {
             <View style={styles.sheetActionContainer}>
               {ackError && !activeAnnouncement.is_read && (
                 <AckConfirmButton
-                  label="Tandai Sudah Dibaca"
+                  label={t("ann.sheet.markRead")}
                   acknowledged={Boolean(activeAnnouncement.is_read)}
                   loading={acknowledging}
                   onPress={() => handleRetryAcknowledge(activeAnnouncement)}
@@ -765,11 +746,11 @@ export function AnnouncementsScreen() {
               )}
 
               <Button
-                title="Tutup"
+                title={t("ann.sheet.close")}
                 variant="outline"
                 onPress={() => setActiveAnnouncement(null)}
                 style={styles.closeSheetButton}
-                accessibilityLabel="Tutup dialog detail pengumuman"
+                accessibilityLabel={t("ann.sheet.closeA11y")}
               />
             </View>
           </View>

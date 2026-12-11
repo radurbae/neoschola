@@ -16,7 +16,6 @@ import {
   LeaveStatus,
   InvoiceStatus,
   DayOfWeek,
-  formatTanggalId,
   formatRupiah,
   type Announcement,
   type Schedule,
@@ -39,6 +38,12 @@ import {
   headingAria,
 } from "../../components/ui";
 import { useAuth } from "../../store/auth";
+import {
+  formatLongDateWib,
+  formatShortDateWib,
+  useI18n,
+} from "../../i18n";
+import type { MessageKey } from "../../i18n/messages/id";
 import * as api from "../../lib/api";
 import { StudentImportSheet } from "./StudentImportSheet";
 import { MasterDataSheet } from "./MasterDataSheet";
@@ -66,12 +71,36 @@ interface StaffMetrics {
   waitingInvoiceCount: number;
 }
 
-const WEEKDAYS: { key: DayOfWeek; short: string; label: string }[] = [
-  { key: DayOfWeek.SENIN, short: "SEN", label: "Senin" },
-  { key: DayOfWeek.SELASA, short: "SEL", label: "Selasa" },
-  { key: DayOfWeek.RABU, short: "RAB", label: "Rabu" },
-  { key: DayOfWeek.KAMIS, short: "KAM", label: "Kamis" },
-  { key: DayOfWeek.JUMAT, short: "JUM", label: "Jumat" },
+const WEEKDAYS: {
+  key: DayOfWeek;
+  shortKey: MessageKey;
+  labelKey: MessageKey;
+}[] = [
+  {
+    key: DayOfWeek.SENIN,
+    shortKey: "dash.day.seninShort",
+    labelKey: "dash.day.senin",
+  },
+  {
+    key: DayOfWeek.SELASA,
+    shortKey: "dash.day.selasaShort",
+    labelKey: "dash.day.selasa",
+  },
+  {
+    key: DayOfWeek.RABU,
+    shortKey: "dash.day.rabuShort",
+    labelKey: "dash.day.rabu",
+  },
+  {
+    key: DayOfWeek.KAMIS,
+    shortKey: "dash.day.kamisShort",
+    labelKey: "dash.day.kamis",
+  },
+  {
+    key: DayOfWeek.JUMAT,
+    shortKey: "dash.day.jumatShort",
+    labelKey: "dash.day.jumat",
+  },
 ];
 
 const DAY_MAP: Record<number, DayOfWeek | "MINGGU"> = {
@@ -90,11 +119,11 @@ function getWibNow(): Date {
   return new Date(utcMs + 7 * 3600000);
 }
 
-function getWibGreeting(wibHour: number): string {
-  if (wibHour >= 4 && wibHour < 11) return "Selamat pagi";
-  if (wibHour >= 11 && wibHour < 15) return "Selamat siang";
-  if (wibHour >= 15 && wibHour < 18) return "Selamat sore";
-  return "Selamat malam";
+function getWibGreetingKey(wibHour: number): MessageKey {
+  if (wibHour >= 4 && wibHour < 11) return "home.greeting.morning";
+  if (wibHour >= 11 && wibHour < 15) return "home.greeting.noon";
+  if (wibHour >= 15 && wibHour < 18) return "home.greeting.afternoon";
+  return "home.greeting.evening";
 }
 
 function toMinutes(timeStr: string): number {
@@ -102,12 +131,6 @@ function toMinutes(timeStr: string): number {
   const h = Number(hStr) || 0;
   const m = Number(mStr) || 0;
   return h * 60 + m;
-}
-
-function formatRoomLabel(room?: string | null): string {
-  const cleaned = (room || "").trim().replace(/^(ruang\s+)+/i, "Ruang ");
-  if (!cleaned) return "Ruang Kelas";
-  return /^ruang\b/i.test(cleaned) ? cleaned : `Ruang ${cleaned}`;
 }
 
 function DesktopChecklistBox({ done }: { done: boolean }) {
@@ -147,6 +170,13 @@ function DesktopChecklistBox({ done }: { done: boolean }) {
 
 export function StaffDashboardScreen() {
   const router = useRouter();
+  const { t, language } = useI18n();
+
+  const formatRoomLabel = (room?: string | null): string => {
+    const cleaned = (room || "").trim().replace(/^(ruang|room)\s+/i, "");
+    if (!cleaned) return t("dash.room.fallback");
+    return t("dash.room.prefix", { name: cleaned });
+  };
   const { width } = useWindowDimensions();
   const isTablet = width >= breakpoints.tablet;
   const isWideDesktop = width >= 1040;
@@ -240,9 +270,7 @@ export function StaffDashboardScreen() {
         setAttendanceSummary(summaryRes);
         setSchedules(schedulesRes.schedules || []);
       } catch (err: any) {
-        setErrorMessage(
-          err?.message || "Gagal memuat ringkasan data staf. Silakan coba kembali."
-        );
+        setErrorMessage(err?.message || t("dash.error.load"));
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -264,9 +292,11 @@ export function StaffDashboardScreen() {
   const wibMinutesNow = wibNow.getHours() * 60 + wibNow.getMinutes();
   const todayDay = DAY_MAP[wibNow.getDay()] || DayOfWeek.SENIN;
   const isWeekend = todayDay === DayOfWeek.SABTU || todayDay === "MINGGU";
-  const hariIni = formatTanggalId(new Date().toISOString(), { includeDay: true });
-  const firstName = (user?.name || "Staf").trim().split(/\s+/)[0];
-  const greetingTitle = `${getWibGreeting(wibNow.getHours())}, ${firstName}`;
+  const hariIni = formatLongDateWib(language, new Date().toISOString(), {
+    includeDay: true,
+  });
+  const firstName = (user?.name || t("dash.nameFallback")).trim().split(/\s+/)[0];
+  const greetingTitle = `${t(getWibGreetingKey(wibNow.getHours()))}, ${firstName}`;
 
   const sortedByStart = (list: Schedule[]) =>
     [...list].sort((a, b) => toMinutes(a.start_time) - toMinutes(b.start_time));
@@ -297,10 +327,10 @@ export function StaffDashboardScreen() {
   const focusBadgeLabel = liveSchedule
     ? "LIVE"
     : nextTodaySchedule
-    ? "Berikutnya"
+    ? t("dash.focus.next")
     : isWeekend && mondaySchedules.length > 0
-    ? "Senin Terdekat"
-    : "Sesi Berikutnya";
+    ? t("dash.focus.nextMonday")
+    : t("dash.focus.nextSession");
 
   const highlightAnnouncement = pickHighlightAnnouncement(
     announcements,
@@ -318,17 +348,20 @@ export function StaffDashboardScreen() {
   const attentionItems = [
     ...pendingLeaveItems.slice(0, 3).map((item) => ({
       id: `leave-${item.id}`,
-      name: item.student_name || "Siswa",
-      detail: item.reason || "Pengajuan izin menunggu tinjauan",
-      badge: "Menunggu",
+      name: item.student_name || t("dash.studentFallback"),
+      detail: item.reason || t("dash.attention.leaveDetail"),
+      badge: t("dash.badge.waiting"),
       tone: "warning" as const,
       onPress: () => router.push("/(staff)/izin" as any),
     })),
     ...unreadThreadItems.slice(0, 3).map((thread) => ({
       id: `thread-${thread.id}`,
-      name: thread.student_name || thread.guardian_name || "Wali Murid",
+      name:
+        thread.student_name ||
+        thread.guardian_name ||
+        t("dash.guardianFallback"),
       detail: thread.last_message || thread.subject,
-      badge: "Pesan Baru",
+      badge: t("dash.badge.newMessage"),
       tone: "info" as const,
       onPress: () => router.push(`/(staff)/chat/${thread.id}` as any),
     })),
@@ -339,7 +372,7 @@ export function StaffDashboardScreen() {
   const checklistItems = [
     {
       id: "check-attendance",
-      label: "Input presensi hari ini",
+      label: t("dash.checklist.attendance"),
       done: isAttendanceRecorded,
       onPress: () => router.push("/(staff)/presensi" as any),
     },
@@ -347,8 +380,10 @@ export function StaffDashboardScreen() {
       id: "check-leaves",
       label:
         metrics.pendingLeaveCount > 0
-          ? `Tinjau ${metrics.pendingLeaveCount} pengajuan izin`
-          : "Tinjau pengajuan izin",
+          ? t("dash.checklist.leavesCount", {
+              count: String(metrics.pendingLeaveCount),
+            })
+          : t("dash.checklist.leaves"),
       done: metrics.pendingLeaveCount === 0,
       onPress: () => router.push("/(staff)/izin" as any),
     },
@@ -357,8 +392,10 @@ export function StaffDashboardScreen() {
           id: "check-invoices",
           label:
             metrics.waitingInvoiceCount > 0
-              ? `Verifikasi ${metrics.waitingInvoiceCount} SPP`
-              : "Verifikasi pembayaran SPP",
+              ? t("dash.checklist.invoicesCount", {
+                  count: String(metrics.waitingInvoiceCount),
+                })
+              : t("dash.checklist.invoices"),
           done: metrics.waitingInvoiceCount === 0,
           onPress: () => router.push("/(staff)/keuangan" as any),
         }
@@ -366,8 +403,10 @@ export function StaffDashboardScreen() {
           id: "check-messages",
           label:
             metrics.unreadMessageCount > 0
-              ? `Balas ${metrics.unreadMessageCount} pesan wali`
-              : "Balas pesan wali",
+              ? t("dash.checklist.messagesCount", {
+                  count: String(metrics.unreadMessageCount),
+                })
+              : t("dash.checklist.messages"),
           done: metrics.unreadMessageCount === 0,
           onPress: () => router.push("/(staff)/pesan" as any),
         },
@@ -434,14 +473,16 @@ export function StaffDashboardScreen() {
                   onPress={() => setImportSheetOpen(true)}
                   style={styles.secondaryActionPill}
                   accessibilityRole="button"
-                  accessibilityLabel="Impor master siswa dari file Excel"
+                  accessibilityLabel={t("dash.importA11y")}
                 >
                   <Ionicons
                     name="cloud-upload-outline"
                     size={16}
                     color={shadcn.foreground}
                   />
-                  <Text style={styles.secondaryActionText}>Impor Siswa</Text>
+                  <Text style={styles.secondaryActionText}>
+                    {t("dash.import")}
+                  </Text>
                 </SpringPressable>
               )}
 
@@ -449,7 +490,7 @@ export function StaffDashboardScreen() {
                 onPress={() => setQuickActionOpen(true)}
                 style={styles.quickCreatePill}
                 accessibilityRole="button"
-                accessibilityLabel="Buka menu aksi cepat buat"
+                accessibilityLabel={t("dash.quickA11y")}
               >
                 <Ionicons
                   name="add"
@@ -463,7 +504,7 @@ export function StaffDashboardScreen() {
                 onPress={() => router.push("/notifications")}
                 style={styles.utilityIconButton}
                 accessibilityRole="button"
-                accessibilityLabel="Notifikasi"
+                accessibilityLabel={t("notifications.title")}
               >
                 <Ionicons
                   name="notifications-outline"
@@ -484,14 +525,16 @@ export function StaffDashboardScreen() {
                   onPress={() => setQuickActionOpen(true)}
                   style={styles.quickCreatePill}
                   accessibilityRole="button"
-                  accessibilityLabel="Buka menu aksi cepat buat"
+                  accessibilityLabel={t("dash.quickA11y")}
                 >
                   <Ionicons
                     name="add"
                     size={16}
                     color={bento.obsidianForeground}
                   />
-                  <Text style={styles.quickCreateText}>Buat</Text>
+                  <Text style={styles.quickCreateText}>
+                    {t("dash.create")}
+                  </Text>
                 </SpringPressable>
 
                 {isAdmin && (
@@ -499,14 +542,16 @@ export function StaffDashboardScreen() {
                     onPress={() => setImportSheetOpen(true)}
                     style={styles.secondaryActionPill}
                     accessibilityRole="button"
-                    accessibilityLabel="Impor master siswa dari file Excel"
+                    accessibilityLabel={t("dash.importA11y")}
                   >
                     <Ionicons
                       name="cloud-upload-outline"
                       size={16}
                       color={shadcn.foreground}
                     />
-                    <Text style={styles.secondaryActionText}>Impor Siswa</Text>
+                    <Text style={styles.secondaryActionText}>
+                    {t("dash.import")}
+                  </Text>
                   </SpringPressable>
                 )}
               </View>
@@ -518,7 +563,7 @@ export function StaffDashboardScreen() {
                   }
                   style={styles.utilityIconButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Pengumuman sekolah"
+                  accessibilityLabel={t("home.a11y.announcements")}
                 >
                   <Ionicons
                     name="megaphone-outline"
@@ -531,7 +576,7 @@ export function StaffDashboardScreen() {
                   onPress={() => router.push("/notifications")}
                   style={styles.utilityIconButton}
                   accessibilityRole="button"
-                  accessibilityLabel="Notifikasi"
+                  accessibilityLabel={t("notifications.title")}
                 >
                   <Ionicons
                     name="notifications-outline"
@@ -563,14 +608,14 @@ export function StaffDashboardScreen() {
         {loading && !refreshing ? (
           <StateView
             type="loading"
-            message="Memuat ringkasan metrik sekolah..."
+            message={t("dash.loading")}
           />
         ) : errorMessage ? (
           <StateView
             type="error"
-            title="Kendala Memuat Metrik"
+            title={t("dash.error.title")}
             message={errorMessage}
-            actionLabel="Coba Lagi"
+            actionLabel={t("dash.retry")}
             onAction={() => fetchMetrics()}
           />
         ) : (
@@ -581,9 +626,10 @@ export function StaffDashboardScreen() {
                 content={highlightAnnouncement.content}
                 category={highlightAnnouncement.category}
                 isUrgent={highlightAnnouncement.category === "DARURAT"}
-                dateLabel={formatTanggalId(highlightAnnouncement.created_at, {
-                  shortMonth: true,
-                })}
+                dateLabel={formatShortDateWib(
+                  language,
+                  highlightAnnouncement.created_at
+                )}
                 onPress={() => router.push("/(staff)/pengumuman" as any)}
                 onDismiss={() =>
                   setDismissedIds(
@@ -618,7 +664,7 @@ export function StaffDashboardScreen() {
                       <View style={styles.focusHeaderRow}>
                         <View style={styles.focusBadge}>
                           <Text style={styles.focusBadgeText}>
-                            Verifikasi SPP
+                            {t("dash.verify.title")}
                           </Text>
                         </View>
                         <Ionicons
@@ -634,17 +680,19 @@ export function StaffDashboardScreen() {
                         />
                         <Text style={styles.focusSubtext}>
                           {metrics.waitingInvoiceCount > 0
-                            ? "Tagihan menunggu verifikasi bukti bayar"
-                            : "Semua bukti bayar sudah terverifikasi"}
+                            ? t("dash.verify.pendingBody")
+                            : t("dash.verify.clearBody")}
                         </Text>
                       </View>
                       <SpringPressable
                         onPress={() => router.push("/(staff)/keuangan" as any)}
                         style={styles.focusCtaButton}
                         accessibilityRole="button"
-                        accessibilityLabel="Verifikasi SPP sekarang"
+                        accessibilityLabel={t("dash.verify.ctaA11y")}
                       >
-                        <Text style={styles.focusCtaText}>Verifikasi SPP</Text>
+                        <Text style={styles.focusCtaText}>
+                          {t("dash.verify.title")}
+                        </Text>
                       </SpringPressable>
                     </>
                   ) : (
@@ -678,21 +726,27 @@ export function StaffDashboardScreen() {
                         <Text style={styles.focusSubjectTitle} numberOfLines={2}>
                           {focusSchedule
                             ? focusSchedule.subject
-                            : "Belum Ada Jadwal"}
+                            : t("dash.focus.noSchedule")}
                         </Text>
                         <Text style={styles.focusSubtext} numberOfLines={2}>
                           {focusSchedule
-                            ? `${formatRoomLabel(focusSchedule.room)} · ${focusSchedule.start_time} - ${focusSchedule.end_time} WIB`
-                            : "Siap mencatat kehadiran harian rombel."}
+                            ? t("dash.focus.meta", {
+                                room: formatRoomLabel(focusSchedule.room),
+                                start: focusSchedule.start_time,
+                                end: focusSchedule.end_time,
+                              })
+                            : t("dash.focus.readyBody")}
                         </Text>
                       </View>
                       <SpringPressable
                         onPress={() => router.push("/(staff)/presensi" as any)}
                         style={styles.focusCtaButton}
                         accessibilityRole="button"
-                        accessibilityLabel="Mulai presensi kelas"
+                        accessibilityLabel={t("dash.focus.startA11y")}
                       >
-                        <Text style={styles.focusCtaText}>Mulai Presensi</Text>
+                        <Text style={styles.focusCtaText}>
+                          {t("dash.focus.start")}
+                        </Text>
                       </SpringPressable>
                     </>
                   )}
@@ -727,12 +781,14 @@ export function StaffDashboardScreen() {
                     const heroLabel =
                       staffPeriodKey === "1M"
                         ? hasToday
-                          ? "Kehadiran Hari Ini"
-                          : "Kehadiran 1 Minggu"
-                        : "Kehadiran 1 Bulan";
+                          ? t("dash.att.today")
+                          : t("dash.att.week")
+                        : t("dash.att.month");
                     const calloutText = hasToday
-                      ? `${todaySummary?.hadir ?? 0} hadir`
-                      : activeTrend?.callout || "Belum ada data";
+                      ? t("dash.att.present", {
+                          count: String(todaySummary?.hadir ?? 0),
+                        })
+                      : activeTrend?.callout || t("dash.att.noData");
                     const points = activeTrend?.points ?? [];
 
                     return (
@@ -743,8 +799,8 @@ export function StaffDashboardScreen() {
                           calloutText={calloutText}
                           points={points}
                           periods={[
-                            { key: "1M", label: "1 Minggu" },
-                            { key: "1B", label: "1 Bulan" },
+                            { key: "1M", label: t("dash.period.week") },
+                            { key: "1B", label: t("dash.period.month") },
                           ]}
                           activePeriod={trendPeriod}
                           onPeriodChange={setTrendPeriod}
@@ -754,22 +810,31 @@ export function StaffDashboardScreen() {
                           {hasToday ? (
                             <>
                               <Text style={styles.breakdownItem}>
-                                Hadir {todaySummary?.hadir ?? 0}
+                                {t("dash.att.hadir", {
+                                  count: String(todaySummary?.hadir ?? 0),
+                                })}
                               </Text>
                               <Text style={styles.breakdownDivider}>·</Text>
                               <Text style={styles.breakdownItem}>
-                                Sakit {todaySummary?.sakit ?? 0}
+                                {t("dash.att.sakit", {
+                                  count: String(todaySummary?.sakit ?? 0),
+                                })}
                               </Text>
                               <Text style={styles.breakdownDivider}>·</Text>
                               <Text style={styles.breakdownItem}>
-                                Izin/Alpa{" "}
-                                {(todaySummary?.izin ?? 0) +
-                                  (todaySummary?.alpa ?? 0)}
+                                {t("dash.att.izinAlpa", {
+                                  count: String(
+                                    (todaySummary?.izin ?? 0) +
+                                      (todaySummary?.alpa ?? 0)
+                                  ),
+                                })}
                               </Text>
                             </>
                           ) : (
                             <Text style={styles.breakdownItem}>
-                              Hari ini belum diinput · {metrics.studentCount} siswa terpantau
+                              {t("dash.att.notInput", {
+                                count: String(metrics.studentCount),
+                              })}
                             </Text>
                           )}
                         </View>
@@ -794,7 +859,9 @@ export function StaffDashboardScreen() {
                         value={String(totalQueueCount)}
                         style={styles.queueMetricBig}
                       />
-                      <Text style={styles.queueLabel}>Antrean Kerja</Text>
+                      <Text style={styles.queueLabel}>
+                        {t("dash.queue.title")}
+                      </Text>
                     </View>
                     <View style={styles.queueIconBox}>
                       <Ionicons
@@ -810,9 +877,13 @@ export function StaffDashboardScreen() {
                       onPress={() => router.push("/(staff)/izin" as any)}
                       style={styles.queueRowItem}
                       accessibilityRole="button"
-                      accessibilityLabel={`Antrean izin: ${metrics.pendingLeaveCount}`}
+                      accessibilityLabel={t("dash.queue.leaveA11y", {
+                        count: String(metrics.pendingLeaveCount),
+                      })}
                     >
-                      <Text style={styles.queueRowText}>Izin Menunggu</Text>
+                      <Text style={styles.queueRowText}>
+                        {t("dash.queue.leave")}
+                      </Text>
                       <View style={styles.queueRowRight}>
                         <Text style={styles.queueRowCount}>
                           {metrics.pendingLeaveCount}
@@ -829,9 +900,13 @@ export function StaffDashboardScreen() {
                       onPress={() => router.push("/(staff)/pesan" as any)}
                       style={styles.queueRowItem}
                       accessibilityRole="button"
-                      accessibilityLabel={`Pesan wali: ${metrics.unreadMessageCount}`}
+                      accessibilityLabel={t("dash.queue.messageA11y", {
+                        count: String(metrics.unreadMessageCount),
+                      })}
                     >
-                      <Text style={styles.queueRowText}>Pesan Wali</Text>
+                      <Text style={styles.queueRowText}>
+                        {t("dash.queue.message")}
+                      </Text>
                       <View style={styles.queueRowRight}>
                         <Text style={styles.queueRowCount}>
                           {metrics.unreadMessageCount}
@@ -849,9 +924,13 @@ export function StaffDashboardScreen() {
                         onPress={() => router.push("/(staff)/keuangan" as any)}
                         style={styles.queueRowItem}
                         accessibilityRole="button"
-                        accessibilityLabel={`Verifikasi SPP: ${metrics.waitingInvoiceCount}`}
+                        accessibilityLabel={t("dash.queue.verifyA11y", {
+                          count: String(metrics.waitingInvoiceCount),
+                        })}
                       >
-                        <Text style={styles.queueRowText}>Verifikasi SPP</Text>
+                        <Text style={styles.queueRowText}>
+                          {t("dash.verify.title")}
+                        </Text>
                         <View style={styles.queueRowRight}>
                           <Text style={styles.queueRowCount}>
                             {metrics.waitingInvoiceCount}
@@ -887,7 +966,7 @@ export function StaffDashboardScreen() {
                           {...headingAria(2)}
                           style={styles.sectionHeading}
                         >
-                          Antrean Verifikasi SPP
+                          {t("dash.invoices.title")}
                         </Text>
                         <SpringPressable
                           onPress={() =>
@@ -895,9 +974,11 @@ export function StaffDashboardScreen() {
                           }
                           style={styles.sectionLinkButton}
                           accessibilityRole="button"
-                          accessibilityLabel="Buka semua tagihan"
+                          accessibilityLabel={t("dash.invoices.openA11y")}
                         >
-                          <Text style={styles.sectionLinkText}>Lihat Semua</Text>
+                          <Text style={styles.sectionLinkText}>
+                            {t("dash.seeAll")}
+                          </Text>
                         </SpringPressable>
                       </View>
 
@@ -910,7 +991,7 @@ export function StaffDashboardScreen() {
                         {waitingInvoices.length === 0 ? (
                           <View style={styles.emptyCardState}>
                             <Text style={styles.emptyCardText}>
-                              Tidak ada tagihan menunggu verifikasi saat ini.
+                              {t("dash.invoices.empty")}
                             </Text>
                           </View>
                         ) : (
@@ -923,28 +1004,35 @@ export function StaffDashboardScreen() {
                                 }
                                 style={styles.attentionRow}
                                 accessibilityRole="button"
-                                accessibilityLabel={`Verifikasi tagihan ${inv.title}`}
+                                accessibilityLabel={t("dash.invoices.itemA11y", {
+                                  title: inv.title,
+                                })}
                               >
                                 <View style={styles.attentionTextCol}>
                                   <Text
                                     style={styles.attentionTitle}
                                     numberOfLines={1}
                                   >
-                                    {inv.student_name || "Siswa"} · {inv.title}
+                                    {inv.student_name ||
+                                      t("dash.studentFallback")}{" "}
+                                    · {inv.title}
                                   </Text>
                                   <Text
                                     style={styles.attentionSubtitle}
                                     numberOfLines={1}
                                   >
-                                    {formatRupiah(inv.amount)} · Jatuh tempo{" "}
-                                    {formatTanggalId(inv.due_date, {
-                                      shortMonth: true,
+                                    {formatRupiah(inv.amount)} ·{" "}
+                                    {t("home.todo.due", {
+                                      date: formatShortDateWib(
+                                        language,
+                                        inv.due_date
+                                      ),
                                     })}
                                   </Text>
                                 </View>
                                 <View style={styles.warningPill}>
                                   <Text style={styles.warningPillText}>
-                                    Verifikasi
+                                    {t("dash.verify.action")}
                                   </Text>
                                 </View>
                               </SpringPressable>
@@ -960,10 +1048,10 @@ export function StaffDashboardScreen() {
                           {...headingAria(2)}
                           style={styles.sectionHeading}
                         >
-                          Pekan Ini
+                          {t("dash.week.title")}
                         </Text>
                         <Text style={styles.sectionMetaText}>
-                          Senin - Jumat
+                          {t("dash.week.range")}
                         </Text>
                       </View>
 
@@ -976,7 +1064,7 @@ export function StaffDashboardScreen() {
                         {schedules.length === 0 ? (
                           <View style={styles.emptyCardState}>
                             <Text style={styles.emptyCardText}>
-                              Belum ada jadwal mengajar tercatat.
+                              {t("dash.week.empty")}
                             </Text>
                           </View>
                         ) : isTablet ? (
@@ -1007,14 +1095,14 @@ export function StaffDashboardScreen() {
                                           styles.weekDayHeaderTextActive,
                                       ]}
                                     >
-                                      {day.short}
+                                      {t(day.shortKey)}
                                     </Text>
                                   </View>
 
                                   {daySlots.length === 0 ? (
                                     <View style={styles.weekSlotEmpty}>
                                       <Text style={styles.weekSlotEmptyText}>
-                                        Kosong
+                                        {t("dash.week.slotEmpty")}
                                       </Text>
                                     </View>
                                   ) : (
@@ -1040,7 +1128,15 @@ export function StaffDashboardScreen() {
                                               styles.weekSlotCardActive,
                                           ]}
                                           accessibilityRole="button"
-                                          accessibilityLabel={`${day.label} ${slot.start_time} ${slot.subject} ${formatRoomLabel(slot.room)}`}
+                                          accessibilityLabel={t(
+                                            "dash.week.slotA11y",
+                                            {
+                                              day: t(day.labelKey),
+                                              start: slot.start_time,
+                                              subject: slot.subject,
+                                              room: formatRoomLabel(slot.room),
+                                            }
+                                          )}
                                         >
                                           <Text
                                             style={[
@@ -1108,13 +1204,13 @@ export function StaffDashboardScreen() {
                                             styles.weekDayHeaderTextActive,
                                         ]}
                                       >
-                                        {day.short}
+                                        {t(day.shortKey)}
                                       </Text>
                                     </View>
                                     <View style={styles.weekMobileSlotsCol}>
                                       {daySlots.length === 0 ? (
                                         <Text style={styles.weekSlotEmptyText}>
-                                          Tidak ada sesi
+                                          {t("dash.week.noSession")}
                                         </Text>
                                       ) : (
                                         daySlots.map((slot) => {
@@ -1139,7 +1235,14 @@ export function StaffDashboardScreen() {
                                                   styles.weekSlotCardActive,
                                               ]}
                                               accessibilityRole="button"
-                                              accessibilityLabel={`${day.label} ${slot.start_time} ${slot.subject}`}
+                                              accessibilityLabel={t(
+                                                "dash.week.slotA11yShort",
+                                                {
+                                                  day: t(day.labelKey),
+                                                  start: slot.start_time,
+                                                  subject: slot.subject,
+                                                }
+                                              )}
                                             >
                                               <Text
                                                 style={[
@@ -1158,7 +1261,8 @@ export function StaffDashboardScreen() {
                                                     styles.weekSlotTextActiveMuted,
                                                 ]}
                                               >
-                                                {slot.start_time} · {formatRoomLabel(slot.room)}
+                                                {slot.start_time} ·{" "}
+                                                {formatRoomLabel(slot.room)}
                                               </Text>
                                             </SpringPressable>
                                           );
@@ -1188,7 +1292,7 @@ export function StaffDashboardScreen() {
                         {...headingAria(2)}
                         style={styles.sectionHeading}
                       >
-                        Perlu Perhatian
+                        {t("dash.attention.title")}
                       </Text>
                     </View>
 
@@ -1201,7 +1305,7 @@ export function StaffDashboardScreen() {
                       {attentionItems.length === 0 ? (
                         <View style={styles.emptyCardState}>
                           <Text style={styles.emptyCardText}>
-                            Semua pengajuan izin dan pesan wali sudah tertangani.
+                            {t("dash.attention.empty")}
                           </Text>
                         </View>
                       ) : (
@@ -1212,7 +1316,10 @@ export function StaffDashboardScreen() {
                               onPress={item.onPress}
                               style={styles.attentionRow}
                               accessibilityRole="button"
-                              accessibilityLabel={`${item.name}: ${item.badge}`}
+                              accessibilityLabel={t("dash.attention.itemA11y", {
+                                name: item.name,
+                                badge: item.badge,
+                              })}
                             >
                               <View style={styles.attentionTextCol}>
                                 <Text
@@ -1260,10 +1367,13 @@ export function StaffDashboardScreen() {
                             {...headingAria(2)}
                             style={styles.sectionHeading}
                           >
-                            Checklist Hari Ini
+                            {t("dash.checklist.title")}
                           </Text>
                           <RollingNumber
-                            value={`${doneChecklistCount} dari ${checklistItems.length} selesai`}
+                            value={t("dash.checklist.progress", {
+                              done: String(doneChecklistCount),
+                              total: String(checklistItems.length),
+                            })}
                             style={styles.checklistProgressText}
                           />
                         </View>
@@ -1302,7 +1412,7 @@ export function StaffDashboardScreen() {
                             {...headingAria(2)}
                             style={styles.sectionHeading}
                           >
-                            Checklist Hari Ini
+                            {t("dash.checklist.title")}
                           </Text>
                         </View>
 
@@ -1361,7 +1471,7 @@ export function StaffDashboardScreen() {
       <Sheet
         visible={quickActionOpen}
         onClose={() => setQuickActionOpen(false)}
-        title="Aksi Cepat"
+        title={t("dash.quick.title")}
       >
         <View style={styles.quickSheetList}>
           <SpringPressable
@@ -1371,7 +1481,7 @@ export function StaffDashboardScreen() {
             }}
             style={styles.quickSheetItem}
             accessibilityRole="button"
-            accessibilityLabel="Input presensi kelas"
+            accessibilityLabel={t("dash.quick.attendanceA11y")}
           >
             <View
               style={[styles.quickSheetIcon, { backgroundColor: bento.mint }]}
@@ -1383,9 +1493,11 @@ export function StaffDashboardScreen() {
               />
             </View>
             <View style={styles.quickSheetTextCol}>
-              <Text style={styles.quickSheetTitle}>Input Presensi</Text>
+              <Text style={styles.quickSheetTitle}>
+                {t("dash.quick.attendance")}
+              </Text>
               <Text style={styles.quickSheetSub}>
-                Catat kehadiran harian siswa di rombel
+                {t("dash.quick.attendanceBody")}
               </Text>
             </View>
           </SpringPressable>
@@ -1397,7 +1509,7 @@ export function StaffDashboardScreen() {
             }}
             style={styles.quickSheetItem}
             accessibilityRole="button"
-            accessibilityLabel="Buat pengumuman sekolah"
+            accessibilityLabel={t("dash.quick.announceA11y")}
           >
             <View
               style={[
@@ -1412,9 +1524,11 @@ export function StaffDashboardScreen() {
               />
             </View>
             <View style={styles.quickSheetTextCol}>
-              <Text style={styles.quickSheetTitle}>Buat Pengumuman</Text>
+              <Text style={styles.quickSheetTitle}>
+                {t("dash.quick.announce")}
+              </Text>
               <Text style={styles.quickSheetSub}>
-                Siarkan informasi resmi untuk wali murid
+                {t("dash.quick.announceBody")}
               </Text>
             </View>
           </SpringPressable>
@@ -1427,7 +1541,9 @@ export function StaffDashboardScreen() {
             style={styles.quickSheetItem}
             accessibilityRole="button"
             accessibilityLabel={
-              isAdmin ? "Kelola tagihan SPP" : "Kelola tugas dan nilai"
+              isAdmin
+                ? t("dash.quick.financeA11y")
+                : t("dash.quick.academicA11y")
             }
           >
             <View
@@ -1444,12 +1560,14 @@ export function StaffDashboardScreen() {
             </View>
             <View style={styles.quickSheetTextCol}>
               <Text style={styles.quickSheetTitle}>
-                {isAdmin ? "Buat / Verifikasi Tagihan" : "Buat Tugas / Nilai"}
+                {isAdmin
+                  ? t("dash.quick.finance")
+                  : t("dash.quick.academic")}
               </Text>
               <Text style={styles.quickSheetSub}>
                 {isAdmin
-                  ? "Terbitkan tagihan atau cek bukti bayar"
-                  : "Tambah PR atau catatan asesmen siswa"}
+                  ? t("dash.quick.financeBody")
+                  : t("dash.quick.academicBody")}
               </Text>
             </View>
           </SpringPressable>
@@ -1463,7 +1581,7 @@ export function StaffDashboardScreen() {
                 }}
                 style={styles.quickSheetItem}
                 accessibilityRole="button"
-                accessibilityLabel="Impor siswa dari Excel"
+                accessibilityLabel={t("dash.quick.importA11y")}
               >
                 <View
                   style={[
@@ -1478,9 +1596,11 @@ export function StaffDashboardScreen() {
                   />
                 </View>
                 <View style={styles.quickSheetTextCol}>
-                  <Text style={styles.quickSheetTitle}>Impor Siswa (.xlsx)</Text>
+                  <Text style={styles.quickSheetTitle}>
+                    {t("dash.quick.import")}
+                  </Text>
                   <Text style={styles.quickSheetSub}>
-                    Tambah siswa dan akun wali secara massal via template Excel
+                    {t("dash.quick.importBody")}
                   </Text>
                 </View>
               </SpringPressable>
@@ -1492,7 +1612,7 @@ export function StaffDashboardScreen() {
                 }}
                 style={styles.quickSheetItem}
                 accessibilityRole="button"
-                accessibilityLabel="Kelola master data kelas, guru, dan jadwal"
+                accessibilityLabel={t("dash.quick.masterA11y")}
               >
                 <View
                   style={[
@@ -1508,10 +1628,10 @@ export function StaffDashboardScreen() {
                 </View>
                 <View style={styles.quickSheetTextCol}>
                   <Text style={styles.quickSheetTitle}>
-                    Master Data (Kelas, Guru & Jadwal)
+                    {t("dash.quick.master")}
                   </Text>
                   <Text style={styles.quickSheetSub}>
-                    Atur rombel, akun guru, jadwal pelajaran, dan unduh kredensial
+                    {t("dash.quick.masterBody")}
                   </Text>
                 </View>
               </SpringPressable>

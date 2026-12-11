@@ -11,8 +11,8 @@ mock.module("react-native", () => ({
 const {
   downloadBinaryFile,
   pickXlsxFileAsBase64,
-  EXCEL_WEB_ONLY_DOWNLOAD_MESSAGE,
-  EXCEL_WEB_ONLY_UPLOAD_MESSAGE,
+  getExcelWebOnlyDownloadMessage,
+  getExcelWebOnlyUploadMessage,
 } = await import("../src/lib/excelFile");
 const api = await import("../src/lib/api");
 
@@ -39,12 +39,12 @@ describe("Batch 2 Mobile Security & Fallback Unit Tests", () => {
   test("TIKET-08: downloadBinaryFile dan pickXlsxFileAsBase64 aman pada non-web tanpa unhandled error", async () => {
     const dlResult = downloadBinaryFile(new Uint8Array([1, 2, 3]), "rekap.xlsx");
     expect(dlResult.ok).toBe(false);
-    expect(dlResult.message).toBe(EXCEL_WEB_ONLY_DOWNLOAD_MESSAGE);
+    expect(dlResult.message).toBe(getExcelWebOnlyDownloadMessage());
 
     const pickResult = await pickXlsxFileAsBase64();
     expect(pickResult.ok).toBe(false);
     if (!pickResult.ok) {
-      expect(pickResult.message).toBe(EXCEL_WEB_ONLY_UPLOAD_MESSAGE);
+      expect(pickResult.message).toBe(getExcelWebOnlyUploadMessage());
     }
   });
 

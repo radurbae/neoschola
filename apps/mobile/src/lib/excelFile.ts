@@ -1,24 +1,11 @@
 import { Platform } from "react-native";
+import { formatMonthYearWib } from "../i18n/dates";
+import { getRuntimeLanguage, tr } from "../i18n/runtime";
 
 export const XLSX_MIME =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 const MAX_XLSX_SIZE_BYTES = 5 * 1024 * 1024;
-
-const BULAN_INDONESIA = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-] as const;
 
 export interface PickedXlsxFile {
   filename: string;
@@ -35,10 +22,12 @@ export type PickXlsxResult =
   | { ok: true; file: PickedXlsxFile | null }
   | { ok: false; message: string };
 
-export const EXCEL_WEB_ONLY_DOWNLOAD_MESSAGE =
-  "Unduh file Excel saat ini tersedia melalui versi browser (Web/PWA).";
-export const EXCEL_WEB_ONLY_UPLOAD_MESSAGE =
-  "Unggah file Excel (.xlsx) saat ini tersedia melalui versi browser (Web/PWA).";
+export function getExcelWebOnlyDownloadMessage(): string {
+  return tr("excel.webOnlyDownload");
+}
+export function getExcelWebOnlyUploadMessage(): string {
+  return tr("excel.webOnlyUpload");
+}
 
 export function downloadBinaryFile(
   bytes: Uint8Array,
@@ -48,7 +37,7 @@ export function downloadBinaryFile(
   if (Platform.OS !== "web" || typeof document === "undefined") {
     return {
       ok: false,
-      message: EXCEL_WEB_ONLY_DOWNLOAD_MESSAGE,
+      message: getExcelWebOnlyDownloadMessage(),
     };
   }
 
@@ -96,7 +85,7 @@ export function pickXlsxFileAsBase64(): Promise<PickXlsxResult> {
   if (Platform.OS !== "web" || typeof document === "undefined") {
     return Promise.resolve({
       ok: false,
-      message: EXCEL_WEB_ONLY_UPLOAD_MESSAGE,
+      message: getExcelWebOnlyUploadMessage(),
     });
   }
 
@@ -168,11 +157,7 @@ export function pickXlsxFileAsBase64(): Promise<PickXlsxResult> {
       }
 
       if (file.size > MAX_XLSX_SIZE_BYTES) {
-        finishReject(
-          new Error(
-            "Ukuran file maksimal 5 MB. Perkecil file Excel Anda lalu coba kembali."
-          )
-        );
+        finishReject(new Error(tr("excel.tooLarge")));
         return;
       }
 
@@ -182,7 +167,7 @@ export function pickXlsxFileAsBase64(): Promise<PickXlsxResult> {
         const commaIndex = rawResult.indexOf(",");
         const base64 = commaIndex >= 0 ? rawResult.slice(commaIndex + 1) : rawResult;
         if (!base64) {
-          finishReject(new Error("Gagal membaca isi file Excel."));
+          finishReject(new Error(tr("excel.readFailed")));
           return;
         }
         finishResolve({
@@ -192,7 +177,7 @@ export function pickXlsxFileAsBase64(): Promise<PickXlsxResult> {
         });
       };
       reader.onerror = () => {
-        finishReject(new Error("File Excel gagal dibaca oleh browser."));
+        finishReject(new Error(tr("excel.browserReadFailed")));
       };
       reader.readAsDataURL(file);
     };
@@ -229,6 +214,5 @@ export function shiftYearMonth(ym: string, deltaMonths: number): string {
 export function formatYearMonthId(ym: string): string {
   const parts = parseYearMonthParts(ym);
   if (!parts) return ym;
-  const monthName = BULAN_INDONESIA[parts.month - 1] || String(parts.month);
-  return `${monthName} ${parts.year}`;
+  return formatMonthYearWib(getRuntimeLanguage(), ym);
 }

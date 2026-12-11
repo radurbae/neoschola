@@ -27,7 +27,8 @@ import {
 import { NeoScholaLogo } from "../src/components/NeoScholaLogo";
 import { LanguagePill } from "../src/components/LanguageSwitcher";
 import { useAuth } from "../src/store/auth";
-import { getVariantSubtitle, useI18n } from "../src/i18n";
+import {   getVariantSubtitle, useI18n } from "../src/i18n";
+import type { MessageKey } from "../src/i18n";
 import {
   getActiveVariantConfig,
   isRoleAllowedInCurrentVariant,
@@ -46,10 +47,10 @@ import {
 interface DemoAccount {
   role: Role;
   name: string;
-  roleTitle: string;
-  roleBadge: string;
+  roleTitleKey: MessageKey;
+  roleBadgeKey: MessageKey;
   email: string;
-  description: string;
+  descriptionKey: MessageKey;
 }
 
 const IS_DEMO_MODE = process.env.EXPO_PUBLIC_DEMO_MODE === "true";
@@ -60,42 +61,42 @@ const DEMO_ACCOUNTS: DemoAccount[] =
       {
         role: Role.GUARDIAN,
         name: "Budi Santoso",
-        roleTitle: "Wali Murid (2 Anak: Raka 4A dan Nadia 2B)",
-        roleBadge: "Wali Murid",
+        roleTitleKey: "login.demo.budi.title",
+        roleBadgeKey: "login.demo.badge.guardian",
         email: "wali.budi@neoschola.demo",
-        description: "Memantau presensi, SPP, dan pengumuman untuk 2 siswa.",
+        descriptionKey: "login.demo.budi.desc",
       },
       {
         role: Role.GUARDIAN,
         name: "Siti Rahmawati",
-        roleTitle: "Wali Murid (1 Anak: Dimas 4A)",
-        roleBadge: "Wali Murid",
+        roleTitleKey: "login.demo.siti.title",
+        roleBadgeKey: "login.demo.badge.guardian",
         email: "wali.siti@neoschola.demo",
-        description: "Memantau presensi harian Dimas di kelas 4A.",
+        descriptionKey: "login.demo.siti.desc",
       },
       {
         role: Role.TEACHER,
         name: "Ibu Ani Wijayanti, S.Pd.",
-        roleTitle: "Wali Kelas 4A",
-        roleBadge: "Wali Kelas",
+        roleTitleKey: "login.demo.ani.title",
+        roleBadgeKey: "login.demo.badge.homeroom",
         email: "guru.ani@neoschola.demo",
-        description: "Input presensi massal, review izin, dan buat pengumuman.",
+        descriptionKey: "login.demo.ani.desc",
       },
       {
         role: Role.TEACHER,
         name: "Pak Bambang Sudarsono, S.Pd.",
-        roleTitle: "Guru Mapel PJOK (Kelas 4A & 2B)",
-        roleBadge: "Guru Mapel",
+        roleTitleKey: "login.demo.bambang.title",
+        roleBadgeKey: "login.demo.badge.subject",
         email: "guru.bambang@neoschola.demo",
-        description: "Presensi per jam pelajaran PJOK lintas kelas 4A dan 2B.",
+        descriptionKey: "login.demo.bambang.desc",
       },
       {
         role: Role.ADMIN,
         name: "Pak Hendra Setiawan",
-        roleTitle: "Admin Tata Usaha",
-        roleBadge: "Admin TU",
+        roleTitleKey: "login.demo.hendra.title",
+        roleBadgeKey: "login.demo.badge.admin",
         email: "admin.tu@neoschola.demo",
-        description: "Verifikasi pembayaran SPP dan kelola tagihan sekolah.",
+        descriptionKey: "login.demo.hendra.desc",
       },
     ]
   : [];
@@ -321,7 +322,7 @@ export default function LoginScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t("login.demo.a11y", {
                     name: account.name,
-                    roleTitle: account.roleTitle,
+                    roleTitle: t(account.roleTitleKey),
                   })}
                 >
                   <View style={styles.demoIconBox}>
@@ -343,10 +344,13 @@ export default function LoginScreen() {
                       <Text style={styles.demoName} numberOfLines={1}>
                         {account.name}
                       </Text>
-                      <Badge label={account.roleBadge} variant="outline" />
+                      <Badge
+                        label={t(account.roleBadgeKey)}
+                        variant="outline"
+                      />
                     </View>
                     <Text style={styles.demoDesc} numberOfLines={1}>
-                      {account.description}
+                      {t(account.descriptionKey)}
                     </Text>
                   </View>
 

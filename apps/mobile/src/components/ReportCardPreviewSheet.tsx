@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Sheet, Button, Badge, Separator } from "./ui";
+import { useI18n } from "../i18n";
 import {
   exportReportCardPdf,
   type ReportCardPdfData,
@@ -31,6 +32,7 @@ export function ReportCardPreviewSheet({
   onClose,
   data,
 }: ReportCardPreviewSheetProps) {
+  const { t } = useI18n();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
@@ -41,10 +43,10 @@ export function ReportCardPreviewSheet({
     try {
       const res = await exportReportCardPdf(data);
       if (!res.ok) {
-        setExportError(res.message || "Gagal menyiapkan dokumen PDF.");
+        setExportError(res.message || t("report.prepareFailed"));
       }
     } catch (err: any) {
-      setExportError(err?.message || "Gagal mengekspor rapor PDF.");
+      setExportError(err?.message || t("report.exportFailed"));
     } finally {
       setExporting(false);
     }
@@ -57,7 +59,7 @@ export function ReportCardPreviewSheet({
         setExportError(null);
         onClose();
       }}
-      title="Rapor Digital (PDF)"
+      title={t("report.sheetTitle")}
       variant="floating"
     >
       {data && (
@@ -66,16 +68,22 @@ export function ReportCardPreviewSheet({
           <View style={styles.headerBox}>
             <View style={styles.headerTopRow}>
               <Text style={styles.schoolName} numberOfLines={1}>
-                {data.schoolName || "[Nama sekolah belum diatur]"}
+                {data.schoolName || t("report.schoolUnset")}
               </Text>
               <Badge
-                label={`Sem ${data.semester} · ${data.academicYear}`}
+                label={t("report.semesterLabel", {
+                  semester: data.semester,
+                  year: data.academicYear,
+                })}
                 variant="outline"
               />
             </View>
             <Text style={styles.studentName}>{data.studentName}</Text>
             <Text style={styles.studentMeta}>
-              {data.className} · NIS {data.nis || "-"}
+              {t("report.studentMeta", {
+                className: data.className,
+                nis: data.nis || "-",
+              })}
             </Text>
           </View>
 
@@ -88,13 +96,10 @@ export function ReportCardPreviewSheet({
                   color={shadcn.mutedForeground}
                 />
               </View>
-              <Text style={styles.emptyTitle}>Nilai Rapor Belum Tersedia</Text>
-              <Text style={styles.emptyDesc}>
-                Nilai mata pelajaran untuk periode ini belum tersedia. Silakan
-                periksa kembali setelah nilai diinput oleh guru.
-              </Text>
+              <Text style={styles.emptyTitle}>{t("report.emptyTitle")}</Text>
+              <Text style={styles.emptyDesc}>{t("report.emptyBody")}</Text>
               <Button
-                title="Tutup"
+                title={t("report.close")}
                 variant="outline"
                 onPress={() => {
                   setExportError(null);
@@ -108,11 +113,15 @@ export function ReportCardPreviewSheet({
               {/* Tabel Ringkas Nilai Ujian per Mapel */}
               <View style={styles.tableCard}>
                 <View style={styles.tableHeaderRow}>
-                  <Text style={[styles.colSubject, styles.thText]}>Mapel</Text>
+                  <Text style={[styles.colSubject, styles.thText]}>
+                    {t("report.colSubject")}
+                  </Text>
                   <Text style={[styles.colScore, styles.thText]}>UH</Text>
                   <Text style={[styles.colScore, styles.thText]}>UTS</Text>
                   <Text style={[styles.colScore, styles.thText]}>UAS</Text>
-                  <Text style={[styles.colFinal, styles.thText]}>Akhir</Text>
+                  <Text style={[styles.colFinal, styles.thText]}>
+                    {t("report.colFinal")}
+                  </Text>
                 </View>
 
                 {data.rows.map((row) => (
@@ -124,7 +133,10 @@ export function ReportCardPreviewSheet({
                           {row.subject}
                         </Text>
                         <Text style={styles.predicateSub}>
-                          Predikat {row.predicate} ({row.predicateLabel})
+                          {t("report.predicate", {
+                            predicate: row.predicate,
+                            label: row.predicateLabel,
+                          })}
                         </Text>
                       </View>
                       <Text style={[styles.colScore, styles.tdScore]}>
@@ -150,27 +162,29 @@ export function ReportCardPreviewSheet({
               <View style={styles.summaryRow}>
                 <View style={[styles.summaryBox, { backgroundColor: bento.iceBlue }]}>
                   <Text style={[styles.summaryLabel, { color: bento.iceBlueText }]}>
-                    Rata-rata Akhir
+                    {t("report.average")}
                   </Text>
                   <Text style={styles.summaryValue}>{data.overallAverage} / 100</Text>
                 </View>
                 {data.attendanceSummary && (
                   <View style={[styles.summaryBox, { backgroundColor: bento.mint }]}>
                     <Text style={[styles.summaryLabel, { color: bento.mintText }]}>
-                      Kehadiran
+                      {t("report.attendance")}
                     </Text>
                     <Text style={styles.summaryValue}>
-                      H {data.attendanceSummary.hadir} · S {data.attendanceSummary.sakit} · I{" "}
-                      {data.attendanceSummary.izin} · A {data.attendanceSummary.alpa}
+                      {t("report.attendanceShort", {
+                        present: data.attendanceSummary.hadir,
+                        sick: data.attendanceSummary.sakit,
+                        leave: data.attendanceSummary.izin,
+                        absent: data.attendanceSummary.alpa,
+                      })}
                     </Text>
                   </View>
                 )}
               </View>
 
               <Text style={styles.disclaimerText}>
-                Bobot Nilai Akhir: 40% rata-rata UH + 30% UTS + 30% UAS. Dokumen ini
-                adalah Ringkasan Hasil Belajar Digital NeoSchola, bukan pengganti
-                e-Rapor Dapodik resmi.
+                {t("report.weightNote")}
               </Text>
 
               {Boolean(exportError) && (
@@ -179,7 +193,7 @@ export function ReportCardPreviewSheet({
 
               <View style={styles.actionsRow}>
                 <Button
-                  title="Tutup"
+                  title={t("report.close")}
                   variant="outline"
                   onPress={() => {
                     setExportError(null);
@@ -188,7 +202,9 @@ export function ReportCardPreviewSheet({
                   style={styles.closeBtn}
                 />
                 <Button
-                  title={exporting ? "Menyiapkan..." : "Cetak / Simpan PDF"}
+                  title={
+                    exporting ? t("report.preparing") : t("report.savePdf")
+                  }
                   variant="default"
                   loading={exporting}
                   onPress={handleExport}
