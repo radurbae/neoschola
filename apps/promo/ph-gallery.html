@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NeoSchola · Product Hunt gallery</title>
+<style>
+  @font-face { font-family:'PJS'; src:url('file:///Users/rads/neoschola/node_modules/@expo-google-fonts/plus-jakarta-sans/400Regular/PlusJakartaSans_400Regular.ttf'); font-weight:400; }
+  @font-face { font-family:'PJS'; src:url('file:///Users/rads/neoschola/node_modules/@expo-google-fonts/plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium.ttf'); font-weight:500; }
+  @font-face { font-family:'PJS'; src:url('file:///Users/rads/neoschola/node_modules/@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf'); font-weight:600; }
+  @font-face { font-family:'PJS'; src:url('file:///Users/rads/neoschola/node_modules/@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf'); font-weight:700; }
+  @font-face { font-family:'PJS'; src:url('file:///Users/rads/neoschola/node_modules/@expo-google-fonts/plus-jakarta-sans/800ExtraBold/PlusJakartaSans_800ExtraBold.ttf'); font-weight:800; }
+
+  :root{
+    --ink:#141416; --ink-2:#3F3F46; --muted:#6B6B75; --line:#E7E3DA;
+    --paper:#FAF7F1;
+    --mint:#E2F5E9; --mint-ink:#166534; --mint-deep:#1B7A43;
+    --ice:#EAF3FE; --ice-ink:#1D4ED8; --ice-deep:#2563EB;
+    --butter:#FCF4DC; --butter-ink:#92400E;
+    --lav:#EDE7FA; --lav-ink:#5B21B6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:#fff;font-family:'PJS',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+  .slide{
+    position:relative; width:1600px; height:1000px; overflow:hidden;
+    background:var(--paper); display:none; padding:84px 96px;
+  }
+  .slide.on{display:block;}
+  .blob{position:absolute;border-radius:50%;opacity:.75;pointer-events:none;}
+  .b1{width:640px;height:640px;right:-200px;top:-240px;background:radial-gradient(circle at 40% 40%,#E1ECFF,#F7FAFF 68%);}
+  .b2{width:540px;height:540px;right:60px;bottom:-340px;background:radial-gradient(circle at 50% 50%,#FBF0D0,#FDF8EC 70%);}
+  .b3{width:400px;height:400px;left:-180px;bottom:-200px;background:radial-gradient(circle at 50% 50%,#E3F6EA,#F5FBF7 70%);}
+
+  .brand{position:relative;display:flex;align-items:center;gap:12px;z-index:3;}
+  .ns{width:46px;height:46px;border-radius:13px;background:var(--butter);border:1px solid #F1DFAE;
+      display:flex;align-items:center;justify-content:center;font-weight:800;color:#78350F;font-size:16px;letter-spacing:-.02em;}
+  .brandname{font-weight:700;font-size:21px;letter-spacing:-.02em;color:var(--ink);}
+
+  .grid{position:relative;z-index:3;display:flex;align-items:center;gap:56px;height:calc(100% - 76px);}
+  .col-text{width:700px;flex:0 0 700px;}
+  .col-art{position:relative;flex:1;display:flex;align-items:center;justify-content:center;height:100%;}
+
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:24px;}
+  h1{font-size:76px;line-height:1.05;letter-spacing:-.035em;font-weight:800;color:var(--ink);text-wrap:balance;}
+  h1.tight{font-size:66px;}
+  .sub{font-size:24px;line-height:1.5;color:var(--ink-2);margin-top:24px;max-width:620px;}
+  .foot{margin-top:34px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:16.5px;color:var(--muted);font-weight:500;}
+  .dot{width:6px;height:6px;border-radius:50%;background:#C7C3B8;}
+
+  .roles{display:flex;flex-direction:column;gap:18px;width:100%;max-width:640px;}
+  .role{border-radius:26px;padding:28px 30px;border:1px solid rgba(20,20,22,.07);}
+  .role .tag{font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;opacity:.72;margin-bottom:9px;}
+  .role .h{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.18;}
+  .role .p{font-size:17px;line-height:1.45;margin-top:8px;opacity:.88;}
+  .r1{background:var(--mint);color:var(--mint-ink);}
+  .r2{background:var(--ice);color:var(--ice-ink);}
+  .r3{background:var(--butter);color:var(--butter-ink);}
+
+  .phone{width:376px;background:#141416;border-radius:52px;padding:11px;
+         box-shadow:0 44px 80px -34px rgba(20,20,22,.5),0 10px 26px -14px rgba(20,20,22,.28);}
+  .screen{background:#fff;border-radius:42px;height:740px;overflow:hidden;display:flex;flex-direction:column;}
+  .statusbar{display:flex;align-items:center;justify-content:space-between;padding:15px 24px 4px;font-size:12px;font-weight:600;color:#141416;}
+  .island{width:92px;height:23px;background:#141416;border-radius:14px;}
+  .apphead{padding:13px 20px 14px;border-bottom:1px solid #F0F0F0;display:flex;gap:10px;align-items:center;}
+  .nsm{width:33px;height:33px;border-radius:9px;background:var(--butter);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11.5px;color:#78350F;flex:0 0 auto;}
+  .school{font-size:13px;font-weight:700;letter-spacing:-.01em;}
+  .who{font-size:11px;color:#71717A;margin-top:2px;}
+  .body{padding:16px 18px;display:flex;flex-direction:column;gap:11px;flex:1;}
+  .rowline{display:flex;align-items:baseline;justify-content:space-between;}
+  .ptitle{font-size:18px;font-weight:800;letter-spacing:-.025em;}
+  .pdate{font-size:11px;color:#71717A;font-weight:600;}
+  .btn{background:#141416;color:#fff;border-radius:13px;padding:13px;text-align:center;font-size:13.5px;font-weight:700;}
+  .btn.ghost{background:#F4F4F5;color:#141416;}
+  .stu{display:flex;align-items:center;justify-content:space-between;border:1px solid #F0F0F0;border-radius:14px;padding:10px 12px;}
+  .stuinfo{display:flex;align-items:center;gap:10px;}
+  .av{width:32px;height:32px;border-radius:50%;background:#F4F4F5;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#3F3F46;}
+  .sn{font-size:13.5px;font-weight:700;letter-spacing:-.01em;}
+  .sis{font-size:10px;color:#71717A;margin-top:2px;}
+  .chip{font-size:11px;font-weight:800;padding:7px 12px;border-radius:999px;}
+  .chip.ok{background:var(--mint);color:var(--mint-ink);}
+  .chip.mid{background:var(--butter);color:var(--butter-ink);}
+
+  .nav{display:flex;align-items:center;justify-content:space-around;background:#141416;border-radius:20px;margin:0 14px 14px;padding:13px 6px;color:#fff;}
+  .nav span{opacity:.42;display:flex;}
+  .nav span.on{opacity:1;}
+
+  .card{border-radius:18px;padding:14px 15px;}
+  .lbl{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.72;margin-bottom:7px;}
+  .c-title{font-size:15px;font-weight:800;letter-spacing:-.015em;line-height:1.3;}
+  .c-meta{font-size:11.5px;margin-top:5px;opacity:.85;}
+  .c-btn{margin-top:10px;border-radius:10px;padding:9px;text-align:center;font-size:12.5px;font-weight:800;color:#fff;}
+  .bar{height:7px;border-radius:99px;background:rgba(29,78,216,.16);margin-top:9px;overflow:hidden;}
+  .bar i{display:block;height:100%;width:96%;background:var(--ice-deep);border-radius:99px;}
+
+  .receipt{background:#fff;border:1px solid #F0F0F0;border-radius:18px;padding:14px;box-shadow:0 14px 30px -20px rgba(20,20,22,.35);}
+  .paid{display:flex;align-items:center;gap:10px;background:var(--mint);border-radius:12px;padding:11px 12px;}
+  .tick{width:27px;height:27px;border-radius:50%;background:var(--mint-deep);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:0 0 auto;}
+  .paid-t{font-size:13px;font-weight:800;color:#166534;letter-spacing:-.01em;}
+  .paid-s{font-size:10.5px;color:#166534;opacity:.85;margin-top:2px;}
+  .kv{display:flex;justify-content:space-between;gap:14px;font-size:12px;padding:8px 0;border-bottom:1px dashed #EEE;}
+  .kv:last-child{border-bottom:0;}
+  .kv b{font-weight:700;text-align:right;}
+  .amount{color:var(--mint-deep);font-weight:800;}
+
+  .note{position:absolute;left:-26px;bottom:118px;background:#fff;border:1px solid var(--line);border-radius:20px;
+        padding:17px 19px;box-shadow:0 22px 48px -26px rgba(20,20,22,.5);width:270px;}
+  .note .k{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);}
+  .note .v{font-size:16px;font-weight:700;letter-spacing:-.015em;margin-top:6px;line-height:1.35;}
+  .note .u{font-size:13px;font-weight:500;color:var(--muted);margin-top:4px;}
+</style>
+</head>
+<body>
+
+<!-- 1 · OVERVIEW -->
+<section class="slide" id="s1">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="brand"><span class="ns">NS</span><span class="brandname">NeoSchola</span></div>
+  <div class="grid">
+    <div class="col-text">
+      <div class="eyebrow">School operations</div>
+      <h1>One tidy portal for running a school</h1>
+      <p class="sub">Attendance, leave requests, tuition payments and official announcements in one place, for parents, teachers and admin staff.</p>
+      <div class="foot"><span>Works in any browser</span><span class="dot"></span><span>No install for parents</span><span class="dot"></span><span>Excel import</span></div>
+    </div>
+    <div class="col-art">
+      <div class="roles">
+        <div class="role r1">
+          <div class="tag">Parents</div>
+          <div class="h">See the school day as it happens</div>
+          <div class="p">Attendance, leave requests and numbered tuition receipts.</div>
+        </div>
+        <div class="role r2">
+          <div class="tag">Homeroom teachers</div>
+          <div class="h">Mark a whole class present in one tap</div>
+          <div class="p">Approve leave without leaving the classroom.</div>
+        </div>
+        <div class="role r3">
+          <div class="tag">Admin staff</div>
+          <div class="h">Verify payments, publish announcements</div>
+          <div class="p">Every announcement shows who has read it.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · ATTENDANCE -->
+<section class="slide" id="s2">
+  <div class="blob b1"></div><div class="blob b3"></div>
+  <div class="brand"><span class="ns">NS</span><span class="brandname">NeoSchola</span></div>
+  <div class="grid">
+    <div class="col-text">
+      <div class="eyebrow">Daily attendance</div>
+      <h1 class="tight">Attendance for a class in seconds, not at the end of the day</h1>
+      <p class="sub">The teacher saves it once. The parent sees it on their phone in the same minute, without anyone sending a single message.</p>
+      <div class="foot"><span>Mark all present</span><span class="dot"></span><span>Present, sick and excused</span><span class="dot"></span><span>Monthly recap</span></div>
+    </div>
+    <div class="col-art">
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span>06:48</span><div class="island"></div><span>LTE · 100%</span></div>
+        <div class="apphead">
+          <div class="nsm">NS</div>
+          <div><div class="school">Nusantara Harapan Elementary</div><div class="who">Ani Wijayanti · Homeroom 4A</div></div>
+        </div>
+        <div class="body">
+          <div class="rowline"><div class="ptitle">Attendance · Class 4A</div><div class="pdate">Mon, 25 Nov</div></div>
+          <div class="btn">Mark all present</div>
+          <div class="stu"><div class="stuinfo"><div class="av">RP</div><div><div class="sn">Raka Pratama</div><div class="sis">ID 2024011 · 4A</div></div></div><div class="chip ok">Present</div></div>
+          <div class="stu"><div class="stuinfo"><div class="av">DM</div><div><div class="sn">Dimas Mahendra</div><div class="sis">ID 2024014 · 4A</div></div></div><div class="chip mid">Excused</div></div>
+          <div class="stu"><div class="stuinfo"><div class="av">AZ</div><div><div class="sn">Aulia Zahra</div><div class="sis">ID 2024019 · 4A</div></div></div><div class="chip ok">Present</div></div>
+          <div class="stu"><div class="stuinfo"><div class="av">BS</div><div><div class="sn">Bagas Saputra</div><div class="sis">ID 2024022 · 4A</div></div></div><div class="chip ok">Present</div></div>
+          <div class="btn ghost" style="margin-top:2px">Attendance saved</div>
+        </div>
+        <div class="nav">
+          <span class="on"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+          <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 7-7"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span>
+          <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+          <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19"/></svg></span>
+        </div>
+      </div></div>
+      <div class="note">
+        <div class="k">Parent portal</div>
+        <div class="v">Raka Pratama · present</div>
+        <div class="u">06:48, the same minute</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · LEAVE + ANNOUNCEMENTS -->
+<section class="slide" id="s3">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="brand"><span class="ns">NS</span><span class="brandname">NeoSchola</span></div>
+  <div class="grid">
+    <div class="col-text">
+      <div class="eyebrow">Leave and announcements</div>
+      <h1 class="tight">Nothing sinks in the group chat anymore</h1>
+      <p class="sub">Leave requests are approved inside the app and land in the daily recap. Official announcements carry a read count, so you know who still has not opened them.</p>
+      <div class="foot"><span>Approved or rejected</span><span class="dot"></span><span>Read receipts</span><span class="dot"></span><span>Office hours only</span></div>
+    </div>
+    <div class="col-art">
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span>07:15</span><div class="island"></div><span>LTE · 100%</span></div>
+        <div class="apphead">
+          <div class="nsm">NS</div>
+          <div><div class="school">Nusantara Harapan Elementary</div><div class="who">Parent and homeroom teacher</div></div>
+        </div>
+        <div class="body">
+          <div class="card" style="background:var(--mint)">
+            <div class="lbl">Student leave request</div>
+            <div class="c-title" style="color:#166534">Nadia Putri (Class 2B)</div>
+            <div class="c-meta" style="color:#166534">Reason: fever · doctor's note attached</div>
+            <div class="c-btn" style="background:var(--mint-deep)">Approved · logged in recap</div>
+          </div>
+          <div class="card" style="background:var(--ice)">
+            <div class="rowline"><div class="lbl" style="color:#1D4ED8">Official announcement</div><div class="lbl" style="opacity:1;color:#1D4ED8">27 / 28 read</div></div>
+            <div class="c-title" style="color:#1D4ED8">Midterm schedule, odd semester</div>
+            <div class="bar"><i></i></div>
+            <div class="c-meta" style="color:#1D4ED8">Read at 07.12 by 27 of 28 parents</div>
+          </div>
+          <div class="card" style="background:var(--lav)">
+            <div class="rowline"><div class="lbl" style="color:#5B21B6">Homeroom messages</div><div class="lbl" style="opacity:1;color:#5B21B6">07.00 – 15.00</div></div>
+            <div class="c-title" style="color:#5B21B6">Answers during school hours</div>
+            <div class="c-meta" style="color:#5B21B6">Messages outside these hours wait until morning</div>
+          </div>
+        </div>
+        <div class="nav">
+          <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+          <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 7-7"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span>
+          <span class="on"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+          <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19"/></svg></span>
+        </div>
+      </div></div>
+      <div class="note">
+        <div class="k">Read count</div>
+        <div class="v">See who has actually opened the announcement</div>
+        <div class="u">No more asking in the group</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · PAYMENTS -->
+<section class="slide" id="s4">
+  <div class="blob b1"></div><div class="blob b3"></div>
+  <div class="brand"><span class="ns">NS</span><span class="brandname">NeoSchola</span></div>
+  <div class="grid">
+    <div class="col-text">
+      <div class="eyebrow">Tuition</div>
+      <h1 class="tight">One check, one numbered receipt</h1>
+      <p class="sub">Admin verifies a transfer in the app and the parent receives a numbered digital receipt. No manual bank statement checks, no photo folders piled up at the end of the month.</p>
+      <div class="foot"><span>Numbered receipts</span><span class="dot"></span><span>Searchable archive</span><span class="dot"></span><span>Parent copy</span></div>
+    </div>
+    <div class="col-art">
+      <div class="phone"><div class="screen">
+        <div class="statusbar"><span>08:20</span><div class="island"></div><span>LTE · 100%</span></div>
+        <div class="apphead">
+          <div class="nsm">NS</div>
+          <div><div class="school">Nusantara Harapan Elementary</div><div class="who">Hendra Setiawan · Admin</div></div>
+        </div>
+        <div class="body">
+          <div class="rowline"><div class="ptitle">Verify payment</div><div class="pdate">1 waiting</div></div>
+          <div class="receipt">
+            <div class="paid">
+              <div class="tick">✓</div>
+              <div><div class="paid-t">Verified and paid</div><div class="paid-s">Digital receipt No. NS-202611-042</div></div>
+            </div>
+            <div class="kv"><span>Student</span><b>Raka Pratama (4A)</b></div>
+            <div class="kv"><span>Invoice</span><b>Tuition, November 2026</b></div>
+            <div class="kv"><span>Amount</span><b class="amount">Rp 250.000</b></div>
+            <div class="kv"><span>Verified by</span><b>Hendra Setiawan</b></div>
+          </div>
+          <div class="btn ghost">Send receipt to parent portal</div>
+        </div>
+        <div class="nav">
+          <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg></span>
+          <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 7-7"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span>
+          <span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+          <span class="on"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19"/></svg></span>
+        </div>
+      </div></div>
+      <div class="note">
+        <div class="k">Receipt archive</div>
+        <div class="v">Every receipt is numbered and kept</div>
+        <div class="u">Check any month, any time</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const only = new URLSearchParams(location.search).get('only');
+  const el = document.getElementById('s' + (only || '1'));
+  if (el) el.classList.add('on');
+</script>
+</body>
+</html>

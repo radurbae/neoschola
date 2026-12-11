@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeoSchola - Instagram Carousel (Edaran Terkirim Tapi Berapa yang Baca?)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --obsidian: #141416;
+      --obsidian-muted: #A1A1AA;
+      --obsidian-fg: #FAFAFA;
+      --cream-badge: #FAF3DF;
+      --warm-canvas: #F7F7F5;
+      --warm-tray: #EFEFEB;
+      --warm-tray-border: #E5E5E0;
+      --surface: #FFFFFF;
+      --fg: #09090B;
+      --muted-fg: #52525B;
+      --pastel-muted: #3F3F46;
+      --ice-blue: #EAF3FE;
+      --ice-blue-text: #1D4ED8;
+      --lavender: #EDE7FA;
+      --lavender-text: #5B21B6;
+      --mint: #E2F5E9;
+      --mint-text: #166534;
+      --butter: #FCF4DC;
+      --butter-text: #92400E;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #E4E4E7;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 48px;
+      color: var(--fg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.single-mode {
+      padding: 0;
+      margin: 0;
+      gap: 0;
+      background: transparent;
+      overflow: hidden;
+      width: 1080px;
+      height: 1350px;
+    }
+
+    body.single-mode .slide { display: none; box-shadow: none; }
+    body.single-mode .slide.active { display: flex; }
+
+    .slide {
+      width: 1080px;
+      height: 1350px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 72px;
+      background: var(--warm-canvas);
+      box-shadow: 0 24px 60px rgba(20, 20, 22, 0.14);
+    }
+
+    .header-bar { display: flex; align-items: center; justify-content: space-between; }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 24px 12px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--warm-tray-border);
+      font-weight: 700;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+
+    .brand-icon { width: 34px; height: 34px; display: block; }
+    .slide-meta { display: flex; align-items: center; gap: 16px; }
+    .dots { display: flex; gap: 7px; align-items: center; }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: #D4D4D8; }
+    .dot.active { width: 24px; background: var(--obsidian); }
+    .slide-num { font-size: 21px; font-weight: 600; color: var(--muted-fg); font-variant-numeric: tabular-nums; }
+
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 22px;
+      color: var(--muted-fg);
+      font-weight: 500;
+    }
+    .swipe-hint { font-weight: 700; color: var(--fg); }
+
+    .stack { display: flex; flex-direction: column; gap: 26px; margin: auto 0; }
+
+    .bento {
+      border-radius: 32px;
+      padding: 56px 58px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .bg-ice { background: var(--ice-blue); }
+    .bg-butter { background: var(--butter); }
+    .bg-mint { background: var(--mint); }
+    .bg-tray { background: var(--warm-tray); padding: 28px; gap: 16px; }
+
+    .eyebrow {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .ey-ice { color: var(--ice-blue-text); }
+    .ey-butter { color: var(--butter-text); }
+    .ey-mint { color: var(--mint-text); }
+
+    .h1 {
+      font-size: 66px;
+      line-height: 1.11;
+      font-weight: 800;
+      letter-spacing: -0.032em;
+      color: var(--fg);
+    }
+
+    .h2 {
+      font-size: 50px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.028em;
+      color: var(--fg);
+    }
+
+    .desc {
+      font-size: 30px;
+      line-height: 1.46;
+      color: var(--pastel-muted);
+    }
+
+    /* Slide 1 Compare */
+    .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .duo-box {
+      border-radius: 26px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .duo-light { background: var(--warm-tray); }
+    .duo-dark { background: var(--obsidian); color: var(--obsidian-fg); }
+
+    .duo-tag { font-size: 17px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-fg); }
+    .duo-dark .duo-tag { color: var(--cream-badge); }
+    .duo-num { font-size: 40px; font-weight: 800; letter-spacing: -0.025em; }
+    .duo-sub { font-size: 21px; line-height: 1.38; color: var(--pastel-muted); }
+    .duo-dark .duo-sub { color: var(--obsidian-muted); }
+
+    /* Mockup Rows */
+    .ui-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--muted-fg);
+    }
+
+    .ui-row {
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .ui-left { display: flex; flex-direction: column; gap: 4px; }
+    .ui-title { font-size: 23px; font-weight: 700; color: var(--fg); }
+    .ui-sub { font-size: 20px; color: var(--muted-fg); line-height: 1.35; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .p-butter { background: var(--butter); color: var(--butter-text); }
+    .p-mint { background: var(--mint); color: var(--mint-text); }
+    .p-ice { background: var(--ice-blue); color: var(--ice-blue-text); }
+    .p-dark { background: var(--obsidian); color: var(--obsidian-fg); }
+
+    .cta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      align-self: flex-start;
+      margin-top: 10px;
+      padding: 24px 44px;
+      border-radius: 999px;
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      font-size: 27px;
+      font-weight: 700;
+    }
+
+    .strip {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      border-radius: 30px;
+      padding: 36px 42px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    .strip-val { font-size: 28px; font-weight: 800; color: var(--cream-badge); }
+    .strip-lbl { font-size: 19px; color: var(--obsidian-muted); line-height: 1.35; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <g id="neoschola-mark">
+        <rect width="128" height="128" rx="30" fill="#141416"/>
+        <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+        <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+        <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+        <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+      </g>
+    </defs>
+  </svg>
+
+  <!-- SLIDE 1: COVER PUTIH WARMCANVAS (Posisi #8: [Hitam] [Putih] [Hitam]) -->
+  <section class="slide" id="slide-1">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <div class="slide-num">01 / 04</div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="bento bg-ice">
+        <div class="eyebrow ey-ice">EDARAN RESMI SEKOLAH</div>
+        <h1 class="h1">Surat Edaran Terkirim. Tapi Berapa yang Baca?</h1>
+        <p class="desc">Dikirim ke 6 grup WhatsApp sejak 3 hari lalu, tetap ada wali murid yang tanya di malam H-1.</p>
+      </div>
+
+      <div class="duo">
+        <div class="duo-box duo-light">
+          <div class="duo-tag">DI GRUP WHATSAPP</div>
+          <div class="duo-num">? / 180</div>
+          <div class="duo-sub">Sekolah menebak siapa yang sudah melihat pengumuman.</div>
+        </div>
+        <div class="duo-box duo-dark">
+          <div class="duo-tag">DI PORTAL NEOSCHOLA</div>
+          <div class="duo-num">168 / 180</div>
+          <div class="duo-sub">Daftar yang sudah dan belum membaca langsung terlihat.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Untuk Admin TU &amp; Wali Kelas</span>
+      <span class="swipe-hint">Geser lihat bedanya →</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: KONFLIK NYATA (BUT / THEREFORE) -->
+  <section class="slide" id="slide-2">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot"></span><span class="dot active"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <div class="slide-num">02 / 04</div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="bento bg-butter">
+        <div class="eyebrow ey-butter">MALAM H-1 ACARA • JAM 20.48 WIB</div>
+        <h2 class="h2">HP wali kelas berbunyi lagi untuk pertanyaan yang sama.</h2>
+        <p class="desc">Surat edaran PTS sudah dikirim ke 6 grup sejak Jumat. Tapi karena tertimbun obrolan, guru harus mengirim ulang satu per satu.</p>
+      </div>
+
+      <div class="bento bg-tray">
+        <div class="ui-head">
+          <span>Pesan Masuk ke Wali Kelas</span>
+          <span class="pill p-butter">Berulang tiap acara</span>
+        </div>
+        <div class="ui-row">
+          <div class="ui-left">
+            <div class="ui-title">Wali Murid 1 (20:48)</div>
+            <div class="ui-sub">"Maaf Bu, surat edarannya ketumpuk. Besok masuk jam berapa?"</div>
+          </div>
+          <span class="pill p-butter">Tanya ulang</span>
+        </div>
+        <div class="ui-row">
+          <div class="ui-left">
+            <div class="ui-title">Wali Murid 2 (21:14)</div>
+            <div class="ui-sub">"Bu, besok anak-anak pakai seragam batik atau putih merah ya?"</div>
+          </div>
+          <span class="pill p-butter">Tanya ulang</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Kenapa Grup Chat Tidak Cukup</span>
+      <span class="swipe-hint">Geser →</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: SOLUSI READ RECEIPTS -->
+  <section class="slide" id="slide-3">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot"></span><span class="dot"></span><span class="dot active"></span><span class="dot"></span>
+        </div>
+        <div class="slide-num">03 / 04</div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="bento bg-ice">
+        <div class="eyebrow ey-ice">KONFIRMASI BACA • NEOSCHOLA</div>
+        <h2 class="h2">Kirim satu kali. Ingatkan yang belum baca saja.</h2>
+        <p class="desc">Edaran tersimpan rapi di halaman khusus wali murid. Admin TU langsung melihat nama wali murid yang belum membuka pengumuman.</p>
+      </div>
+
+      <div class="bento bg-tray">
+        <div class="ui-head">
+          <span>Edaran: Jadwal PTS Semester Genap</span>
+          <span class="pill p-ice">168 / 180 Terbaca</span>
+        </div>
+        <div class="ui-row">
+          <div class="ui-left">
+            <div class="ui-title">Budi Santoso (Wali Kelas 4A)</div>
+            <div class="ui-sub">Dibaca Jumat, 14:12 WIB</div>
+          </div>
+          <span class="pill p-mint">Sudah Baca ✓</span>
+        </div>
+        <div class="ui-row">
+          <div class="ui-left">
+            <div class="ui-title">12 Wali Murid Lainnya</div>
+            <div class="ui-sub">Belum membuka surat edaran sampai H-1</div>
+          </div>
+          <span class="pill p-dark">Tindak Lanjut</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Tanpa Kirim Ulang ke 6 Grup</span>
+      <span class="swipe-hint">Geser →</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: LAST DAB + CTA -->
+  <section class="slide" id="slide-4">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot active"></span>
+        </div>
+        <div class="slide-num">04 / 04</div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="bento bg-mint" style="padding: 62px 58px;">
+        <div class="eyebrow ey-mint">PILOT RP0 • 30 HARI</div>
+        <h2 class="h2">Jangan ulangi pengumuman yang sama 6 kali di grup chat.</h2>
+        <p class="desc">Uji coba dulu di 1-2 kelas selama 30 hari tanpa biaya komitmen (khusus 1-3 sekolah perintis).</p>
+        <div class="cta-pill">DM "DEMO" untuk Jadwal 15 Menit →</div>
+      </div>
+
+      <div class="strip">
+        <div>
+          <div class="strip-val">1 Tempat</div>
+          <div class="strip-lbl">Edaran resmi tidak tertimbun obrolan harian</div>
+        </div>
+        <div>
+          <div class="strip-val">Terlacak</div>
+          <div class="strip-lbl">Admin TU tahu siapa yang belum membaca</div>
+        </div>
+        <div>
+          <div class="strip-val">Pilot Rp0</div>
+          <div class="strip-lbl">30 hari dulu di 1-2 kelas sekolah Anda</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>neoschola.floc.site</span>
+      <span class="swipe-hint">Simpan &amp; Bagikan ke Admin TU</span>
+    </div>
+  </section>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const slideParam = params.get('slide');
+    if (slideParam) {
+      document.body.classList.add('single-mode');
+      const target = document.getElementById('slide-' + slideParam);
+      if (target) target.classList.add('active');
+    }
+  </script>
+</body>
+</html>

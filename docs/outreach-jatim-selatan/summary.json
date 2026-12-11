@@ -1,0 +1,34 @@
+{
+  "raw_count": 356,
+  "unique_count": 356,
+  "wa_verified_count": 165,
+  "by_region": {
+    "Kab. Trenggalek": 78,
+    "Kab. Tulungagung": 96,
+    "Kota Kediri": 53,
+    "Kab. Kediri": 49,
+    "Kota Blitar": 35,
+    "Kab. Blitar": 45
+  },
+  "by_region_wa": {
+    "Kab. Trenggalek": 45,
+    "Kab. Tulungagung": 25,
+    "Kota Kediri": 27,
+    "Kab. Kediri": 28,
+    "Kota Blitar": 21,
+    "Kab. Blitar": 19
+  },
+  "by_jenjang": {
+    "KB/PAUD": 51,
+    "RA": 20,
+    "TK": 95,
+    "SD/MI": 64,
+    "SMP/MTs": 49,
+    "SMA/MA/SMK": 77
+  },
+  "by_prioritas": {
+    "A": 159,
+    "B": 101,
+    "C": 96
+  }
+}

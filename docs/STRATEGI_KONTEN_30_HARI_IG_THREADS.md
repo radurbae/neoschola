@@ -21,6 +21,8 @@ Dokumen ini menyatukan jadwal **Instagram (`@neo_schola`)** dan **Threads** sela
 - **Guardrails Wajib**:
   - Hanya klaim fitur terverifikasi (portal web/PWA tanpa install aplikasi, multi-anak, presensi per jam WIB, `Semua Hadir` 1-tap, izin digital, edaran + konfirmasi baca, nilai & Rapor PDF, impor/ekspor `.xlsx`, kuitansi SPP bernomor unik, chat guru 1-on-1 jam kerja, selaras UU PDP No. 27/2022 + MoU/DPA).
   - Dilarang: angka sekolah/testimoni palsu, klaim ISO/SOC 2, data murid asli, ETA fitur belum rilis, karakter em dash, dan embel-embel versi produk (`v1.0.0`) di visual maupun copy sosial media.
+  - **Pipeline Penulisan Wajib (`.agents/skills/` dari `artemnovitckii/content-skills`)**: Setiap konten mulai 8 Des 2026 wajib melewati 5 skill: `storytelling` (alurnya pakai `TAPI/MAKA`, bukan `lalu... lalu...`, akhir berupa *last dab*) -> `viral-hooks` (Slide 1 Carousel `<=9 kata`, lolos 4 hook killers: Delay/Confusion/Irrelevance/Disinterest) -> `dumbify` (bahasa setara SMP, 1 ide per kalimat) -> `anti-ai-writing` (spesifisitas Level 3+ dengan angka/jam/situasi nyata, bebas "Bukan X tapi Y" kosong, bebas buzzword AI) -> `voice-dna` (suara operasional sekolah NeoSchola).
+  - **Pola Grid IG 3 Kolom**: `[Hitam Obsidian] [Putih WarmCanvas] [Hitam Obsidian]` (2 hitam, 1 putih per baris).
   - Khusus Threads: maksimal 480 karakter per post, **tanpa URL di Post 1** (tautan hanya di balasan sendiri +2 menit atau post terakhir thread), maksimal 1 Topic Tag, tanpa deretan `#hashtag`.
 
 ---

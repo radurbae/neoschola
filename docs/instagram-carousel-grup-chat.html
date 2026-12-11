@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeoSchola — Instagram Carousel (Grup Chat Sekolah Penuh?)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --obsidian: #141416;
+      --obsidian-card: #1C1C1F;
+      --obsidian-border: #2B2B30;
+      --obsidian-muted: #A1A1AA;
+      --obsidian-fg: #FAFAFA;
+      --cream-badge: #FAF3DF;
+      --warm-canvas: #F7F7F5;
+      --warm-tray: #EFEFEB;
+      --warm-tray-border: #E5E5E0;
+      --surface: #FFFFFF;
+      --fg: #09090B;
+      --muted-fg: #52525B;
+      --pastel-muted: #3F3F46;
+      --ice-blue: #EAF3FE;
+      --ice-blue-text: #1D4ED8;
+      --ice-blue-cta: #D6E8FF;
+      --lavender: #EDE7FA;
+      --lavender-text: #5B21B6;
+      --mint: #E2F5E9;
+      --mint-text: #166534;
+      --butter: #FCF4DC;
+      --butter-text: #92400E;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      background: #E4E4E7;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 48px;
+      color: var(--fg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.single-mode {
+      padding: 0;
+      margin: 0;
+      gap: 0;
+      background: transparent;
+      overflow: hidden;
+      width: 1080px;
+      height: 1350px;
+    }
+
+    body.single-mode .slide {
+      display: none;
+      box-shadow: none;
+    }
+
+    body.single-mode .slide.active {
+      display: flex;
+    }
+
+    .slide {
+      width: 1080px;
+      height: 1350px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 72px;
+      background: var(--warm-canvas);
+      box-shadow: 0 24px 60px rgba(20, 20, 22, 0.14);
+    }
+
+    .slide-obsidian {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+    }
+
+    /* Header */
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 2;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 24px 12px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--warm-tray-border);
+      font-weight: 700;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+
+    .slide-obsidian .brand-pill {
+      background: var(--cream-badge);
+      border-color: transparent;
+      color: var(--obsidian);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .slide-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .dots {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #D4D4D8;
+    }
+
+    .dot.active {
+      width: 24px;
+      background: var(--obsidian);
+    }
+
+    .slide-obsidian .dot {
+      background: #3F3F46;
+    }
+
+    .slide-obsidian .dot.active {
+      background: var(--ice-blue-cta);
+    }
+
+    .slide-num {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--muted-fg);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slide-obsidian .slide-num {
+      color: var(--obsidian-muted);
+    }
+
+    /* Footer */
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 22px;
+      color: var(--muted-fg);
+      font-weight: 500;
+      position: relative;
+      z-index: 2;
+    }
+
+    .slide-obsidian .footer-bar {
+      color: var(--obsidian-muted);
+    }
+
+    .swipe-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    /* ==================== SLIDE 1: COVER ==================== */
+    .cover-main {
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+      margin: auto 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .cover-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      align-self: flex-start;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(250, 243, 223, 0.1);
+      border: 1px solid rgba(250, 243, 223, 0.16);
+      color: var(--cream-badge);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .cover-title {
+      font-size: 68px;
+      line-height: 1.11;
+      font-weight: 800;
+      letter-spacing: -0.032em;
+      color: var(--obsidian-fg);
+    }
+
+    .cover-sub {
+      font-size: 32px;
+      line-height: 1.45;
+      color: var(--obsidian-muted);
+      font-weight: 400;
+      max-width: 860px;
+    }
+
+    .cover-preview {
+      margin-top: 8px;
+      background: var(--obsidian-card);
+      border: 1px solid var(--obsidian-border);
+      border-radius: 30px;
+      padding: 28px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .mini-tile {
+      border-radius: 22px;
+      padding: 24px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mini-tile.t-butter { background: var(--butter); color: var(--fg); }
+    .mini-tile.t-lavender { background: var(--lavender); color: var(--fg); }
+    .mini-tile.t-ice { background: var(--ice-blue); color: var(--fg); }
+
+    .mini-badge {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .mini-tile.t-butter .mini-badge { color: var(--butter-text); }
+    .mini-tile.t-lavender .mini-badge { color: var(--lavender-text); }
+    .mini-tile.t-ice .mini-badge { color: var(--ice-blue-text); }
+
+    .mini-title {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .mini-stat {
+      font-size: 19px;
+      color: var(--pastel-muted);
+      font-weight: 500;
+    }
+
+    .cta-pill-light {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 34px;
+      border-radius: 999px;
+      background: var(--ice-blue-cta);
+      color: var(--fg);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    /* ==================== BENTO SLIDES (2, 3, 4) ==================== */
+    .bento-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      margin: auto 0;
+    }
+
+    .bento-card {
+      border-radius: 32px;
+      padding: 58px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      border: none;
+    }
+
+    .bento-butter { background: var(--butter); }
+    .bento-lavender { background: var(--lavender); }
+    .bento-ice { background: var(--ice-blue); }
+    .bento-mint { background: var(--mint); }
+
+    .eyebrow {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-butter { color: var(--butter-text); }
+    .eyebrow-lavender { color: var(--lavender-text); }
+    .eyebrow-ice { color: var(--ice-blue-text); }
+    .eyebrow-mint { color: var(--mint-text); }
+
+    .card-title {
+      font-size: 52px;
+      line-height: 1.16;
+      font-weight: 800;
+      letter-spacing: -0.028em;
+      color: var(--fg);
+    }
+
+    .card-desc {
+      font-size: 30px;
+      line-height: 1.48;
+      color: var(--pastel-muted);
+      font-weight: 400;
+    }
+
+    /* Visual Mockup Container below problem card */
+    .mockup-tray {
+      background: var(--warm-tray);
+      border-radius: 32px;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mockup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 8px 4px;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--muted-fg);
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .chip-warn { background: #FEF3C7; color: #92400E; }
+    .chip-purple { background: #EDE9FE; color: #5B21B6; }
+    .chip-blue { background: #DBEAFE; color: #1D4ED8; }
+    .chip-dark { background: var(--obsidian); color: var(--obsidian-fg); }
+
+    .chat-row {
+      background: var(--surface);
+      border-radius: 22px;
+      padding: 22px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .chat-row.muted-row {
+      opacity: 0.62;
+    }
+
+    .chat-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .av-butter { background: var(--butter); color: var(--butter-text); }
+    .av-lavender { background: var(--lavender); color: var(--lavender-text); }
+    .av-ice { background: var(--ice-blue); color: var(--ice-blue-text); }
+    .av-neutral { background: #F4F4F5; color: var(--muted-fg); }
+
+    .chat-text {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chat-sender {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+
+    .chat-msg {
+      font-size: 20px;
+      color: var(--muted-fg);
+      line-height: 1.35;
+    }
+
+    .chat-time {
+      font-size: 18px;
+      font-weight: 600;
+      color: #71717A;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==================== SLIDE 5: SOLUSI ==================== */
+    .solusi-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      margin: auto 0;
+    }
+
+    .solusi-head {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 0 8px;
+    }
+
+    .solusi-eyebrow {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted-fg);
+    }
+
+    .solusi-title {
+      font-size: 48px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.028em;
+      color: var(--fg);
+    }
+
+    .tray {
+      background: var(--warm-tray);
+      border-radius: 32px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .role-card {
+      background: var(--surface);
+      border-radius: 26px;
+      padding: 34px 36px;
+      display: flex;
+      align-items: flex-start;
+      gap: 26px;
+    }
+
+    .role-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ri-wali { background: var(--ice-blue); color: var(--ice-blue-text); }
+    .ri-guru { background: var(--lavender); color: var(--lavender-text); }
+    .ri-tu { background: var(--mint); color: var(--mint-text); }
+
+    .role-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .role-name {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .role-wali { color: var(--ice-blue-text); }
+    .role-guru { color: var(--lavender-text); }
+    .role-tu { color: var(--mint-text); }
+
+    .role-desc {
+      font-size: 25px;
+      line-height: 1.44;
+      color: var(--pastel-muted);
+    }
+
+    /* ==================== SLIDE 6: CTA ==================== */
+    .cta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+      margin: auto 0;
+    }
+
+    .bento-mint-lg {
+      border-radius: 32px;
+      padding: 64px 60px;
+      background: var(--mint);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .cta-pill-dark {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      align-self: flex-start;
+      margin-top: 12px;
+      padding: 24px 44px;
+      border-radius: 999px;
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .obsidian-strip {
+      background: var(--obsidian);
+      color: var(--obsidian-fg);
+      border-radius: 30px;
+      padding: 36px 44px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .strip-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .strip-val {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--cream-badge);
+      letter-spacing: -0.02em;
+    }
+
+    .strip-lbl {
+      font-size: 19px;
+      color: var(--obsidian-muted);
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Reusable SVG Brand Icon Symbol -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <g id="neoschola-mark">
+        <rect width="128" height="128" rx="30" fill="#141416"/>
+        <rect x="30" y="30" width="16" height="68" rx="8" fill="#FAF3DF"/>
+        <rect x="82" y="48" width="16" height="50" rx="8" fill="#FAF3DF"/>
+        <path d="M38 38L88 88" stroke="#FAF3DF" stroke-width="16" stroke-linecap="round"/>
+        <rect x="82" y="26" width="16" height="16" rx="8" fill="#3B82F6"/>
+      </g>
+    </defs>
+  </svg>
+
+  <!-- ==================== SLIDE 1: COVER ==================== -->
+  <section class="slide slide-obsidian" id="slide-1">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot active"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div class="slide-num">01 / 06</div>
+      </div>
+    </div>
+
+    <div class="cover-main">
+      <div class="cover-kicker">Portal Administrasi Sekolah</div>
+      <h1 class="cover-title">Grup Chat Sekolah Penuh? Ini Cara Merapikan Izin, SPP, dan Edaran</h1>
+      <p class="cover-sub">Satu portal web untuk Wali Murid, Guru, dan Admin TU.</p>
+
+      <div class="cover-preview">
+        <div class="mini-tile t-butter">
+          <span class="mini-badge">Izin Murid</span>
+          <span class="mini-title">Izin Digital Terdata</span>
+          <span class="mini-stat">Tanpa scroll grup</span>
+        </div>
+        <div class="mini-tile t-lavender">
+          <span class="mini-badge">Keuangan TU</span>
+          <span class="mini-title">Kuitansi SPP Unik</span>
+          <span class="mini-stat">Nomor otomatis</span>
+        </div>
+        <div class="mini-tile t-ice">
+          <span class="mini-badge">Edaran Resmi</span>
+          <span class="mini-title">Konfirmasi Baca</span>
+          <span class="mini-stat">Pantau wali murid</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>SD • SMP • SMA • Yayasan</span>
+      <div class="cta-pill-light">Geser untuk lihat alurnya →</div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2: MASALAH 1 ==================== -->
+  <section class="slide" id="slide-2">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot"></span>
+          <span class="dot active"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div class="slide-num">02 / 06</div>
+      </div>
+    </div>
+
+    <div class="bento-stack">
+      <div class="bento-card bento-butter">
+        <div class="eyebrow eyebrow-butter">MASALAH 01 • IZIN MURID</div>
+        <h2 class="card-title">Izin sakit atau pulang cepat tenggelam di grup WhatsApp.</h2>
+        <p class="card-desc">Wali kelas dan staf TU harus menggulir ratusan pesan lalu merekap ulang secara manual.</p>
+      </div>
+
+      <div class="mockup-tray">
+        <div class="mockup-header">
+          <span>Grup Wali Murid Kelas 7A</span>
+          <span class="status-chip chip-warn">142 pesan belum direkap</span>
+        </div>
+        <div class="chat-row muted-row">
+          <div class="chat-left">
+            <div class="avatar av-neutral">WM</div>
+            <div class="chat-text">
+              <div class="chat-sender">Ibu Dina (Wali Murid)</div>
+              <div class="chat-msg">Besok anak-anak pakai seragam batik atau pramuka ya Bu?</div>
+            </div>
+          </div>
+          <span class="chat-time">06:42</span>
+        </div>
+        <div class="chat-row">
+          <div class="chat-left">
+            <div class="avatar av-butter">IZ</div>
+            <div class="chat-text">
+              <div class="chat-sender">Bapak Hendra • Izin Sakit</div>
+              <div class="chat-msg">Selamat pagi Bu, Raka izin tidak masuk hari ini karena demam...</div>
+            </div>
+          </div>
+          <span class="chat-time">06:51</span>
+        </div>
+        <div class="chat-row muted-row">
+          <div class="chat-left">
+            <div class="avatar av-neutral">+47</div>
+            <div class="chat-text">
+              <div class="chat-sender">47 pesan lainnya menumpuk di bawahnya</div>
+              <div class="chat-msg">Staf TU harus cari ulang &amp; ketik manual ke Excel presensi.</div>
+            </div>
+          </div>
+          <span class="chat-time">08:15</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Administrasi Harian Sekolah</span>
+      <span class="swipe-hint">Geser →</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3: MASALAH 2 ==================== -->
+  <section class="slide" id="slide-3">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot active"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div class="slide-num">03 / 06</div>
+      </div>
+    </div>
+
+    <div class="bento-stack">
+      <div class="bento-card bento-lavender">
+        <div class="eyebrow eyebrow-lavender">MASALAH 02 • REKONSILIASI SPP</div>
+        <h2 class="card-title">Bukti transfer menumpuk di chat tanpa nomor kuitansi unik.</h2>
+        <p class="card-desc">Admin TU kesulitan mencocokkan pembayaran saat tutup bulan karena tidak ada penomoran otomatis.</p>
+      </div>
+
+      <div class="mockup-tray">
+        <div class="mockup-header">
+          <span>Chat Admin TU • Tutup Buku Bulanan</span>
+          <span class="status-chip chip-purple">Tanpa No. Kuitansi</span>
+        </div>
+        <div class="chat-row">
+          <div class="chat-left">
+            <div class="avatar av-lavender">IMG</div>
+            <div class="chat-text">
+              <div class="chat-sender">IMG_4821.jpg • Rp450.000</div>
+              <div class="chat-msg">"Bu, sudah transfer SPP bulan ini ya" (tanpa nama murid)</div>
+            </div>
+          </div>
+          <span class="chat-time">Belum cocok</span>
+        </div>
+        <div class="chat-row">
+          <div class="chat-left">
+            <div class="avatar av-lavender">PDF</div>
+            <div class="chat-text">
+              <div class="chat-sender">Resi_MBanking_09.png • Rp450.000</div>
+              <div class="chat-msg">Dikirim ulang 2x ke chat pribadi &amp; grup sekolah</div>
+            </div>
+          </div>
+          <span class="chat-time">No. —</span>
+        </div>
+        <div class="chat-row muted-row">
+          <div class="chat-left">
+            <div class="avatar av-neutral">TU</div>
+            <div class="chat-text">
+              <div class="chat-sender">Rekonsiliasi Manual Akhir Bulan</div>
+              <div class="chat-msg">Harus cocokkan mutasi bank satu per satu dengan galeri chat.</div>
+            </div>
+          </div>
+          <span class="chat-time">± 4 jam</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Administrasi Keuangan TU</span>
+      <span class="swipe-hint">Geser →</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 4: MASALAH 3 ==================== -->
+  <section class="slide" id="slide-4">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot active"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div class="slide-num">04 / 06</div>
+      </div>
+    </div>
+
+    <div class="bento-stack">
+      <div class="bento-card bento-ice">
+        <div class="eyebrow eyebrow-ice">MASALAH 03 • EDARAN SEKOLAH</div>
+        <h2 class="card-title">Pengumuman penting sering terlewat oleh wali murid.</h2>
+        <p class="card-desc">Tanpa tanda konfirmasi baca, sekolah tidak tahu wali murid mana yang sudah atau belum menerima info.</p>
+      </div>
+
+      <div class="mockup-tray">
+        <div class="mockup-header">
+          <span>Edaran: Jadwal PTS &amp; Pengambilan Rapor</span>
+          <span class="status-chip chip-blue">Status baca tidak terlacak</span>
+        </div>
+        <div class="chat-row">
+          <div class="chat-left">
+            <div class="avatar av-ice">ED</div>
+            <div class="chat-text">
+              <div class="chat-sender">Surat_Edaran_PTS_2026.pdf</div>
+              <div class="chat-msg">Terkirim ke 6 grup kelas • Siapa yang sudah baca? Tidak diketahui.</div>
+            </div>
+          </div>
+          <span class="chat-time">? / 180</span>
+        </div>
+        <div class="chat-row muted-row">
+          <div class="chat-left">
+            <div class="avatar av-neutral">WM</div>
+            <div class="chat-text">
+              <div class="chat-sender">Pesan masuk H-1 acara</div>
+              <div class="chat-msg">"Maaf Bu, surat edarannya ketumpuk chat, besok masuk jam berapa?"</div>
+            </div>
+          </div>
+          <span class="chat-time">20:48</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Komunikasi Resmi Sekolah</span>
+      <span class="swipe-hint">Geser →</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 5: SOLUSI ==================== -->
+  <section class="slide" id="slide-5">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot active"></span>
+          <span class="dot"></span>
+        </div>
+        <div class="slide-num">05 / 06</div>
+      </div>
+    </div>
+
+    <div class="solusi-wrap">
+      <div class="solusi-head">
+        <div class="solusi-eyebrow">SOLUSI • NEOSCHOLA</div>
+        <h2 class="solusi-title">Satu Portal Web, Tiga Peran Terpisah Rapi</h2>
+      </div>
+
+      <div class="tray">
+        <div class="role-card">
+          <div class="role-icon ri-wali">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div class="role-body">
+            <div class="role-name role-wali">Wali Murid</div>
+            <div class="role-desc">Kirim izin digital &amp; baca edaran resmi di satu tempat.</div>
+          </div>
+        </div>
+
+        <div class="role-card">
+          <div class="role-icon ri-guru">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <path d="M16 2v4"/>
+              <path d="M8 2v4"/>
+              <path d="M3 10h18"/>
+              <path d="m9 16 2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="role-body">
+            <div class="role-name role-guru">Guru / Wali Kelas</div>
+            <div class="role-desc">Pantau presensi per jam (WIB) &amp; izin murid tanpa menggulir chat.</div>
+          </div>
+        </div>
+
+        <div class="role-card">
+          <div class="role-icon ri-tu">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <path d="m9 15 2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="role-body">
+            <div class="role-name role-tu">Admin TU</div>
+            <div class="role-desc">Kelola edaran berkonfirmasi baca, impor/ekspor Excel, rapor PDF, dan kuitansi SPP bernomor unik.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Alur Kerja Sekolah Tanpa Grup Chat Penuh</span>
+      <span class="swipe-hint">Geser →</span>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 6: CTA ==================== -->
+  <section class="slide" id="slide-6">
+    <div class="header-bar">
+      <div class="brand-pill">
+        <svg class="brand-icon" viewBox="0 0 128 128"><use href="#neoschola-mark"/></svg>
+        NeoSchola
+      </div>
+      <div class="slide-meta">
+        <div class="dots">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot active"></span>
+        </div>
+        <div class="slide-num">06 / 06</div>
+      </div>
+    </div>
+
+    <div class="cta-stack">
+      <div class="bento-mint-lg">
+        <div class="eyebrow eyebrow-mint">PILOT RP0 • 1 BULAN</div>
+        <h2 class="card-title">Coba langsung di sekolah Anda (khusus 1–3 sekolah perintis).</h2>
+        <p class="card-desc">Tarif normal flat mulai Rp499.000/bulan per sekolah.</p>
+        <div class="cta-pill-dark">
+          DM untuk Jadwal Demo 15 Menit
+          <span aria-hidden="true">→</span>
+        </div>
+      </div>
+
+      <div class="obsidian-strip">
+        <div class="strip-item">
+          <span class="strip-val">Rp0</span>
+          <span class="strip-lbl">Pilot 1 bulan penuh untuk sekolah perintis</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-val">15 Menit</span>
+          <span class="strip-lbl">Demo langsung alur Wali, Guru &amp; Admin TU</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-val">Flat Rate</span>
+          <span class="strip-lbl">Mulai Rp499rb/bln, bukan per murid</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Siap rapikan administrasi sekolah?</span>
+      <span class="swipe-hint">Simpan &amp; Bagikan</span>
+    </div>
+  </section>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const slideParam = params.get('slide');
+    if (slideParam) {
+      document.body.classList.add('single-mode');
+      const target = document.getElementById('slide-' + slideParam);
+      if (target) target.classList.add('active');
+    }
+  </script>
+</body>
+</html>
