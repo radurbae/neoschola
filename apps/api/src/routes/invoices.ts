@@ -97,7 +97,7 @@ export function createInvoiceRoutes(
         {
           error: {
             code: "FORBIDDEN",
-            message: "Guru tidak memiliki izin untuk mengakses data tagihan dan keuangan.",
+            message: "api.invoice.teacherForbidden",
           },
         },
         403
@@ -122,7 +122,7 @@ export function createInvoiceRoutes(
                 code: "FORBIDDEN_STUDENT_ACCESS",
                 message:
                   access.reason ||
-                  "Anda hanya dapat melihat tagihan anak asuh Anda sendiri.",
+                  "api.invoice.guardianOwnOnly",
               },
             },
             403
@@ -200,7 +200,7 @@ export function createInvoiceRoutes(
           {
             error: {
               code: "VALIDATION_ERROR",
-              message: "Format parameter month wajib YYYY-MM (contoh: 2026-11).",
+              message: "api.common.monthFormat",
             },
           },
           400
@@ -212,7 +212,7 @@ export function createInvoiceRoutes(
           {
             error: {
               code: "VALIDATION_ERROR",
-              message: "Parameter status tagihan tidak valid.",
+              message: "api.invoice.statusInvalid",
             },
           },
           400
@@ -332,6 +332,7 @@ export function createInvoiceRoutes(
       return c.body(buffer, 200, {
         "Content-Type": XLSX_CONTENT_TYPE,
         "Content-Disposition": `attachment; filename="buku-kas-spp-${suffix}.xlsx"`,
+        "Cache-Control": "private, no-store",
       });
     }
   );
@@ -346,7 +347,7 @@ export function createInvoiceRoutes(
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Format JSON tidak valid.",
+            message: "api.common.invalidJson",
           },
         },
         400
@@ -361,7 +362,7 @@ export function createInvoiceRoutes(
             code: "VALIDATION_ERROR",
             message:
               parseResult.error.errors[0]?.message ||
-              "Data pembuatan tagihan tidak valid.",
+              "api.invoice.createInvalid",
           },
         },
         400
@@ -379,7 +380,7 @@ export function createInvoiceRoutes(
         {
           error: {
             code: "STUDENT_NOT_FOUND",
-            message: "Peserta didik tidak ditemukan.",
+            message: "api.common.studentNotFound",
           },
         },
         404
@@ -476,7 +477,7 @@ export function createInvoiceRoutes(
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Format JSON tidak valid.",
+            message: "api.common.invalidJson",
           },
         },
         400
@@ -491,7 +492,7 @@ export function createInvoiceRoutes(
             code: "VALIDATION_ERROR",
             message:
               parsed.error.errors[0]?.message ||
-              "Data tagihan massal tidak valid.",
+              "api.invoice.bulkInvalid",
           },
         },
         400
@@ -513,7 +514,7 @@ export function createInvoiceRoutes(
           {
             error: {
               code: "CLASS_NOT_FOUND",
-              message: "Satu atau lebih kelas tujuan tidak ditemukan atau sudah diarsipkan.",
+              message: "api.invoice.classesMissing",
             },
           },
           404
@@ -645,7 +646,7 @@ export function createInvoiceRoutes(
         if (dup) {
           item.status = "SKIPPED_DUPLICATE";
           item.amount = 0;
-          item.reason = "Sudah memiliki tagihan pada periode dan judul yang sama";
+          item.reason = "api.bulk.skipDuplicate";
           skippedCount += 1;
           willCreateCount -= 1;
           continue;
@@ -718,7 +719,7 @@ export function createInvoiceRoutes(
           {
             error: {
               code: "BAD_REQUEST",
-              message: "Format JSON tidak valid.",
+              message: "api.common.invalidJson",
             },
           },
           400
@@ -749,7 +750,7 @@ export function createInvoiceRoutes(
           {
             error: {
               code: "NOT_FOUND",
-              message: "Tagihan tidak ditemukan.",
+              message: "api.invoice.notFound",
             },
           },
           404
@@ -765,7 +766,7 @@ export function createInvoiceRoutes(
               code: "FORBIDDEN_STUDENT_ACCESS",
               message:
                 access.reason ||
-                "Anda hanya diperkenankan membayar tagihan anak asuh Anda sendiri.",
+                "api.invoice.guardianOwnPayOnly",
             },
           },
           403
@@ -777,7 +778,7 @@ export function createInvoiceRoutes(
           {
             error: {
               code: "ALREADY_PAID",
-              message: "Tagihan ini telah berstatus lunas.",
+              message: "api.invoice.alreadyPaid",
             },
           },
           400
@@ -797,7 +798,7 @@ export function createInvoiceRoutes(
             {
               error: {
                 code: "INVALID_ATTACHMENT",
-                message: "Lampiran bukti pembayaran tidak valid atau bukan milik siswa terkait.",
+                message: "api.invoice.proofInvalid",
               },
             },
             400
@@ -919,7 +920,7 @@ export function createInvoiceRoutes(
           {
             error: {
               code: "BAD_REQUEST",
-              message: "Format JSON tidak valid.",
+              message: "api.common.invalidJson",
             },
           },
           400
@@ -934,7 +935,7 @@ export function createInvoiceRoutes(
               code: "VALIDATION_ERROR",
               message:
                 parseResult.error.errors[0]?.message ||
-                "Data verifikasi tagihan tidak valid.",
+                "api.invoice.verifyInvalid",
             },
           },
           400
@@ -950,7 +951,7 @@ export function createInvoiceRoutes(
           {
             error: {
               code: "NOT_FOUND",
-              message: "Tagihan tidak ditemukan.",
+              message: "api.invoice.notFound",
             },
           },
           404
@@ -965,7 +966,7 @@ export function createInvoiceRoutes(
             error: {
               code: "ALREADY_PAID",
               message:
-                "Tagihan sudah berstatus lunas (PAID) dan tidak dapat diverifikasi ulang.",
+                "api.invoice.alreadyPaidVerify",
             },
           },
           409
@@ -978,7 +979,7 @@ export function createInvoiceRoutes(
             error: {
               code: "INVALID_STATUS_TRANSITION",
               message:
-                "Tagihan hanya dapat diverifikasi atau ditolak setelah ada konfirmasi pembayaran (WAITING_VERIFICATION).",
+                "api.invoice.notWaitingVerification",
             },
           },
           409
@@ -996,7 +997,7 @@ export function createInvoiceRoutes(
             error: {
               code: "MISSING_PAYMENT_PROOF",
               message:
-                "Tagihan belum memiliki bukti atau referensi pembayaran dari wali murid.",
+                "api.invoice.missingPaymentProof",
             },
           },
           409
@@ -1049,7 +1050,7 @@ export function createInvoiceRoutes(
               {
                 error: {
                   code: "INVALID_STATUS_TRANSITION",
-                  message: "Status tagihan telah berubah dan tidak dapat diverifikasi ulang.",
+                  message: "api.invoice.statusChangedVerify",
                 },
               },
               409
@@ -1089,7 +1090,7 @@ export function createInvoiceRoutes(
             {
               error: {
                 code: "INVALID_STATUS_TRANSITION",
-                message: "Status tagihan telah berubah dan tidak dapat ditolak.",
+                message: "api.invoice.statusChangedReject",
               },
             },
             409

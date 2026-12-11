@@ -42,21 +42,26 @@ describe("v1.1.0 Pilot-Ready: DB Hardening, School Config & Password Management"
     expect(versions).toContain("003_school_settings_v110");
   });
 
-  test("GET /api/school dan GET /api/auth/me mengembalikan konfigurasi sekolah dinamis", async () => {
-    const pubRes = await app.request("/api/school");
-    expect(pubRes.status).toBe(200);
-    const pubBody = (await pubRes.json()) as any;
-    expect(pubBody.school.school_name).toBeTruthy();
-    expect(pubBody.school.bank_account_no).toBeTruthy();
+  test("GET /api/school memerlukan autentikasi dan konsisten dengan GET /api/auth/me", async () => {
+    const unauthRes = await app.request("/api/school");
+    expect(unauthRes.status).toBe(401);
 
     const token = await loginAs("wali.budi@neoschola.demo", "neoschola123");
+    const schoolRes = await app.request("/api/school", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(schoolRes.status).toBe(200);
+    const schoolBody = (await schoolRes.json()) as any;
+    expect(schoolBody.school.school_name).toBeTruthy();
+    expect(schoolBody.school.bank_account_no).toBeTruthy();
+
     const meRes = await app.request("/api/auth/me", {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(meRes.status).toBe(200);
     const meBody = (await meRes.json()) as any;
-    expect(meBody.school.school_name).toBe(pubBody.school.school_name);
-    expect(meBody.school.bank_account_no).toBe(pubBody.school.bank_account_no);
+    expect(meBody.school.school_name).toBe(schoolBody.school.school_name);
+    expect(meBody.school.bank_account_no).toBe(schoolBody.school.bank_account_no);
   });
 
   test("PATCH /api/school hanya boleh dilakukan ADMIN; TEACHER & GUARDIAN ditolak 403", async () => {
@@ -109,7 +114,9 @@ describe("v1.1.0 Pilot-Ready: DB Hardening, School Config & Password Management"
     expect(aBody.school.bank_account_no).toBe("7123-4567-89");
 
     // Verifikasi persistensi saat GET ulang
-    const checkRes = await app.request("/api/school");
+    const checkRes = await app.request("/api/school", {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
     const checkBody = (await checkRes.json()) as any;
     expect(checkBody.school.school_name).toBe("SDIT Cahaya Ilmu");
     expect(checkBody.school.bank_account_holder).toBe("Yayasan Cahaya Ilmu");

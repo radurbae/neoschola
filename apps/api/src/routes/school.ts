@@ -9,7 +9,7 @@ import { requireAuth, requireRole } from "../middleware/auth";
 export function createSchoolRoutes(db: Database): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
 
-  router.get("/", (c) => {
+  router.get("/", requireAuth(db), (c) => {
     const school = getSchoolConfig(db);
     return c.json({ school });
   });
@@ -25,7 +25,7 @@ export function createSchoolRoutes(db: Database): Hono<AppEnv> {
             code: "VALIDATION_ERROR",
             message:
               parsed.error.errors[0]?.message ||
-              "Format pengaturan sekolah tidak valid.",
+              "api.school.invalidConfig",
           },
         },
         400

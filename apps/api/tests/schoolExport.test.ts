@@ -8,7 +8,7 @@ import { createDatabase } from "../src/db/client";
 import { ensureSchema } from "../src/db/schema";
 import { seedDatabase } from "../src/db/seed";
 import { createApp } from "../src/app";
-import { signJwt } from "../src/lib/auth";
+import { createSessionTokenForUser } from "../src/lib/betterAuth";
 import { saveAttachmentFile } from "../src/lib/attachments";
 import { Role } from "@neoschola/shared";
 
@@ -25,7 +25,7 @@ describe("school data export", () => {
     app = createApp(db, { uploadDir: dir, now: () => new Date("2026-12-05T18:00:00Z") });
     tokens = {};
     for (const [role, id] of [[Role.ADMIN, "usr_admin"], [Role.TEACHER, "usr_ani"], [Role.GUARDIAN, "usr_budi"]]) {
-      tokens[role] = await signJwt({ sub: id, email: "test@example.test", role });
+      tokens[role] = createSessionTokenForUser(db, id);
     }
   });
   afterEach(() => { db.close(); rmSync(dir, { recursive: true, force: true }); });
@@ -34,6 +34,7 @@ describe("school data export", () => {
     db.query("UPDATE students SET full_name = ? WHERE id = ?").run("=1+1", "std_raka");
     db.query("INSERT INTO attachments (id, kind, student_id, uploaded_by, mime_type, byte_size, storage_key) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run("att_export", "LEAVE", "std_raka", "usr_budi", "application/pdf", 4, "private-file.pdf");
+    db.query("UPDATE leave_requests SET attachment_url = ? WHERE id = 'lvr_1'").run("/api/attachments/att_export");
     saveAttachmentFile(dir, "private-file.pdf", new Uint8Array([1, 2, 3, 4]));
     for (const role of [Role.TEACHER, Role.GUARDIAN]) {
       const response = await app.request("/api/school/export", { headers: { Authorization: `Bearer ${tokens[role]}` } });
@@ -77,6 +78,7 @@ describe("school data export", () => {
   test("rejects over-budget attachments before loading contents", async () => {
     db.query("INSERT INTO attachments (id, kind, student_id, uploaded_by, mime_type, byte_size, storage_key) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run("att_large", "LEAVE", "std_raka", "usr_budi", "application/pdf", 1, "large.pdf");
+    db.query("UPDATE leave_requests SET attachment_url = ? WHERE id = 'lvr_1'").run("/api/attachments/att_large");
     saveAttachmentFile(dir, "large.pdf", new Uint8Array(16 * 1024 * 1024 + 1));
     const response = await app.request("/api/school/export", { headers: { Authorization: `Bearer ${tokens[Role.ADMIN]}` } });
     expect(response.status).toBe(413);
@@ -86,6 +88,7 @@ describe("school data export", () => {
   test("rejects unsafe attachment storage paths", async () => {
     db.query("INSERT INTO attachments (id, kind, student_id, uploaded_by, mime_type, byte_size, storage_key) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run("att_invalid", "LEAVE", "std_raka", "usr_budi", "application/pdf", 4, "../private.pdf");
+    db.query("UPDATE leave_requests SET attachment_url = ? WHERE id = 'lvr_1'").run("/api/attachments/att_invalid");
     const response = await app.request("/api/school/export", { headers: { Authorization: `Bearer ${tokens[Role.ADMIN]}` } });
     expect(response.status).toBe(500);
     expect((await response.json()).error.code).toBe("EXPORT_ATTACHMENT_MISSING");
@@ -94,6 +97,7 @@ describe("school data export", () => {
   test("fails explicitly if an attachment is missing", async () => {
     db.query("INSERT INTO attachments (id, kind, student_id, uploaded_by, mime_type, byte_size, storage_key) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run("att_missing", "LEAVE", "std_raka", "usr_budi", "application/pdf", 4, "missing.pdf");
+    db.query("UPDATE leave_requests SET attachment_url = ? WHERE id = 'lvr_1'").run("/api/attachments/att_missing");
     const response = await app.request("/api/school/export", { headers: { Authorization: `Bearer ${tokens[Role.ADMIN]}` } });
     expect(response.status).toBe(500);
     expect((await response.json()).error.code).toBe("EXPORT_ATTACHMENT_MISSING");

@@ -57,7 +57,7 @@ export function createNotificationRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "NOT_FOUND",
-            message: "Notifikasi tidak ditemukan.",
+            message: "api.notification.notFound",
           },
         },
         404
@@ -69,7 +69,7 @@ export function createNotificationRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "FORBIDDEN",
-            message: "Anda tidak memiliki akses ke notifikasi ini.",
+            message: "api.notification.noAccess",
           },
         },
         403

@@ -1,5 +1,75 @@
 import { z } from "zod";
 
+/**
+ * Stable codes for validation errors. The API sends these codes instead of
+ * localized copy so every client can show the message in its own language.
+ * Each code is also a key in the mobile ID/EN dictionaries.
+ */
+export const ValidationCode = {
+  emailInvalid: "validation.email.invalid",
+  passwordMin6: "validation.password.min6",
+  passwordCurrentRequired: "validation.password.currentRequired",
+  passwordNewMin8: "validation.password.newMin8",
+  passwordNewMax128: "validation.password.newMax128",
+  passwordMin8: "validation.password.min8",
+  schoolNameMin: "validation.school.nameMin",
+  bankNameMin: "validation.school.bankNameMin",
+  bankAccountMin: "validation.school.bankAccountMin",
+  bankHolderMin: "validation.school.bankHolderMin",
+  receiptNoteMin: "validation.school.receiptNoteMin",
+  resetTargetRequired: "validation.account.resetTargetRequired",
+  dateStartInvalid: "validation.date.startInvalid",
+  dateEndInvalid: "validation.date.endInvalid",
+  dateDueInvalid: "validation.date.dueInvalid",
+  leaveReasonMin: "validation.leave.reasonMin",
+  leaveReasonMax: "validation.leave.reasonMax",
+  attachmentInternalRequired: "validation.attachment.internalRequired",
+  assignmentTitleMin: "validation.assignment.titleMin",
+  announcementTitleMin: "validation.announcement.titleMin",
+  announcementContentMin: "validation.announcement.contentMin",
+  threadSubjectMin: "validation.thread.subjectMin",
+  threadMessageRequired: "validation.thread.messageRequired",
+  messageRequired: "validation.message.required",
+  invoiceTitleMin: "validation.invoice.titleMin",
+  invoiceMonthFormat: "validation.invoice.monthFormat",
+  amountPositive: "validation.invoice.amountPositive",
+  amountInteger: "validation.invoice.amountInteger",
+  amountOverrideInteger: "validation.invoice.amountOverrideInteger",
+  amountOverridePositive: "validation.invoice.amountOverridePositive",
+  bulkClassIdsRequired: "validation.bulk.classIdsRequired",
+  paymentMethodMax: "validation.payment.methodMax",
+  paymentRefMax: "validation.payment.refMax",
+  paymentNoteMax: "validation.payment.noteMax",
+  paymentProofInternalRequired: "validation.payment.proofInternalRequired",
+  paymentProofRequired: "validation.payment.proofRequired",
+  classNameMin: "validation.class.nameMin",
+  classGradeMin: "validation.class.gradeMin",
+  classGradeMax: "validation.class.gradeMax",
+  academicYearRequired: "validation.class.academicYearRequired",
+  teacherNameMin: "validation.teacher.nameMin",
+  teacherEmailInvalid: "validation.teacher.emailInvalid",
+  classRequired: "validation.schedule.classRequired",
+  timeStartFormatExample: "validation.schedule.startFormatExample",
+  timeEndFormatExample: "validation.schedule.endFormatExample",
+  timeStartFormat: "validation.schedule.startFormat",
+  timeEndFormat: "validation.schedule.endFormat",
+  subjectMin: "validation.schedule.subjectMin",
+  roomRequired: "validation.schedule.roomRequired",
+  timeOrder: "validation.schedule.timeOrder",
+  credentialsMin: "validation.credentials.min",
+  credentialsMax: "validation.credentials.max",
+  importFileRequired: "validation.import.fileRequired",
+  importFileTooLarge: "validation.import.fileTooLarge",
+} as const;
+export type ValidationCode = (typeof ValidationCode)[keyof typeof ValidationCode];
+
+const VALIDATION_CODE_SET = new Set<string>(Object.values(ValidationCode));
+
+/** True when a server message is one of the stable validation codes. */
+export function isValidationCode(value: unknown): value is ValidationCode {
+  return typeof value === "string" && VALIDATION_CODE_SET.has(value);
+}
+
 // ==========================================
 // 1. Enums & Core Constants
 // ==========================================
@@ -314,14 +384,17 @@ export const ApiErrorSchema = z.object({
   error: z.object({
     code: z.string(),
     message: z.string(),
+    params: z
+      .record(z.string(), z.union([z.string(), z.number()]))
+      .optional(),
   }),
 });
 export type ApiError = z.infer<typeof ApiErrorSchema>;
 
 // Auth
 export const LoginRequestSchema = z.object({
-  email: z.string().email("Format email tidak valid"),
-  password: z.string().min(6, "Kata sandi minimal 6 karakter"),
+  email: z.string().email(ValidationCode.emailInvalid),
+  password: z.string().min(6, ValidationCode.passwordMin6),
 });
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 
@@ -338,12 +411,12 @@ export type MeResponse = z.infer<typeof MeResponseSchema>;
 
 // School Configuration (Dynamic Pilot / Production Profile)
 export const SchoolConfigSchema = z.object({
-  school_name: z.string().min(2, "Nama sekolah minimal 2 karakter"),
+  school_name: z.string().min(2, ValidationCode.schoolNameMin),
   school_subtitle: z.string().nullable().optional(),
-  bank_name: z.string().min(2, "Nama bank minimal 2 karakter"),
-  bank_account_no: z.string().min(4, "Nomor rekening minimal 4 karakter"),
-  bank_account_holder: z.string().min(2, "Nama pemilik rekening minimal 2 karakter"),
-  receipt_footer_note: z.string().min(5, "Catatan kuitansi minimal 5 karakter"),
+  bank_name: z.string().min(2, ValidationCode.bankNameMin),
+  bank_account_no: z.string().min(4, ValidationCode.bankAccountMin),
+  bank_account_holder: z.string().min(2, ValidationCode.bankHolderMin),
+  receipt_footer_note: z.string().min(5, ValidationCode.receiptNoteMin),
   is_demo_mode: z.boolean().default(false),
   updated_at: z.string().optional(),
 });
@@ -361,44 +434,44 @@ export const DEFAULT_SCHOOL_CONFIG: SchoolConfig = {
 };
 
 export const UpdateSchoolConfigRequestSchema = z.object({
-  school_name: z.string().trim().min(2, "Nama sekolah minimal 2 karakter").max(120),
+  school_name: z.string().trim().min(2, ValidationCode.schoolNameMin).max(120),
   school_subtitle: z.string().trim().max(160).nullable().optional(),
-  bank_name: z.string().trim().min(2, "Nama bank minimal 2 karakter").max(80),
-  bank_account_no: z.string().trim().min(4, "Nomor rekening minimal 4 karakter").max(60),
+  bank_name: z.string().trim().min(2, ValidationCode.bankNameMin).max(80),
+  bank_account_no: z.string().trim().min(4, ValidationCode.bankAccountMin).max(60),
   bank_account_holder: z
     .string()
     .trim()
-    .min(2, "Nama pemilik rekening minimal 2 karakter")
+    .min(2, ValidationCode.bankHolderMin)
     .max(120),
   receipt_footer_note: z
     .string()
     .trim()
-    .min(5, "Catatan kuitansi minimal 5 karakter")
+    .min(5, ValidationCode.receiptNoteMin)
     .max(400),
 });
 export type UpdateSchoolConfigRequest = z.infer<typeof UpdateSchoolConfigRequestSchema>;
 
 // Password Management
 export const ChangePasswordRequestSchema = z.object({
-  current_password: z.string().min(1, "Kata sandi saat ini wajib diisi"),
+  current_password: z.string().min(1, ValidationCode.passwordCurrentRequired),
   new_password: z
     .string()
-    .min(8, "Kata sandi baru minimal 8 karakter")
-    .max(128, "Kata sandi baru maksimal 128 karakter"),
+    .min(8, ValidationCode.passwordNewMin8)
+    .max(128, ValidationCode.passwordNewMax128),
 });
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
 
 export const AdminResetPasswordRequestSchema = z
   .object({
     user_id: z.string().trim().min(1).optional(),
-    email: z.string().trim().email("Format email tidak valid").optional(),
+    email: z.string().trim().email(ValidationCode.emailInvalid).optional(),
     new_password: z
       .string()
-      .min(8, "Kata sandi baru minimal 8 karakter")
-      .max(128, "Kata sandi baru maksimal 128 karakter"),
+      .min(8, ValidationCode.passwordNewMin8)
+      .max(128, ValidationCode.passwordNewMax128),
   })
   .refine((data) => Boolean(data.user_id || data.email), {
-    message: "user_id atau email akun target wajib diisi",
+    message: ValidationCode.resetTargetRequired,
   });
 export type AdminResetPasswordRequest = z.infer<typeof AdminResetPasswordRequestSchema>;
 
@@ -473,7 +546,7 @@ export const StudentDashboardResponseSchema = z.object({
   schedules_today: z.array(ScheduleSchema),
   assignments_active: z.array(AssignmentSchema),
   unread_announcements_count: z.number().int(),
-  unpaid_invoices_count: z.number().int(),
+  unpaid_invoices_count: z.number().int().optional(),
 });
 export type StudentDashboardResponse = z.infer<typeof StudentDashboardResponseSchema>;
 
@@ -628,18 +701,21 @@ export const CreateLeaveRequestSchema = z.object({
   leave_type: LeaveTypeSchema,
   start_date: z
     .string()
-    .refine(isValidCalendarDate, "Tanggal mulai harus format YYYY-MM-DD yang valid"),
+    .refine(isValidCalendarDate, ValidationCode.dateStartInvalid),
   end_date: z
     .string()
-    .refine(isValidCalendarDate, "Tanggal selesai harus format YYYY-MM-DD yang valid"),
-  reason: z.string().min(3, "Alasan izin minimal 3 karakter"),
+    .refine(isValidCalendarDate, ValidationCode.dateEndInvalid),
+  reason: z
+    .string()
+    .min(3, ValidationCode.leaveReasonMin)
+    .max(2000, ValidationCode.leaveReasonMax),
   attachment_url: z
     .string()
     .nullable()
     .optional()
     .refine(
-      (val) => !val || !val.trim() || isAllowedAttachmentRef(val),
-      "Lampiran harus berupa berkas terunggah yang valid atau URL http(s)://"
+      (val) => !val || !val.trim() || INTERNAL_ATTACHMENT_PATH_REGEX.test(val.trim()),
+      ValidationCode.attachmentInternalRequired
     ),
 });
 export type CreateLeaveRequest = z.infer<typeof CreateLeaveRequestSchema>;
@@ -653,7 +729,7 @@ export type ReviewLeaveRequest = z.infer<typeof ReviewLeaveRequestSchema>;
 // Academic
 export const CreateAssignmentRequestSchema = z.object({
   class_id: z.string(),
-  title: z.string().min(3, "Judul tugas minimal 3 karakter"),
+  title: z.string().min(3, ValidationCode.assignmentTitleMin),
   description: z.string(),
   subject: z.string(),
   due_date: z.string(),
@@ -674,8 +750,8 @@ export type CreateGradeNoteRequest = z.infer<typeof CreateGradeNoteRequestSchema
 
 // Announcements
 export const CreateAnnouncementRequestSchema = z.object({
-  title: z.string().min(3, "Judul minimal 3 karakter"),
-  content: z.string().min(5, "Isi pengumuman minimal 5 karakter"),
+  title: z.string().min(3, ValidationCode.announcementTitleMin),
+  content: z.string().min(5, ValidationCode.announcementContentMin),
   category: AnnouncementCategorySchema,
   target_role: z.enum(["ALL", "GUARDIAN", "TEACHER"]).default("ALL"),
   class_id: z.string().nullable().optional(),
@@ -701,43 +777,43 @@ export interface AnnouncementReadsResponse {
 export const CreateThreadRequestSchema = z.object({
   student_id: z.string(),
   teacher_id: z.string(),
-  subject: z.string().min(3, "Subjek pesan minimal 3 karakter"),
-  initial_message: z.string().min(1, "Pesan tidak boleh kosong"),
+  subject: z.string().min(3, ValidationCode.threadSubjectMin),
+  initial_message: z.string().min(1, ValidationCode.threadMessageRequired),
 });
 export type CreateThreadRequest = z.infer<typeof CreateThreadRequestSchema>;
 
 export const SendMessageRequestSchema = z.object({
-  content: z.string().min(1, "Isi pesan tidak boleh kosong"),
+  content: z.string().min(1, ValidationCode.messageRequired),
 });
 export type SendMessageRequest = z.infer<typeof SendMessageRequestSchema>;
 
 // Invoices
 export const CreateInvoiceRequestSchema = z.object({
   student_id: z.string(),
-  title: z.string().min(3, "Judul tagihan minimal 3 karakter"),
+  title: z.string().min(3, ValidationCode.invoiceTitleMin),
   description: z.string().optional(),
-  amount: z.number().positive("Nominal harus lebih besar dari 0"),
+  amount: z.number().positive(ValidationCode.amountPositive),
   due_date: z.string(),
   billing_month: z
     .string()
     .trim()
-    .regex(YEAR_MONTH_REGEX, "Format periode bulan wajib YYYY-MM (contoh: 2026-12)")
+    .regex(YEAR_MONTH_REGEX, ValidationCode.invoiceMonthFormat)
     .optional(),
 });
 export type CreateInvoiceRequest = z.infer<typeof CreateInvoiceRequestSchema>;
 
 export const SubmitPaymentRequestSchema = z
   .object({
-    payment_method: z.string().optional(),
-    payment_ref: z.string().optional(),
-    proof_note: z.string().optional(),
+    payment_method: z.string().max(200, ValidationCode.paymentMethodMax).optional(),
+    payment_ref: z.string().max(200, ValidationCode.paymentRefMax).optional(),
+    proof_note: z.string().max(1000, ValidationCode.paymentNoteMax).optional(),
     payment_proof_url: z
       .string()
       .nullable()
       .optional()
       .refine(
-        (val) => !val || !val.trim() || isAllowedAttachmentRef(val),
-        "Bukti pembayaran harus berupa berkas terunggah yang valid atau URL http(s)://"
+        (val) => !val || !val.trim() || INTERNAL_ATTACHMENT_PATH_REGEX.test(val.trim()),
+        ValidationCode.paymentProofInternalRequired
       ),
   })
   .refine(
@@ -748,7 +824,7 @@ export const SubmitPaymentRequestSchema = z
           data.proof_note?.trim()
       ),
     {
-      message: "Bukti atau referensi pembayaran wajib diisi",
+      message: ValidationCode.paymentProofRequired,
     }
   );
 export type SubmitPaymentRequest = z.infer<typeof SubmitPaymentRequestSchema>;
@@ -767,19 +843,19 @@ export const BulkInvoiceRequestSchema = z
   .object({
     scope: BulkInvoiceScopeSchema,
     class_ids: z.array(z.string().trim().min(1)).optional(),
-    title: z.string().trim().min(3, "Judul tagihan minimal 3 karakter").max(120),
+    title: z.string().trim().min(3, ValidationCode.invoiceTitleMin).max(120),
     month: z
       .string()
       .trim()
-      .regex(YEAR_MONTH_REGEX, "Format periode bulan wajib YYYY-MM (contoh: 2026-12)"),
+      .regex(YEAR_MONTH_REGEX, ValidationCode.invoiceMonthFormat),
     amount: z
       .number()
-      .int("Nominal harus berupa bilangan bulat Rupiah")
-      .positive("Nominal harus lebih besar dari 0"),
+      .int(ValidationCode.amountInteger)
+      .positive(ValidationCode.amountPositive),
     due_date: z
       .string()
       .trim()
-      .refine(isValidCalendarDate, "Tanggal jatuh tempo harus format YYYY-MM-DD yang valid"),
+      .refine(isValidCalendarDate, ValidationCode.dateDueInvalid),
     description: z.string().trim().max(400).optional(),
     dry_run: z.boolean().optional().default(false),
     excluded_student_ids: z.array(z.string().trim().min(1)).optional().default([]),
@@ -788,8 +864,8 @@ export const BulkInvoiceRequestSchema = z
         z.string(),
         z
           .number()
-          .int("Nominal penyesuaian harus bilangan bulat Rupiah")
-          .positive("Nominal penyesuaian harus lebih besar dari 0")
+          .int(ValidationCode.amountOverrideInteger)
+          .positive(ValidationCode.amountOverridePositive)
       )
       .optional()
       .default({}),
@@ -797,7 +873,7 @@ export const BulkInvoiceRequestSchema = z
   .refine(
     (data) => data.scope !== "CLASSES" || (data.class_ids && data.class_ids.length > 0),
     {
-      message: "Pilih minimal 1 kelas saat cakupan tagihan per kelas.",
+      message: ValidationCode.bulkClassIdsRequired,
       path: ["class_ids"],
     }
   );
@@ -830,15 +906,19 @@ export interface BulkInvoiceResponse {
 
 // Master Data (P3): Classes, Teachers, Schedules & Credentials Export
 export const CreateClassRequestSchema = z.object({
-  name: z.string().trim().min(2, "Nama kelas minimal 2 karakter").max(60),
-  grade_level: z.number().int().min(1, "Tingkat kelas minimal 1").max(12, "Tingkat kelas maksimal 12"),
-  academic_year: z.string().trim().min(4, "Tahun ajaran wajib diisi").max(20),
+  name: z.string().trim().min(2, ValidationCode.classNameMin).max(60),
+  grade_level: z
+    .number()
+    .int()
+    .min(1, ValidationCode.classGradeMin)
+    .max(12, ValidationCode.classGradeMax),
+  academic_year: z.string().trim().min(4, ValidationCode.academicYearRequired).max(20),
   homeroom_teacher_id: z.string().trim().min(1).nullable().optional(),
 });
 export type CreateClassRequest = z.infer<typeof CreateClassRequestSchema>;
 
 export const UpdateClassRequestSchema = z.object({
-  name: z.string().trim().min(2, "Nama kelas minimal 2 karakter").max(60).optional(),
+  name: z.string().trim().min(2, ValidationCode.classNameMin).max(60).optional(),
   grade_level: z.number().int().min(1).max(12).optional(),
   academic_year: z.string().trim().min(4).max(20).optional(),
   homeroom_teacher_id: z.string().trim().min(1).nullable().optional(),
@@ -847,19 +927,19 @@ export const UpdateClassRequestSchema = z.object({
 export type UpdateClassRequest = z.infer<typeof UpdateClassRequestSchema>;
 
 export const CreateTeacherRequestSchema = z.object({
-  name: z.string().trim().min(2, "Nama guru minimal 2 karakter").max(120),
-  email: z.string().trim().email("Format email guru tidak valid"),
+  name: z.string().trim().min(2, ValidationCode.teacherNameMin).max(120),
+  email: z.string().trim().email(ValidationCode.teacherEmailInvalid),
   phone: z.string().trim().max(30).nullable().optional(),
   password: z
     .string()
-    .min(8, "Kata sandi minimal 8 karakter")
+    .min(8, ValidationCode.passwordMin8)
     .max(128)
     .optional(),
 });
 export type CreateTeacherRequest = z.infer<typeof CreateTeacherRequestSchema>;
 
 export const UpdateTeacherRequestSchema = z.object({
-  name: z.string().trim().min(2, "Nama guru minimal 2 karakter").max(120).optional(),
+  name: z.string().trim().min(2, ValidationCode.teacherNameMin).max(120).optional(),
   phone: z.string().trim().max(30).nullable().optional(),
   is_active: z.boolean().optional(),
 });
@@ -867,23 +947,23 @@ export type UpdateTeacherRequest = z.infer<typeof UpdateTeacherRequestSchema>;
 
 export const CreateScheduleRequestSchema = z
   .object({
-    class_id: z.string().trim().min(1, "Kelas wajib dipilih"),
+    class_id: z.string().trim().min(1, ValidationCode.classRequired),
     day_of_week: DayOfWeekSchema,
     start_time: z
       .string()
       .trim()
-      .regex(TIME_HH_MM_REGEX, "Jam mulai wajib format HH:MM (contoh: 07:30)"),
+      .regex(TIME_HH_MM_REGEX, ValidationCode.timeStartFormatExample),
     end_time: z
       .string()
       .trim()
-      .regex(TIME_HH_MM_REGEX, "Jam selesai wajib format HH:MM (contoh: 09:00)"),
-    subject: z.string().trim().min(2, "Mata pelajaran minimal 2 karakter").max(100),
+      .regex(TIME_HH_MM_REGEX, ValidationCode.timeEndFormatExample),
+    subject: z.string().trim().min(2, ValidationCode.subjectMin).max(100),
     teacher_id: z.string().trim().min(1).nullable().optional(),
     teacher_name: z.string().trim().max(120).optional(),
-    room: z.string().trim().min(1, "Ruangan wajib diisi").max(60),
+    room: z.string().trim().min(1, ValidationCode.roomRequired).max(60),
   })
   .refine((data) => data.end_time > data.start_time, {
-    message: "Jam selesai harus lebih lambat dari jam mulai.",
+    message: ValidationCode.timeOrder,
     path: ["end_time"],
   });
 export type CreateScheduleRequest = z.infer<typeof CreateScheduleRequestSchema>;
@@ -895,12 +975,12 @@ export const UpdateScheduleRequestSchema = z
     start_time: z
       .string()
       .trim()
-      .regex(TIME_HH_MM_REGEX, "Jam mulai wajib format HH:MM")
+      .regex(TIME_HH_MM_REGEX, ValidationCode.timeStartFormat)
       .optional(),
     end_time: z
       .string()
       .trim()
-      .regex(TIME_HH_MM_REGEX, "Jam selesai wajib format HH:MM")
+      .regex(TIME_HH_MM_REGEX, ValidationCode.timeEndFormat)
       .optional(),
     subject: z.string().trim().min(2).max(100).optional(),
     teacher_id: z.string().trim().min(1).nullable().optional(),
@@ -911,7 +991,7 @@ export const UpdateScheduleRequestSchema = z
     (data) =>
       !data.start_time || !data.end_time || data.end_time > data.start_time,
     {
-      message: "Jam selesai harus lebih lambat dari jam mulai.",
+      message: ValidationCode.timeOrder,
       path: ["end_time"],
     }
   );
@@ -931,7 +1011,7 @@ export interface MasterTeacherSummary {
 export const CredentialExportItemSchema = z.object({
   role: z.string().trim().min(1).max(40),
   name: z.string().trim().min(1).max(120),
-  email: z.string().trim().email("Format email tidak valid"),
+  email: z.string().trim().email(ValidationCode.emailInvalid),
   phone: z.string().trim().max(40).nullable().optional(),
   temporary_password: z.string().trim().min(1).max(128),
   context: z.string().trim().max(240).optional(),
@@ -942,17 +1022,23 @@ export const CredentialExportRequestSchema = z.object({
   title: z.string().trim().max(80).optional(),
   credentials: z
     .array(CredentialExportItemSchema)
-    .min(1, "Minimal 1 kredensial untuk diekspor")
-    .max(500, "Maksimal 500 kredensial per ekspor"),
+    .min(1, ValidationCode.credentialsMin)
+    .max(500, ValidationCode.credentialsMax),
 });
 export type CredentialExportRequest = z.infer<typeof CredentialExportRequestSchema>;
 
 // Student Excel Import
 export const ImportStudentsRequestSchema = z.object({
-  file_base64: z.string().min(1, "File Excel wajib diunggah"),
+  file_base64: z
+    .string()
+    .min(1, ValidationCode.importFileRequired)
+    .max(7_000_000, ValidationCode.importFileTooLarge),
   dry_run: z.boolean().optional().default(false),
 });
 export type ImportStudentsRequest = z.input<typeof ImportStudentsRequestSchema>;
+
+/** Values inserted into a translated error message, e.g. `{ name }`. */
+export type ErrorMessageParams = Record<string, string | number>;
 
 export interface StudentImportRowError {
   row: number;
@@ -960,6 +1046,7 @@ export interface StudentImportRowError {
   full_name?: string;
   field?: string;
   message: string;
+  params?: ErrorMessageParams;
 }
 
 export interface StudentImportPreviewRow {
@@ -1017,7 +1104,12 @@ export interface GenericImportResponse {
   imported_count: number;
   error_count: number;
   preview: GenericImportPreviewRow[];
-  errors: Array<{ row: number; field?: string; message: string }>;
+  errors: Array<{
+    row: number;
+    field?: string;
+    message: string;
+    params?: ErrorMessageParams;
+  }>;
   created_accounts: ImportAccountCredential[];
 }
 

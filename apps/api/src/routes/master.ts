@@ -8,6 +8,7 @@ import {
   Role,
   UpdateClassRequestSchema,
   UpdateTeacherRequestSchema,
+  ValidationCode,
   getWibTodayString,
   type GenericImportPreviewRow,
   type GenericImportResponse,
@@ -16,6 +17,7 @@ import {
 import type { AppEnv } from "../app";
 import { requireAuth, requireRole } from "../middleware/auth";
 import { generateReadablePassword, hashPassword } from "../lib/auth";
+import { revokeAllUserSessions, syncUserToBetterAuth } from "../lib/betterAuth";
 import {
   buildGuardianImportTemplateBuffer,
   buildTeacherImportTemplateBuffer,
@@ -162,7 +164,7 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Data kelas tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.master.classInvalid",
           },
         },
         400
@@ -185,7 +187,8 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "CLASS_ALREADY_EXISTS",
-            message: `Kelas '${data.name}' untuk tahun ajaran ${data.academic_year} sudah terdaftar.`,
+            message: "api.master.classExists",
+            params: { name: data.name, year: data.academic_year },
           },
         },
         409
@@ -204,7 +207,7 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "INVALID_TEACHER",
-              message: "Wali kelas harus merupakan akun guru aktif yang valid.",
+              message: "api.master.homeroomInvalid",
             },
           },
           400
@@ -237,7 +240,7 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
     const existing = fetchClassById(db, id);
     if (!existing) {
       return c.json(
-        { error: { code: "CLASS_NOT_FOUND", message: "Kelas tidak ditemukan." } },
+        { error: { code: "CLASS_NOT_FOUND", message: "api.master.classNotFound" } },
         404
       );
     }
@@ -249,7 +252,7 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Data pembaruan kelas tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.master.classUpdateInvalid",
           },
         },
         400
@@ -282,7 +285,8 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "CLASS_ALREADY_EXISTS",
-              message: `Kelas '${nextName}' untuk tahun ajaran ${nextYear} sudah ada.`,
+              message: "api.master.classExists",
+              params: { name: nextName, year: nextYear },
             },
           },
           409
@@ -302,7 +306,7 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "INVALID_TEACHER",
-              message: "Wali kelas harus merupakan akun guru aktif yang valid.",
+              message: "api.master.homeroomInvalid",
             },
           },
           400
@@ -329,7 +333,7 @@ export function createClassRoutes(db: Database): Hono<AppEnv> {
     const existing = fetchClassById(db, id);
     if (!existing) {
       return c.json(
-        { error: { code: "CLASS_NOT_FOUND", message: "Kelas tidak ditemukan." } },
+        { error: { code: "CLASS_NOT_FOUND", message: "api.master.classNotFound" } },
         404
       );
     }
@@ -371,7 +375,7 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Data akun guru tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.master.teacherInvalidData",
           },
         },
         400
@@ -389,7 +393,8 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "EMAIL_ALREADY_EXISTS",
-            message: `Email '${normalizedEmail}' sudah terdaftar di sistem.`,
+            message: "api.master.emailExists",
+            params: { email: normalizedEmail },
           },
         },
         409
@@ -424,7 +429,7 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
     const existing = fetchTeacherById(db, id);
     if (!existing) {
       return c.json(
-        { error: { code: "TEACHER_NOT_FOUND", message: "Akun guru tidak ditemukan." } },
+        { error: { code: "TEACHER_NOT_FOUND", message: "api.master.teacherNotFound" } },
         404
       );
     }
@@ -436,7 +441,7 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Data pembaruan guru tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.master.teacherUpdateInvalid",
           },
         },
         400
@@ -470,6 +475,7 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
           "UPDATE classes SET homeroom_teacher_id = NULL WHERE homeroom_teacher_id = ?",
           [id]
         );
+        revokeAllUserSessions(db, id);
       }
     })();
 
@@ -486,7 +492,7 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
       const existing = fetchTeacherById(db, id);
       if (!existing) {
         return c.json(
-          { error: { code: "TEACHER_NOT_FOUND", message: "Akun guru tidak ditemukan." } },
+          { error: { code: "TEACHER_NOT_FOUND", message: "api.master.teacherNotFound" } },
           404
         );
       }
@@ -496,7 +502,7 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
             error: {
               code: "TEACHER_INACTIVE",
               message:
-                "Akun guru sedang dinonaktifkan. Aktifkan akun terlebih dahulu sebelum mengatur ulang kata sandi.",
+                "api.master.teacherInactiveReset",
             },
           },
           400
@@ -513,6 +519,14 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
            WHERE id = ?`,
           [hash, salt, id]
         );
+        syncUserToBetterAuth(db, {
+          id,
+          email: existing.email,
+          name: existing.name,
+          password_hash: hash,
+          password_salt: salt,
+        });
+        revokeAllUserSessions(db, id);
         recordAudit(db, c.get("user").id, "PASSWORD_RESET", id);
       })();
 
@@ -535,7 +549,12 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
     const parsedBody = ImportStudentsRequestSchema.safeParse(rawBody);
     if (!parsedBody.success) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: "File Excel wajib diunggah." } },
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: ValidationCode.importFileRequired,
+          },
+        },
         400
       );
     }
@@ -543,7 +562,7 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
     const bytes = decodeBase64Xlsx(parsedBody.data.file_base64);
     if (!bytes) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak valid atau melebihi 5 MB." } },
+        { error: { code: "VALIDATION_ERROR", message: "api.import.invalidFile" } },
         400
       );
     }
@@ -553,14 +572,14 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
       parsedRows = await parseTeacherImportXlsx(bytes);
     } catch (err: any) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: err?.message || "Gagal membaca file Excel guru." } },
+        { error: { code: "VALIDATION_ERROR", message: err?.message || "api.import.teacherUnreadable" } },
         400
       );
     }
 
     if (parsedRows.length === 0) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak berisi baris data guru." } },
+        { error: { code: "VALIDATION_ERROR", message: "api.import.noTeacherRows" } },
         400
       );
     }
@@ -575,7 +594,12 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
     const classByName = new Map(activeClasses.map((cl) => [cl.name.trim().toLowerCase(), cl]));
     const seenEmails = new Set<string>();
 
-    const errors: Array<{ row: number; field?: string; message: string }> = [];
+    const errors: Array<{
+      row: number;
+      field?: string;
+      message: string;
+      params?: Record<string, string | number>;
+    }> = [];
     const preview: GenericImportPreviewRow[] = [];
     const validRows: Array<{
       full_name: string;
@@ -593,17 +617,35 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
       let rowHasError = false;
 
       if (name.length < 2) {
-        errors.push({ row: r.row, field: "full_name", message: "Nama guru minimal 2 karakter." });
+        errors.push({
+          row: r.row,
+          field: "full_name",
+          message: ValidationCode.teacherNameMin,
+        });
         rowHasError = true;
       }
       if (!EMAIL_REGEX.test(email)) {
-        errors.push({ row: r.row, field: "email", message: "Format email guru tidak valid." });
+        errors.push({
+          row: r.row,
+          field: "email",
+          message: ValidationCode.teacherEmailInvalid,
+        });
         rowHasError = true;
       } else if (seenEmails.has(email)) {
-        errors.push({ row: r.row, field: "email", message: `Email ${email} duplikat dalam file.` });
+        errors.push({
+          row: r.row,
+          field: "email",
+          message: "api.import.duplicateEmail",
+          params: { email },
+        });
         rowHasError = true;
       } else if (existingEmails.has(email)) {
-        errors.push({ row: r.row, field: "email", message: `Email ${email} sudah terdaftar.` });
+        errors.push({
+          row: r.row,
+          field: "email",
+          message: "api.import.emailAlreadyRegistered",
+          params: { email },
+        });
         rowHasError = true;
       }
       seenEmails.add(email);
@@ -615,7 +657,8 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
           errors.push({
             row: r.row,
             field: "homeroom_class_name",
-            message: `Kelas wali '${classNameRaw}' tidak ditemukan.`,
+            message: "api.import.classNotFound",
+            params: { name: classNameRaw },
           });
           rowHasError = true;
         }
@@ -656,7 +699,8 @@ export function createTeacherRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: `Terdapat ${errors.length} kesalahan validasi pada data impor guru.`,
+            message: "api.import.teacherErrors",
+            params: { count: errors.length },
           },
           ...baseResponse,
         },
@@ -746,7 +790,12 @@ export function createGuardianRoutes(db: Database): Hono<AppEnv> {
     const parsedBody = ImportStudentsRequestSchema.safeParse(rawBody);
     if (!parsedBody.success) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: "File Excel wajib diunggah." } },
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: ValidationCode.importFileRequired,
+          },
+        },
         400
       );
     }
@@ -754,7 +803,7 @@ export function createGuardianRoutes(db: Database): Hono<AppEnv> {
     const bytes = decodeBase64Xlsx(parsedBody.data.file_base64);
     if (!bytes) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak valid atau melebihi 5 MB." } },
+        { error: { code: "VALIDATION_ERROR", message: "api.import.invalidFile" } },
         400
       );
     }
@@ -764,14 +813,14 @@ export function createGuardianRoutes(db: Database): Hono<AppEnv> {
       parsedRows = await parseGuardianImportXlsx(bytes);
     } catch (err: any) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: err?.message || "Gagal membaca file Excel orang tua." } },
+        { error: { code: "VALIDATION_ERROR", message: err?.message || "api.import.guardianUnreadable" } },
         400
       );
     }
 
     if (parsedRows.length === 0) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak berisi baris data orang tua." } },
+        { error: { code: "VALIDATION_ERROR", message: "api.import.noGuardianRows" } },
         400
       );
     }
@@ -795,7 +844,12 @@ export function createGuardianRoutes(db: Database): Hono<AppEnv> {
       ).map((l) => `${l.guardian_id}:${l.student_id}`)
     );
 
-    const errors: Array<{ row: number; field?: string; message: string }> = [];
+    const errors: Array<{
+      row: number;
+      field?: string;
+      message: string;
+      params?: Record<string, string | number>;
+    }> = [];
     const preview: GenericImportPreviewRow[] = [];
     const validRows: Array<{
       guardian_name: string;
@@ -817,16 +871,21 @@ export function createGuardianRoutes(db: Database): Hono<AppEnv> {
       let rowHasError = false;
 
       if (name.length < 2) {
-        errors.push({ row: r.row, field: "guardian_name", message: "Nama wali murid minimal 2 karakter." });
+        errors.push({ row: r.row, field: "guardian_name", message: "api.import.guardianNameMin" });
         rowHasError = true;
       }
       if (!EMAIL_REGEX.test(email)) {
-        errors.push({ row: r.row, field: "guardian_email", message: "Format email wali tidak valid." });
+        errors.push({ row: r.row, field: "guardian_email", message: "api.import.guardianEmailInvalid" });
         rowHasError = true;
       }
       const student = studentByNis.get(nis.toLowerCase());
       if (!student) {
-        errors.push({ row: r.row, field: "student_nis", message: `Siswa dengan NIS '${nis}' tidak ditemukan.` });
+        errors.push({
+          row: r.row,
+          field: "student_nis",
+          message: "api.import.studentNisNotFound",
+          params: { nis },
+        });
         rowHasError = true;
       }
 
@@ -835,7 +894,8 @@ export function createGuardianRoutes(db: Database): Hono<AppEnv> {
         errors.push({
           row: r.row,
           field: "guardian_email",
-          message: `Email ${email} sudah digunakan oleh akun non-wali.`,
+          message: "api.import.emailNotGuardian",
+          params: { email },
         });
         rowHasError = true;
       }
@@ -844,7 +904,8 @@ export function createGuardianRoutes(db: Database): Hono<AppEnv> {
         errors.push({
           row: r.row,
           field: "student_nis",
-          message: `Wali ${email} sudah tertaut dengan siswa NIS ${nis}.`,
+          message: "api.import.guardianLinked",
+          params: { email, nis },
         });
         rowHasError = true;
       }
@@ -854,7 +915,8 @@ export function createGuardianRoutes(db: Database): Hono<AppEnv> {
         errors.push({
           row: r.row,
           field: "student_nis",
-          message: `Pasangan wali ${email} & NIS ${nis} duplikat dalam file.`,
+          message: "api.import.guardianPairDuplicate",
+          params: { email, nis },
         });
         rowHasError = true;
       }
@@ -897,7 +959,8 @@ export function createGuardianRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: `Terdapat ${errors.length} kesalahan validasi pada data impor orang tua.`,
+            message: "api.import.guardianErrors",
+            params: { count: errors.length },
           },
           ...baseResponse,
         },
@@ -1007,7 +1070,7 @@ export function createCredentialExportRoutes(
             code: "VALIDATION_ERROR",
             message:
               parsed.error.errors[0]?.message ||
-              "Daftar kredensial untuk diekspor tidak valid.",
+              "api.master.invalidCredentials",
           },
         },
         400

@@ -9,6 +9,7 @@ import {
   NotificationType,
   Role,
   UpdateScheduleRequestSchema,
+  ValidationCode,
   type GenericImportPreviewRow,
   type GenericImportResponse,
 } from "@neoschola/shared";
@@ -49,7 +50,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
                     s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
              FROM schedules s
              JOIN classes c ON s.class_id = c.id
-             WHERE (s.teacher_id = ? OR (s.teacher_id IS NULL AND LOWER(TRIM(s.teacher_name)) = LOWER(TRIM(?))))
+             WHERE s.teacher_id = ?
                AND s.class_id = ?
                AND COALESCE(c.is_active, 1) = 1
              ${orderByClause}`
@@ -57,13 +58,13 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
                     s.subject, s.teacher_id, s.teacher_name, s.room, s.created_at
              FROM schedules s
              JOIN classes c ON s.class_id = c.id
-             WHERE (s.teacher_id = ? OR (s.teacher_id IS NULL AND LOWER(TRIM(s.teacher_name)) = LOWER(TRIM(?))))
+             WHERE s.teacher_id = ?
                AND COALESCE(c.is_active, 1) = 1
              ${orderByClause}`;
 
         const schedules = classIdQuery
-          ? db.query(sql).all(user.id, user.name, classIdQuery)
-          : db.query(sql).all(user.id, user.name);
+          ? db.query(sql).all(user.id, classIdQuery)
+          : db.query(sql).all(user.id);
 
         return c.json({ schedules });
       }
@@ -96,7 +97,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "FORBIDDEN",
-              message: access.reason || "Anda tidak memiliki akses ke jadwal siswa ini.",
+              message: access.reason || "api.access.studentSchedule",
             },
           },
           403
@@ -107,7 +108,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         .get(studentId) as { class_id: string } | null;
       if (!student) {
         return c.json(
-          { error: { code: "NOT_FOUND", message: "Siswa tidak ditemukan." } },
+          { error: { code: "NOT_FOUND", message: "api.common.studentNotFound" } },
           404
         );
       }
@@ -126,7 +127,27 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
             {
               error: {
                 code: "FORBIDDEN",
-                message: "Anda tidak memiliki anak di kelas ini.",
+                message: "api.academic.noChildInClass",
+              },
+            },
+            403
+          );
+        }
+      } else if (user.role === Role.TEACHER) {
+        const teacherAssignedToClass = db
+          .query(
+            `SELECT 1 FROM classes WHERE id = ? AND homeroom_teacher_id = ?
+             UNION ALL
+             SELECT 1 FROM schedules WHERE class_id = ? AND teacher_id = ?
+             LIMIT 1`
+          )
+          .get(classIdQuery, user.id, classIdQuery, user.id);
+        if (!teacherAssignedToClass) {
+          return c.json(
+            {
+              error: {
+                code: "FORBIDDEN",
+                message: "api.academic.noClassAccess",
               },
             },
             403
@@ -148,7 +169,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Parameter student_id atau class_id wajib disertakan.",
+            message: "api.academic.studentOrClassRequired",
           },
         },
         400
@@ -191,7 +212,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "FORBIDDEN",
-              message: access.reason || "Anda tidak memiliki akses ke tugas siswa ini.",
+              message: access.reason || "api.access.studentAssignment",
             },
           },
           403
@@ -202,7 +223,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         .get(studentId) as { class_id: string } | null;
       if (!student) {
         return c.json(
-          { error: { code: "NOT_FOUND", message: "Siswa tidak ditemukan." } },
+          { error: { code: "NOT_FOUND", message: "api.common.studentNotFound" } },
           404
         );
       }
@@ -221,7 +242,27 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
             {
               error: {
                 code: "FORBIDDEN",
-                message: "Anda tidak memiliki anak di kelas ini.",
+                message: "api.academic.noChildInClass",
+              },
+            },
+            403
+          );
+        }
+      } else if (user.role === Role.TEACHER) {
+        const teacherAssignedToClass = db
+          .query(
+            `SELECT 1 FROM classes WHERE id = ? AND homeroom_teacher_id = ?
+             UNION ALL
+             SELECT 1 FROM schedules WHERE class_id = ? AND teacher_id = ?
+             LIMIT 1`
+          )
+          .get(classIdQuery, user.id, classIdQuery, user.id);
+        if (!teacherAssignedToClass) {
+          return c.json(
+            {
+              error: {
+                code: "FORBIDDEN",
+                message: "api.academic.noClassAccess",
               },
             },
             403
@@ -243,7 +284,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Parameter student_id atau class_id wajib disertakan.",
+            message: "api.academic.studentOrClassRequired",
           },
         },
         400
@@ -275,7 +316,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Format data tugas tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.academic.assignmentInvalid",
           },
         },
         400
@@ -294,7 +335,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "FORBIDDEN",
-              message: "Anda bukan wali kelas dari kelas ini.",
+              message: "api.academic.notHomeroom",
             },
           },
           403
@@ -358,7 +399,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "NOT_FOUND",
-            message: "Tugas tidak ditemukan.",
+            message: "api.academic.assignmentNotFound",
           },
         },
         404
@@ -378,7 +419,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "FORBIDDEN",
-              message: "Anda tidak memiliki izin untuk menghapus tugas ini.",
+              message: "api.academic.cannotDeleteAssignment",
             },
           },
           403
@@ -401,7 +442,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Parameter student_id wajib disertakan.",
+            message: "api.academic.studentRequired",
           },
         },
         400
@@ -414,7 +455,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "FORBIDDEN",
-            message: access.reason || "Anda tidak memiliki akses ke nilai siswa ini.",
+            message: access.reason || "api.access.studentGrades",
           },
         },
         403
@@ -465,7 +506,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Format data nilai tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.academic.gradeInvalid",
           },
         },
         400
@@ -489,7 +530,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "FORBIDDEN",
-            message: access.reason || "Anda tidak memiliki akses menginput nilai untuk siswa ini.",
+            message: access.reason || "api.access.studentGradeInput",
           },
         },
         403
@@ -578,7 +619,13 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     teacher_name?: string | null;
   }):
     | { ok: true; resolvedTeacherName: string }
-    | { ok: false; status: 400 | 404 | 409; code: string; message: string } => {
+    | {
+        ok: false;
+        status: 400 | 404 | 409;
+        code: string;
+        message: string;
+        params?: Record<string, string | number>;
+      } => {
     const classRow = db
       .query(
         `SELECT id, name FROM classes WHERE id = ? AND COALESCE(is_active, 1) = 1`
@@ -590,7 +637,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         ok: false,
         status: 404,
         code: "CLASS_NOT_FOUND",
-        message: "Kelas tidak ditemukan atau sudah diarsipkan.",
+        message: "api.academic.classNotFound",
       };
     }
 
@@ -608,7 +655,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
           ok: false,
           status: 400,
           code: "INVALID_TEACHER",
-          message: "Guru pengajar harus merupakan akun guru aktif yang valid.",
+          message: "api.academic.teacherInvalid",
         };
       }
       resolvedTeacherName = teacherRow.name;
@@ -619,7 +666,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         ok: false,
         status: 400,
         code: "VALIDATION_ERROR",
-        message: "Pilih guru pengajar atau isi nama guru.",
+        message: "api.academic.teacherOrNameRequired",
       };
     }
 
@@ -648,7 +695,13 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         ok: false,
         status: 409,
         code: "SCHEDULE_CONFLICT",
-        message: `Bentrok jadwal kelas ${classRow.name} dengan ${classConflict.subject} (${classConflict.start_time}-${classConflict.end_time}).`,
+        message: "api.academic.classConflict",
+        params: {
+          className: classRow.name,
+          subject: classConflict.subject,
+          start: classConflict.start_time,
+          end: classConflict.end_time,
+        },
       };
     }
 
@@ -681,7 +734,13 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
           ok: false,
           status: 409,
           code: "TEACHER_SCHEDULE_CONFLICT",
-          message: `Bentrok jadwal guru: sudah mengajar ${teacherConflict.subject} di ${teacherConflict.class_name} (${teacherConflict.start_time}-${teacherConflict.end_time}).`,
+          message: "api.academic.teacherConflict",
+          params: {
+            subject: teacherConflict.subject,
+            className: teacherConflict.class_name,
+            start: teacherConflict.start_time,
+            end: teacherConflict.end_time,
+          },
         };
       }
     }
@@ -697,7 +756,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Data jadwal pelajaran tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.academic.scheduleInvalid",
           },
         },
         400
@@ -746,7 +805,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     const existing = fetchScheduleRow(id) as any;
     if (!existing) {
       return c.json(
-        { error: { code: "NOT_FOUND", message: "Jadwal tidak ditemukan." } },
+        { error: { code: "NOT_FOUND", message: "api.academic.scheduleNotFound" } },
         404
       );
     }
@@ -758,7 +817,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Data pembaruan jadwal tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.academic.scheduleUpdateInvalid",
           },
         },
         400
@@ -775,7 +834,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: "Jam selesai harus lebih lambat dari jam mulai.",
+            message: ValidationCode.timeOrder,
           },
         },
         400
@@ -830,7 +889,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     const existing = fetchScheduleRow(id);
     if (!existing) {
       return c.json(
-        { error: { code: "NOT_FOUND", message: "Jadwal tidak ditemukan." } },
+        { error: { code: "NOT_FOUND", message: "api.academic.scheduleNotFound" } },
         404
       );
     }
@@ -961,7 +1020,12 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     const parsedBody = ImportStudentsRequestSchema.safeParse(rawBody);
     if (!parsedBody.success) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: "File Excel wajib diunggah." } },
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: ValidationCode.importFileRequired,
+          },
+        },
         400
       );
     }
@@ -978,7 +1042,7 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
       bytes = new Uint8Array(buf);
     } catch {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak valid atau melebihi 5 MB." } },
+        { error: { code: "VALIDATION_ERROR", message: "api.import.invalidFile" } },
         400
       );
     }
@@ -988,14 +1052,14 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
       parsedRows = await parseScheduleImportXlsx(bytes);
     } catch (err: any) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: err?.message || "Gagal membaca file Excel jadwal." } },
+        { error: { code: "VALIDATION_ERROR", message: err?.message || "api.import.scheduleUnreadable" } },
         400
       );
     }
 
     if (parsedRows.length === 0) {
       return c.json(
-        { error: { code: "VALIDATION_ERROR", message: "File Excel tidak berisi baris jadwal." } },
+        { error: { code: "VALIDATION_ERROR", message: "api.import.noScheduleRows" } },
         400
       );
     }
@@ -1014,7 +1078,12 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
     const VALID_DAYS = new Set(["SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU"]);
     const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-    const errors: Array<{ row: number; field?: string; message: string }> = [];
+    const errors: Array<{
+      row: number;
+      field?: string;
+      message: string;
+      params?: Record<string, string | number>;
+    }> = [];
     const preview: GenericImportPreviewRow[] = [];
     const validRows: Array<{
       class_id: string;
@@ -1040,23 +1109,37 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
 
       const cls = classByName.get(classNameRaw.toLowerCase());
       if (!cls) {
-        errors.push({ row: r.row, field: "class_name", message: `Kelas '${classNameRaw}' tidak ditemukan.` });
+        errors.push({
+          row: r.row,
+          field: "class_name",
+          message: "api.import.classNotFound",
+          params: { name: classNameRaw },
+        });
         rowHasError = true;
       }
       if (!VALID_DAYS.has(dayRaw)) {
-        errors.push({ row: r.row, field: "day_of_week", message: `Hari '${r.day_of_week}' harus SENIN-SABTU.` });
+        errors.push({
+          row: r.row,
+          field: "day_of_week",
+          message: "api.import.dayInvalid",
+          params: { day: r.day_of_week },
+        });
         rowHasError = true;
       }
       if (!TIME_REGEX.test(start) || !TIME_REGEX.test(end) || start >= end) {
         errors.push({
           row: r.row,
           field: "start_time",
-          message: "Jam mulai/selesai harus format HH:MM dan jam selesai > jam mulai.",
+          message: "api.import.timeRangeInvalid",
         });
         rowHasError = true;
       }
       if (subject.length < 2) {
-        errors.push({ row: r.row, field: "subject", message: "Nama mata pelajaran minimal 2 karakter." });
+        errors.push({
+          row: r.row,
+          field: "subject",
+          message: ValidationCode.subjectMin,
+        });
         rowHasError = true;
       }
 
@@ -1067,7 +1150,8 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         errors.push({
           row: r.row,
           field: "teacher_identifier",
-          message: `Guru '${teacherIdent}' tidak ditemukan.`,
+          message: "api.import.teacherNotFound",
+          params: { name: teacherIdent },
         });
         rowHasError = true;
       }
@@ -1111,7 +1195,8 @@ export function createAcademicRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: `Terdapat ${errors.length} kesalahan validasi pada data impor jadwal.`,
+            message: "api.import.scheduleErrors",
+            params: { count: errors.length },
           },
           ...baseResponse,
         },

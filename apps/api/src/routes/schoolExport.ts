@@ -51,7 +51,7 @@ let exportInProgress = false;
 export function createSchoolExportRoutes(db: Database, options: { uploadDir?: string; now?: () => Date } = {}) {
   const router = new Hono<AppEnv>();
   router.get("/export", requireAuth(db), requireRole(Role.ADMIN), async (c) => {
-    if (exportInProgress) return c.json({ error: { code: "EXPORT_BUSY", message: "Ekspor lain sedang berlangsung." } }, 429);
+    if (exportInProgress) return c.json({ error: { code: "EXPORT_BUSY", message: "api.export.inProgress" } }, 429);
     exportInProgress = true;
     try {
       const result = db.transaction(() => {
@@ -69,41 +69,53 @@ export function createSchoolExportRoutes(db: Database, options: { uploadDir?: st
             const rows = db.query(`SELECT ${columns.join(", ")} FROM ${name}`).all() as Record<string, CellValue>[];
             return { name, columns, rows };
           }),
-          attachments: db.query("SELECT id, mime_type, storage_key FROM attachments").all() as AttachmentFile[],
+          attachments: db
+            .query(
+              `SELECT a.id, a.mime_type, a.storage_key
+               FROM attachments a
+               WHERE EXISTS (SELECT 1 FROM leave_requests lr WHERE lr.attachment_url = '/api/attachments/' || a.id)
+                  OR EXISTS (SELECT 1 FROM invoices inv WHERE inv.payment_proof_url = '/api/attachments/' || a.id)`
+            )
+            .all() as AttachmentFile[],
         };
       })();
-      if (!result) return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Data terlalu besar untuk diekspor." } }, 413);
+      if (!result) return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "api.export.tooLarge" } }, 413);
       const { snapshots, attachments } = result;
       const zip = new JSZip();
       let attachmentBytes = 0;
       for (const attachment of attachments) {
         if (!/^att_[A-Za-z0-9_-]+$/.test(attachment.id)) {
-          return c.json({ error: { code: "EXPORT_ATTACHMENT_INVALID", message: "Metadata lampiran tidak valid. Ekspor dibatalkan." } }, 500);
+          return c.json({ error: { code: "EXPORT_ATTACHMENT_INVALID", message: "api.export.invalidAttachment" } }, 500);
         }
         let bytes: Uint8Array | null;
         try {
           bytes = readAttachmentFileBounded(resolveUploadDir(db, options.uploadDir), attachment.storage_key, MAX_ATTACHMENT_BYTES - attachmentBytes);
         } catch (error) {
-          if (error instanceof Error && error.message === "EXPORT_TOO_LARGE") return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Lampiran terlalu besar untuk diekspor." } }, 413);
+          if (error instanceof Error && error.message === "EXPORT_TOO_LARGE") return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "api.export.attachmentTooLarge" } }, 413);
           bytes = null;
         }
         attachmentBytes += bytes?.length ?? 0;
         if (!bytes) {
-          return c.json({ error: { code: "EXPORT_ATTACHMENT_MISSING", message: "Berkas lampiran tidak ditemukan. Ekspor dibatalkan." } }, 500);
+          return c.json({ error: { code: "EXPORT_ATTACHMENT_MISSING", message: "api.export.missingAttachment" } }, 500);
         }
         zip.file(`attachments/${attachment.id}.${extensionForAttachmentMime(attachment.mime_type)}`, bytes);
       }
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "NeoSchola";
       for (const { name, columns, rows } of snapshots) {
-        if (rows.length > 1048575) return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Data melebihi kapasitas spreadsheet." } }, 500);
+        if (rows.length > 1048575) return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "api.export.sheetFull" } }, 500);
         const sheet = workbook.addWorksheet(name);
         sheet.addRow(columns);
         for (const row of rows) {
-          const values = columns.map((column) => sanitizeExcelCell(column.endsWith("_at") ? wibTimestamp(row[column]) : row[column]));
-          if (values.some((value) => typeof value === "string" && value.length > 32767)) {
-            return c.json({ error: { code: "EXPORT_TOO_LARGE", message: "Data melebihi kapasitas sel spreadsheet." } }, 500);
-          }
+          const values = columns.map((column) => {
+            const cell = sanitizeExcelCell(
+              column.endsWith("_at") ? wibTimestamp(row[column]) : row[column]
+            );
+            if (typeof cell === "string" && cell.length > 32767) {
+              return `${cell.slice(0, 32750)}...[truncated]`;
+            }
+            return cell;
+          });
           sheet.addRow(values);
         }
       }

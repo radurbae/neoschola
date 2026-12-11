@@ -55,7 +55,7 @@ export function createAttachmentRoutes(
             {
               error: {
                 code: "PAYLOAD_TOO_LARGE",
-                message: "Ukuran berkas melebihi batas maksimal 5 MB.",
+                message: "api.common.fileTooLarge",
               },
             },
             413
@@ -71,7 +71,7 @@ export function createAttachmentRoutes(
           {
             error: {
               code: "BAD_REQUEST",
-              message: "Format unggahan multipart/form-data tidak valid.",
+              message: "api.attachment.invalidMultipart",
             },
           },
           400
@@ -85,7 +85,7 @@ export function createAttachmentRoutes(
           {
             error: {
               code: "VALIDATION_ERROR",
-              message: "Jenis lampiran wajib bernilai LEAVE atau PAYMENT.",
+              message: "api.attachment.invalidKind",
             },
           },
           400
@@ -99,7 +99,7 @@ export function createAttachmentRoutes(
           {
             error: {
               code: "VALIDATION_ERROR",
-              message: "student_id wajib disertakan.",
+              message: "api.attachment.studentRequired",
             },
           },
           400
@@ -114,7 +114,7 @@ export function createAttachmentRoutes(
           {
             error: {
               code: "NOT_FOUND",
-              message: "Peserta didik tidak ditemukan.",
+              message: "api.common.studentNotFound",
             },
           },
           404
@@ -129,7 +129,7 @@ export function createAttachmentRoutes(
               code: "FORBIDDEN_STUDENT_ACCESS",
               message:
                 access.reason ||
-                "Anda tidak memiliki hak akses untuk mengunggah berkas siswa ini.",
+                "api.access.studentFiles",
             },
           },
           403
@@ -146,7 +146,7 @@ export function createAttachmentRoutes(
           {
             error: {
               code: "VALIDATION_ERROR",
-              message: "Berkas lampiran (field 'file') wajib disertakan.",
+              message: "api.attachment.fileRequired",
             },
           },
           400
@@ -159,7 +159,7 @@ export function createAttachmentRoutes(
           {
             error: {
               code: "PAYLOAD_TOO_LARGE",
-              message: "Ukuran berkas melebihi batas maksimal 5 MB.",
+              message: "api.common.fileTooLarge",
             },
           },
           413
@@ -172,7 +172,7 @@ export function createAttachmentRoutes(
           {
             error: {
               code: "VALIDATION_ERROR",
-              message: "Berkas lampiran kosong dan tidak dapat diproses.",
+              message: "api.attachment.fileEmpty",
             },
           },
           400
@@ -183,7 +183,7 @@ export function createAttachmentRoutes(
           {
             error: {
               code: "PAYLOAD_TOO_LARGE",
-              message: "Ukuran berkas melebihi batas maksimal 5 MB.",
+              message: "api.common.fileTooLarge",
             },
           },
           413
@@ -203,6 +203,50 @@ export function createAttachmentRoutes(
           },
           400
         );
+      }
+
+      // Enforce per-guardian orphan & total storage quotas to prevent disk / export DoS
+      if (user.role === Role.GUARDIAN) {
+        const orphanCount = db
+          .query(
+            `SELECT COUNT(*) AS count
+             FROM attachments a
+             WHERE a.uploaded_by = ?
+               AND NOT EXISTS (SELECT 1 FROM leave_requests lr WHERE lr.attachment_url = '/api/attachments/' || a.id)
+               AND NOT EXISTS (SELECT 1 FROM invoices inv WHERE inv.payment_proof_url = '/api/attachments/' || a.id)`
+          )
+          .get(user.id) as { count: number };
+        if (orphanCount.count >= 5) {
+          return c.json(
+            {
+              error: {
+                code: "ATTACHMENT_QUOTA_EXCEEDED",
+                message:
+                  "Terlalu banyak lampiran belum digunakan. Selesaikan pengiriman izin atau bukti bayar terlebih dahulu.",
+              },
+            },
+            429
+          );
+        }
+
+        const totalUsage = db
+          .query(
+            `SELECT COALESCE(SUM(byte_size), 0) AS total_bytes
+             FROM attachments
+             WHERE uploaded_by = ?`
+          )
+          .get(user.id) as { total_bytes: number };
+        if (totalUsage.total_bytes + rawBytes.byteLength > 25 * 1024 * 1024) {
+          return c.json(
+            {
+              error: {
+                code: "ATTACHMENT_QUOTA_EXCEEDED",
+                message: "api.attachment.quota",
+              },
+            },
+            429
+          );
+        }
       }
 
       // Hapus metadata EXIF/GPS/XMP pada foto sebelum disimpan (UU PDP)
@@ -279,7 +323,7 @@ export function createAttachmentRoutes(
         {
           error: {
             code: "NOT_FOUND",
-            message: "Lampiran tidak ditemukan.",
+            message: "api.attachment.notFound",
           },
         },
         404
@@ -295,7 +339,7 @@ export function createAttachmentRoutes(
               code: "FORBIDDEN_STUDENT_ACCESS",
               message:
                 access.reason ||
-                "Anda tidak memiliki izin mengakses lampiran siswa lain.",
+                "api.access.otherStudentAttachment",
             },
           },
           403
@@ -323,7 +367,7 @@ export function createAttachmentRoutes(
               code: "FORBIDDEN",
               message:
                 access.reason ||
-                "Anda hanya dapat mengakses lampiran izin siswa kelas binaan Anda.",
+                "api.access.homeroomAttachment",
             },
           },
           403
@@ -337,7 +381,7 @@ export function createAttachmentRoutes(
         {
           error: {
             code: "NOT_FOUND",
-            message: "Berkas lampiran tidak tersedia di penyimpanan.",
+            message: "api.attachment.missing",
           },
         },
         404
@@ -345,15 +389,14 @@ export function createAttachmentRoutes(
     }
 
     const ext = extensionForAttachmentMime(attachment.mime_type);
-    return new Response(new Uint8Array(bytes), {
-      status: 200,
-      headers: {
-        "Content-Type": attachment.mime_type,
-        "Content-Disposition": `inline; filename="${attachment.id}.${ext}"`,
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    const disposition =
+      attachment.mime_type === "application/pdf" ? "attachment" : "inline";
+    c.header("Content-Type", attachment.mime_type);
+    c.header("Content-Disposition", `${disposition}; filename="${attachment.id}.${ext}"`);
+    c.header("Cache-Control", "private, no-store");
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Content-Security-Policy", "sandbox; default-src 'none'");
+    return c.body(new Uint8Array(bytes), 200);
   });
 
   return router;

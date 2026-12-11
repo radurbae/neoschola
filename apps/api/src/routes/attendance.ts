@@ -156,22 +156,16 @@ function authorizeScheduleSession(
       ok: false,
       status: 404,
       code: "NOT_FOUND",
-      message: "Jadwal pelajaran tidak ditemukan.",
+      message: "api.attachment.scheduleNotFound",
     };
   }
 
-  const matchesTeacherName =
-    !row.teacher_id &&
-    Boolean(row.teacher_name) &&
-    Boolean(user.name) &&
-    row.teacher_name!.trim().toLowerCase() === user.name!.trim().toLowerCase();
-
-  if (user.role === Role.TEACHER && row.teacher_id !== user.id && !matchesTeacherName) {
+  if (user.role === Role.TEACHER && row.teacher_id !== user.id) {
     return {
       ok: false,
       status: 403,
       code: "FORBIDDEN",
-      message: "Hanya guru pengampu mata pelajaran ini yang berhak mengakses atau mengisi presensi.",
+      message: "api.attendance.notSubjectTeacher",
     };
   }
 
@@ -197,7 +191,7 @@ export function createAttendanceRoutes(
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Parameter student_id wajib disertakan untuk wali murid.",
+            message: "api.attendance.studentRequired",
           },
         },
         400
@@ -211,7 +205,7 @@ export function createAttendanceRoutes(
           {
             error: {
               code: "FORBIDDEN",
-              message: access.reason || "Anda tidak memiliki akses ke data presensi siswa ini.",
+              message: access.reason || "api.access.studentAttendance",
             },
           },
           403
@@ -224,7 +218,7 @@ export function createAttendanceRoutes(
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: "Format parameter month wajib YYYY-MM (contoh: 2026-11).",
+            message: "api.common.monthFormat",
           },
         },
         400
@@ -375,7 +369,7 @@ export function createAttendanceRoutes(
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Parameter class_id wajib disertakan.",
+            message: "api.attendance.classRequired",
           },
         },
         400
@@ -392,7 +386,7 @@ export function createAttendanceRoutes(
           {
             error: {
               code: "FORBIDDEN",
-              message: "Anda bukan wali kelas dari kelas ini.",
+              message: "api.academic.notHomeroom",
             },
           },
           403
@@ -447,7 +441,7 @@ export function createAttendanceRoutes(
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Format data presensi massal tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.academic.attendanceInvalid",
           },
         },
         400
@@ -789,7 +783,7 @@ export function createAttendanceRoutes(
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: "Format parameter month wajib YYYY-MM (contoh: 2026-11).",
+            message: "api.common.monthFormat",
           },
         },
         400
@@ -806,7 +800,7 @@ export function createAttendanceRoutes(
           {
             error: {
               code: "FORBIDDEN",
-              message: "Anda bukan wali kelas dari kelas ini.",
+              message: "api.academic.notHomeroom",
             },
           },
           403
@@ -923,6 +917,7 @@ export function createAttendanceRoutes(
     return c.body(buffer, 200, {
       "Content-Type": XLSX_CONTENT_TYPE,
       "Content-Disposition": `attachment; filename="rekap-presensi-${month}.xlsx"`,
+      "Cache-Control": "private, no-store",
     });
   };
 

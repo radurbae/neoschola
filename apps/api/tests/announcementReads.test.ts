@@ -3,7 +3,7 @@ import { createDatabase } from "../src/db/client";
 import { ensureSchema } from "../src/db/schema";
 import { seedDatabase } from "../src/db/seed";
 import { createApp } from "../src/app";
-import { signJwt } from "../src/lib/auth";
+import { createSessionTokenForUser } from "../src/lib/betterAuth";
 import { createAnnouncementRoutes } from "../src/routes/announcements";
 
 describe("Announcement Read Metrics & Receipts API", () => {
@@ -23,35 +23,11 @@ describe("Announcement Read Metrics & Receipts API", () => {
     app = createApp(db);
     app.route("/api/announcements", createAnnouncementRoutes(db));
 
-    budiToken = await signJwt({
-      sub: "usr_budi",
-      email: "wali.budi@neoschola.demo",
-      role: "GUARDIAN",
-    });
-
-    sitiToken = await signJwt({
-      sub: "usr_siti",
-      email: "wali.siti@neoschola.demo",
-      role: "GUARDIAN",
-    });
-
-    aniToken = await signJwt({
-      sub: "usr_ani",
-      email: "guru.ani@neoschola.demo",
-      role: "TEACHER",
-    });
-
-    bambangToken = await signJwt({
-      sub: "usr_bambang",
-      email: "guru.bambang@neoschola.demo",
-      role: "TEACHER",
-    });
-
-    adminToken = await signJwt({
-      sub: "usr_admin",
-      email: "admin.tu@neoschola.demo",
-      role: "ADMIN",
-    });
+    budiToken = createSessionTokenForUser(db, "usr_budi");
+    sitiToken = createSessionTokenForUser(db, "usr_siti");
+    aniToken = createSessionTokenForUser(db, "usr_ani");
+    bambangToken = createSessionTokenForUser(db, "usr_bambang");
+    adminToken = createSessionTokenForUser(db, "usr_admin");
   });
 
   it("GET /api/announcements mengembalikan read_count & target_count untuk ADMIN dan TEACHER, tetapi undefined untuk GUARDIAN", async () => {

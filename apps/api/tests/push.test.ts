@@ -5,7 +5,7 @@ import { createDatabase } from "../src/db/client";
 import { ensureSchema } from "../src/db/schema";
 import { seedDatabase } from "../src/db/seed";
 import { createApp } from "../src/app";
-import { signJwt } from "../src/lib/auth";
+import { createSessionTokenForUser } from "../src/lib/betterAuth";
 import { createNotification } from "../src/lib/notify";
 import { queuePush } from "../src/lib/push";
 
@@ -27,8 +27,8 @@ beforeAll(async () => {
   ensureSchema(db);
   await seedDatabase(db, { force: true });
   app = createApp(db);
-  a = await signJwt({ sub: "usr_budi", email: "a@example.com", role: "GUARDIAN" });
-  b = await signJwt({ sub: "usr_siti", email: "b@example.com", role: "GUARDIAN" });
+  a = createSessionTokenForUser(db, "usr_budi");
+  b = createSessionTokenForUser(db, "usr_siti");
 });
 afterAll(() => {
   ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"].forEach((key, i) => {

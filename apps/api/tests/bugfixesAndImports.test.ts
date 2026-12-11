@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { createDatabase } from "../src/db/client";
+import { ensureSchema } from "../src/db/schema";
 import { seedDatabase } from "../src/db/seed";
 import { createApp } from "../src/app";
 import {
@@ -25,7 +26,7 @@ async function loginAs(
 }
 
 describe("Bugfixes & Multi-Entity Excel Import", () => {
-  it("resolves teacher schedules on ?mine=1 even when legacy rows had null teacher_id", async () => {
+  it("does not match schedules by display name when teacher_id is NULL, and backfills via ensureSchema", async () => {
     const db = createDatabase({ path: ":memory:" });
     await seedDatabase(db, { force: true });
     // Simulasikan database lama dengan teacher_id NULL
@@ -34,12 +35,22 @@ describe("Bugfixes & Multi-Entity Excel Import", () => {
     const app = createApp(db, { nodeEnv: "test" });
     const teacherToken = await loginAs(app, "guru.ani@neoschola.demo", "neoschola123");
 
-    const res = await app.request("/api/academic/schedule?mine=1", {
+    // Unbackfilled NULL teacher_id must not match by display name
+    const beforeRes = await app.request("/api/academic/schedule?mine=1", {
       headers: { Authorization: `Bearer ${teacherToken}` },
     });
-    expect(res.status).toBe(200);
-    const data = (await res.json()) as { schedules: Array<{ id: string }> };
-    expect(data.schedules.some((s) => s.id === "sch_4a_3")).toBe(true);
+    expect(beforeRes.status).toBe(200);
+    const beforeData = (await beforeRes.json()) as { schedules: Array<{ id: string }> };
+    expect(beforeData.schedules.some((s) => s.id === "sch_4a_3")).toBe(false);
+
+    // After schema backfill migration, schedule is bound by teacher_id
+    ensureSchema(db);
+    const afterRes = await app.request("/api/academic/schedule?mine=1", {
+      headers: { Authorization: `Bearer ${teacherToken}` },
+    });
+    expect(afterRes.status).toBe(200);
+    const afterData = (await afterRes.json()) as { schedules: Array<{ id: string }> };
+    expect(afterData.schedules.some((s) => s.id === "sch_4a_3")).toBe(true);
     db.close();
   });
 

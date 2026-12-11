@@ -10,7 +10,11 @@ const port = Number(process.env.PORT ?? 3001);
 
 const db = createDatabase();
 ensureSchema(db);
-if (process.env.SEED_DEMO_DATA !== "false") {
+const isProd = process.env.NODE_ENV === "production";
+const shouldSeedDemo = isProd
+  ? process.env.SEED_DEMO_DATA === "true"
+  : process.env.SEED_DEMO_DATA !== "false";
+if (shouldSeedDemo) {
   await seedDatabase(db);
 }
 

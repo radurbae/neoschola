@@ -93,7 +93,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
           error: {
             code: "FORBIDDEN",
             message:
-              "Admin TU hanya dapat memantau percakapan (mode hanya baca) dan tidak dapat memulai percakapan.",
+              "api.thread.adminReadOnlyCreate",
           },
         },
         403
@@ -108,7 +108,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Format JSON tidak valid.",
+            message: "api.common.invalidJson",
           },
         },
         400
@@ -123,7 +123,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
             code: "VALIDATION_ERROR",
             message:
               parseResult.error.errors[0]?.message ||
-              "Data pembuatan utas pesan tidak valid.",
+              "api.thread.invalidCreate",
           },
         },
         400
@@ -142,7 +142,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
               code: "FORBIDDEN_STUDENT_ACCESS",
               message:
                 access.reason ||
-                "Anda hanya diperkenankan mengakses informasi anak asuh Anda sendiri.",
+                "api.access.guardianOwnChild",
             },
           },
           403
@@ -157,7 +157,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
               error: {
                 code: "FORBIDDEN",
                 message:
-                  "Guru hanya diperkenankan membuat percakapan atas nama dirinya sendiri.",
+                  "api.thread.teacherOwnThreadsOnly",
               },
             },
             403
@@ -182,7 +182,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
                 error: {
                   code: "FORBIDDEN_STUDENT_ACCESS",
                   message:
-                    "Anda hanya dapat memulai percakapan untuk siswa di kelas binaan atau kelas ajar Anda.",
+                    "api.thread.studentScopeOnly",
                 },
               },
               403
@@ -207,7 +207,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "NOT_FOUND",
-              message: "Wali murid untuk siswa ini tidak ditemukan.",
+              message: "api.thread.guardianNotFound",
             },
           },
           404
@@ -216,9 +216,11 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
       guardianId = guardianRow.guardian_id;
     }
 
-    // Pastikan guru ada
+    // Pastikan guru ada dan aktif
     const teacher = db
-      .query("SELECT id, name FROM users WHERE id = ? AND role = 'TEACHER'")
+      .query(
+        "SELECT id, name FROM users WHERE id = ? AND role = 'TEACHER' AND COALESCE(is_active, 1) = 1"
+      )
       .get(data.teacher_id) as { id: string; name: string } | null;
 
     if (!teacher) {
@@ -226,7 +228,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "NOT_FOUND",
-            message: "Guru yang dituju tidak ditemukan.",
+            message: "api.thread.teacherNotFound",
           },
         },
         404
@@ -318,7 +320,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "NOT_FOUND",
-            message: "Utas pesan tidak ditemukan.",
+            message: "api.thread.notFound",
           },
         },
         404
@@ -335,7 +337,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "FORBIDDEN",
-            message: "Anda bukan peserta dalam utas percakapan ini.",
+            message: "api.thread.notParticipant",
           },
         },
         403
@@ -403,7 +405,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
           error: {
             code: "FORBIDDEN",
             message:
-              "Admin TU hanya dapat memantau percakapan (mode hanya baca) dan tidak dapat membalas pesan.",
+              "api.thread.adminReadOnlyReply",
           },
         },
         403
@@ -419,7 +421,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "NOT_FOUND",
-            message: "Utas pesan tidak ditemukan.",
+            message: "api.thread.notFound",
           },
         },
         404
@@ -434,7 +436,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "FORBIDDEN",
-            message: "Anda bukan peserta dalam utas percakapan ini.",
+            message: "api.thread.notParticipant",
           },
         },
         403
@@ -449,7 +451,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Format JSON tidak valid.",
+            message: "api.common.invalidJson",
           },
         },
         400
@@ -464,7 +466,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
             code: "VALIDATION_ERROR",
             message:
               parseResult.error.errors[0]?.message ||
-              "Isi pesan tidak valid atau kosong.",
+              "api.thread.messageInvalid",
           },
         },
         400
@@ -551,7 +553,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "NOT_FOUND",
-            message: "Utas pesan tidak ditemukan.",
+            message: "api.thread.notFound",
           },
         },
         404
@@ -566,7 +568,7 @@ export function createMessageRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "FORBIDDEN",
-            message: "Anda bukan peserta dalam utas percakapan ini.",
+            message: "api.thread.notParticipant",
           },
         },
         403

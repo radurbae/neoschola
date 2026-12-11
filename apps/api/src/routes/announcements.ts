@@ -213,7 +213,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "BAD_REQUEST",
-              message: "Format JSON tidak valid.",
+              message: "api.common.invalidJson",
             },
           },
           400
@@ -228,7 +228,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
               code: "VALIDATION_ERROR",
               message:
                 parseResult.error.errors[0]?.message ||
-                "Data pengumuman tidak valid.",
+                "api.announcement.invalidData",
             },
           },
           400
@@ -237,41 +237,41 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
 
       const data = parseResult.data;
 
-      // Restriksi Peran TEACHER
+      // Restriksi Peran TEACHER: wajib terikat ke kelas binaan, dilarang broadcast global / pin
       if (user.role === Role.TEACHER) {
-        if (data.category === "DARURAT" && !data.class_id) {
+        if (!data.class_id) {
           return c.json(
             {
               error: {
                 code: "FORBIDDEN",
                 message:
-                  "Guru tidak diizinkan mempublikasikan pengumuman darurat global sekolah.",
+                  "api.announcement.teacherGlobalForbidden",
               },
             },
             403
           );
         }
 
-        if (data.class_id) {
-          const classRow = db
-            .query(
-              "SELECT 1 FROM classes WHERE id = ? AND homeroom_teacher_id = ?"
-            )
-            .get(data.class_id, user.id);
-          if (!classRow) {
-            return c.json(
-              {
-                error: {
-                  code: "FORBIDDEN",
-                  message:
-                    "Anda hanya dapat membuat pengumuman untuk rombongan belajar kelas binaan Anda.",
-                },
+        const classRow = db
+          .query(
+            "SELECT 1 FROM classes WHERE id = ? AND homeroom_teacher_id = ?"
+          )
+          .get(data.class_id, user.id);
+        if (!classRow) {
+          return c.json(
+            {
+              error: {
+                code: "FORBIDDEN",
+                message:
+                  "api.announcement.homeroomOnly",
               },
-              403
-            );
-          }
+            },
+            403
+          );
         }
       }
+
+      const isPinned = user.role === Role.ADMIN && Boolean(data.is_pinned);
 
       const announcementId = `anc_${crypto.randomUUID().slice(0, 12)}`;
       const stmt = db.prepare(`
@@ -286,7 +286,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
         data.category,
         data.target_role,
         data.class_id ?? null,
-        data.is_pinned ? 1 : 0,
+        isPinned ? 1 : 0,
         user.id
       );
 
@@ -378,7 +378,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "NOT_FOUND",
-              message: "Pengumuman tidak ditemukan.",
+              message: "api.announcement.notFound",
             },
           },
           404
@@ -406,7 +406,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
               error: {
                 code: "FORBIDDEN",
                 message:
-                  "Anda tidak memiliki akses untuk melihat daftar pembaca pengumuman ini.",
+                  "api.announcement.readsForbidden",
               },
             },
             403
@@ -456,7 +456,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "NOT_FOUND",
-            message: "Pengumuman tidak ditemukan.",
+            message: "api.announcement.notFound",
           },
         },
         404
@@ -473,7 +473,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "FORBIDDEN",
-              message: "Anda tidak memiliki akses ke pengumuman ini.",
+              message: "api.announcement.noAccess",
             },
           },
           403
@@ -494,7 +494,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
             {
               error: {
                 code: "FORBIDDEN",
-                message: "Anda tidak memiliki akses ke pengumuman kelas ini.",
+                message: "api.announcement.noClassAccess",
               },
             },
             403
@@ -510,7 +510,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "FORBIDDEN",
-              message: "Anda tidak memiliki akses ke pengumuman ini.",
+              message: "api.announcement.noAccess",
             },
           },
           403
@@ -529,7 +529,7 @@ export function createAnnouncementRoutes(db: Database): Hono<AppEnv> {
             {
               error: {
                 code: "FORBIDDEN",
-                message: "Anda tidak memiliki akses ke pengumuman kelas ini.",
+                message: "api.announcement.noClassAccess",
               },
             },
             403

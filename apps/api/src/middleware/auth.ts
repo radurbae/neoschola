@@ -1,11 +1,12 @@
 import type { Context, Next } from "hono";
 import type { Database } from "bun:sqlite";
-import { verifyJwt } from "../lib/auth";
+import { getBetterAuth, revokeAllUserSessions } from "../lib/betterAuth";
 import { Role, type User } from "@neoschola/shared";
 
 export type AuthContext = Context<{
   Variables: {
     user: User;
+    sessionId?: string;
   };
 }>;
 
@@ -17,22 +18,24 @@ export function requireAuth(db: Database) {
         {
           error: {
             code: "UNAUTHORIZED",
-            message: "Sesi tidak valid atau token otorisasi tidak ditemukan.",
+            message: "api.auth.sessionInvalid",
           },
         },
         401
       );
     }
 
-    const token = authHeader.substring(7);
-    const payload = await verifyJwt<{ sub: string; email: string; role: Role }>(token);
+    const auth = getBetterAuth(db);
+    const sessionData = await auth.api
+      .getSession({ headers: new Headers({ Authorization: authHeader }) })
+      .catch(() => null);
 
-    if (!payload || !payload.sub) {
+    if (!sessionData?.user?.id || !sessionData?.session?.id) {
       return c.json(
         {
           error: {
             code: "UNAUTHORIZED",
-            message: "Token otentikasi telah kadaluarsa atau tidak valid.",
+            message: "api.auth.tokenExpired",
           },
         },
         401
@@ -43,14 +46,14 @@ export function requireAuth(db: Database) {
       .query(
         "SELECT id, email, name, role, phone, avatar_url, COALESCE(is_active, 1) AS is_active, created_at, updated_at FROM users WHERE id = ?"
       )
-      .get(payload.sub) as (Omit<User, "is_active"> & { is_active: number }) | null;
+      .get(sessionData.user.id) as (Omit<User, "is_active"> & { is_active: number }) | null;
 
     if (!userRow) {
       return c.json(
         {
           error: {
             code: "USER_NOT_FOUND",
-            message: "Pengguna dengan akun ini tidak lagi terdaftar.",
+            message: "api.auth.userMissing",
           },
         },
         401
@@ -58,11 +61,12 @@ export function requireAuth(db: Database) {
     }
 
     if (userRow.is_active === 0) {
+      revokeAllUserSessions(db, userRow.id);
       return c.json(
         {
           error: {
             code: "ACCOUNT_INACTIVE",
-            message: "Akun Anda sedang dinonaktifkan oleh admin sekolah.",
+            message: "api.auth.accountDisabled",
           },
         },
         401
@@ -75,6 +79,7 @@ export function requireAuth(db: Database) {
     };
 
     c.set("user", user);
+    c.set("sessionId", sessionData.session.id);
     await next();
   };
 }
@@ -87,7 +92,7 @@ export function requireRole(...roles: Role[]) {
         {
           error: {
             code: "FORBIDDEN_ROLE",
-            message: "Anda tidak memiliki hak akses untuk tindakan ini.",
+            message: "api.auth.forbidden",
           },
         },
         403
@@ -115,7 +120,7 @@ export function assertStudentAccess(
     if (!row) {
       return {
         allowed: false,
-        reason: "Anda hanya diperkenankan mengakses informasi anak asuh Anda sendiri.",
+        reason: "api.access.guardianOwnChild",
       };
     }
     return { allowed: true };
@@ -127,7 +132,7 @@ export function assertStudentAccess(
       .get(studentId) as { class_id: string } | null;
 
     if (!student) {
-      return { allowed: false, reason: "Siswa tidak ditemukan." };
+      return { allowed: false, reason: "api.common.studentNotFound" };
     }
 
     const classRow = db
@@ -137,11 +142,11 @@ export function assertStudentAccess(
     if (!classRow) {
       return {
         allowed: false,
-        reason: "Anda hanya memiliki akses untuk siswa di rombongan belajar kelas binaan Anda.",
+        reason: "api.access.homeroomClassesOnly",
       };
     }
     return { allowed: true };
   }
 
-  return { allowed: false, reason: "Peran pengguna tidak dikenali." };
+  return { allowed: false, reason: "api.access.unknownRole" };
 }

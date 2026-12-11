@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import JSZip from "jszip";
 
 export const XLSX_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -70,7 +71,44 @@ const THIN_BORDER: Partial<ExcelJS.Borders> = {
   right: { style: "thin", color: { argb: "FFCBD5E1" } },
 };
 
-const FORMULA_INJECTION_REGEX = /^[=+\-@\t\r]/;
+const FORMULA_INJECTION_REGEX = /^([\t\r\n]|\s*[=+\-@])/;
+const MAX_XLSX_ZIP_ENTRIES = 64;
+const MAX_XLSX_UNCOMPRESSED_BYTES = 25 * 1024 * 1024;
+const MAX_XLSX_COMPRESSION_RATIO = 100;
+
+async function assertSafeXlsxZip(buffer: Uint8Array): Promise<void> {
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(buffer);
+  } catch {
+    throw new Error("api.import.excelInvalid");
+  }
+
+  const entries = Object.values(zip.files);
+  if (entries.length === 0 || entries.length > MAX_XLSX_ZIP_ENTRIES) {
+    throw new Error("api.import.excelStructureInvalid");
+  }
+
+  let totalUncompressed = 0;
+  for (const entry of entries) {
+    if (entry.dir) continue;
+    const internal = (entry as unknown as { _data?: { uncompressedSize?: number } })._data;
+    const declaredSize = internal?.uncompressedSize;
+    if (typeof declaredSize === "number" && declaredSize > 0) {
+      totalUncompressed += declaredSize;
+      if (totalUncompressed > MAX_XLSX_UNCOMPRESSED_BYTES) {
+        throw new Error("api.import.excelTooLarge");
+      }
+    }
+  }
+
+  if (
+    buffer.byteLength > 0 &&
+    totalUncompressed / buffer.byteLength > MAX_XLSX_COMPRESSION_RATIO
+  ) {
+    throw new Error("api.import.excelSuspicious");
+  }
+}
 
 /**
  * Mencegah Excel formula injection dengan menambahkan prefix apostrof
@@ -428,16 +466,17 @@ function extractCellString(value: ExcelJS.CellValue): string {
 export async function parseStudentImportXlsx(
   buffer: Uint8Array
 ): Promise<ParsedStudentImportRow[]> {
+  await assertSafeXlsxZip(buffer);
   const workbook = new ExcelJS.Workbook();
   try {
     await workbook.xlsx.load(Buffer.from(buffer) as unknown as ArrayBuffer);
   } catch {
-    throw new Error("File bukan dokumen Excel (.xlsx) yang valid atau file rusak.");
+    throw new Error("api.import.excelInvalid");
   }
 
   const sheet = workbook.worksheets[0];
   if (!sheet || sheet.rowCount < 1) {
-    throw new Error("File Excel tidak memiliki lembar kerja atau kosong.");
+    throw new Error("api.import.excelNoSheet");
   }
 
   const headerRow = sheet.getRow(1);
@@ -459,7 +498,7 @@ export async function parseStudentImportXlsx(
     )
   ) {
     throw new Error(
-      "Header kolom tidak dikenali. Gunakan template impor siswa NeoSchola."
+      "api.import.studentHeaderInvalid"
     );
   }
 
@@ -501,7 +540,7 @@ export async function parseStudentImportXlsx(
     rows.push(record);
     if (rows.length > MAX_STUDENT_IMPORT_ROWS) {
       throw new Error(
-        `Jumlah baris data melebihi batas maksimal ${MAX_STUDENT_IMPORT_ROWS} siswa per impor.`
+        "api.import.tooManyRows"
       );
     }
   }
@@ -580,16 +619,17 @@ async function parseImportSheet<T extends { row: number }>(
   createEmptyRow: (rowNumber: number) => T,
   notRecognizedMessage: string
 ): Promise<T[]> {
+  await assertSafeXlsxZip(buffer);
   const workbook = new ExcelJS.Workbook();
   try {
     await workbook.xlsx.load(Buffer.from(buffer) as unknown as ArrayBuffer);
   } catch {
-    throw new Error("File bukan dokumen Excel (.xlsx) yang valid atau file rusak.");
+    throw new Error("api.import.excelInvalid");
   }
 
   const sheet = workbook.worksheets[0];
   if (!sheet || sheet.rowCount < 1) {
-    throw new Error("File Excel tidak memiliki lembar kerja atau kosong.");
+    throw new Error("api.import.excelNoSheet");
   }
 
   const headerRow = sheet.getRow(1);
@@ -628,7 +668,7 @@ async function parseImportSheet<T extends { row: number }>(
     rows.push(record);
     if (rows.length > MAX_STUDENT_IMPORT_ROWS) {
       throw new Error(
-        `Jumlah baris data melebihi batas maksimal ${MAX_STUDENT_IMPORT_ROWS} baris per impor.`
+        "api.import.tooManyRows"
       );
     }
   }
@@ -692,7 +732,7 @@ export async function parseTeacherImportXlsx(
     TEACHER_HEADER_ALIASES,
     ["full_name", "email"],
     (row) => ({ row, full_name: "", email: "", phone: "", homeroom_class_name: "" }),
-    "Header kolom tidak dikenali. Gunakan template impor guru NeoSchola."
+    "api.import.teacherHeaderInvalid"
   );
 }
 
@@ -766,7 +806,7 @@ export async function parseGuardianImportXlsx(
       student_nis: "",
       relationship: "",
     }),
-    "Header kolom tidak dikenali. Gunakan template impor orang tua NeoSchola."
+    "api.import.guardianHeaderInvalid"
   );
 }
 
@@ -851,6 +891,6 @@ export async function parseScheduleImportXlsx(
       teacher_identifier: "",
       room: "",
     }),
-    "Header kolom tidak dikenali. Gunakan template impor jadwal NeoSchola."
+    "api.import.scheduleHeaderInvalid"
   );
 }

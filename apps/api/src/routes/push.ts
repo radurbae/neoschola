@@ -35,8 +35,8 @@ export function createPushRoutes(db: Database): Hono<AppEnv> {
   router.get("/key", (c) => c.json({ publicKey: pushConfig()?.publicKey ?? null }));
   router.post("/subscriptions", async (c) => {
     const parsed = subscription.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json({ error: { code: "INVALID_SUBSCRIPTION", message: "Langganan notifikasi tidak valid." } }, 400);
-    if (!pushConfig()) return c.json({ error: { code: "PUSH_UNAVAILABLE", message: "Notifikasi push belum tersedia." } }, 503);
+    if (!parsed.success) return c.json({ error: { code: "INVALID_SUBSCRIPTION", message: "api.push.invalidSubscription" } }, 400);
+    if (!pushConfig()) return c.json({ error: { code: "PUSH_UNAVAILABLE", message: "api.push.unavailable" } }, 503);
     const endpoint = canonicalEndpoint(parsed.data.endpoint);
     const { keys } = parsed.data;
     const userId = c.get("user").id;
@@ -54,13 +54,13 @@ export function createPushRoutes(db: Database): Hono<AppEnv> {
         [endpoint, userId, keys.p256dh, keys.auth]);
       return "ok";
     })();
-    if (result !== "ok") return c.json({ error: { code: result === "conflict" ? "PUSH_ENDPOINT_OWNED" : "PUSH_DEVICE_LIMIT", message: result === "conflict" ? "Perangkat masih terdaftar pada akun lain." : "Batas perangkat notifikasi tercapai." } }, 409);
+    if (result !== "ok") return c.json({ error: { code: result === "conflict" ? "PUSH_ENDPOINT_OWNED" : "PUSH_DEVICE_LIMIT", message: result === "conflict" ? "api.push.deviceRegisteredElsewhere" : "api.push.limit" } }, 409);
     return c.json({ success: true });
   });
   router.delete("/subscriptions", async (c) => {
     const body = await c.req.json().catch(() => null);
     if (!body || typeof body.endpoint !== "string" || !isPushEndpoint(body.endpoint)) {
-      return c.json({ error: { code: "INVALID_SUBSCRIPTION", message: "Langganan notifikasi tidak valid." } }, 400);
+      return c.json({ error: { code: "INVALID_SUBSCRIPTION", message: "api.push.invalidSubscription" } }, 400);
     }
     const endpoint = canonicalEndpoint(body.endpoint);
     const userId = c.get("user").id;

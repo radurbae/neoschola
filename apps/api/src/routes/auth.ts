@@ -8,9 +8,19 @@ import {
 } from "@neoschola/shared";
 import type { AppEnv } from "../app";
 import { getSchoolConfig } from "../db/schema";
-import { hashPassword, verifyPassword, signJwt } from "../lib/auth";
+import { hashPassword, verifyPassword } from "../lib/auth";
+import {
+  getBetterAuth,
+  revokeAllUserSessions,
+  revokeOtherUserSessions,
+  syncUserToBetterAuth,
+} from "../lib/betterAuth";
 import { requireAuth, requireRole } from "../middleware/auth";
 import { recordAudit } from "../lib/audit";
+
+const DUMMY_PBKDF2_SALT = "00112233445566778899aabbccddeeff";
+const DUMMY_PBKDF2_HASH =
+  "0000000000000000000000000000000000000000000000000000000000000000";
 
 export function createAuthRoutes(db: Database): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
@@ -24,7 +34,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Format data login tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.auth.loginInvalid",
           },
         },
         400
@@ -32,15 +42,16 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
     }
 
     const { email, password } = parsed.data;
+    const normalizedEmail = email.trim().toLowerCase();
 
     const user = db
       .query(
         `SELECT id, email, password_hash, password_salt, name, role, phone, avatar_url,
                 COALESCE(is_active, 1) AS is_active, created_at, updated_at
          FROM users
-         WHERE email = ?`
+         WHERE LOWER(TRIM(email)) = ?`
       )
-      .get(email) as {
+      .get(normalizedEmail) as {
       id: string;
       email: string;
       password_hash: string;
@@ -55,11 +66,12 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
     } | null;
 
     if (!user) {
+      await verifyPassword(password, DUMMY_PBKDF2_HASH, DUMMY_PBKDF2_SALT);
       return c.json(
         {
           error: {
             code: "INVALID_CREDENTIALS",
-            message: "Email atau kata sandi tidak cocok.",
+            message: "api.auth.invalidCredentials",
           },
         },
         401
@@ -72,7 +84,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "INVALID_CREDENTIALS",
-            message: "Email atau kata sandi tidak cocok.",
+            message: "api.auth.invalidCredentials",
           },
         },
         401
@@ -84,18 +96,37 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "ACCOUNT_INACTIVE",
-            message: "Akun Anda sedang dinonaktifkan oleh admin sekolah.",
+            message: "api.auth.accountDisabled",
           },
         },
         403
       );
     }
 
-    const token = await signJwt({
-      sub: user.id,
-      email: user.email,
-      role: user.role,
+    syncUserToBetterAuth(db, user);
+
+    const auth = getBetterAuth(db);
+    const signInResponse = await auth.api.signInEmail({
+      body: {
+        email: normalizedEmail,
+        password,
+      },
+      headers: c.req.raw.headers,
+      asResponse: true,
     });
+
+    const token = signInResponse.headers.get("set-auth-token");
+    if (!signInResponse.ok || !token) {
+      return c.json(
+        {
+          error: {
+            code: "INVALID_CREDENTIALS",
+            message: "api.auth.invalidCredentials",
+          },
+        },
+        401
+      );
+    }
 
     const userProfile = {
       id: user.id,
@@ -208,7 +239,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "SAME_PASSWORD",
-            message: "Kata sandi baru tidak boleh sama dengan kata sandi saat ini.",
+            message: "api.auth.passwordSame",
           },
         },
         400
@@ -230,7 +261,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "USER_NOT_FOUND",
-            message: "Akun pengguna tidak ditemukan.",
+            message: "api.auth.userNotFound",
           },
         },
         404
@@ -247,7 +278,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "INVALID_CURRENT_PASSWORD",
-            message: "Kata sandi saat ini tidak cocok.",
+            message: "api.auth.currentPasswordMismatch",
           },
         },
         401
@@ -255,18 +286,45 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
     }
 
     const { hash, salt } = await hashPassword(new_password);
+    const currentSessionId = c.get("sessionId");
     db.transaction(() => {
       db.query(
         `UPDATE users
          SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
          WHERE id = ?`
       ).run(hash, salt, authUser.id);
+      syncUserToBetterAuth(db, {
+        id: authUser.id,
+        email: authUser.email,
+        name: authUser.name,
+        avatar_url: authUser.avatar_url ?? null,
+        password_hash: hash,
+        password_salt: salt,
+      });
+      revokeOtherUserSessions(db, authUser.id, currentSessionId);
       recordAudit(db, authUser.id, "PASSWORD_CHANGE", authUser.id);
     })();
 
     return c.json({
       ok: true,
-      message: "Kata sandi berhasil diperbarui.",
+      message: "api.auth.passwordUpdated",
+    });
+  };
+
+  const logoutHandler = async (c: any) => {
+    const auth = getBetterAuth(db);
+    await auth.api
+      .signOut({ headers: c.req.raw.headers })
+      .catch(() => null);
+
+    const sessionId = c.get("sessionId");
+    if (sessionId) {
+      db.run(`DELETE FROM "session" WHERE "id" = ?`, [sessionId]);
+    }
+
+    return c.json({
+      ok: true,
+      message: "api.auth.loggedOut",
     });
   };
 
@@ -291,20 +349,24 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
     const { user_id, email, new_password } = parsed.data;
     const target = user_id
       ? (db
-          .query("SELECT id, email, name, role FROM users WHERE id = ?")
+          .query("SELECT id, email, name, role, avatar_url FROM users WHERE id = ?")
           .get(user_id) as {
           id: string;
           email: string;
           name: string;
           role: Role;
+          avatar_url: string | null;
         } | null)
       : (db
-          .query("SELECT id, email, name, role FROM users WHERE email = ?")
+          .query(
+            "SELECT id, email, name, role, avatar_url FROM users WHERE LOWER(TRIM(email)) = LOWER(TRIM(?))"
+          )
           .get(email!) as {
           id: string;
           email: string;
           name: string;
           role: Role;
+          avatar_url: string | null;
         } | null);
 
     if (!target) {
@@ -312,7 +374,7 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "USER_NOT_FOUND",
-            message: "Akun pengguna target tidak ditemukan.",
+            message: "api.auth.targetNotFound",
           },
         },
         404
@@ -326,34 +388,37 @@ export function createAuthRoutes(db: Database): Hono<AppEnv> {
          SET password_hash = ?, password_salt = ?, updated_at = datetime('now')
          WHERE id = ?`
       ).run(hash, salt, target.id);
+      syncUserToBetterAuth(db, {
+        id: target.id,
+        email: target.email,
+        name: target.name,
+        avatar_url: target.avatar_url ?? null,
+        password_hash: hash,
+        password_salt: salt,
+      });
+      revokeAllUserSessions(db, target.id);
       recordAudit(db, c.get("user").id, "PASSWORD_RESET", target.id);
     })();
 
     return c.json({
       ok: true,
-      user: target,
-      message: `Kata sandi untuk ${target.name} berhasil diatur ulang.`,
+      user: {
+        id: target.id,
+        email: target.email,
+        name: target.name,
+        role: target.role,
+      },
+      message: "api.auth.passwordReset",
+      params: { name: target.name },
     });
   };
 
-  // Support both direct mount and sub-app path prefixes
   router.post("/login", loginHandler);
-  router.post("/api/auth/login", loginHandler);
-
+  router.post("/logout", requireAuth(db), logoutHandler);
   router.get("/me", requireAuth(db), meHandler);
-  router.get("/api/auth/me", requireAuth(db), meHandler);
-
   router.post("/change-password", requireAuth(db), changePasswordHandler);
-  router.post("/api/auth/change-password", requireAuth(db), changePasswordHandler);
-
   router.post(
     "/reset-password",
-    requireAuth(db),
-    requireRole(Role.ADMIN),
-    adminResetPasswordHandler
-  );
-  router.post(
-    "/api/auth/reset-password",
     requireAuth(db),
     requireRole(Role.ADMIN),
     adminResetPasswordHandler

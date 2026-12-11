@@ -16,11 +16,14 @@ COPY packages/shared/src packages/shared/src
 COPY apps/api/tsconfig.json apps/api/tsconfig.json
 COPY apps/api/src apps/api/src
 
-RUN mkdir -p /data
+RUN mkdir -p /data && chown -R bun:bun /app /data
 
 ENV NODE_ENV=production
 ENV PORT=3001
 ENV DATABASE_PATH=/data/neoschola.sqlite
+ENV SEED_DEMO_DATA=false
+
+USER bun
 
 EXPOSE 3001
 

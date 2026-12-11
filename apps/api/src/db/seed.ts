@@ -34,6 +34,10 @@ export async function seedDatabase(
       DELETE FROM guardian_students;
       DELETE FROM students;
       DELETE FROM classes;
+      DELETE FROM "session";
+      DELETE FROM "account";
+      DELETE FROM "verification";
+      DELETE FROM "user";
       DELETE FROM users;
     `);
   }

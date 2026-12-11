@@ -37,15 +37,15 @@ function decodeBase64Xlsx(rawBase64: string): Uint8Array {
     .replace(/\s+/g, "");
 
   if (!stripped || stripped.length % 4 === 1 || !/^[A-Za-z0-9+/]+={0,2}$/.test(stripped)) {
-    throw new Error("Format base64 file Excel tidak valid.");
+    throw new Error("api.import.base64Invalid");
   }
 
   const decoded = Buffer.from(stripped, "base64");
   if (decoded.byteLength === 0) {
-    throw new Error("File Excel kosong.");
+    throw new Error("api.import.emptyFile");
   }
   if (decoded.byteLength > MAX_IMPORT_BYTES) {
-    throw new Error("Ukuran file Excel melebihi batas maksimal 5 MB.");
+    throw new Error("api.import.fileTooLarge");
   }
   return new Uint8Array(decoded);
 }
@@ -121,7 +121,7 @@ export function createStudentRoutes(
         {
           error: {
             code: "FORBIDDEN",
-            message: access.reason || "Anda tidak memiliki akses ke data siswa ini.",
+            message: access.reason || "api.student.noAccess",
           },
         },
         403
@@ -145,7 +145,7 @@ export function createStudentRoutes(
         {
           error: {
             code: "NOT_FOUND",
-            message: "Siswa tidak ditemukan.",
+            message: "api.common.studentNotFound",
           },
         },
         404
@@ -281,14 +281,19 @@ export function createStudentRoutes(
       )
       .get(student.class_id, user.role, user.id) as { count: number };
 
-    // 6. Unpaid Invoices Count
-    const unpaidInvoices = db
-      .query(
-        `SELECT COUNT(*) as count
-         FROM invoices
-         WHERE student_id = ? AND status IN ('UNPAID', 'OVERDUE')`
-      )
-      .get(studentId) as { count: number };
+    // 6. Unpaid Invoices Count (hidden from TEACHER per financial isolation policy)
+    const unpaidInvoicesCount =
+      user.role === Role.TEACHER
+        ? undefined
+        : (
+            db
+              .query(
+                `SELECT COUNT(*) as count
+                 FROM invoices
+                 WHERE student_id = ? AND status IN ('UNPAID', 'OVERDUE')`
+              )
+              .get(studentId) as { count: number }
+          ).count;
 
     return c.json({
       student,
@@ -304,7 +309,9 @@ export function createStudentRoutes(
       schedules_today,
       assignments_active,
       unread_announcements_count: unreadAnnouncements.count,
-      unpaid_invoices_count: unpaidInvoices.count,
+      ...(unpaidInvoicesCount !== undefined
+        ? { unpaid_invoices_count: unpaidInvoicesCount }
+        : {}),
     });
   };
 
@@ -326,7 +333,7 @@ export function createStudentRoutes(
         {
           error: {
             code: "BAD_REQUEST",
-            message: "Format JSON tidak valid.",
+            message: "api.common.invalidJson",
           },
         },
         400
@@ -341,7 +348,7 @@ export function createStudentRoutes(
             code: "VALIDATION_ERROR",
             message:
               parsedBody.error.errors[0]?.message ||
-              "Payload impor siswa tidak valid.",
+              "api.import.studentPayloadInvalid",
           },
         },
         400
@@ -356,7 +363,7 @@ export function createStudentRoutes(
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: err?.message || "File base64 tidak valid.",
+            message: err?.message || "api.import.base64Invalid",
           },
         },
         400
@@ -371,7 +378,7 @@ export function createStudentRoutes(
         {
           error: {
             code: "INVALID_EXCEL_FILE",
-            message: err?.message || "File Excel tidak dapat dibaca.",
+            message: err?.message || "api.import.unreadable",
           },
         },
         400
@@ -383,7 +390,7 @@ export function createStudentRoutes(
         {
           error: {
             code: "EMPTY_IMPORT_FILE",
-            message: "File Excel tidak berisi baris data siswa.",
+            message: "api.import.noStudentRows",
           },
         },
         400
@@ -472,72 +479,77 @@ export function createStudentRoutes(
       const guardianPhone = raw.guardian_phone.trim() || null;
       const relationship = raw.relationship.trim() || "Wali Murid";
 
-      const pushErr = (field: string, message: string) => {
+      const pushErr = (
+        field: string,
+        message: string,
+        params?: Record<string, string | number>
+      ) => {
         rowErrors.push({
           row: raw.row,
           nis: nis || undefined,
           full_name: fullName || undefined,
           field,
           message,
+          params,
         });
       };
 
       if (!nis) {
-        pushErr("nis", "NIS wajib diisi.");
+        pushErr("nis", "api.import.nisRequired");
       } else {
         if (existingNis.has(nis)) {
-          pushErr("nis", `NIS '${nis}' sudah terdaftar di database.`);
+          pushErr("nis", "api.import.nisExists", { value: nis });
         } else if (seenNis.has(nis)) {
-          pushErr("nis", `NIS '${nis}' duplikat di dalam file.`);
+          pushErr("nis", "api.import.nisDuplicate", { value: nis });
         }
         seenNis.add(nis);
       }
 
       if (!nisn) {
-        pushErr("nisn", "NISN wajib diisi.");
+        pushErr("nisn", "api.import.nisnRequired");
       } else {
         if (existingNisn.has(nisn)) {
-          pushErr("nisn", `NISN '${nisn}' sudah terdaftar di database.`);
+          pushErr("nisn", "api.import.nisnExists", { value: nisn });
         } else if (seenNisn.has(nisn)) {
-          pushErr("nisn", `NISN '${nisn}' duplikat di dalam file.`);
+          pushErr("nisn", "api.import.nisnDuplicate", { value: nisn });
         }
         seenNisn.add(nisn);
       }
 
       if (fullName.length < 2) {
-        pushErr("full_name", "Nama lengkap siswa wajib diisi (minimal 2 karakter).");
+        pushErr("full_name", "api.import.fullNameRequired");
       }
 
       const matchedClass = classInput ? classMap.get(classInput.toLowerCase()) : undefined;
       if (!classInput) {
-        pushErr("class_name", "Nama kelas wajib diisi.");
+        pushErr("class_name", "api.import.classNameRequired");
       } else if (!matchedClass) {
-        pushErr("class_name", `Kelas '${classInput}' tidak ditemukan.`);
+        pushErr("class_name", "api.import.classNotFound", { name: classInput });
       }
 
       if (gender !== "L" && gender !== "P") {
-        pushErr("gender", "Jenis kelamin wajib bernilai 'L' atau 'P'.");
+        pushErr("gender", "api.import.genderInvalid");
       }
 
       if (!isValidIsoDate(birthDate)) {
-        pushErr("birth_date", "Tanggal lahir wajib berformat valid YYYY-MM-DD.");
+        pushErr("birth_date", "api.import.birthDateInvalid");
       }
 
       if (!guardianName) {
-        pushErr("guardian_name", "Nama wali murid wajib diisi.");
+        pushErr("guardian_name", "api.import.guardianNameRequired");
       }
 
       let existingGuardianId: string | null = null;
       if (!guardianEmail || !EMAIL_SCHEMA.safeParse(guardianEmail).success) {
-        pushErr("guardian_email", "Email wali murid tidak valid.");
+        pushErr("guardian_email", "api.import.guardianEmailInvalid");
       } else {
         const existingUser = existingUsersByEmail.get(guardianEmail);
         if (existingUser) {
           if (existingUser.role !== Role.GUARDIAN) {
-            pushErr(
-              "guardian_email",
-              `Email '${guardianEmail}' sudah terdaftar sebagai ${existingUser.role}, bukan Wali Murid.`
-            );
+            pushErr("guardian_email", "api.import.emailWrongRole", {
+              email: guardianEmail,
+              role: existingUser.role,
+            });
           } else {
             existingGuardianId = existingUser.id;
           }
@@ -601,7 +613,8 @@ export function createStudentRoutes(
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: `Terdapat ${errors.length} kesalahan validasi pada data impor siswa.`,
+            message: "api.import.studentErrors",
+            params: { count: errors.length },
           },
           ...baseResponse,
         },

@@ -4,7 +4,7 @@ import { createDatabase } from "../src/db/client";
 import { ensureSchema } from "../src/db/schema";
 import { seedDatabase } from "../src/db/seed";
 import { createApp } from "../src/app";
-import { signJwt } from "../src/lib/auth";
+import { createSessionTokenForUser } from "../src/lib/betterAuth";
 
 describe("sensitive action audit", () => {
   it("records successful actions without secrets, blocks other roles, and is append-only", async () => {
@@ -13,10 +13,10 @@ describe("sensitive action audit", () => {
       ensureSchema(db);
       await seedDatabase(db, { force: true });
       const app = createApp(db);
-      const token = async (sub: string, role: Role) => signJwt({ sub, email: `${sub}@example.test`, role });
-      const admin = await token("usr_admin", Role.ADMIN);
-      const guardian = await token("usr_budi", Role.GUARDIAN);
-      const teacher = await token("usr_ani", Role.TEACHER);
+      const token = (sub: string) => createSessionTokenForUser(db, sub);
+      const admin = token("usr_admin");
+      const guardian = token("usr_budi");
+      const teacher = token("usr_ani");
       const headers = (value: string) => ({ Authorization: `Bearer ${value}`, "Content-Type": "application/json" });
       expect((await app.request("/api/audit-logs", { headers: headers(guardian) })).status).toBe(403);
       expect((await app.request("/api/audit-logs", { headers: headers(teacher) })).status).toBe(403);

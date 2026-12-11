@@ -7,7 +7,7 @@ import { createDatabase } from "../src/db/client";
 import { ensureSchema } from "../src/db/schema";
 import { seedDatabase } from "../src/db/seed";
 import { createApp } from "../src/app";
-import { signJwt } from "../src/lib/auth";
+import { createSessionTokenForUser } from "../src/lib/betterAuth";
 import { MAX_ATTACHMENT_BYTES, Role } from "@neoschola/shared";
 import type { Database } from "bun:sqlite";
 
@@ -59,11 +59,11 @@ describe("NeoSchola v1.2.0 Features (P1, P2, P3)", () => {
       writeRateLimit: { windowMs: 60_000, max: 500 },
     });
 
-    budiToken = await signJwt({ sub: "usr_budi", email: "budi@wali.neoschola.id", role: Role.GUARDIAN });
-    sitiToken = await signJwt({ sub: "usr_siti", email: "siti@wali.neoschola.id", role: Role.GUARDIAN });
-    aniToken = await signJwt({ sub: "usr_ani", email: "ani@guru.neoschola.id", role: Role.TEACHER });
-    bambangToken = await signJwt({ sub: "usr_bambang", email: "bambang@guru.neoschola.id", role: Role.TEACHER });
-    adminToken = await signJwt({ sub: "usr_admin", email: "tu@admin.neoschola.id", role: Role.ADMIN });
+    budiToken = createSessionTokenForUser(db, "usr_budi");
+    sitiToken = createSessionTokenForUser(db, "usr_siti");
+    aniToken = createSessionTokenForUser(db, "usr_ani");
+    bambangToken = createSessionTokenForUser(db, "usr_bambang");
+    adminToken = createSessionTokenForUser(db, "usr_admin");
   });
 
   afterEach(() => {

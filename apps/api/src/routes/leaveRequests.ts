@@ -26,7 +26,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "FORBIDDEN",
-              message: access.reason || "Anda tidak memiliki akses ke pengajuan izin siswa ini.",
+              message: access.reason || "api.leave.noAccess",
             },
           },
           403
@@ -75,7 +75,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Format pengajuan izin tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.leave.invalidFormat",
           },
         },
         400
@@ -90,7 +90,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "FORBIDDEN",
-            message: access.reason || "Anda tidak memiliki hak untuk mengajukan izin bagi siswa ini.",
+            message: access.reason || "api.leave.cannotRequest",
           },
         },
         403
@@ -102,7 +102,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: "Tanggal selesai tidak boleh lebih awal dari tanggal mulai.",
+            message: "api.leave.endBeforeStart",
           },
         },
         400
@@ -117,7 +117,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: "Durasi pengajuan izin maksimal 30 hari kalender.",
+            message: "api.leave.tooLong",
           },
         },
         400
@@ -142,7 +142,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
           error: {
             code: "LEAVE_OVERLAP",
             message:
-              "Sudah terdapat pengajuan izin berstatus menunggu atau disetujui pada rentang tanggal tersebut.",
+              "api.leave.overlap",
           },
         },
         409
@@ -160,7 +160,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
           {
             error: {
               code: "INVALID_ATTACHMENT",
-              message: "Lampiran izin tidak valid atau bukan milik siswa terkait.",
+              message: "api.leave.attachmentInvalid",
             },
           },
           400
@@ -233,7 +233,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "VALIDATION_ERROR",
-            message: parsed.error.errors[0]?.message || "Format peninjauan izin tidak valid.",
+            message: parsed.error.errors[0]?.message || "api.leave.invalidReview",
           },
         },
         400
@@ -257,7 +257,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "NOT_FOUND",
-            message: "Pengajuan izin tidak ditemukan.",
+            message: "api.leave.notFound",
           },
         },
         404
@@ -269,7 +269,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
         {
           error: {
             code: "FORBIDDEN",
-            message: "Anda bukan wali kelas dari siswa ini.",
+            message: "api.leave.notHomeroom",
           },
         },
         403
@@ -282,7 +282,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
           error: {
             code: "ALREADY_REVIEWED",
             message:
-              "Pengajuan izin ini sudah ditinjau sebelumnya dan tidak dapat diubah lagi.",
+              "api.leave.alreadyReviewed",
           },
         },
         409
@@ -346,7 +346,7 @@ export function createLeaveRequestRoutes(db: Database): Hono<AppEnv> {
             error: {
               code: "ALREADY_REVIEWED",
               message:
-                "Pengajuan izin ini sudah ditinjau sebelumnya dan tidak dapat diubah lagi.",
+                "api.leave.alreadyReviewed",
             },
           },
           409

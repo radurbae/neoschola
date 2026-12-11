@@ -87,7 +87,7 @@ describe("API Hardening & Security Config", () => {
     const res = await app.request("/test-error");
     expect(res.status).toBe(500);
     const data = await res.json();
-    expect(data.error.message).toBe("Terjadi kesalahan internal pada server.");
+    expect(data.error.message).toBe("api.common.internalError");
     expect(data.error.code).toBe("INTERNAL_SERVER_ERROR");
   });
 

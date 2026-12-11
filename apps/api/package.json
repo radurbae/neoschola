@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@neoschola/shared": "*",
+    "better-auth": "^1.7.30",
     "exceljs": "^4.4.0",
     "hono": "^4.6.14",
     "jszip": "^3.10.2",

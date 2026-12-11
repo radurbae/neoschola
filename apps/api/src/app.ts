@@ -27,6 +27,7 @@ import { createRateLimiter } from "./middleware/rateLimit";
 export type AppEnv = {
   Variables: {
     user: User;
+    sessionId?: string;
   };
 };
 
@@ -102,8 +103,8 @@ export function createApp(db: Database, options: CreateAppOptions = {}) {
         error: {
           code: "INTERNAL_SERVER_ERROR",
           message: isProd
-            ? "Terjadi kesalahan internal pada server."
-            : err.message || "Terjadi kesalahan internal pada server.",
+            ? "api.common.internalError"
+            : err.message || "api.common.internalError",
         },
       },
       500

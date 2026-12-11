@@ -3,7 +3,7 @@ import { createDatabase } from "../src/db/client";
 import { ensureSchema } from "../src/db/schema";
 import { seedDatabase } from "../src/db/seed";
 import { createApp } from "../src/app";
-import { signJwt, verifyPassword } from "../src/lib/auth";
+import { createSessionTokenForUser } from "../src/lib/betterAuth";
 import { createAnnouncementRoutes } from "../src/routes/announcements";
 import { createMessageRoutes } from "../src/routes/messages";
 import { createInvoiceRoutes } from "../src/routes/invoices";
@@ -24,38 +24,6 @@ describe("Wave 1 Comms & Finance Route Tests", () => {
 
     app = createApp(db);
 
-    // Mount Auth Login
-    app.post("/api/auth/login", async (c) => {
-      const { email, password } = await c.req.json();
-      const user = db
-        .query("SELECT * FROM users WHERE email = ?")
-        .get(email) as any;
-
-      if (
-        !user ||
-        !(await verifyPassword(password, user.password_hash, user.password_salt))
-      ) {
-        return c.json(
-          {
-            error: {
-              code: "INVALID_CREDENTIALS",
-              message: "Email atau kata sandi tidak cocok.",
-            },
-          },
-          401
-        );
-      }
-
-      const token = await signJwt({
-        sub: user.id,
-        email: user.email,
-        role: user.role,
-      });
-
-      const { password_hash, password_salt, ...safeUser } = user;
-      return c.json({ token, user: safeUser });
-    });
-
     // Mount Wave 1 Routes
     app.route("/api/announcements", createAnnouncementRoutes(db));
     app.route("/api/threads", createMessageRoutes(db));
@@ -63,29 +31,10 @@ describe("Wave 1 Comms & Finance Route Tests", () => {
     app.route("/api/notifications", createNotificationRoutes(db));
 
     // Siapkan token autentikasi untuk berbagai peran
-    budiToken = await signJwt({
-      sub: "usr_budi",
-      email: "wali.budi@neoschola.demo",
-      role: "GUARDIAN",
-    });
-
-    sitiToken = await signJwt({
-      sub: "usr_siti",
-      email: "wali.siti@neoschola.demo",
-      role: "GUARDIAN",
-    });
-
-    aniToken = await signJwt({
-      sub: "usr_ani",
-      email: "guru.ani@neoschola.demo",
-      role: "TEACHER",
-    });
-
-    adminToken = await signJwt({
-      sub: "usr_admin",
-      email: "admin.tu@neoschola.demo",
-      role: "ADMIN",
-    });
+    budiToken = createSessionTokenForUser(db, "usr_budi");
+    sitiToken = createSessionTokenForUser(db, "usr_siti");
+    aniToken = createSessionTokenForUser(db, "usr_ani");
+    adminToken = createSessionTokenForUser(db, "usr_admin");
   });
 
   // ==========================================
@@ -448,7 +397,7 @@ describe("Wave 1 Comms & Finance Route Tests", () => {
       expect(res.status).toBe(403);
       const data = await res.json();
       expect(data.error.code).toBe("FORBIDDEN");
-      expect(data.error.message).toContain("Admin TU hanya dapat memantau percakapan");
+      expect(data.error.message).toBe("api.thread.adminReadOnlyCreate");
     });
 
     it("POST /api/threads/th_1/messages sebagai Admin TU -> 403", async () => {
@@ -466,7 +415,7 @@ describe("Wave 1 Comms & Finance Route Tests", () => {
       expect(res.status).toBe(403);
       const data = await res.json();
       expect(data.error.code).toBe("FORBIDDEN");
-      expect(data.error.message).toContain("Admin TU hanya dapat memantau percakapan");
+      expect(data.error.message).toBe("api.thread.adminReadOnlyReply");
     });
 
     it("POST /api/threads/th_1/read sebagai Admin TU -> 403", async () => {
@@ -581,7 +530,7 @@ describe("Wave 1 Comms & Finance Route Tests", () => {
           payment_method: "TRANSFER_BANK",
           payment_ref: "TRF-20261122-0099",
           proof_note: "Transfer via BCA Mobile a.n. Budi Santoso",
-          payment_proof_url: "https://images.unsplash.com/photo-proof-budi.jpg",
+          payment_proof_url: null,
         }),
       });
 

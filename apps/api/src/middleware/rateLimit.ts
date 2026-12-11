@@ -10,6 +10,8 @@ export interface RateLimiterOptions {
   trustedIpHeader?: string;
 }
 
+const MAX_STORE_ENTRIES = 10_000;
+
 function resolveClientIp(
   c: any,
   trustProxy: boolean,
@@ -21,10 +23,8 @@ function resolveClientIp(
 
   const explicitHeader = trustedIpHeader?.trim().toLowerCase();
   if (explicitHeader && explicitHeader !== "x-forwarded-for") {
-    const explicitVal = c.req.header(explicitHeader)?.trim();
-    if (explicitVal) {
-      return explicitVal;
-    }
+    // Fail closed when an explicit trusted header is configured
+    return c.req.header(explicitHeader)?.trim() || "direct";
   }
 
   const forwardedFor = c.req.header("x-forwarded-for");
@@ -65,6 +65,12 @@ export function createRateLimiter(
           store.delete(k);
         }
       }
+      // Enforce hard cap on active entries (oldest-first eviction)
+      while (store.size >= MAX_STORE_ENTRIES) {
+        const oldestKey = store.keys().next().value;
+        if (oldestKey === undefined) break;
+        store.delete(oldestKey);
+      }
     }
 
     let entry = store.get(key);
@@ -89,8 +95,7 @@ export function createRateLimiter(
         {
           error: {
             code: "RATE_LIMITED",
-            message:
-              "Terlalu banyak permintaan. Coba lagi beberapa saat lagi.",
+            message: "api.common.rateLimited",
           },
         },
         429

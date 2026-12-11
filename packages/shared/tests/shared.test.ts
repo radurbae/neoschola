@@ -159,9 +159,14 @@ describe("Shared Utilities & Zod Schemas Unit Tests", () => {
         expect(withNote.success).toBe(true);
 
         const withUrl = SubmitPaymentRequestSchema.safeParse({
-          payment_proof_url: "https://example.com/bukti.jpg",
+          payment_proof_url: "/api/attachments/att_demo123",
         });
         expect(withUrl.success).toBe(true);
+
+        const withExternalUrl = SubmitPaymentRequestSchema.safeParse({
+          payment_proof_url: "https://example.com/bukti.jpg",
+        });
+        expect(withExternalUrl.success).toBe(false);
       });
 
       it("gagal bila semua field bukti kosong", () => {

@@ -136,7 +136,9 @@ describe("Excel Import & Export (.xlsx)", () => {
         ws.addRow([`N${i}`, `SN${i}`, `Siswa ${i}`, "Kelas 4A"]);
       }
       const tooMany = new Uint8Array((await wb.xlsx.writeBuffer()) as ArrayBuffer);
-      await expect(parseStudentImportXlsx(tooMany)).rejects.toThrow(/500/);
+      await expect(parseStudentImportXlsx(tooMany)).rejects.toThrow(
+        "api.import.tooManyRows"
+      );
 
       await expect(
         parseStudentImportXlsx(new Uint8Array([1, 2, 3, 4, 5]))
