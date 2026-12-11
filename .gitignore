@@ -18,3 +18,9 @@ apps/api/data/*.db*
 .env*.local
 .env.development
 .env.production
+
+# Agent tooling and render output
+.agents/
+.opencode/
+apps/promo/out/
+video/
